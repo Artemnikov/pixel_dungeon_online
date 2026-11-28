@@ -19,6 +19,7 @@ from app.engine.entities.player import Mob, Player
 from app.engine.entities.talent_enum import ArmorAbilityType, Talent
 from app.engine.game.armor_ability_base import ArmorAbilityBase
 from app.engine.game.boss_targets import player_fov
+from app.engine.game.constants import ASCENSION_BLOCKER_BUFF, PERMANENT_BUFF_DURATION
 from app.engine.game.world import _free_neighbour_cells, _spawn_mob_at
 from app.engine.systems.combat import _dispel_stealth
 
@@ -105,8 +106,9 @@ class RatmogrifyArmorAbility(ArmorAbilityBase):
         rats_to_spawn = player.talent_info.level(Talent.RATFORCEMENTS)
         while rats_to_spawn > 0 and spawn_points:
             cx, cy = spawn_points.pop(random.randrange(len(spawn_points)))
-            _spawn_mob_at(game, floor, floor_id, Rat, cx, cy,
-                          faction=Faction.PLAYER, ai_state="hunting", owner_id=player.id)
+            rat = _spawn_mob_at(game, floor, floor_id, Rat, cx, cy,
+                                faction=Faction.PLAYER, ai_state="hunting", owner_id=player.id)
+            rat.add_buff(ASCENSION_BLOCKER_BUFF, duration=PERMANENT_BUFF_DURATION)
             rats_to_spawn -= 1
 
     @staticmethod

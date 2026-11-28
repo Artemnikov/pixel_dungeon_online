@@ -94,6 +94,7 @@ class FloorAccessMixin:
             return
         if self._players_on_floor(floor_id):
             return
+        self.record_level_explored(floor_id)
         floor = self.floors.pop(floor_id)
         self.floor_cache[floor_id] = pickle.dumps(floor)
 

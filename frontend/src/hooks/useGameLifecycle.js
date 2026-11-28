@@ -6,7 +6,7 @@ export function useGameLifecycle({
   setMyPlayerId, setGrid, setMyStats, setBossInfo, setBossFightActive,
   setBossBleeding, setBossLurking, setShowBossSlainBanner, setBossSlainData,
   setInventory, setConnectionStatus, setScoreBreakdown, setCanResurrect,
-  setIsVictory, setRespawnsUsed, setMaxRespawns, setLootDropped,
+  setVictory, setRespawnsUsed, setMaxRespawns, setLootDropped,
   resetMetamorph, setGameState, setGameMenuOpen,
 }) {
   const resetForRestart = useCallback(() => {
@@ -30,12 +30,12 @@ export function useGameLifecycle({
     setConnectionStatus(null);
     setScoreBreakdown(null);
     setCanResurrect(false);
-    setIsVictory(false);
+    setVictory(null);
     setRespawnsUsed(0);
     setMaxRespawns(3);
     setLootDropped(false);
     if (resetMetamorph) resetMetamorph();
-  }, [resetMetamorph, socketRef, entitiesRef, visionRef, myPlayerIdRef, wasDownedRef, setMyPlayerId, setGrid, setMyStats, setBossInfo, setBossFightActive, setBossBleeding, setBossLurking, setShowBossSlainBanner, setBossSlainData, setInventory, setConnectionStatus, setScoreBreakdown, setCanResurrect, setIsVictory, setRespawnsUsed, setMaxRespawns, setLootDropped]);
+  }, [resetMetamorph, socketRef, entitiesRef, visionRef, myPlayerIdRef, wasDownedRef, setMyPlayerId, setGrid, setMyStats, setBossInfo, setBossFightActive, setBossBleeding, setBossLurking, setShowBossSlainBanner, setBossSlainData, setInventory, setConnectionStatus, setScoreBreakdown, setCanResurrect, setVictory, setRespawnsUsed, setMaxRespawns, setLootDropped]);
 
   const handleLeaveGame = useCallback(() => {
     clearResumeBundle();

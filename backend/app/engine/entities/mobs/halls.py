@@ -238,9 +238,9 @@ class RottingFist(_YogFistMixin, MobEntity):
         if self.is_invulnerable():
             self.status_popups.append("invulnerable")
             return 0
-        from app.engine.game.bleeding import apply_bleeding
+        from app.engine.game.bleeding import apply_bleeding, bleeding_level
         apply_bleeding(self, amount * YOG_FIST_ROTTING_BLEED)
-        self.status_popups.append(f"bleeding:{int(self.bleeding_level)}")
+        self.status_popups.append(f"bleeding:{int(bleeding_level(self))}")
         return 0
 
     def take_bleed_damage(self, amount: int) -> int:
@@ -253,7 +253,8 @@ class RottingFist(_YogFistMixin, MobEntity):
     def attack_proc(self, target):
         # RottingFist.attackProc: 50% Ooze for Ooze.DURATION.
         if random.random() < 0.5 and not is_immune(target, "ooze"):
-            target.ooze_amount = OOZE_DURATION
+            from app.engine.game.ooze import apply_ooze
+            apply_ooze(target)
 
 
 class RustedFist(_YogFistMixin, MobEntity):

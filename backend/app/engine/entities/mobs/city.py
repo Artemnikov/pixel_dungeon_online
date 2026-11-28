@@ -40,11 +40,12 @@ class Succubus(MobEntity):
             shield = (self.hp - self.max_hp) + (5 + dmg)
             if shield > 0:
                 self.hp = self.max_hp
-                self.add_shield("succubus_charm", shield, priority=1, decay=5)
+                self.set_shield("barrier", shield, priority=1, decay=0)
             else:
                 self.hp = min(self.max_hp, self.hp + 5 + dmg)
-        elif random.random() < 0.33:
-            target.add_buff("charm", duration=2.5, source_id=self.id)
+        elif random.randint(0, 2) == 0:
+            from app.engine.game.charm import CHARM_DURATION, apply_charm
+            apply_charm(target, self.id, CHARM_DURATION / 2, ignore_next_hit=True)
         self._pending_sound = "CHARMS"
 
 

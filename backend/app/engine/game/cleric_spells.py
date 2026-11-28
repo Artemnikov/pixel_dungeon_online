@@ -182,12 +182,10 @@ class ClericSpell(ABC):
             pts = player.talent_info.level("satiated_spells")
             shield_amount = 1 + 2 * pts
             player.add_shield("barrier", shield_amount, priority=1, decay=0)
-            player.add_buff("barrier", duration=30.0, level=shield_amount)
             player.remove_buff("satiated_spells_tracker")
             duplicate_to_life_linked_ally(
                 game, player, lambda ally: (
                     ally.add_shield("barrier", shield_amount, priority=1, decay=0),
-                    ally.add_buff("barrier", duration=30.0, level=shield_amount),
                 )
             )
 
@@ -440,8 +438,7 @@ class RecallInscriptionSpell(ClericSpell):
         inscr = getattr(player, "last_used_inscription", None)
         if not inscr:
             return False
-        total_time = getattr(game, "total_time", 0.0)
-        if total_time - inscr.get("time", 0.0) > inscr.get("duration", 300.0):
+        if not player.has_buff("used_item_tracker"):
             player.last_used_inscription = None
             return False
 
@@ -450,6 +447,7 @@ class RecallInscriptionSpell(ClericSpell):
             handler(game, player, inscr, inscr.get("kind", ""), tx, ty)
 
         player.last_used_inscription = None
+        player.remove_buff("used_item_tracker")
         game.add_event("RECALL_INSCRIPTION", {"player": player.id}, floor_id=player.floor_id)
         return True
 
@@ -541,9 +539,9 @@ class DivineSenseSpell(ClericSpell):
         return player.talent_info.has("divine_sense")
 
     def execute(self, game: Any, player: Player, tx: Optional[int] = None, ty: Optional[int] = None) -> bool:
-        pts = player.talent_info.level("divine_sense")
-        rad = 12 if pts >= 2 else 8
-        player.add_buff("mind_vision", duration=50.0, level=rad)
+        # DivineSense: DivineSenseTracker for 50 turns (sense radius is read
+        # from the talent where vision is computed).
+        player.add_buff("divine_sense", duration=50.0, level=1, stack_mode="extend")
         return True
 
 
@@ -594,7 +592,6 @@ class CleanseSpell(ClericSpell):
 
         player.cleanse(HARMFUL_DEBUFFS)
         player.add_shield("barrier", shield, priority=1, decay=0)
-        player.add_buff("barrier", duration=30.0, level=shield)
         if dur_immune > 0:
             player.add_buff("debuff_immune", duration=dur_immune)
 
@@ -604,7 +601,6 @@ class CleanseSpell(ClericSpell):
                 if other_p.id != player.id and getattr(other_p, "is_alive", False):
                     other_p.cleanse(HARMFUL_DEBUFFS)
                     other_p.add_shield("barrier", shield, priority=1, decay=0)
-                    other_p.add_buff("barrier", duration=30.0, level=shield)
                     if dur_immune > 0:
                         other_p.add_buff("debuff_immune", duration=dur_immune)
 
@@ -613,7 +609,6 @@ class CleanseSpell(ClericSpell):
                 for d in HARMFUL_DEBUFFS:
                     mob.remove_buff(d)
                 mob.add_shield("barrier", shield, priority=1, decay=0)
-                mob.add_buff("barrier", duration=30.0, level=shield)
                 if dur_immune > 0:
                     mob.add_buff("debuff_immune", duration=dur_immune)
 
@@ -621,7 +616,6 @@ class CleanseSpell(ClericSpell):
             game, player, lambda ally: (
                 [ally.remove_buff(d) for d in HARMFUL_DEBUFFS],
                 ally.add_shield("barrier", shield, priority=1, decay=0),
-                ally.add_buff("barrier", duration=30.0, level=shield),
                 ally.add_buff("debuff_immune", duration=dur_immune) if dur_immune > 0 else None,
             )
         )
@@ -784,7 +778,6 @@ class HallowedGroundSpell(ClericSpell):
             if p.floor_id == player.floor_id and p.is_alive and (p.pos.x, p.pos.y) in cell_set:
                 p.hp = min(p.get_total_max_hp(), p.hp + 15)
                 p.add_shield("barrier", 15, priority=1, decay=0)
-                p.add_buff("barrier", duration=30.0, level=15)
 
         for m in floor.mobs.values():
             if not m.is_alive or (m.pos.x, m.pos.y) not in cell_set:
@@ -792,7 +785,6 @@ class HallowedGroundSpell(ClericSpell):
             if m.faction == player.faction or m.faction == "player":
                 m.hp = min(m.max_hp, m.hp + 15)
                 m.add_shield("barrier", 15, priority=1, decay=0)
-                m.add_buff("barrier", duration=30.0, level=15)
             else:
                 if not getattr(m, "flying", False):
                     m.add_buff("roots", duration=2.0)
@@ -1185,9 +1177,13 @@ class SpiritFormSpell(ClericSpell):
         return player.talent_info.has("spirit_form")
 
     def execute(self, game: Any, player: Player, tx: Optional[int] = None, ty: Optional[int] = None) -> bool:
-        pts = player.talent_info.level("spirit_form")
-        player.add_buff("recharging", duration=20.0, level=pts)
-        player.add_buff("haste", duration=20.0, level=pts)
+        # SpiritForm: SpiritFormBuff (20 turns) carrying the most recently
+        # borrowed Trinity ring at level `points` (Ring.getBonus).
+        from app.engine.entities.rings.rings import ring_buff_class_for_kind
+        rings = [k for k in player.current_trinity_forms if ring_buff_class_for_kind(k)]
+        if not rings:
+            return False
+        player.add_buff("spirit_form", duration=20.0, level=1, source_id=rings[-1])
         return True
 
 
@@ -1230,7 +1226,12 @@ class BeamingRaySpell(ClericSpell):
             return False
 
         ally.pos = Position(x=tx, y=ty)
-        ally.add_buff("damage_boost", duration=10.0, level=pts)
+        target = next((m for m in floor.mobs.values()
+                       if m.is_alive and m.id != ally.id and tx is not None
+                       and m.pos.x == tx and m.pos.y == ty), None)
+        if target is not None:
+            # BeamingRay: BeamingRayBoost (10 turns) aimed at the target.
+            ally.add_buff("beaming_ray_boost", duration=10.0, level=pts, source_id=target.id)
         game.add_event(
             "RANGED_ATTACK",
             {

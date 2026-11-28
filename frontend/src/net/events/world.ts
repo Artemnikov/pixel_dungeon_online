@@ -148,6 +148,16 @@ export function createWorldEventHandlers(): IGameEventHandler[] {
       },
     },
     {
+      eventType: 'ELMO_BURST',
+      handle(event: Extract<GameEvent, { type: 'ELMO_BURST' }>, ctx: GameEventContext) {
+        const { x, y, count } = event.data;
+        if (ctx.world.isVisible(x, y) && ctx.effects.particlesRef) {
+          spawnElmo(ctx.effects.particlesRef, x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2, count);
+        }
+        return true;
+      },
+    },
+    {
       eventType: 'SACRIFICIAL_FIRE',
       handle(event: Extract<GameEvent, { type: 'SACRIFICIAL_FIRE' }>, ctx: GameEventContext) {
         const { x, y } = event.data;

@@ -233,7 +233,8 @@ def action_drink(game, player, item, tx=None, ty=None) -> None:
         game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
         game.add_event("DRINK", {"player": player.id, "type": "frost"}, floor_id=player.floor_id)
     elif effect == "purity":
-        player.cleanse(_PURITY_DEBUFFS)
+        # PotionOfPurity.apply: BlobImmunity for its full duration.
+        player.add_buff("blob_immunity", duration=20.0, stack_mode="extend")
         _consume_item(player, item)
         game.add_event("DRINK", {"player": player.id, "type": "purity"}, floor_id=player.floor_id, source_player_id=player.id)
     elif effect == "experience":
@@ -249,23 +250,20 @@ def action_drink(game, player, item, tx=None, ty=None) -> None:
         game.add_event("DRINK", {"player": player.id, "type": "strength"}, floor_id=player.floor_id, source_player_id=player.id)
     # ── Exotic Potions ──────────────────────────────────────────────────────
     elif effect == "cleansing":
-        player.cleanse(_FULL_DEBUFF_CLEANSE)
-        floor = game._get_or_create_floor(player.floor_id)
-        cx, cy = player.pos.x, player.pos.y
-        to_remove = [bid for bid, b in floor.blob_areas.items()
-                     if any(abs(x-cx)<=2 and abs(y-cy)<=2 for x, y in b.get("cells", set()))]
-        for bid in to_remove:
-            del floor.blob_areas[bid]
+        from app.engine.game.cleanse import cleanse
+        cleanse(player)
         _consume_item(player, item)
         game.add_event("DRINK", {"player": player.id, "type": "cleansing"}, floor_id=player.floor_id, source_player_id=player.id)
     elif effect == "corrosive_gas":
         # Drink: release at player's feet (like throwing at self)
         cx, cy = player.pos.x, player.pos.y
         floor = game._get_or_create_floor(player.floor_id)
-        _create_gas(floor, (cx, cy), 5 + player.floor_id // 2, "corrosive_gas")
+        _create_gas(floor, (cx, cy), 5 + player.floor_id // 2, "corrosive_gas",
+                    gas_strength=2 + game.scaling_depth(player.floor_id) // 5)
         dmg = max(1, player.hp // 4)
         player.take_damage(dmg)
-        player.add_buff("ooze", duration=10.0, level=1, stack_mode="extend")
+        from app.engine.game.ooze import apply_ooze
+        apply_ooze(player, 10.0)
         _consume_item(player, item)
         game.add_event("DAMAGE", {"target": player.id, "amount": dmg}, floor_id=player.floor_id)
         game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
@@ -300,8 +298,8 @@ def action_drink(game, player, item, tx=None, ty=None) -> None:
         _consume_item(player, item)
         game.add_event("DRINK", {"player": player.id, "type": "dragons_breath"}, floor_id=player.floor_id, source_player_id=player.id)
     elif effect == "earthen_armor":
-        armor_level = 2 + player.level // 3
-        player.add_buff("barkskin", duration=50.0, level=armor_level)
+        from app.engine.game.barkskin import apply_barkskin
+        apply_barkskin(player, 2 + player.level // 3, 50)
         _consume_item(player, item)
         game.add_event("DRINK", {"player": player.id, "type": "earthen_armor"}, floor_id=player.floor_id, source_player_id=player.id)
     elif effect == "magical_sight":
@@ -353,12 +351,12 @@ def action_drink(game, player, item, tx=None, ty=None) -> None:
         _consume_item(player, item)
     # ── Elixirs ─────────────────────────────────────────────────────────────
     elif effect == "arcane_armor":
-        armor_level = 5 + player.level // 2
-        player.add_buff("arcane_armor", duration=60.0, level=armor_level)
+        from app.engine.game.barkskin import apply_arcane_armor
+        apply_arcane_armor(player, 5 + player.level // 2, 80)
         _consume_item(player, item)
         game.add_event("DRINK", {"player": player.id, "type": "arcane_armor"}, floor_id=player.floor_id, source_player_id=player.id)
     elif effect == "dragons_blood":
-        player.add_buff("fire_imbue", duration=30.0)
+        player.add_buff("fire_imbue", duration=50.0)
         _consume_item(player, item)
         game.add_event("DRINK", {"player": player.id, "type": "dragons_blood"}, floor_id=player.floor_id, source_player_id=player.id)
     elif effect == "feather_fall":
@@ -373,18 +371,21 @@ def action_drink(game, player, item, tx=None, ty=None) -> None:
         game.add_event("HEAL", {"target": player.id, "amount": max_hp}, floor_id=player.floor_id)
         game.add_event("DRINK", {"player": player.id, "type": "honeyed_healing"}, floor_id=player.floor_id, source_player_id=player.id)
     elif effect == "icy_touch":
-        player.add_buff("frost_imbue", duration=30.0)
+        player.add_buff("frost_imbue", duration=50.0, stack_mode="extend")
         _consume_item(player, item)
         game.add_event("DRINK", {"player": player.id, "type": "icy_touch"}, floor_id=player.floor_id, source_player_id=player.id)
     elif effect == "might":
-        player.strength = min(player.strength + 1, 30)
-        old_max = player.max_hp
-        player.max_hp += 5
-        player.hp = min(player.hp + 5, player.max_hp)
+        # ElixirOfMight.apply: +1 STR and a fresh 5-level HTBoost; HP rises
+        # with the new max (Hero.updateHT(true)).
+        player.strength += 1
+        old_ht = player.get_total_max_hp()
+        player.add_buff("ht_boost", duration=1.0e9, level=5)
+        gained = player.get_total_max_hp() - old_ht
+        player.hp = min(player.get_total_max_hp(), player.hp + max(0, gained))
         _consume_item(player, item)
-        game.add_event("DRINK", {"player": player.id, "type": "might", "str_gained": 1, "hp_gained": 5}, floor_id=player.floor_id, source_player_id=player.id)
+        game.add_event("DRINK", {"player": player.id, "type": "might", "str_gained": 1, "hp_gained": max(0, gained)}, floor_id=player.floor_id, source_player_id=player.id)
     elif effect == "toxic_essence":
-        player.add_buff("toxic_imbue", duration=30.0)
+        player.add_buff("toxic_imbue", duration=50.0)
         _consume_item(player, item)
         game.add_event("DRINK", {"player": player.id, "type": "toxic_essence"}, floor_id=player.floor_id, source_player_id=player.id)
     game.on_potion_drunk(player, item)
@@ -813,7 +814,8 @@ def _shatter_caustic(game, player, item, tx, ty) -> None:
         if not mob.is_alive or mob.faction == player.faction:
             continue
         if abs(mob.pos.x - tx) <= 3 and abs(mob.pos.y - ty) <= 3:
-            mob.add_buff("ooze", duration=10.0, level=1, stack_mode="extend")
+            from app.engine.game.ooze import apply_ooze
+            apply_ooze(mob)
     game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 
 
@@ -828,6 +830,16 @@ def _shatter_unstable(game, player, item, tx, ty) -> None:
         _create_fire_blob(floor, (tx, ty), 1 + player.floor_id, blob_id)
     else:
         _create_gas(floor, (tx, ty), 4 + player.floor_id // 2, chosen)
+    game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
+
+
+def _shatter_cleansing(game, player, item, tx, ty) -> None:
+    """PotionOfCleansing.shatter: cleanses the character on the cell."""
+    from app.engine.game.cleanse import cleanse
+    floor = game._get_or_create_floor(player.floor_id)
+    target = game._entity_at(floor, player.floor_id, tx, ty, "")
+    if target is not None:
+        cleanse(target)
     game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 
 
@@ -869,7 +881,7 @@ _SHATTER_HANDLERS: Dict[str, Callable] = {
     "caustic_brew": _shatter_caustic,
     "unstable_brew": _shatter_unstable,
     "purity": _shatter_purity,
-    "cleansing": _shatter_purity,
+    "cleansing": _shatter_cleansing,
 }
 
 
@@ -1012,7 +1024,7 @@ def action_eat_handler(game, player, item, tx=None, ty=None) -> None:
         elif potion_type == "haste":
             player.add_buff("haste", duration=20.0)
         elif potion_type == "purity":
-            player.cleanse(_PURITY_DEBUFFS)
+            player.add_buff("blob_immunity", duration=20.0, stack_mode="extend")
         elif potion_type == "experience":
             amount = max(1, round((player.get_total_max_hp() - player.hp) * 2))
             if player.earn_exp(amount):
@@ -1131,6 +1143,10 @@ def apply_stylus_target(game, player, stylus, armor) -> None:
 _CURSE_GLYPH_SET = frozenset(_CURSE_GLYPHS_TUPLE)
 
 
+def action_end_game(game, player, item, tx=None, ty=None) -> None:
+    game.show_amulet_scene(player, show_text=False)
+
+
 def action_noop(game, player, item, tx=None, ty=None) -> None:
     # OPEN (bag) are handled client-side or are no-op.
     return
@@ -1179,4 +1195,5 @@ ITEM_ACTION_DISPATCH = {
     Action.BOOK_READ: action_book_read,
     Action.BOOK_READ_RESOLVE: action_book_read_resolve,
     Action.BOOK_INFUSE: action_book_infuse,
+    Action.END: action_end_game,
 }

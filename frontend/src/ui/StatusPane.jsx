@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
 import { MAX_DPR } from '../constants';
 import { getCharacterDescriptor, getAvatarCropRect } from '../rendering/characterDescriptors';
+import { createLayoutCache, createRemovalTracker, drawBuffIcon, titleCase } from './buffIcon';
+import { buffName } from './buffText';
 
 const PANE_W_LARGE = 160;
 const PANE_H_LARGE = 39;
@@ -19,15 +21,11 @@ const HP_FILL_SMALL   = { x: 0, y: 40, w: 50, h: 4 };
 const HP_SHIELD_SMALL = { x: 0, y: 44, w: 50, h: 4 };
 const EXP_FILL_SMALL  = { x: 0, y: 48, w: 17, h: 4 };
 
-const BUFF_SIZE = 7;
-const BUFF_COLS = 18;
-const MAX_BUFFS = 14; // matches SPD's BuffIndicator.maxBuffs default
-// Desktop (large) mode renders buff icons at 4/3x (the 2x bump shrunk by 1.5):
-// drawn at 7px * 4/3 * SCALE(3) = 28px, a clean 4x pixel-upscale of the tile.
-// At that size the pane fits 12 icons on a single row without overflowing the
-// right edge; the row also floats a bit higher above the HP bar.
-const MAX_BUFFS_LARGE = 12;
-const BUFF_GAP_LARGE = 6; // unscaled px between the buff row and the HP bar (was 2)
+// SPD StatusPane.layout: BuffIndicator rects (small: x+heroPaneWidth+1, y+8,
+// 55x16; large: x+31, y, 142x16 -- the latter runs past the 160px pane).
+const BUFF_RECT_SMALL = { x: 31, y: 8, width: 55, height: 16, large: false };
+const BUFF_RECT_LARGE = { x: 31, y: 0, width: 142, height: 16, large: true };
+const CANVAS_W_LARGE = BUFF_RECT_LARGE.x + BUFF_RECT_LARGE.width + 1;
 
 const FLASH_RATE = Math.PI * 1.5;
 const WARNING_COLORS = ['#660000', '#cc0000', '#660000'];
@@ -46,21 +44,6 @@ function lerpColor(t, colors) {
   const g = Math.round(ag + (bg - ag) * local);
   const bl = Math.round(ab + (bb - ab) * local);
   return `rgb(${r},${g},${bl})`;
-}
-
-// Buff icon rectangle in scaled canvas px. Shared by the draw loop and the
-// click hit-test so the two can't drift apart. In large (desktop) mode the
-// pane is bottom-anchored (see .desktop-mode .top-left-hud in hud.css), so a
-// row drawn at the canvas's own y=0 would float disconnected in open space
-// well above the HP bar; anchoring it just above the HP bar keeps it reading
-// as part of the pane (with BUFF_GAP_LARGE of breathing room).
-function buffRect(i, { SCALE, isLarge, buffPitch, buffSize }) {
-  return {
-    bx: (31 + i * buffPitch) * SCALE,
-    by: isLarge ? 19 * SCALE - buffSize * SCALE - BUFF_GAP_LARGE : 8 * SCALE,
-    bw: buffSize * SCALE,
-    bh: buffSize * SCALE,
-  };
 }
 
 function getHpBarRatio(x, y, { SCALE, isLarge, hpFill }) {
@@ -84,11 +67,8 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
   const hpShield = isLarge ? HP_SHIELD_LARGE : HP_SHIELD_SMALL;
   const expFill = isLarge ? EXP_FILL_LARGE : EXP_FILL_SMALL;
   const BG = isLarge ? BG_LARGE : BG_SMALL;
-  // Desktop (large) mode renders buff icons at 4/3x, capped to a single row
-  // (see MAX_BUFFS_LARGE at the top of the file).
-  const buffSize = isLarge ? (BUFF_SIZE * 4) / 3 : BUFF_SIZE;
-  const buffPitch = buffSize + 1;
-  const maxBuffs = isLarge ? MAX_BUFFS_LARGE : MAX_BUFFS;
+  const buffArea = isLarge ? BUFF_RECT_LARGE : BUFF_RECT_SMALL;
+  const CANVAS_W = isLarge ? CANVAS_W_LARGE : PANE_W;
   // Zoom-compensation: keep the pane a consistent on-screen size across browser
   // zoom / display scale, mirroring Toolbar's quickslots. baseDpr is captured once
   // at mount; rawDPR tracks the live display scale, re-read every render.
@@ -96,7 +76,7 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
   const rawDPR = window.devicePixelRatio || 1;
   const cappedDPR = Math.min(rawDPR, MAX_DPR);
   const zoomScale = baseDpr / rawDPR;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [showFloorPicker, setShowFloorPicker] = useState(false);
   const canvasRef = useRef(null);
   const imagesRef = useRef({});
@@ -107,6 +87,7 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
   const warningRef = useRef(0);
   const talentBlinkRef = useRef(0);
   const hasPtsRef = useRef(false);
+  const buffRectsRef = useRef([]);
   useEffect(() => { hasPtsRef.current = !!hasTalentPoints; }, [hasTalentPoints]);
 
   useEffect(() => { statsRef.current = myStats; }, [myStats]);
@@ -124,6 +105,8 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
     let raf;
     let last = performance.now();
     const avatarCanvas = document.createElement('canvas');
+    const removals = createRemovalTracker();
+    const buffLayout = createLayoutCache();
 
     const draw = (now) => {
       let ctx;
@@ -148,7 +131,7 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
         const expPct = Math.min(1, exp / maxExp);
         const level = s.level ?? 1;
         const effects = s.effects ?? [];
-        const charDesc = getCharacterDescriptor(s.classType);
+        const charDesc = getCharacterDescriptor(s.avatarClass || s.classType);
         const sheet = imgs[charDesc.assetKey] || imgs.warrior;
 
         if (level > prevLevelRef.current) {
@@ -190,7 +173,7 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
         ctx.fillRect(8 * SCALE, 7 * SCALE, 16 * SCALE, 17 * SCALE);
 
         if (sheet?.complete && sheet?.naturalWidth > 0) {
-          const crop = getAvatarCropRect(s.classType, s.armorTier);
+          const crop = getAvatarCropRect(s.avatarClass || s.classType, s.armorTier);
           if (avatarCanvas.width !== crop.sw || avatarCanvas.height !== crop.sh) {
             avatarCanvas.width = crop.sw;
             avatarCanvas.height = crop.sh;
@@ -277,29 +260,16 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
           ctx.globalAlpha = 1;
         }
 
-        const buffsSheet = imgs.buffs;
-        if (buffsSheet?.complete && buffsSheet?.naturalWidth > 0) {
-          effects.slice(0, maxBuffs).forEach((eff, i) => {
-            const idx = eff.icon ?? 0;
-            const col = idx % BUFF_COLS;
-            const row = Math.floor(idx / BUFF_COLS);
-            const { bx, by, bw, bh } = buffRect(i, { SCALE, isLarge, buffPitch, buffSize });
-            ctx.globalAlpha = 0.85;
-            ctx.drawImage(buffsSheet,
-              col * BUFF_SIZE, row * BUFF_SIZE, BUFF_SIZE, BUFF_SIZE,
-              bx, by, bw, bh);
-            ctx.globalAlpha = 1;
-            // Duration fade overlay (grey from bottom, SPD BuffIcon.iconFadePercent)
-            if (eff.duration > 0 && eff.remaining != null) {
-              const fade = Math.max(0, Math.min(1, eff.remaining / eff.duration));
-              if (fade < 1) {
-                ctx.fillStyle = '#000';
-                ctx.globalAlpha = 0.35 * (1 - fade);
-                ctx.fillRect(bx, by + bh * (1 - fade), bw, bh * fade);
-                ctx.globalAlpha = 1;
-              }
-            }
-          });
+        const buffsSheet = isLarge ? imgs.largeBuffs : imgs.buffs;
+        const rects = buffLayout(effects.length, buffArea);
+        buffRectsRef.current = rects;
+        effects.forEach((eff, i) => {
+          const r = rects[i];
+          if (r?.visible) drawBuffIcon(ctx, buffsSheet, eff, r.x, r.y, SCALE, { large: isLarge });
+        });
+        for (const gone of removals.update(effects, rects, nowSec)) {
+          drawBuffIcon(ctx, buffsSheet, gone.eff, gone.x, gone.y, SCALE,
+            { large: isLarge, alpha: gone.alpha, grow: gone.grow });
         }
 
         if (statusImg?.complete && statusImg?.naturalWidth > 0) {
@@ -388,7 +358,19 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
 
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, [t, isBusy, SCALE, isLarge, PANE_W, PANE_H, hpFill, hpShield, expFill, BG, cappedDPR, buffPitch, buffSize, maxBuffs]);
+  }, [t, isBusy, SCALE, isLarge, PANE_W, PANE_H, hpFill, hpShield, expFill, BG, cappedDPR, buffArea]);
+
+  const buffAt = (x, y) => {
+    const effects = statsRef.current?.effects || [];
+    const rects = buffRectsRef.current;
+    for (let i = effects.length - 1; i >= 0; i--) {
+      const r = rects[i];
+      if (!r?.visible) continue;
+      const bx = r.bx * SCALE, by = r.by * SCALE;
+      if (x >= bx && x < bx + r.bw * SCALE && y >= by && y < by + r.bh * SCALE) return effects[i];
+    }
+    return null;
+  };
 
   const floorNumbers = [];
   for (let i = 1; i <= 26; i++) floorNumbers.push(i);
@@ -428,9 +410,9 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
       </div>
       <canvas
         ref={canvasRef}
-        width={PANE_W * SCALE * cappedDPR}
+        width={CANVAS_W * SCALE * cappedDPR}
         height={PANE_H * SCALE * cappedDPR}
-        style={{ width: PANE_W * SCALE * zoomScale, height: PANE_H * SCALE * zoomScale }}
+        style={{ width: CANVAS_W * SCALE * zoomScale, height: PANE_H * SCALE * zoomScale }}
         className="status-pane-canvas"
         onMouseMove={(e) => {
           const x = e.nativeEvent.offsetX / zoomScale;
@@ -442,14 +424,11 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
             e.currentTarget.title = '';
             return;
           }
-          const effects = statsRef.current?.effects || [];
-          for (let i = 0; i < Math.min(effects.length, maxBuffs); i++) {
-            const { bx, by, bw, bh } = buffRect(i, { SCALE, isLarge, buffPitch, buffSize });
-            if (x >= bx && x < bx + bw && y >= by && y < by + bh) {
-              e.currentTarget.style.cursor = 'pointer';
-              e.currentTarget.title = '';
-              return;
-            }
+          const hovered = buffAt(x, y);
+          if (hovered) {
+            e.currentTarget.style.cursor = 'pointer';
+            e.currentTarget.title = titleCase(buffName(hovered, t), i18n.language);
+            return;
           }
           if (isAdmin) {
             const ratio = getHpBarRatio(x, y, { SCALE, isLarge, hpFill });
@@ -480,15 +459,12 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
             onOpenHeroInfo?.();
             return;
           }
-          // Buff icon hit test — mirrors the draw loop via the shared buffRect().
-          const effects = statsRef.current?.effects || [];
-          for (let i = 0; i < Math.min(effects.length, maxBuffs); i++) {
-            const { bx, by, bw, bh } = buffRect(i, { SCALE, isLarge, buffPitch, buffSize });
-            if (x >= bx && x < bx + bw && y >= by && y < by + bh) {
-              AudioManager.play('CLICK');
-              onBuffClick?.(effects[i]);
-              return;
-            }
+          // Buff icon hit test -- the BuffButton rects from the last layout.
+          const clicked = buffAt(x, y);
+          if (clicked) {
+            AudioManager.play('CLICK');
+            onBuffClick?.(clicked);
+            return;
           }
           if (isAdmin) {
             const ratio = getHpBarRatio(x, y, { SCALE, isLarge, hpFill });

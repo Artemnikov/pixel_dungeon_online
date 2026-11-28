@@ -64,7 +64,9 @@ export default function useMusicByDepth({ enabled, menu, depth, bossFightActive,
       musicId = 'theme_finale';
       track = 'theme_finale';
       loop = true;
-    } else if (tense) {
+    } else if (tense || (amuletObtained && !isBossFloor && depth < 26)) {
+      // SPD Sewer/Prison/Caves/City/HallsLevel.playLevelMusic: the region's
+      // tense track while a quest is active or once the Amulet is obtained.
       musicId = `tense:${b.tense}`;
       track = b.tense;
       loop = true;
@@ -77,6 +79,15 @@ export default function useMusicByDepth({ enabled, menu, depth, bossFightActive,
       // SPD SewerBossLevel.playLevelMusic(): ambient track silenced while
       // the boss is alive but hasn't been engaged yet.
       musicId = 'silence';
+    } else if (depth === 26) {
+      // LastLevel.playLevelMusic: THEME_FINALE until the Amulet is taken.
+      if (amuletObtained) {
+        musicId = 'silence';
+      } else {
+        musicId = 'theme_finale';
+        track = 'theme_finale';
+        loop = true;
+      }
     } else if (depth === 25) {
       // HallsBossLevel: unseal() fades into THEME_FINALE; with the Amulet the
       // level is silent (playLevelMusic -> Music.end()).

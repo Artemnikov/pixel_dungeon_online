@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { Player, Mob, Difficulty } from '../../types/contract';
+import type { Player, Mob, Difficulty, AmuletState } from '../../types/contract';
 import type { MyStats } from '../types';
+import type { Effect } from '../../types/generated/entities';
 import { calculateMaxCharges } from '../../data/weaponSkills';
 
 export interface HeroStateSetters {
@@ -11,7 +12,7 @@ export interface HeroStateSetters {
   setQuickslot?: Dispatch<SetStateAction<Player['quickslot'] | null>>;
   setGold?: (gold: number) => void;
   setEnergy?: (energy: number) => void;
-  setHasAmulet?: (hasAmulet: boolean) => void;
+  setAmuletState?: (amuletState: AmuletState) => void;
   setBossInfo?: (info: {
     name: string;
     hp: number;
@@ -19,7 +20,7 @@ export interface HeroStateSetters {
     shield?: number;
     supercharged?: boolean;
     pylonsActivated?: number;
-    effects?: { key?: string; name?: string; icon?: number; remaining?: number; duration?: number }[];
+    effects?: Effect[];
   } | null) => void;
   setBossLurking?: (bossLurking: boolean) => void;
   setDifficulty?: (difficulty: Difficulty) => void;
@@ -44,11 +45,11 @@ export class HeroStateSync {
     this.setters.setDifficulty?.(difficulty);
   }
 
-  public syncSelfPlayer(
-    sp: Player,
-    hasAmuletPayload?: { player_id?: string; depth?: number } | null,
-    myPlayerId?: string | null,
-  ): void {
+  public syncAmulet(state: AmuletState): void {
+    this.setters.setAmuletState?.(state);
+  }
+
+  public syncSelfPlayer(sp: Player): void {
     this.setters.setInventory(sp.inventory || []);
     this.setters.setEquippedItems({ weapon: sp.equipped_weapon, wearable: sp.equipped_wearable });
     if (this.setters.setBelongings) this.setters.setBelongings(sp.belongings || null);
@@ -57,11 +58,6 @@ export class HeroStateSync {
     if (typeof sp.gold === 'number' && this.setters.setGold) this.setters.setGold(sp.gold);
     if (typeof sp.energy === 'number' && this.setters.setEnergy) this.setters.setEnergy(sp.energy);
 
-    if (this.setters.setHasAmulet) {
-      const holdsAmulet = Boolean(hasAmuletPayload && hasAmuletPayload.player_id === myPlayerId)
-        || (sp.belongings?.backpack?.items || []).some((i: { kind?: string }) => i.kind === 'Amulet');
-      this.setters.setHasAmulet(holdsAmulet);
-    }
 
     this.setters.setMyStats({
       hp: sp.hp,
@@ -75,6 +71,7 @@ export class HeroStateSync {
       maxExp: 5 + (sp.level || 1) * 5,
       effects: sp.active_effects || [],
       classType: sp.class_type || 'warrior',
+      avatarClass: (sp as { appearance_class?: string }).appearance_class || sp.class_type || 'warrior',
       armorTier: (() => { const a = sp.belongings?.armor; return a && 'tier' in a ? a.tier ?? 0 : 0; })(),
       shield: (sp.shields || []).reduce((sum: number, s: { amount?: number }) => sum + (s.amount || 0), 0),
       strength: sp.strength ?? 10,
@@ -132,7 +129,7 @@ export class HeroStateSync {
       shield: (boss.shields || []).reduce((sum, s) => sum + (s.amount || 0), 0),
       supercharged: (boss as { supercharged?: boolean }).supercharged,
       pylonsActivated: (boss as { pylons_activated?: number }).pylons_activated,
-      effects: boss.buffs || [],
+      effects: (boss as { effects?: Effect[] }).effects || [],
     } : null);
   }
 

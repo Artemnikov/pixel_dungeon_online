@@ -444,7 +444,7 @@ def test_strengthening_meal_bonus_damage():
     floor = g._get_or_create_floor(p.floor_id)
 
     g.on_food_eaten(p, Ration(id="r1", name="Ration"))
-    assert p.has_buff("strengthening_meal_tracker")
+    assert p.has_buff("physical_empower")
 
     mob = _mob(hp=50, max_hp=50, x=p.pos.x + 1, y=p.pos.y)
     floor.mobs[mob.id] = mob
@@ -452,7 +452,7 @@ def test_strengthening_meal_bonus_damage():
     res = resolve_melee_attack(p, mob, floor.mobs, mob.pos.x, mob.pos.y, floor=floor, game=g)
     assert res["hit"] is True
     # Decrements tracker
-    b = p.get_buff("strengthening_meal_tracker")
+    b = p.get_buff("physical_empower")
     assert b is not None and b.level == 2
 
 

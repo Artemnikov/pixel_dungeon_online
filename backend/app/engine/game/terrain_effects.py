@@ -4,6 +4,7 @@ import random
 import uuid
 from typing import Dict, Iterable, List, Optional, Tuple
 
+from app.engine.game.barkskin import apply_adrenaline_surge, apply_barkskin
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position, Entity
 from app.engine.entities.buffs import break_stationary_plant_buffs
@@ -281,7 +282,7 @@ class EarthrootPlantEffect(PlantEffect):
         is_warden = _is_warden(activator)
         if is_warden:
             lvl = getattr(activator, "level", getattr(activator, "lvl", 1))
-            activator.add_buff("barkskin", duration=5.0, level=lvl + 5)
+            apply_barkskin(activator, lvl + 5, 5)
         else:
             ht = getattr(activator, "HT", getattr(activator, "max_hp", 20))
             activator.add_buff(
@@ -295,7 +296,7 @@ class EarthrootPlantEffect(PlantEffect):
 class FirebloomPlantEffect(PlantEffect):
     def activate(self, floor: FloorState, pos: Tuple[int, int], plant: dict, activator: Entity, **kwargs) -> None:
         if _is_warden(activator):
-            activator.add_buff("fire_imbue", duration=4.5)
+            activator.add_buff("fire_imbue", duration=50.0 * 0.3)
         else:
             _explode_fire(floor, pos)
 
@@ -303,14 +304,14 @@ class FirebloomPlantEffect(PlantEffect):
 class IcecapPlantEffect(PlantEffect):
     def activate(self, floor: FloorState, pos: Tuple[int, int], plant: dict, activator: Entity, **kwargs) -> None:
         if _is_warden(activator):
-            activator.add_buff("frost_imbue", duration=4.5)
+            activator.add_buff("frost_imbue", duration=50.0 * 0.3)
         _freeze_area(floor, pos, activator, players=kwargs.get("players"))
 
 
 class SorrowmossPlantEffect(PlantEffect):
     def activate(self, floor: FloorState, pos: Tuple[int, int], plant: dict, activator: Entity, **kwargs) -> None:
         if _is_warden(activator):
-            activator.add_buff("toxic_imbue", duration=4.5)
+            activator.add_buff("toxic_imbue", duration=50.0 * 0.3)
         else:
             depth = getattr(floor, "floor_id", 1)
             duration = 5.0 + round(2.0 * depth / 3.0)
@@ -320,7 +321,7 @@ class SorrowmossPlantEffect(PlantEffect):
 class MageroyalPlantEffect(PlantEffect):
     def activate(self, floor: FloorState, pos: Tuple[int, int], plant: dict, activator: Entity, **kwargs) -> None:
         if _is_warden(activator):
-            activator.add_buff("blob_immunity", duration=5.0)
+            activator.add_buff("blob_immunity", duration=20.0 / 2)
         _cure_debuffs(activator)
 
 
@@ -338,7 +339,7 @@ class FadeleafPlantEffect(PlantEffect):
 class SwiftthistlePlantEffect(PlantEffect):
     def activate(self, floor: FloorState, pos: Tuple[int, int], plant: dict, activator: Entity, **kwargs) -> None:
         if _is_warden(activator):
-            activator.add_buff("haste", duration=6.0, level=1)
+            activator.add_buff("haste", duration=1.0, level=1)
         activator.add_buff("time_bubble", duration=6.0, level=1)
 
 
@@ -361,15 +362,15 @@ class StormvinePlantEffect(PlantEffect):
 
 class StarflowerPlantEffect(PlantEffect):
     def activate(self, floor: FloorState, pos: Tuple[int, int], plant: dict, activator: Entity, **kwargs) -> None:
-        activator.add_buff("bless", duration=20.0, level=1)
+        activator.add_buff("bless", duration=30.0, level=1, stack_mode="extend")
         if _is_warden(activator):
-            activator.add_buff("recharging", duration=20.0, level=1)
+            activator.add_buff("recharging", duration=30.0, level=1, stack_mode="extend")
 
 
 class RotberryPlantEffect(PlantEffect):
     def activate(self, floor: FloorState, pos: Tuple[int, int], plant: dict, activator: Entity, **kwargs) -> None:
         if _is_warden(activator):
-            activator.add_buff("adrenaline_surge", duration=30.0, level=1)
+            apply_adrenaline_surge(activator, 1, 200.0)
         else:
             _create_gas(floor, pos, 100, "toxic_gas")
         _drop_seed(floor, pos, "rotberry")
@@ -418,8 +419,7 @@ def _trigger_plant_effect(floor: FloorState, pos: Tuple[int, int], plant: dict, 
         talent_info = getattr(activator, "talent_info", None)
         if talent_info and talent_info.talents.get("natures_aid", 0) > 0:
             pts = talent_info.talents.get("natures_aid", 0)
-            duration = (1 + 2 * pts) * 1.0
-            activator.add_buff("barkskin", duration=duration, level=2)
+            apply_barkskin(activator, 2, 1 + 2 * pts)
 
     if not isinstance(activator, Player) and plant_type not in ("blandfruit_bush", "seedpod", "dewcatcher"):
         activator.add_buff("hazard_assist_tracker", duration=10.0, level=1)

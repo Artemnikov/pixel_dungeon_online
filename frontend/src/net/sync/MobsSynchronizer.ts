@@ -54,6 +54,7 @@ export class MobsSynchronizer implements IStateSynchronizer {
         existing.max_hp = m.max_hp;
         existing.shields = m.shields;
         existing.buffs = m.buffs;
+        existing.effects = m.effects;
         existing.ai_state = m.ai_state;
         existing.faction = m.faction;
         if ('activated' in m) (existing as RenderMob & { activated?: boolean }).activated = (m as { activated?: boolean }).activated;

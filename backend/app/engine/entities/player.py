@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 
 from pydantic import BaseModel, Field, computed_field, model_validator, SerializeAsAny
 
-from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff, is_rooted
+from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff, is_immobilized
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent, Subclass
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 from app.engine.talents.registry import MODIFIERS
@@ -169,6 +169,25 @@ class CharacterClass:
     NECROMANCER = "necromancer"
 
 
+class IconTint(BaseModel):
+    # noosa Visual colour transform applied to a buff icon: out = tex*m + a
+    # (SPD Buff.tintIcon -> hardlight / brightness / tint / invert).
+    rm: float = 1.0
+    gm: float = 1.0
+    bm: float = 1.0
+    ra: float = 0.0
+    ga: float = 0.0
+    ba: float = 0.0
+
+
+class EffectDescPart(BaseModel):
+    # One Messages.get(this, key, args...) piece of a SPD Buff.desc(), joined
+    # to the previous piece with `sep`.
+    key: str = "desc"
+    args: List[Union[str, int, float]] = Field(default_factory=list)
+    sep: str = ""
+
+
 class Effect(BaseModel):
     # A generic active buff/debuff, mirroring SPD's Buff + BuffIndicator. `icon`
     # is the index into the buffs.png icon sheet (see BuffIndicator constants).
@@ -177,6 +196,16 @@ class Effect(BaseModel):
     icon: int
     remaining: float = 0.0
     duration: float = 0.0
+    level: Optional[int] = None
+    # SPD Buff.iconFadePercent (0..1), iconTextDisplay, tintIcon and buffType.
+    fade: float = 0.0
+    text: str = ""
+    tint: Optional[IconTint] = None
+    kind: str = "neutral"
+    # SPD message namespace, the name() message key, and the desc() pieces.
+    msg: str = ""
+    name_key: str = "name"
+    desc: List[EffectDescPart] = Field(default_factory=list)
 
 class DropEntry(BaseModel):
     item_kind: str
@@ -272,6 +301,13 @@ class Mob(Entity):
     act_blocking: bool = Field(default=False, exclude=True)
     spawn_delay: float = Field(default=0.0, exclude=True)
     act_spent: Optional[float] = Field(default=None, exclude=True)
+    # SPD AscensionChallenge on mobs: `asc_seen` latches on the first tick
+    # (Mob.onAdd firstAdded), `asc_mod` caches statModifier once the curse is
+    # active, `asc_haste` is enemySpeedModifier's stack condition.
+    asc_seen: bool = Field(default=False, exclude=True)
+    asc_applied: bool = Field(default=False, exclude=True)
+    asc_mod: float = Field(default=1.0, exclude=True)
+    asc_haste: bool = Field(default=False, exclude=True)
 
     def die(self, attacker=None, floor_mobs=None, tile_x=0, tile_y=0, players=None):
         pass
@@ -317,6 +353,8 @@ class Player(Entity):
     # (masked until discovered by them).
     discovered_kinds: Set[str] = Field(default_factory=set)
     gold: int = 0
+    # SPD Statistics.goldCollected (score input): every gold pile picked up.
+    gold_collected: int = 0
     energy: int = 0
     websocket_id: Optional[str] = None
     is_downed: bool = False
@@ -364,6 +402,9 @@ class Player(Entity):
     # Fadeleaf warden path): consumed by movement.move_entity which performs
     # the actual transition up one depth like a STAIRS_UP step.
     pending_ascend: bool = False
+    # SPD HallsBossLevel.activateTransition: the Amulet holder stepped on the
+    # depth-25 entrance and is being asked whether to start the ascent.
+    pending_amulet_ascent: bool = Field(default=False, exclude=True)
     action_until: float = 0.0
     # Hold Fast (warrior T3): ticks since the player last moved.
     stationary_ticks: int = 0
@@ -384,6 +425,9 @@ class Player(Entity):
     _moved_this_turn: bool = False
     # SPD time the player's last turn-room action cost (`hero.cooldown()`).
     _last_turn_cost: Optional[float] = None
+    # SPD hero.spend(-hero.cooldown()): set by an action that refunds its own
+    # time (first Amulet pickup); a turn room then doesn't count the turn.
+    _turn_refund: bool = False
 
     @property
     def is_active(self) -> bool:
@@ -481,6 +525,12 @@ class Player(Entity):
     # Gladiator combo (uncapped hit-counter, SPD actors/buffs/Combo.java)
     combo_count: int = 0
     combo_timer: float = 0.0
+    # SPD Combo.initialComboTime: the combo time set by the last hit (fade).
+    combo_initial_time: float = 5.0
+    prismatic_hp: float = 0.0  # SPD PrismaticGuard.HP
+    # SPD ScrollOfChallenge.ChallengeArena.arenaPositions (server-only).
+    challenge_arena_cells: Set[Tuple[int, int]] = Field(default_factory=set, exclude=True)
+    challenge_arena_floor: int = Field(default=0, exclude=True)
     # Once-per-buff-lifetime combo move flags
     clobber_used: bool = False
     parry_used: bool = False
@@ -679,27 +729,17 @@ class Player(Entity):
     def equipped_wearable(self) -> Optional[AnyItem]:
         return self.belongings.armor
 
+    def life_link_partner(self) -> Optional[Any]:
+        return getattr(self, "_active_powered_ally", None)
+
     def take_damage(self, amount: int, is_split_damage: bool = False):
         if self.is_admin:
             return 0
         if self.is_downed:
             return 0
-        # Timekeeper's Hourglass Stasis: suspended outside time — immune to harm.
-        if self.has_buff("time_stasis"):
+        amount = self.buff_damage(amount, is_split_damage)
+        if amount is None:
             return 0
-        # Easy-mode spawn protection: brief invulnerability window after a
-        # resurrection so a mob camping STAIRS_UP can't instantly re-kill
-        # the reborn hero.
-        if self.has_buff("spawn_protection"):
-            return 0
-
-        # Life Link damage split with Light Ally
-        if not is_split_damage and self.has_buff("life_link"):
-            ally = getattr(self, "_active_powered_ally", None)
-            if ally is not None and getattr(ally, "is_alive", False):
-                split = amount // 2
-                amount = amount - split
-                ally.take_damage(split, is_split_damage=True)
 
         # Deathless Fury (warrior T3 berserker): a fatal blow while raging with
         # power>=1 triggers Berserk instead of killing (cheat death, SPD
@@ -826,12 +866,21 @@ class Player(Entity):
             return w.surprise_damage_floor
         return 0.0
 
+    def appearance_class(self) -> str:
+        """HeroSprite class shown for this hero: a HeroDisguise's class while
+        it lasts, else the real one."""
+        disguise = get_buff(self.buffs, "disguise")
+        return disguise.source_id if disguise is not None and disguise.source_id else self.class_type
+
     def get_effective_strength(self) -> int:
         """Strongman (warrior T3): effective STR = STR * (1 + 0.03 + 0.05*pts).
         Ring of Might: +ring_bonus (unbuffed)."""
         base = MODIFIERS.apply("strength", self, self.strength)
         from app.engine.entities.rings import might_str_bonus
         base += might_str_bonus(self)
+        # SPD Hero.STR: + AdrenalineSurge.boost (one point lost per interval).
+        from app.engine.game.barkskin import decaying_level
+        base += decaying_level(self, "adrenaline_surge")
         return base
 
     def get_berserk_shield_amount(self) -> int:
@@ -942,9 +991,18 @@ class Player(Entity):
     def get_view_distance(self) -> int:
         return MODIFIERS.apply("view_distance", self, self.view_distance)
 
+    def ht_boost(self) -> int:
+        """ElixirOfMight.HTBoost.boost(): `round(left * boost(15 + 5*lvl) / 5)`
+        with `boost(HT) = round(4 + HT/20)`."""
+        buff = get_buff(self.buffs, "ht_boost")
+        if buff is None or buff.level <= 0:
+            return 0
+        per = int(4 + (15 + 5 * self.level) / 20.0 + 0.5)
+        return int(buff.level * per / 5.0 + 0.5)
+
     def get_total_max_hp(self) -> int:
         from app.engine.entities.rings import might_ht_multiplier
-        return int(self.max_hp * might_ht_multiplier(self))
+        return int((self.max_hp + self.ht_boost()) * might_ht_multiplier(self))
 
     def add_to_inventory(self, item: ItemBase) -> bool:
         ok = self.belongings.backpack.collect(item)
@@ -1015,6 +1073,9 @@ class Player(Entity):
         for item in self.belongings.equipped_slots():
             if item is not None and not item.is_identified():
                 count += 1
+        # ShardOfOblivion.lootChanceMultiplier also counts recent use of an
+        # unidentified wand or thrown weapon.
+        count += int(self.has_buff("wand_use_tracker")) + int(self.has_buff("thrown_use_tracker"))
         return count
 
     def unequip_item(self, item_id: str) -> bool:
@@ -1041,6 +1102,14 @@ class Player(Entity):
         return 0.0
 
     def attack_proc(self, target) -> None:
+        # Hero.attack: Aggressive Barrier for non-Duelists, 50-turn cooldown.
+        ab = self.talent_info.level("aggressive_barrier")
+        if (ab > 0 and self.class_type != CharacterClass.DUELIST
+                and not self.has_buff("aggressive_barrier_cooldown")
+                and self.hp / max(1, self.get_total_max_hp()) <= 0.5):
+            from app.engine.game.charm import set_barrier
+            set_barrier(self, 1 + 2 * ab)
+            add_buff(self.buffs, "aggressive_barrier_cooldown", duration=50.0, level=1)
         if self.subclass_info.subclass == Subclass.BERSERKER and self.berserk_cooldown <= 0:
             endless_level = self.subclass_info.talent_info.level("endless_rage")
             max_power = 1.0 + 0.1667 * endless_level
@@ -1048,23 +1117,27 @@ class Player(Entity):
         if self.subclass_info.subclass == Subclass.GLADIATOR:
             self.combo_count += 1
             self.combo_timer = max(self.combo_timer, 5.0)
+            self.combo_initial_time = self.combo_timer
 
     def defense_proc(self, raw_damage: int, attacker, floor_mobs: dict, tile_x: int, tile_y: int, **kwargs) -> int:
-        from app.engine.entities.buffs import has_buff
-
-        # Endure (warrior armor ability): bank half of incoming damage and
-        # reduce the rest by damageMulti (lowered further by Shrug It Off).
-        if has_buff(self.buffs, "endure_tracker"):
-            self.endure_banked += raw_damage * 0.5
-            shrug = self.subclass_info.talent_info.level("shrug_it_off")
-            damage_multi = 0.5 * (0.8 ** shrug)
-            raw_damage = int(raw_damage * damage_multi)
+        for _p, _s, bt, buff in tuple(self.buffs.hooked("defense_proc")):
+            raw_damage = bt.defense_proc(self, buff, raw_damage, attacker)
 
         # Protective Shadows (rogue T1): DR while invisible
         ps = self.subclass_info.talent_info.level("protective_shadows")
         if ps > 0 and self.invisible > 0:
             dr_pct = 0.08 * ps
             raw_damage = max(0, raw_damage - int(raw_damage * dr_pct))
+
+        # CapeOfThorns.Thorns.proc (Hero.defenseProc).
+        from app.engine.game.cape_of_thorns import thorns_proc
+        raw_damage, hit_back = thorns_proc(self, raw_damage, attacker)
+        if hit_back > 0 and getattr(attacker, "is_alive", False):
+            attacker.take_damage(hit_back)
+            game = kwargs.get("game")
+            if game is not None:
+                game.add_event("DAMAGE", {"target": attacker.id, "amount": hit_back, "thorns": True},
+                               floor_id=self.floor_id)
 
         return raw_damage
 
@@ -1088,6 +1161,12 @@ class Player(Entity):
         while self.experience >= self.max_exp() and self.level < self.MAX_LEVEL:
             self.experience -= self.max_exp()
             self.level += 1
+            boost = get_buff(self.buffs, "ht_boost")
+            if boost is not None:
+                # HTBoost.onLevelUp: one level of the boost wears off.
+                boost.level -= 1
+                if boost.level <= 0:
+                    remove_buff(self.buffs, "ht_boost")
             self.max_hp += 5
             self.hp += 5
             self.attack_skill += 1
@@ -1135,16 +1214,13 @@ class Player(Entity):
             kit._exp_charge_accum -= 1
 
     def get_movement_speed(self, enemies_nearby: bool = False) -> float:
-        from app.engine.entities.buffs import is_frozen
-        if self.has_buff("paralysis") or self.has_buff("stagger") or is_frozen(self.buffs) or is_rooted(self):
+        if is_immobilized(self):
             return 0.0
 
-        mult = 1.0
-        if self.has_buff("haste"):
-            mult *= 2.0
+        from app.engine.entities.char_speed import buff_speed_multiplier, time_scale
+        mult = buff_speed_multiplier(self)
         mult = MODIFIERS.apply("movement_speed", self, mult)
-        if self.has_buff("slow") or self.has_buff("chill"):
-            mult *= 0.5
+        mult *= time_scale(self)
 
         from app.engine.entities.rings import haste_multiplier
         mult *= haste_multiplier(self)
@@ -1153,6 +1229,9 @@ class Player(Entity):
         armor = getattr(self.belongings, "armor", None)
         if armor is not None:
             mult *= speed_boost(self, armor, enemies_nearby=enemies_nearby)
+
+        for _p, _s, bt, buff in self.buffs.hooked("clamp_speed"):
+            mult = bt.clamp_speed(self, buff, mult)
 
         return max(0.1, mult)
 
@@ -1198,8 +1277,8 @@ class Player(Entity):
             speed += 0.6
         if self.has_buff("adrenaline"):
             speed *= 1.5
-        if self.has_buff("slow") or self.has_buff("chill"):
-            speed *= 0.5
+        from app.engine.entities.char_speed import time_scale
+        speed *= time_scale(self)
 
         return delay / max(0.1, speed)
 

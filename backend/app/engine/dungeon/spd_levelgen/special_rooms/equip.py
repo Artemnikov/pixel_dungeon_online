@@ -572,8 +572,7 @@ class CrystalChoiceRoom(SpecialRoom):
         chest_pos = level.point_to_cell(room2.center(rng))
         chest = level.drop(frozenset(), chest_pos)
         chest.type = "CHEST"
-        # chest.autoExplored = true -- not modeled (GenHeap has no such field;
-        # it only affects exploration-bonus bookkeeping, zero-RNG either way).
+        chest.auto_explored = True
 
         level.add_item_to_spawn(frozenset({"CrystalKey"}))
 

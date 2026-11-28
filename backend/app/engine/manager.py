@@ -65,6 +65,9 @@ from app.engine.game.artifacts import ArtifactsMixin
 from app.engine.game.duelist import DuelistMixin
 from app.engine.game.cleric import ClericMixin
 from app.engine.game.public_room import PublicRoomMixin
+from app.engine.game.amulet_flow import AmuletFlowMixin
+from app.engine.game.ascension import AscensionMixin
+from app.engine.game.run_score import RunScoreMixin
 
 
 class GameInstance(
@@ -100,6 +103,9 @@ class GameInstance(
     VisionMixin,
     SerializationMixin,
     PublicRoomMixin,
+    AmuletFlowMixin,
+    AscensionMixin,
+    RunScoreMixin,
 ):
     def __init__(self, game_id: str, seed: Optional[str] = None,
                  turn_timer_seconds: float = DEFAULT_TURN_TIMER_SECONDS):
@@ -123,6 +129,8 @@ class GameInstance(
         # ability cooldowns). Real-time charges 1; turn-based charges a whole
         # game turn so tick-counted constants stay correct in both modes.
         self.sim_ticks: int = 1
+        # Per-tick mob buff icons (game/serialization.py), shared by every viewer.
+        self._mob_effects: dict = {}
 
         self.players: Dict[str, Player] = {}
         self.floors: Dict[int, FloorState] = {}
@@ -165,10 +173,14 @@ class GameInstance(
         # avoidable damage (SPD Statistics.qualifiedForBossChallengeBadge)
         self.qualified_for_boss_challenge: bool = False
 
+        # SPD Statistics run flags for the Amulet / ascension / win flow.
+        self._init_run_state()
+
         # DimensionalSundial day/night cycle start (unix timestamp).
         self.game_start_time = time.time()
 
         # Seed + RunState for SPD-parity level generation.
+        self.seed_text = seed
         if seed:
             from app.engine.dungeon.dungeon_seed import convert_from_text
             self.master_seed = convert_from_text(seed)

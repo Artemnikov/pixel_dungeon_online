@@ -1,62 +1,25 @@
 import random
 import time
-from typing import Callable, Dict, Optional, TYPE_CHECKING
+from typing import Callable, Optional, TYPE_CHECKING
 
+from app.engine.entities.buffs import buff_hooks, fold_buffs
+from app.engine.entities.items.equip import MissileWeapon
 from app.engine.systems.rogue_prep import (
     prep_tier, prep_damage_bonus, prep_damage_rolls, prep_ko_threshold,
 )
 from app.engine.entities.talent_enum import Subclass
 from app.engine.talents.registry import MODIFIERS
+from app.engine.game.ascension import asc_mod
 
 if TYPE_CHECKING:
     from app.engine.entities.base import Entity, Position
 
 
-class AttackProcStrategy:
-    """Strategy interface for on-hit procs from active buffs / imbues."""
-    def proc(self, attacker: "Entity", defender: "Entity", damage: int, is_ranged: bool = False, add_event: Optional[Callable] = None, **kwargs) -> None:
-        pass
-
-
-class FrostImbueProc(AttackProcStrategy):
-    def proc(self, attacker: "Entity", defender: "Entity", damage: int, is_ranged: bool = False, add_event: Optional[Callable] = None, **kwargs) -> None:
-        if damage > 0 and hasattr(defender, "add_buff"):
-            defender.add_buff("chill", duration=3.0, level=1, stack_mode="extend")
-            if add_event:
-                floor_id = getattr(attacker, "floor_id", 0)
-                pos = getattr(defender, "pos", None)
-                x = getattr(pos, "x", 0) if pos else 0
-                y = getattr(pos, "y", 0) if pos else 0
-                add_event("PLAY_SOUND", {"sound": "FREEZE", "x": x, "y": y}, floor_id=floor_id)
-
-
-class FireImbueProc(AttackProcStrategy):
-    def proc(self, attacker: "Entity", defender: "Entity", damage: int, is_ranged: bool = False, add_event: Optional[Callable] = None, **kwargs) -> None:
-        if damage > 0 and hasattr(defender, "add_buff"):
-            defender.add_buff("burning", duration=3.0, level=1, stack_mode="extend")
-
-
-class ToxicImbueProc(AttackProcStrategy):
-    def proc(self, attacker: "Entity", defender: "Entity", damage: int, is_ranged: bool = False, add_event: Optional[Callable] = None, **kwargs) -> None:
-        if damage > 0 and hasattr(defender, "add_buff"):
-            defender.add_buff("poison", duration=3.0, level=1, stack_mode="extend")
-
-
-ATTACK_BUFF_PROCS: Dict[str, AttackProcStrategy] = {
-    "frost_imbue": FrostImbueProc(),
-    "fire_imbue": FireImbueProc(),
-    "toxic_imbue": ToxicImbueProc(),
-}
-
-
 def apply_attack_buff_procs(attacker: "Entity", defender: "Entity", damage: int, is_ranged: bool = False, add_event: Optional[Callable] = None, **kwargs) -> None:
-    buffs = getattr(attacker, "buffs", None)
-    if not buffs or damage <= 0:
+    if damage <= 0:
         return
-    for buff in buffs:
-        proc_strategy = ATTACK_BUFF_PROCS.get(buff.type)
-        if proc_strategy is not None:
-            proc_strategy.proc(attacker, defender, damage, is_ranged=is_ranged, add_event=add_event, **kwargs)
+    for _p, _s, bt, buff in tuple(buff_hooks(attacker, "attack_proc")):
+        bt.attack_proc(attacker, buff, defender, damage, is_ranged=is_ranged, add_event=add_event, **kwargs)
 
 
 def _apply_earthroot_armor(defender, amount: int, depth: int) -> int:
@@ -124,7 +87,6 @@ _UNAWARE_AI_STATES = ("idle", "sleeping", "wandering", "passive")
 # hunting through resolve_*_attack for a bare literal.
 SUCKER_PUNCH_STAGGER_SECONDS = 1.0          # rogue T1: stagger duration per talent point
 SUCKER_PUNCH_TRACKER = "sucker_punch_tracker"
-FOLLOWUP_STRIKE_BONUS_PER_LEVEL = 0.17      # huntress T1: melee dmg bonus after a ranged hit
 POINT_BLANK_BONUS_PER_LEVEL = 0.25          # huntress T3: ranged dmg bonus at close range
 FURY_DAMAGE_MULTIPLIER = 1.5
 BERSERK_POWER_DAMAGE_SCALE = 0.5
@@ -275,11 +237,17 @@ def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Ent
     if ti is None:
         return effective
 
-    # Followup Strike (huntress T1): +dmg on melee after ranged hit
-    if not is_ranged:
-        fs = ti.level("followup_strike")
-        if fs > 0 and getattr(attacker, "_last_action", None) == "ranged":
-            effective = int(effective * (1.0 + fs * FOLLOWUP_STRIKE_BONUS_PER_LEVEL))
+    # Followup Strike (Talent.onAttackProc): a thrown/ranged hit marks the
+    # enemy for 5 turns; the next melee hit on it deals +1+points.
+    fs = ti.level("followup_strike")
+    if fs > 0 and defender is not None and defender.is_alive and getattr(defender, "faction", None) != attacker.faction:
+        if is_ranged:
+            attacker.add_buff("followup_strike_tracker", duration=5.0, level=1, source_id=defender.id)
+        else:
+            tracker = attacker.get_buff("followup_strike_tracker")
+            if tracker is not None and tracker.source_id == defender.id:
+                effective += 1 + fs
+                attacker.remove_buff("followup_strike_tracker")
 
     # Point Blank (huntress T3): extra ranged damage at close range
     if is_ranged:
@@ -288,6 +256,18 @@ def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Ent
             effective = int(effective * (1.0 + pb * POINT_BLANK_BONUS_PER_LEVEL))
 
     return effective
+
+
+def _parry(defender: "Entity") -> Optional[str]:
+    for _p, _s, bt, buff in tuple(buff_hooks(defender, "parry")):
+        verb = bt.parry(defender, buff)
+        if verb is not None:
+            return verb
+    return None
+
+
+def _sure_hit(attacker: "Entity") -> bool:
+    return any(bt.sure_hit(attacker, buff) for _p, _s, bt, buff in buff_hooks(attacker, "sure_hit"))
 
 
 def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False) -> int:
@@ -299,6 +279,8 @@ def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "E
 
     if attacker.has_fury:
         effective = int(effective * FURY_DAMAGE_MULTIPLIER)
+
+    effective = fold_buffs(attacker, "attack_mult", effective, defender)
 
     berserk_power = getattr(attacker, "berserk_power", 0.0)
     berserk_active = getattr(attacker, "berserk_active", False)
@@ -324,14 +306,8 @@ def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "E
         effective = int(effective * VULNERABLE_DAMAGE_MULTIPLIER)
 
     # Rogue Death Mark: marked foes take 25% more damage.
-    if defender.has_buff("death_mark"):
-        effective = int(effective * DEATH_MARK_DAMAGE_MULTIPLIER)
-
-    # Degrade: reduces equipment effectiveness (15% less damage dealt).
-    if attacker.has_buff("degrade"):
-        effective = int(effective * DEGRADE_DAMAGE_MULTIPLIER)
-
-    return effective
+    effective = fold_buffs(defender, "damage_taken_mult", effective)
+    return fold_buffs(attacker, "damage_dealt_mult", effective)
 
 
 def _check_grim(attacker: "Entity", defender: "Entity", result: dict):
@@ -392,6 +368,8 @@ def resolve_melee_attack(
 
     if not attacker.is_alive or not defender.is_alive:
         return result
+    if game is not None:
+        game.quest_penalty_on_attack(attacker, defender)
 
     # Afterimage decoy (Feint armor ability): attacker strikes decoy, triggers Feint talents
     if getattr(defender, "type", "") == "afterimage":
@@ -408,36 +386,13 @@ def resolve_melee_attack(
         result["damage"] = 1
         return result
 
-    # Defender infinite evasion effects: Shield Guard, Monk Focus, Liquid Agility R2
-    if defender.has_buff("focus_parry_buff"):
-        defender.remove_buff("focus_parry_buff")
+    parry_verb = _parry(defender)
+    if parry_verb is not None:
         result["missed"] = True
-        result["defense_verb"] = "parried"
-        return result
-    if defender.has_buff("guard_tracker"):
-        result["missed"] = True
-        result["defense_verb"] = "blocked"
-        return result
-    if defender.has_buff("liquid_agility_evasion") and getattr(defender.get_buff("liquid_agility_evasion"), "level", 0) >= 2:
-        defender.remove_buff("liquid_agility_evasion")
-        result["missed"] = True
-        result["defense_verb"] = "dodged"
+        result["defense_verb"] = parry_verb
         return result
 
-    # Attacker guaranteed hit (infinite accuracy) checks
-    pa_buff = attacker.get_buff("precise_assault_tracker") if hasattr(attacker, "get_buff") else None
-    la_buff = attacker.get_buff("liquid_agility_accuracy") if hasattr(attacker, "get_buff") else None
-    spin_buff = attacker.get_buff("spin_tracker") if hasattr(attacker, "get_buff") else None
-    charged_shot_buff = attacker.get_buff("charged_shot") if hasattr(attacker, "get_buff") else None
-
-    if (
-        guaranteed_hit
-        or defender.has_buff("illuminated")
-        or (pa_buff is not None and pa_buff.level >= 3)
-        or (la_buff is not None and la_buff.level >= 2)
-        or spin_buff is not None
-        or charged_shot_buff is not None
-    ):
+    if guaranteed_hit or defender.has_buff("illuminated") or _sure_hit(attacker):
         result["hit"] = True
     elif getattr(attacker, "invisible", 0) > 0 and _can_surprise_attack(attacker):
         result["surprise"] = True
@@ -449,53 +404,27 @@ def resolve_melee_attack(
     elif getattr(attacker, "is_admin", False):
         result["hit"] = True
     else:
-        atk_acc = attacker.attack_skill
-        if attacker.has_buff("hex"):
-            atk_acc = int(atk_acc * HEX_ACCURACY_MULTIPLIER)
-        if attacker.has_buff("daze"):
-            atk_acc = int(atk_acc * DAZE_ACCURACY_MULTIPLIER)
-        if attacker.has_buff("sword_dance"):
-            atk_acc = int(atk_acc * 1.5)
-        if pa_buff is not None:
-            mult = 5.0 if pa_buff.level == 2 else 2.0
-            atk_acc = int(atk_acc * mult)
-        if la_buff is not None and la_buff.level == 1:
-            atk_acc = int(atk_acc * 3.0)
+        atk_acc = fold_buffs(attacker, "accuracy", attacker.attack_skill, False)
 
-        def_ev = defender.get_effective_defense_skill()
-        if defender.has_buff("hex"):
-            def_ev = int(def_ev * HEX_DEFENSE_MULTIPLIER)
-        if defender.has_buff("defensive_stance"):
-            def_ev = int(def_ev * 3.0)
-        la_ev = defender.get_buff("liquid_agility_evasion") if hasattr(defender, "get_buff") else None
-        if la_ev is not None and la_ev.level == 1:
-            def_ev = int(def_ev * 3.0)
+        def_ev = fold_buffs(defender, "evasion", defender.get_effective_defense_skill(), False)
 
         if hasattr(attacker, "belongings"):
             from app.engine.entities.rings import accuracy_multiplier
             atk_acc = int(atk_acc * accuracy_multiplier(attacker))
         if attacker.has_buff("wayward_buff"):
             atk_acc //= 2
-        acu_roll = random.random() * atk_acc
-        def_roll = random.random() * def_ev
+        acu_roll = random.random() * atk_acc * asc_mod(attacker)
+        def_roll = random.random() * def_ev * asc_mod(defender)
         if acu_roll < def_roll:
+            if game is not None:
+                game.quest_penalty_on_miss(attacker, defender)
             result["missed"] = True
             result["defense_verb"] = defender.defense_verb
             return result
         result["hit"] = True
 
-    # Consume single-use accuracy trackers
-    if hasattr(attacker, "remove_buff"):
-        if pa_buff is not None:
-            attacker.remove_buff("precise_assault_tracker")
-        if la_buff is not None:
-            attacker.remove_buff("liquid_agility_accuracy")
-        if charged_shot_buff is not None:
-            attacker.remove_buff("charged_shot")
-
-    # Attacking breaks Guard
-    if hasattr(attacker, "remove_buff") and attacker.has_buff("guard_tracker"):
-        attacker.remove_buff("guard_tracker")
+    for _p, _s, bt, buff in tuple(buff_hooks(attacker, "strike_landed")):
+        bt.strike_landed(attacker, buff)
 
     result["rolled"] = True
     result["crit"] = result["surprise"]
@@ -530,14 +459,8 @@ def resolve_melee_attack(
                         _dispel_stealth(attacker)
                         return result
 
-    # Duelist Strengthening Meal: +3 damage per hit
-    if hasattr(attacker, "get_buff") and attacker.has_buff("strengthening_meal_tracker"):
-        sm_buff = attacker.get_buff("strengthening_meal_tracker")
-        if sm_buff and sm_buff.level > 0:
-            dmg_bonus += 3
-            sm_buff.level -= 1
-            if sm_buff.level <= 0:
-                attacker.remove_buff("strengthening_meal_tracker")
+    for _p, _s, bt, buff in tuple(buff_hooks(attacker, "melee_bonus")):
+        dmg_bonus = bt.melee_bonus(attacker, buff, dmg_bonus)
 
     # Duelist Patient Strike: bonus damage on melee attack after waiting
     if getattr(attacker, "patient_strike_ready", False):
@@ -549,15 +472,6 @@ def resolve_melee_attack(
             if ps_level > 0:
                 dmg_bonus += random.randint(1, 2) if ps_level == 1 else 2
         attacker.patient_strike_ready = False
-
-    # Duelist Spin Tracker (Flail)
-    if hasattr(attacker, "get_buff") and attacker.has_buff("spin_tracker"):
-        spin_buff = attacker.get_buff("spin_tracker")
-        if spin_buff and spin_buff.level > 0:
-            weapon = getattr(getattr(attacker, "belongings", None), "weapon", None)
-            w_lvl = getattr(weapon, "level", 0) if weapon else 0
-            dmg_bonus += spin_buff.level * (8 + 2 * w_lvl)
-            attacker.remove_buff("spin_tracker")
 
     # Duelist Deadly Followup: +10%/+20%/+30% damage on targets hit by missiles
     if hasattr(defender, "get_buff") and defender.has_buff("deadly_followup_tracker"):
@@ -577,15 +491,12 @@ def resolve_melee_attack(
             else:
                 dmg_roll = attacker.get_damage_min()
     dmg_roll = int((dmg_roll + dmg_bonus) * dmg_multi)
-    if attacker.has_buff("weakness"):
-        dmg_roll = round(dmg_roll * WEAKNESS_DAMAGE_MULTIPLIER)
-    if attacker.has_buff("bless") and getattr(defender, "faction", None) == "enemy":
-        dmg_roll = round(dmg_roll * BLESS_DAMAGE_MULTIPLIER)
+    dmg_roll = fold_buffs(attacker, "damage_roll", dmg_roll, defender)
+    dmg_roll = int(dmg_roll * asc_mod(attacker))
 
-    dr_roll = random.randint(defender.get_dr_min(), defender.get_dr_max())
-    if defender.has_buff("holy_ward"):
-        hw_buff = defender.get_buff("holy_ward")
-        dr_roll += hw_buff.level if hw_buff and hw_buff.level > 0 else 1
+    dr_roll = round(defender.dr_roll() * asc_mod(defender))
+    for _p, _s, bt, buff in buff_hooks(defender, "dr_bonus"):
+        dr_roll += bt.dr_bonus(defender, buff)
 
     raw_damage = max(0, dmg_roll - dr_roll)
 
@@ -668,8 +579,10 @@ def resolve_melee_attack(
         effective_damage = int(effective_damage * tenacity_multiplier(defender))
 
     # Earthroot armor: absorbs a flat chunk from the hit, depleting the pool.
+    floor_depth = getattr(floor, "floor_id", 1)
     effective_damage = _apply_earthroot_armor(
-        defender, max(0, effective_damage), getattr(floor, "floor_id", 1)
+        defender, max(0, effective_damage),
+        game.scaling_depth(floor_depth) if game is not None else floor_depth,
     )
 
     hp_before = defender.hp
@@ -706,7 +619,10 @@ def resolve_melee_attack(
         _check_kinetic(attacker, raw_damage, defender, hp_before)
 
     if hasattr(attacker, "attack_proc") and actual_damage > 0:
-        attacker.attack_proc(defender)
+        if game is not None:
+            game.run_attack_proc(attacker, defender, floor)
+        else:
+            attacker.attack_proc(defender)
         pending = getattr(attacker, "_pending_sound", None)
         if pending:
             add_event("PLAY_SOUND", {"sound": pending}, floor_id=getattr(attacker, "floor_id", 0))
@@ -833,6 +749,8 @@ def resolve_ranged_attack(
 
     if not attacker.is_alive or not defender.is_alive:
         return result
+    if game is not None:
+        game.quest_penalty_on_attack(attacker, defender)
 
     if getattr(attacker, "invisible", 0) > 0 and _can_surprise_attack(attacker, weapon=item):
         result["surprise"] = True
@@ -843,18 +761,14 @@ def resolve_ranged_attack(
     elif getattr(attacker, "is_admin", False):
         result["hit"] = True
     else:
-        attack_skill = attacker.attack_skill
-        if attacker.has_buff("hex"):
-            attack_skill = int(attack_skill * HEX_ACCURACY_MULTIPLIER)
+        attack_skill = fold_buffs(attacker, "accuracy", attacker.attack_skill, True)
         proj_momentum = getattr(attacker, "subclass_info", None) and attacker.subclass_info.talent_info.level("projectile_momentum")
         if proj_momentum and getattr(attacker, "freerun_seconds", 0) > 0:
             attack_skill *= 1 + proj_momentum * PROJECTILE_MOMENTUM_ACCURACY_SCALE
-        def_ev = defender.get_effective_defense_skill()
-        if defender.has_buff("hex"):
-            def_ev = int(def_ev * HEX_DEFENSE_MULTIPLIER)
+        def_ev = fold_buffs(defender, "evasion", defender.get_effective_defense_skill(), True)
         acc_mult = getattr(item, "acc_factor", 1.0)
-        acu_roll = random.random() * attack_skill * acc_mult
-        def_roll = random.random() * def_ev
+        acu_roll = random.random() * attack_skill * acc_mult * asc_mod(attacker)
+        def_roll = random.random() * def_ev * asc_mod(defender)
         if acu_roll < def_roll:
             result["missed"] = True
             result["defense_verb"] = defender.defense_verb
@@ -871,7 +785,13 @@ def resolve_ranged_attack(
     if hasattr(attacker, "belongings"):
         from app.engine.entities.rings import sharpshooting_damage_bonus
         dmg_roll += sharpshooting_damage_bonus(attacker)
-    dr_roll = random.randint(defender.get_dr_min(), defender.get_dr_max())
+    dmg_roll = int(dmg_roll * asc_mod(attacker))
+    dr_roll = round(defender.dr_roll() * asc_mod(defender))
+    # Char.attack: a Sniper's missile weapons ignore armor beyond melee range.
+    sub = getattr(getattr(attacker, "subclass_info", None), "subclass", None)
+    if (sub == "sniper" and isinstance(item, MissileWeapon)
+            and max(abs(attacker.pos.x - defender.pos.x), abs(attacker.pos.y - defender.pos.y)) > 1):
+        dr_roll = 0
     raw_damage = max(0, dmg_roll - dr_roll)
 
     # Invisibility dispel on attack
@@ -889,8 +809,10 @@ def resolve_ranged_attack(
         effective_damage *= 4
 
     # Earthroot armor: absorbs a flat chunk from the hit, depleting the pool.
+    floor_depth = getattr(floor, "floor_id", 1)
     effective_damage = _apply_earthroot_armor(
-        defender, max(0, effective_damage), getattr(floor, "floor_id", 1)
+        defender, max(0, effective_damage),
+        game.scaling_depth(floor_depth) if game is not None else floor_depth,
     )
 
     hp_before = defender.hp
@@ -910,7 +832,10 @@ def resolve_ranged_attack(
 
     add_event_fn = add_event or (getattr(game, "add_event", None) if game is not None else None)
     if hasattr(attacker, "attack_proc") and actual_damage > 0:
-        attacker.attack_proc(defender)
+        if game is not None:
+            game.run_attack_proc(attacker, defender, floor)
+        else:
+            attacker.attack_proc(defender)
         pending = getattr(attacker, "_pending_sound", None)
         if pending and add_event_fn:
             add_event_fn("PLAY_SOUND", {"sound": pending}, floor_id=getattr(attacker, "floor_id", 0))

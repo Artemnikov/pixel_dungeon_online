@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import uuid as _uuid
 import random as _random
-from typing import Any, Annotated, Callable, ClassVar, Iterable, Literal, Optional, List, Dict, Tuple, Union
+from typing import Any, Annotated, ClassVar, Iterable, Literal, Optional, List, Dict, Tuple, Union
 
 from pydantic import BaseModel, Field, computed_field, model_validator, SerializeAsAny
 
-from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff
+from app.engine.entities.buffs import Buff, BuffList, canonical_buff, has_buff
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 
@@ -107,50 +107,27 @@ class Shield(BaseModel):
     amount: int = 0
     decay: int = 1  # min(1, amount/decay) removed per tick
     name: str = ""  # logical id for identifying a specific shield
+    partial: float = 0.0  # SPD Barrier.partialLostShield
+
+
+# SPD BlobImmunity.immunities: every harmful blob.
+BLOB_IMMUNITY_EFFECTS = frozenset({
+    "blizzard", "confusion_gas", "corrosive_gas", "electricity", "fire", "eternal_fire",
+    "freezing", "inferno", "paralytic_gas", "regrowth", "shrouding_fog", "stench_gas",
+    "storm_cloud", "toxic_gas", "web", "tengu_fire",
+})
 
 
 def is_immune(entity, effect: str) -> bool:
-    return effect in getattr(entity, "immunities", [])
-
-
-def _detach_invis(entity: Entity) -> None:
-    entity.invisible = max(0, entity.invisible - 1)
-
-
-def _detach_bleed(entity: Entity) -> None:
-    entity.bleed_amount = 0
-    entity.bleed_turns = 0
-    entity.bleeding_level = 0.0
-    entity.bleeding_ticks = 0
-
-
-def _detach_ooze(entity: Entity) -> None:
-    entity.ooze_amount = 0
-    entity.ooze_cooldown = 0
-
-
-def _detach_poison(entity: Entity) -> None:
-    entity.poison_accum = 0.0
-
-
-def _detach_burning(entity: Entity) -> None:
-    entity.burning_accum = 0.0
-    entity.burning_total_seconds = 0.0
-
-
-_BUFF_ATTACH_HANDLERS: Dict[str, Callable[[Entity], None]] = {
-    "invisibility": lambda e: setattr(e, "invisible", e.invisible + 1),
-    "shadows": lambda e: setattr(e, "invisible", e.invisible + 1),
-}
-
-_BUFF_DETACH_HANDLERS: Dict[str, Callable[[Entity], None]] = {
-    "invisibility": _detach_invis,
-    "shadows": _detach_invis,
-    "bleeding": _detach_bleed,
-    "ooze": _detach_ooze,
-    "poison": _detach_poison,
-    "burning": _detach_burning,
-}
+    if effect in BLOB_IMMUNITY_EFFECTS and has_buff(getattr(entity, "buffs", None), "blob_immunity"):
+        return True
+    immunities = getattr(entity, "immunities", None)
+    if not immunities:
+        return False
+    if effect in immunities:
+        return True
+    effect = canonical_buff(effect)
+    return any(canonical_buff(i) == effect for i in immunities)
 
 
 class Entity(BaseModel):
@@ -183,29 +160,8 @@ class Entity(BaseModel):
 
     defense_verb: str = "dodged"
 
-    # Status effect fields (mutated by attack_proc/defense_proc)
-    bleed_amount: int = 0
-    bleed_turns: int = 0
-    ooze_amount: int = 0       # remaining ooze "turns" (caustic DoT)
-    ooze_cooldown: int = 0     # ticks until the next ooze damage application
-
-    # Burning DoT: accumulating tick timer (seconds) for ~1s burn intervals
-    burning_accum: float = 0.0
-    burning_total_seconds: float = 0.0  # total time burning (for inventory destruction)
-
-    # SPD Bleeding: the buff's float level (decays every turn) and the ticks
-    # accumulated toward its next once-per-turn act. See game/bleeding.py.
-    bleeding_level: float = 0.0
-    bleeding_ticks: int = 0
-    # SPD Viscosity.DeferedDamage: pooled damage, released 10% per turn after
-    # a one-turn postpone when fresh. See game/deferred_damage.py.
-    deferred_damage: int = 0
-    deferred_ticks: int = 0
-    deferred_wait: float = 0.0
-
-    # Poison / Corrosion DoT: accumulating tick timer (seconds) for ~1s intervals
-    poison_accum: float = 0.0
-    corrosion_accum: float = 0.0
+    # SPD PinCushion.items: thrown weapons stuck in this character.
+    pin_cushion: List[Any] = Field(default_factory=list, exclude=True)
 
     # Shields (absorption layers)
     shields: List[Shield] = Field(default_factory=list)
@@ -228,40 +184,46 @@ class Entity(BaseModel):
     attack_cooldown: float = 1.0
 
     # Generic buff system
-    buffs: List[Buff] = Field(default_factory=list)
+    buffs: BuffList = Field(default_factory=BuffList)
+
+    def model_post_init(self, context: Any) -> None:
+        super().model_post_init(context)
+        self.buffs.owner = self
+
+    def __deepcopy__(self, memo: Optional[Dict[int, Any]] = None):
+        clone = super().__deepcopy__(memo)
+        clone.buffs.owner = clone
+        return clone
+
+    def __copy__(self):
+        clone = super().__copy__()
+        object.__setattr__(clone, "buffs", BuffList(clone.buffs))
+        clone.buffs.owner = clone
+        return clone
 
     def __setattr__(self, name, value):
         if name in ("hp", "hp_bracket") and value is not None:
             value = int(value)
+        elif name == "buffs":
+            value = BuffList._coerce(value)
+            value.owner = self
         super().__setattr__(name, value)
 
     def add_buff(self, buff_type: str, duration: float, level: int = 0, source_id: Optional[str] = None, stack_mode: str = "replace") -> Optional[Buff]:
-        had_buff = self.has_buff(buff_type)
-        result = add_buff(self.buffs, buff_type, duration, level, source_id, stack_mode)
-        if result is not None and not had_buff:
-            handler = _BUFF_ATTACH_HANDLERS.get(buff_type)
-            if handler is not None:
-                handler(self)
-        return result
+        return self.buffs.add(buff_type, duration, level, source_id, stack_mode)
 
     def remove_buff(self, buff_type: str) -> Optional[Buff]:
-        result = remove_buff(self.buffs, buff_type)
-        if result is not None:
-            handler = _BUFF_DETACH_HANDLERS.get(result.type)
-            if handler is not None:
-                handler(self)
-        return result
+        return self.buffs.discard(buff_type)
 
     def cleanse(self, debuff_types: Iterable[str]) -> None:
-        """Cleanse requested debuffs, automatically executing their detach handlers."""
         for debuff in debuff_types:
-            self.remove_buff(debuff)
+            self.buffs.discard(debuff)
 
     def has_buff(self, buff_type: str) -> bool:
-        return has_buff(self.buffs, buff_type)
+        return self.buffs.get(buff_type) is not None
 
     def get_buff(self, buff_type: str) -> Optional[Buff]:
-        return get_buff(self.buffs, buff_type)
+        return self.buffs.get(buff_type)
 
     def get_stealth(self) -> float:
         base = 0.0
@@ -281,18 +243,20 @@ class Entity(BaseModel):
         return base
 
     def get_dr_min(self) -> int:
-        base = self.dr_min
-        barkskin = self.get_buff("barkskin")
-        if barkskin:
-            base += barkskin.level
-        return base
+        return self.dr_min
 
     def get_dr_max(self) -> int:
-        base = self.dr_max
-        barkskin = self.get_buff("barkskin")
-        if barkskin:
-            base += barkskin.level * 2
-        return base
+        return self.dr_max
+
+    def dr_roll(self) -> int:
+        """SPD `Char.drRoll()`: the DR range roll plus
+        `NormalIntRange(0, Barkskin.currentLevel(this))`."""
+        from app.engine.game.barkskin import barkskin_level
+        dr = _random.randint(self.get_dr_min(), self.get_dr_max())
+        bark = barkskin_level(self)
+        if bark > 0:
+            dr += normal_int_range(0, bark)
+        return dr
 
     def get_damage_min(self) -> int:
         return self.damage_min
@@ -357,6 +321,7 @@ class Entity(BaseModel):
         existing = self.get_shield(name)
         if existing:
             existing.amount += amount
+            existing.partial = 0.0
             return existing
         s = Shield(name=name, amount=amount, priority=priority, decay=decay)
         self.shields.append(s)
@@ -388,13 +353,28 @@ class Entity(BaseModel):
                 active.append(s)
         self.shields = active
 
+    def life_link_partner(self) -> Optional[Any]:
+        return getattr(self, "_owner_ref", None) or getattr(self, "owner", None)
+
+    def buff_damage(self, amount: int, split: bool) -> Optional[int]:
+        """The buff part of `Char.damage`: every `incoming_damage` hook in
+        priority order; None when a buff negates the hit."""
+        for _p, _s, bt, buff in tuple(self.buffs.hooked("incoming_damage")):
+            amount = bt.incoming_damage(self, buff, amount, split)
+            if amount is None:
+                return None
+        return amount
+
+    def take_magic_damage(self, amount: int) -> int:
+        """`Char.damage` from a source in `AntiMagic.RESISTS`."""
+        for _p, _s, bt, buff in tuple(self.buffs.hooked("magic_damage")):
+            amount = bt.magic_damage(self, buff, amount)
+        return self.take_damage(max(0, amount))
+
     def take_damage(self, amount: int, is_split_damage: bool = False):
-        if not is_split_damage and self.has_buff("life_link"):
-            owner = getattr(self, "_owner_ref", None) or getattr(self, "owner", None)
-            if owner is not None and getattr(owner, "is_alive", False):
-                split = amount // 2
-                amount = amount - split
-                owner.take_damage(split, is_split_damage=True)
+        amount = self.buff_damage(amount, is_split_damage)
+        if amount is None:
+            return 0
         amount, _ = self.process_shields(amount)
         self.hp -= amount
         if self.hp <= 0:
@@ -453,6 +433,7 @@ class Action:
     BOOK_READ = "BOOK_READ"      # UnstableSpellbook
     BOOK_READ_RESOLVE = "BOOK_READ_RESOLVE"  # UnstableSpellbook exotic choice
     BOOK_INFUSE = "BOOK_INFUSE"  # UnstableSpellbook (feed a scroll to level up)
+    END = "END"            # Amulet of Yendor: reopen AmuletScene
 
 # Actions that require the player to pick a target cell before resolving.
 TARGETED_ACTIONS = {Action.THROW, Action.ZAP, Action.DIRECT, Action.SHOOT,
@@ -486,6 +467,9 @@ class ItemBase(BaseModel):
     # First-discovery latch: set true once this floor item's cell enters a
     # player's FOV (mirrors SPD's Heap.seen).
     seen: bool = False
+    # Placed by level generation and never picked up since: the only heaps
+    # RegularLevel.levelExplorePercent inspects (others are autoExplored).
+    levelgen: bool = Field(default=False, exclude=True)
 
     # Server time.time() this item was created by a chest-open or monster-death
     # drop (see loot.roll_drops / movement._drop_chest_contents). Used to derive
@@ -569,6 +553,7 @@ class ItemBase(BaseModel):
         Returns True if item was collected (and should be removed from floor), False otherwise."""
         if player.add_to_inventory(self):
             del floor.items[item_id]
+            self.levelgen = False
             game.add_event("PICKUP", {
                 "player": player.id,
                 "item": self.name,

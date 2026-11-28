@@ -23,6 +23,7 @@ from app.engine.entities.wandmaker_quest import DustWraith, NewbornFireElemental
 from app.engine.entities.weapons.weapon_defs import WEP_TIER_ORDER
 from app.engine.entities.buffs import remove_buff
 from app.engine.game.floor_state import FloorState
+from app.engine.game.run_score import QUEST_IMP, QUEST_WANDMAKER
 from app.engine.game.spd_adapter import build_wand_item
 
 # Ghost.java messages_en.properties (actors.mobs.npcs.ghost.*) -- markup
@@ -550,6 +551,7 @@ class NpcEconomyMixin:
         # Imp.flee(): the Imp despawns once the quest is resolved.
         del floor.mobs[npc.id]
         quest.completed = True
+        self.quest_scores[QUEST_IMP] = 4000
 
         self.add_event("DEATH", {"target": npc.id}, floor_id=player.floor_id)
         self.add_event(
@@ -635,6 +637,9 @@ class NpcEconomyMixin:
         # does NOT despawn (unlike Ghost), matching Java exactly.
         quest.wand1_index = None
         quest.wand2_index = None
+        # Other Wandmaker variants award score when their boss is defeated.
+        if quest.quest_type == 1:
+            self.add_quest_score(QUEST_WANDMAKER, 2000)
 
         self.add_event(
             "WANDMAKER_REWARD",

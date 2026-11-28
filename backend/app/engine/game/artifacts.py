@@ -76,48 +76,10 @@ class ArtifactsMixin:
             item.charge = min(item.charge + 1, item.charge_cap)
 
     # -----------------------------------------------------------------------
-    # CapeOfThorns — absorb damage into charge, retaliate at 100
-    # Called from combat (on_player_hit) and also ticks down stale charge.
+    # CapeOfThorns — see game/cape_of_thorns.py (charged by hits taken)
     # -----------------------------------------------------------------------
-    def on_cape_absorb(self, player: Player, damage: int) -> int:
-        """Call when player takes damage while wearing CapeOfThorns.
-        Returns the damage after any absorption (cape absorbs nothing, just charges)."""
-        artifact = player.belongings.artifact
-        if artifact is None or getattr(artifact, "kind", "") != "cape_of_thorns":
-            return damage
-        if not player.belongings.is_equipped(artifact.id) or artifact.cursed:
-            return damage
-
-        artifact.charge = min(artifact.charge_cap, artifact.charge + damage)
-        if artifact.charge >= artifact.charge_cap:
-            self._cape_retaliate(player, artifact)
-        return damage
-
-    def _cape_retaliate(self, player: Player, item: CapeOfThorns) -> None:
-        floor = self._get_or_create_floor(player.floor_id)
-        bonus = 0.30 + item.level * 0.03
-        retaliate_dmg = max(1, round(item.charge * bonus))
-        item.charge = 0
-        _gain_exp(item, 10)
-
-        # Deal retaliate damage to all adjacent hostiles.
-        for mob in floor.mobs.values():
-            if not mob.is_alive or mob.faction == "player":
-                continue
-            if (abs(mob.pos.x - player.pos.x) <= 1 and
-                    abs(mob.pos.y - player.pos.y) <= 1):
-                mob.take_damage(retaliate_dmg)
-                self.add_event("DAMAGE", {
-                    "target": mob.id, "amount": retaliate_dmg, "thorns": True,
-                }, floor_id=player.floor_id)
-
-        self.add_event("CAPE_RETALIATE", {
-            "player": player.id, "damage": retaliate_dmg,
-        }, floor_id=player.floor_id, source_player_id=player.id)
-        self.add_event("PLAY_SOUND", {"sound": "HIT"}, floor_id=player.floor_id)
-
     def _tick_cape(self, player: Player, item: CapeOfThorns, dt: float) -> None:
-        # No passive generation; charge absorbs from hits (see on_cape_absorb).
+        # Thorns charge from hits taken (game/cape_of_thorns.py).
         pass
 
     # -----------------------------------------------------------------------
@@ -276,7 +238,31 @@ class ArtifactsMixin:
     # -----------------------------------------------------------------------
     # TalismanOfForesight — passive charge generation (slow)
     # -----------------------------------------------------------------------
+    def _talisman_awareness(self, player: Player, item: TalismanOfForesight) -> None:
+        """Foresight.checkAwareness: warn while a searchable hidden trap is in
+        the hero's view within 3 tiles."""
+        floor = self._get_or_create_floor(player.floor_id)
+        found = False
+        if not item.cursed and not player.has_buff("magic_immune"):
+            visible = None
+            for (tx, ty), trap in floor.traps.items():
+                if not (trap.hidden and trap.can_be_searched):
+                    continue
+                if abs(tx - player.pos.x) > 3 or abs(ty - player.pos.y) > 3:
+                    continue
+                if visible is None:
+                    visible = set(self.get_visible_tiles(player.pos, radius=self._view_distance(player),
+                                                         floor_id=player.floor_id, viewer_id=player.id))
+                if (tx, ty) in visible:
+                    found = True
+                    break
+        if found and not item.warn:
+            self.add_event("MESSAGE", {"key": "buffs.talisman_foresight.uneasy"}, player_id=player.id)
+        item.warn = found
+
     def _tick_talisman(self, player: Player, item: TalismanOfForesight, dt: float) -> None:
+        if player.belongings.is_equipped(item.id):
+            self._talisman_awareness(player, item)
         if item.charge >= item.charge_cap:
             return
         item._charge_accum += dt

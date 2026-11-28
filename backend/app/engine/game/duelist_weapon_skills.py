@@ -125,7 +125,8 @@ class WeaponSkill(ABC):
             ab_level = player.talent_info.level(Talent.AGGRESSIVE_BARRIER)
             if ab_level > 0:
                 shield_amt = 1 + 2 * ab_level  # 3 at rank 1, 5 at rank 2
-                player.add_shield("aggressive_barrier", shield_amt, priority=1, decay=600)
+                from app.engine.game.charm import set_barrier
+                set_barrier(player, shield_amt)
                 game.add_event(
                     "SHIELD",
                     {"player": player.id, "amount": shield_amt, "source": "aggressive_barrier"},
@@ -137,8 +138,9 @@ class WeaponSkill(ABC):
         """Grants Greater Haste if player has Lethal Haste talent."""
         lh_level = player.talent_info.level(Talent.LETHAL_HASTE)
         if lh_level > 0:
-            duration = 1.0 + 2.0 * lh_level  # 3t at rank 1, 5t at rank 2
-            add_buff(player.buffs, "haste", duration=duration, level=2)
+            # MeleeWeapon.onAbilityKill: effectively 3/5 turns of greater haste.
+            from app.engine.game.greater_haste import apply_greater_haste
+            apply_greater_haste(player, 2 + 2 * lh_level)
 
     def _apply_precise_assault_tracker(self, game: GameInstance, player: Player) -> None:
         """Grants accuracy boost tracker on next melee attack if talent learned."""

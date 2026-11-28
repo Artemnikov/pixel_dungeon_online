@@ -1175,6 +1175,7 @@
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
                 "small_ration": "#/$defs/SmallRation",
                 "smoke_bomb": "#/$defs/SmokeBomb",
@@ -1248,6 +1249,9 @@
               },
               {
                 "$ref": "#/$defs/MissileWeapon"
+              },
+              {
+                "$ref": "#/$defs/Shuriken"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -2052,6 +2056,7 @@
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                  "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
                   "small_ration": "#/$defs/SmallRation",
                   "smoke_bomb": "#/$defs/SmokeBomb",
@@ -2125,6 +2130,9 @@
                 },
                 {
                   "$ref": "#/$defs/MissileWeapon"
+                },
+                {
+                  "$ref": "#/$defs/Shuriken"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -2905,6 +2913,7 @@
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                  "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
                   "small_ration": "#/$defs/SmallRation",
                   "smoke_bomb": "#/$defs/SmokeBomb",
@@ -2978,6 +2987,9 @@
                 },
                 {
                   "$ref": "#/$defs/MissileWeapon"
+                },
+                {
+                  "$ref": "#/$defs/Shuriken"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -3758,6 +3770,7 @@
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                  "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
                   "small_ration": "#/$defs/SmallRation",
                   "smoke_bomb": "#/$defs/SmokeBomb",
@@ -3831,6 +3844,9 @@
                 },
                 {
                   "$ref": "#/$defs/MissileWeapon"
+                },
+                {
+                  "$ref": "#/$defs/Shuriken"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -4611,6 +4627,7 @@
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                  "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
                   "small_ration": "#/$defs/SmallRation",
                   "smoke_bomb": "#/$defs/SmokeBomb",
@@ -4684,6 +4701,9 @@
                 },
                 {
                   "$ref": "#/$defs/MissileWeapon"
+                },
+                {
+                  "$ref": "#/$defs/Shuriken"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -5464,6 +5484,7 @@
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                  "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
                   "small_ration": "#/$defs/SmallRation",
                   "smoke_bomb": "#/$defs/SmokeBomb",
@@ -5537,6 +5558,9 @@
                 },
                 {
                   "$ref": "#/$defs/MissileWeapon"
+                },
+                {
+                  "$ref": "#/$defs/Shuriken"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -6317,6 +6341,7 @@
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                  "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
                   "small_ration": "#/$defs/SmallRation",
                   "smoke_bomb": "#/$defs/SmokeBomb",
@@ -6390,6 +6415,9 @@
                 },
                 {
                   "$ref": "#/$defs/MissileWeapon"
+                },
+                {
+                  "$ref": "#/$defs/Shuriken"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -7896,6 +7924,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "duration": {
+          "default": 0.0,
+          "type": "number"
+        },
         "level": {
           "default": 0,
           "type": "integer"
@@ -7928,6 +7960,7 @@
         "id",
         "type",
         "remaining",
+        "duration",
         "level",
         "source_id",
         "interval",
@@ -8032,6 +8065,14 @@
         "exp": {
           "default": 0,
           "type": "integer"
+        },
+        "cooldown": {
+          "default": 0,
+          "type": "integer"
+        },
+        "charge_partial": {
+          "default": 0.0,
+          "type": "number"
         }
       },
       "type": "object",
@@ -8055,7 +8096,9 @@
         "strength_requirement",
         "charge",
         "charge_cap",
-        "exp"
+        "exp",
+        "cooldown",
+        "charge_partial"
       ]
     },
     "CausticBrew": {
@@ -8847,6 +8890,7 @@
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
                 "small_ration": "#/$defs/SmallRation",
                 "smoke_bomb": "#/$defs/SmokeBomb",
@@ -8920,6 +8964,9 @@
               },
               {
                 "$ref": "#/$defs/MissileWeapon"
+              },
+              {
+                "$ref": "#/$defs/Shuriken"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -11071,6 +11118,54 @@
         "duration": {
           "default": 0.0,
           "type": "number"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "fade": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "text": {
+          "default": "",
+          "type": "string"
+        },
+        "tint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IconTint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kind": {
+          "default": "neutral",
+          "type": "string"
+        },
+        "msg": {
+          "default": "",
+          "type": "string"
+        },
+        "name_key": {
+          "default": "name",
+          "type": "string"
+        },
+        "desc": {
+          "items": {
+            "$ref": "#/$defs/EffectDescPart"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -11078,9 +11173,51 @@
         "name",
         "icon",
         "remaining",
-        "duration"
+        "duration",
+        "level",
+        "fade",
+        "text",
+        "tint",
+        "kind",
+        "msg",
+        "name_key",
+        "desc"
       ],
       "type": "object"
+    },
+    "EffectDescPart": {
+      "properties": {
+        "key": {
+          "default": "desc",
+          "type": "string"
+        },
+        "args": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "sep": {
+          "default": "",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "required": [
+        "key",
+        "args",
+        "sep"
+      ]
     },
     "ElixirOfAquaticRejuvenation": {
       "properties": {
@@ -14030,6 +14167,43 @@
         "exp"
       ]
     },
+    "IconTint": {
+      "properties": {
+        "rm": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "gm": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "bm": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "ra": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "ga": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "ba": {
+          "default": 0.0,
+          "type": "number"
+        }
+      },
+      "type": "object",
+      "required": [
+        "rm",
+        "gm",
+        "bm",
+        "ra",
+        "ga",
+        "ba"
+      ]
+    },
     "InfernalBrew": {
       "properties": {
         "kind": {
@@ -14903,6 +15077,7 @@
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
                 "small_ration": "#/$defs/SmallRation",
                 "smoke_bomb": "#/$defs/SmokeBomb",
@@ -14976,6 +15151,9 @@
               },
               {
                 "$ref": "#/$defs/MissileWeapon"
+              },
+              {
+                "$ref": "#/$defs/Shuriken"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -15870,6 +16048,7 @@
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
                 "small_ration": "#/$defs/SmallRation",
                 "smoke_bomb": "#/$defs/SmokeBomb",
@@ -15943,6 +16122,9 @@
               },
               {
                 "$ref": "#/$defs/MissileWeapon"
+              },
+              {
+                "$ref": "#/$defs/Shuriken"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -17716,58 +17898,6 @@
           "default": "dodged",
           "type": "string"
         },
-        "bleed_amount": {
-          "default": 0,
-          "type": "integer"
-        },
-        "bleed_turns": {
-          "default": 0,
-          "type": "integer"
-        },
-        "ooze_amount": {
-          "default": 0,
-          "type": "integer"
-        },
-        "ooze_cooldown": {
-          "default": 0,
-          "type": "integer"
-        },
-        "burning_accum": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "burning_total_seconds": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "bleeding_level": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "bleeding_ticks": {
-          "default": 0,
-          "type": "integer"
-        },
-        "deferred_damage": {
-          "default": 0,
-          "type": "integer"
-        },
-        "deferred_ticks": {
-          "default": 0,
-          "type": "integer"
-        },
-        "deferred_wait": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "poison_accum": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "corrosion_accum": {
-          "default": 0.0,
-          "type": "number"
-        },
         "shields": {
           "items": {
             "$ref": "#/$defs/Shield"
@@ -17940,19 +18070,6 @@
         "dr_max",
         "max_lvl",
         "defense_verb",
-        "bleed_amount",
-        "bleed_turns",
-        "ooze_amount",
-        "ooze_cooldown",
-        "burning_accum",
-        "burning_total_seconds",
-        "bleeding_level",
-        "bleeding_ticks",
-        "deferred_damage",
-        "deferred_ticks",
-        "deferred_wait",
-        "poison_accum",
-        "corrosion_accum",
         "shields",
         "crit_damage_bonus",
         "grim_max_chance",
@@ -18940,58 +19057,6 @@
           "default": "dodged",
           "type": "string"
         },
-        "bleed_amount": {
-          "default": 0,
-          "type": "integer"
-        },
-        "bleed_turns": {
-          "default": 0,
-          "type": "integer"
-        },
-        "ooze_amount": {
-          "default": 0,
-          "type": "integer"
-        },
-        "ooze_cooldown": {
-          "default": 0,
-          "type": "integer"
-        },
-        "burning_accum": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "burning_total_seconds": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "bleeding_level": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "bleeding_ticks": {
-          "default": 0,
-          "type": "integer"
-        },
-        "deferred_damage": {
-          "default": 0,
-          "type": "integer"
-        },
-        "deferred_ticks": {
-          "default": 0,
-          "type": "integer"
-        },
-        "deferred_wait": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "poison_accum": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "corrosion_accum": {
-          "default": 0.0,
-          "type": "number"
-        },
         "shields": {
           "items": {
             "$ref": "#/$defs/Shield"
@@ -19085,6 +19150,10 @@
           "uniqueItems": true
         },
         "gold": {
+          "default": 0,
+          "type": "integer"
+        },
+        "gold_collected": {
           "default": 0,
           "type": "integer"
         },
@@ -19238,6 +19307,14 @@
           "type": "integer"
         },
         "combo_timer": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "combo_initial_time": {
+          "default": 5.0,
+          "type": "number"
+        },
+        "prismatic_hp": {
           "default": 0.0,
           "type": "number"
         },
@@ -19701,6 +19778,7 @@
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
                 "small_ration": "#/$defs/SmallRation",
                 "smoke_bomb": "#/$defs/SmokeBomb",
@@ -19774,6 +19852,9 @@
               },
               {
                 "$ref": "#/$defs/MissileWeapon"
+              },
+              {
+                "$ref": "#/$defs/Shuriken"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -20551,6 +20632,7 @@
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                  "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
                   "small_ration": "#/$defs/SmallRation",
                   "smoke_bomb": "#/$defs/SmokeBomb",
@@ -20624,6 +20706,9 @@
                 },
                 {
                   "$ref": "#/$defs/MissileWeapon"
+                },
+                {
+                  "$ref": "#/$defs/Shuriken"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -21404,6 +21489,7 @@
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                  "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
                   "small_ration": "#/$defs/SmallRation",
                   "smoke_bomb": "#/$defs/SmokeBomb",
@@ -21477,6 +21563,9 @@
                 },
                 {
                   "$ref": "#/$defs/MissileWeapon"
+                },
+                {
+                  "$ref": "#/$defs/Shuriken"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -22116,19 +22205,6 @@
         "dr_max",
         "max_lvl",
         "defense_verb",
-        "bleed_amount",
-        "bleed_turns",
-        "ooze_amount",
-        "ooze_cooldown",
-        "burning_accum",
-        "burning_total_seconds",
-        "bleeding_level",
-        "bleeding_ticks",
-        "deferred_damage",
-        "deferred_ticks",
-        "deferred_wait",
-        "poison_accum",
-        "corrosion_accum",
         "shields",
         "crit_damage_bonus",
         "grim_max_chance",
@@ -22150,6 +22226,7 @@
         "guide_pages",
         "discovered_kinds",
         "gold",
+        "gold_collected",
         "energy",
         "websocket_id",
         "is_downed",
@@ -22179,6 +22256,8 @@
         "berserk_trigger_power",
         "combo_count",
         "combo_timer",
+        "combo_initial_time",
+        "prismatic_hp",
         "clobber_used",
         "parry_used",
         "wealth_tries_to_drop",
@@ -22608,6 +22687,7 @@
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
                 "small_ration": "#/$defs/SmallRation",
                 "smoke_bomb": "#/$defs/SmokeBomb",
@@ -22681,6 +22761,9 @@
               },
               {
                 "$ref": "#/$defs/MissileWeapon"
+              },
+              {
+                "$ref": "#/$defs/Shuriken"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -28672,6 +28755,7 @@
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
                 "small_ration": "#/$defs/SmallRation",
                 "smoke_bomb": "#/$defs/SmokeBomb",
@@ -28745,6 +28829,9 @@
               },
               {
                 "$ref": "#/$defs/MissileWeapon"
+              },
+              {
+                "$ref": "#/$defs/Shuriken"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -32053,6 +32140,10 @@
         "name": {
           "default": "",
           "type": "string"
+        },
+        "partial": {
+          "default": 0.0,
+          "type": "number"
         }
       },
       "type": "object",
@@ -32060,7 +32151,8 @@
         "priority",
         "amount",
         "decay",
-        "name"
+        "name",
+        "partial"
       ]
     },
     "ShockingBrew": {
@@ -32287,6 +32379,200 @@
         "dropped_at",
         "fuse_ticks",
         "armed"
+      ]
+    },
+    "Shuriken": {
+      "description": "SPD Shuriken: tier 2, max 8 + 2/level; the first throw in 20 turns is\ninstant (ShurikenInstantTracker).",
+      "properties": {
+        "kind": {
+          "const": "shuriken",
+          "default": "shuriken",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Shuriken",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 1,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": false,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_STAB",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.2,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
       ]
     },
     "SkeletonKey": {
@@ -34643,6 +34929,10 @@
         "exp": {
           "default": 0,
           "type": "integer"
+        },
+        "warn": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "type": "object",
@@ -34666,7 +34956,8 @@
         "strength_requirement",
         "charge",
         "charge_cap",
-        "exp"
+        "exp",
+        "warn"
       ]
     },
     "TenguMask": {
@@ -35930,6 +36221,7 @@
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
+                "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
                 "small_ration": "#/$defs/SmallRation",
                 "smoke_bomb": "#/$defs/SmokeBomb",
@@ -36003,6 +36295,9 @@
               },
               {
                 "$ref": "#/$defs/MissileWeapon"
+              },
+              {
+                "$ref": "#/$defs/Shuriken"
               },
               {
                 "$ref": "#/$defs/Armor"

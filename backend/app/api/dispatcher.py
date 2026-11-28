@@ -31,6 +31,9 @@ class MessageDispatcher:
             await websocket.send_json(PongMessage().model_dump())
             return
 
+        if getattr(game, "run_over", False):
+            return
+
         # A turn-based room owns its own action intake: a message becomes a
         # costed TurnAction queued for the player's next turn, or is dropped.
         # Going through the normal handlers instead would let a player act out

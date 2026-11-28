@@ -79,7 +79,7 @@ def action_prick(game, player, item, tx=None, ty=None) -> None:
     if player.has_buff("time_stasis"):   # SPD: unavailable while invulnerable
         return
     damage = _roll_prick_damage(item.level)
-    damage -= random.randint(player.get_dr_min(), player.get_dr_max())  # drRoll
+    damage -= player.dr_roll()  # drRoll
     if damage < 1:
         damage = 1
     player.take_damage(damage)
@@ -255,8 +255,20 @@ def action_store_food(game, player, item, tx=None, ty=None) -> None:
 # LloydsBeacon
 # ---------------------------------------------------------------------------
 
+def _beacon_blocked(game, player) -> bool:
+    """SPD LloydsBeacon.execute: the Amulet's aura prevents SET and RETURN."""
+    if game.interfloor_teleport_allowed(player):
+        return False
+    game._say_teleport_blocked(
+        player, "item.lloydsBeaconPreventing",
+        "Strong magic aura of this place prevents you from using the lloyd's beacon!")
+    return True
+
+
 def action_beacon_set(game, player, item, tx=None, ty=None) -> None:
     if not isinstance(item, LloydsBeacon):
+        return
+    if _beacon_blocked(game, player):
         return
     item.beacon_floor = player.floor_id
     item.beacon_x = player.pos.x
@@ -273,6 +285,8 @@ def action_beacon_return(game, player, item, tx=None, ty=None) -> None:
         return
     if item.charge <= 0 or item.beacon_floor is None:
         return
+    if _beacon_blocked(game, player):
+        return
 
     from_floor = player.floor_id
     from_x, from_y = player.pos.x, player.pos.y
@@ -288,6 +302,7 @@ def action_beacon_return(game, player, item, tx=None, ty=None) -> None:
         player.floor_id = dest_floor
         player.pos = Position(x=dest_x, y=dest_y)
         game._invalidate_fov_cache()
+        game._on_player_floor_switch(player)
         game.add_event("FLOOR_CHANGE", {
             "player": player.id,
             "from_floor": from_floor, "to_floor": dest_floor,
@@ -494,6 +509,10 @@ def action_freeze(game, player, item, tx=None, ty=None) -> None:
     used = min(item.charge, 2)
     item.charge -= used
     freeze_ticks = used * _FREEZE_TICKS_PER_CHARGE
+    # TimekeepersHourglass.timeFreeze: the hero's indicator for the freeze
+    # (one charge per 2 turns of frozen time).
+    from app.engine.game.constants import GAME_TURN_TICKS
+    player.add_buff("time_freeze", duration=freeze_ticks / GAME_TURN_TICKS, level=used, stack_mode="extend")
     floor = game._get_or_create_floor(player.floor_id)
     for mob in floor.mobs.values():
         if mob.is_alive and getattr(mob, "faction", "") != "player":

@@ -183,6 +183,8 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
             "time": getattr(game, "total_time", 0.0),
             "duration": dur,
         }
+        # RecallInscription.UsedItemTracker (10 turns, 300 at +2).
+        player.add_buff("used_item_tracker", duration=dur, level=1)
 
     if effect in PREDICATE:
         candidates = [it.id for it in player_inventory_items(player) if it.id != item.id and PREDICATE[effect](it, game)]
@@ -334,7 +336,8 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
                 mob.ai_state = "hunting"
                 mob.target_id = player.id
                 beckoned_ids.append(mob.id)
-        player.add_buff("challenge_arena", duration=100.0)
+        from app.engine.game.challenge_arena import setup_challenge_arena
+        setup_challenge_arena(game, player)
         _consume_item(player, item)
         _extra_event_data["beckoned_ids"] = beckoned_ids
     elif effect == "scroll_of_divination":
@@ -359,6 +362,7 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         _consume_item(player, item)
     elif effect == "scroll_of_foresight":
         player.add_buff("foresight", duration=400.0)
+        game.foresight_scan(player)
         _consume_item(player, item)
     elif effect == "scroll_of_mystical_energy":
         player.add_buff("artifact_recharge", duration=30.0)
@@ -370,52 +374,24 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         _extra_event_data["artifact_recharge"] = True
     elif effect == "scroll_of_passage":
         prev_floor = player.floor_id - 1
-        if prev_floor >= 1:
+        if not game.interfloor_teleport_allowed(player):
+            game._say_teleport_blocked(player, "item.teleportFails", "The teleportation magic fails.")
+        elif prev_floor >= 1:
             old_floor_id = player.floor_id
             player.floor_id = prev_floor
             game._invalidate_fov_cache()
             floor_prev = game._get_or_create_floor(prev_floor)
             if floor_prev.entrance_pos:
                 player.pos = Position(x=floor_prev.entrance_pos[0], y=floor_prev.entrance_pos[1])
+            game._on_player_floor_switch(player)
             game.add_event("FLOOR_CHANGE", {
                 "player": player.id, "from_floor": old_floor_id, "to_floor": prev_floor,
                 "x": player.pos.x, "y": player.pos.y,
             }, floor_id=prev_floor, source_player_id=player.id, player_id=player.id)
         _consume_item(player, item)
     elif effect == "scroll_of_prismatic_image":
-        floor = game._get_or_create_floor(player.floor_id)
-        import uuid as _uuid_mod
-        existing_image = next(
-            (m for m in floor.mobs.values()
-             if getattr(m, "mob_type", None) == "prismatic_image" and getattr(m, "owner_id", None) == player.id),
-            None)
-        if existing_image:
-            heal = round(player.get_total_max_hp() * 0.5)
-            existing_image.hp = min(existing_image.max_hp, existing_image.hp + heal)
-            _extra_event_data["healed_image"] = existing_image.id
-        else:
-            spawn = None
-            for dx, dy in ((-1,0),(1,0),(0,-1),(0,1),(-1,-1),(1,-1),(-1,1),(1,1)):
-                nx, ny = player.pos.x+dx, player.pos.y+dy
-                if 0<=nx<floor.width and 0<=ny<floor.height and floor.flags and floor.flags.passable[ny][nx]:
-                    if not any(m.is_alive and m.pos.x==nx and m.pos.y==ny for m in floor.mobs.values()):
-                        spawn = (nx, ny)
-                        break
-            if spawn:
-                img_id = f"prismatic_{_uuid_mod.uuid4().hex[:8]}"
-                img_hp = player.get_total_max_hp()
-                img = Mob(
-                    id=img_id, type="mob", mob_type="prismatic_image",
-                    name="Prismatic Image",
-                    pos=Position(x=spawn[0], y=spawn[1]),
-                    hp=img_hp, max_hp=img_hp,
-                    attack=player.attack, defense=player.defense,
-                    damage_min=getattr(player, "damage_min", 1),
-                    damage_max=getattr(player, "damage_max", 4),
-                    faction="player", owner_id=player.id,
-                )
-                floor.mobs[img.id] = img
-                _extra_event_data["prismatic_image"] = {"id": img.id, "x": spawn[0], "y": spawn[1]}
+        from app.engine.game.prismatic_guard import read_prismatic_image
+        read_prismatic_image(game, player)
         _consume_item(player, item)
     elif effect == "scroll_of_psionic_blast":
         floor = game._get_or_create_floor(player.floor_id)
@@ -427,7 +403,7 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
             if not mob.is_alive:
                 game._handle_kill_event(player, mob, floor)
         self_dmg = max(1, round(player.get_total_max_hp() * 0.15))
-        player.take_damage(self_dmg)
+        player.take_magic_damage(self_dmg)
         player.add_buff("blindness", duration=10.0)
         player.add_buff("weakness", duration=50.0)
         game.add_event("DAMAGE", {"target": player.id, "amount": self_dmg, "psionic": True}, floor_id=player.floor_id)

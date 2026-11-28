@@ -16,6 +16,8 @@ import { useTargetingHandlers } from '../handlers/targetingHandlers';
 import { useGameLifecycle } from './useGameLifecycle';
 import { windowManager } from '../game/window/WindowManager';
 import { RESUME_SESSION_KEY } from '../game/useResumeBundle';
+import { addGameLog } from '../ui/gameLogHelpers';
+import i18n from '../i18n';
 
 export default function useGameHooks(state) {
   const {
@@ -33,13 +35,13 @@ export default function useGameHooks(state) {
     bossFightActive, setBossFightActive, bossBleeding, setBossBleeding,
     depth, setDepth,
     setGameMode, setTurnState,
-    hasAmulet, setHasAmulet,
+    amuletState, setAmuletState,
     bossLurking, setBossLurking,
-    setGold, setEnergy, setExitPos,
+    setGold, setEnergy, setExitPos, setEntrancePos,
     ghostQuestGiven, setGhostQuestGiven,
-    setShowBossSlainBanner, setBossSlainData,
+    setShowBossSlainBanner, setBossSlainData, setBadgeQueue,
     setScoreBreakdown, setCanResurrect, setHasAnkh,
-    setKeptItems, setIsVictory, setRespawnsUsed, setMaxRespawns,
+    setKeptItems, setVictory, setRespawnsUsed, setMaxRespawns,
     setLootDropped, setDeathCause,
     setLoreOverlay,
     setRoomJoinError,
@@ -181,7 +183,7 @@ export default function useGameHooks(state) {
   });
   useAudioUnlock();
   const assetImages = useAssetImages();
-  useMusicByDepth({ enabled: true, menu: gameState !== 'PLAYING', depth, bossFightActive: bossFightActive && !!bossInfo, bossBleeding: bossBleedingEffective, bossLurking, tense: ghostQuestGiven && depth <= 5, amuletObtained: hasAmulet });
+  useMusicByDepth({ enabled: true, menu: gameState !== 'PLAYING', depth, bossFightActive: bossFightActive && !!bossInfo, bossBleeding: bossBleedingEffective, bossLurking, tense: ghostQuestGiven && depth <= 5, amuletObtained: !!amuletState?.obtained });
 
   const { sendSelectScrollTarget, sendStoneTarget, effects } = useGameSocket({
     enabled: gameState === 'PLAYING',
@@ -199,7 +201,7 @@ export default function useGameHooks(state) {
     cameraLerpRef, isCameraDetachedRef, floorFadeRef,
     setGrid, setDepth, setGameMode, setTurnState, setMyPlayerId, setInventory,
     setEquippedItems, setMyStats, setDifficulty, setBossInfo,
-    setGold, setEnergy, setHasAmulet, setBossLurking, setExitPos, setBelongings, setQuickslot,
+    setGold, setEnergy, setAmuletState, setBossLurking, setExitPos, setEntrancePos, setBelongings, setQuickslot,
     onLoreNeeded: handleLoreNeeded,
     onLevelUp: talent.onLevelUp,
     onSubclassChoiceAvailable: talent.onSubclassChoiceAvailable,
@@ -238,6 +240,8 @@ export default function useGameHooks(state) {
     onGhostDialogue: modals.onGhostDialogue,
     onWandmakerDialogue: modals.onWandmakerDialogue,
     onChasmPrompt: modals.onChasmPrompt,
+    onAmuletScene: modals.onAmuletScene,
+    onAscendPrompt: modals.onAscendPrompt,
     onGhostQuestGiven: () => setGhostQuestGiven(true),
     onGhostQuestProcessed: () => setGhostQuestGiven(false),
     onGhostQuestComplete: () => setGhostQuestGiven(false),
@@ -261,12 +265,24 @@ export default function useGameHooks(state) {
       setBossFightActive(false);
       setBossBleeding(false);
     },
+    onBadgeUnlocked: (data) => {
+      addGameLog(i18n.t('badges.new', { name: i18n.t(`badges.${data.badge}`) }), 'positive');
+      setBadgeQueue((q) => [...q, { ...data, key: `${data.badge}-${Date.now()}` }]);
+    },
+    onRunVictory: (data) => {
+      setScoreBreakdown(data.score_breakdown || null);
+      setCanResurrect(false);
+      setVictory({ kind: data.kind, holderName: data.holder_name });
+    },
+    onRunEnded: (data) => {
+      setScoreBreakdown(data.score_breakdown || null);
+      setCanResurrect(false);
+    },
     onPlayerDeath: (data) => {
       setScoreBreakdown(data.score_breakdown || null);
       setCanResurrect(!!data.can_resurrect);
       setHasAnkh(!!data.has_ankh);
       setKeptItems([]);
-      setIsVictory(!!data.victory);
       setRespawnsUsed(data.respawns_used ?? 0);
       setMaxRespawns(data.max_respawns ?? 3);
       setLootDropped(!!data.loot_dropped);
@@ -308,7 +324,7 @@ export default function useGameHooks(state) {
     setMyPlayerId, setGrid, setMyStats, setBossInfo, setBossFightActive,
     setBossBleeding, setBossLurking, setShowBossSlainBanner, setBossSlainData,
     setInventory, setConnectionStatus, setScoreBreakdown, setCanResurrect,
-    setIsVictory, setRespawnsUsed, setMaxRespawns, setLootDropped,
+    setVictory, setRespawnsUsed, setMaxRespawns, setLootDropped,
     resetMetamorph: talent.resetMetamorph, setGameState,
     setGameMenuOpen: modals.setGameMenuOpen,
   });

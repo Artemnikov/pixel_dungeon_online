@@ -38,6 +38,8 @@ class GenHeap:
     type: str = "HEAP"
     hidden: bool = False
     pos: int = -1
+    # Heap.autoExplored: excluded from RegularLevel.levelExplorePercent.
+    auto_explored: bool = False
 
 
 class Feeling(Enum):

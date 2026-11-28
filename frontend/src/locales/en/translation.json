@@ -175,7 +175,7 @@
     "tapToView": "Tap to view",
     "openChat": "Open chat",
     "chatHintDesktop": "Press Enter to chat",
-    "chatHintMobile": "Tap \uD83D\uDCAC to open chat",
+    "chatHintMobile": "Tap 💬 to open chat",
     "points": "Points: {{current}}/{{max}}",
     "upgrade": "Upgrade",
     "maxed": "MAXED",
@@ -224,6 +224,10 @@
     "leaveGame": "Leave Game",
     "resume": "Resume",
     "youDied": "You Died",
+    "victoryWon": "Obtained the Amulet of Yendor",
+    "victoryAscended": "Ascended with the Amulet!",
+    "victoryHolder": "{{name}} carried the Amulet of Yendor. The party wins!",
+    "runEndedBy": "{{name}} carried the Amulet of Yendor. The run is over.",
     "youDiedFell": "You fell to death...",
     "chasm": {
       "title": "Chasm",
@@ -340,6 +344,41 @@
     "stronger_bosses": "Badder bosses",
     "stronger_bosses_desc": "Bosses are much tougher with this challenge!\n\n_Goo:_ +20% health, heals faster in water, pumps up in 1 turn\n_Tengu:_ +25% health, deadlier traps, more frequent abilities\n_DM-300:_ +33% health, 3 pylons, stronger abilities\n_Dwarf King:_ +50% health, stronger minions\n_Yog-Dzewa:_ Two fists at once, +60% laser damage"
   },
+  "amulet": {
+    "sceneText": "You finally hold it in your hands, the Amulet of Yendor! With the power of this amulet nothing will be able to stand in your way! You have conquered the dungeon and succeeded in your quest!\n\nOr, perhaps you're not ready yet? You can also decide to just hold onto the amulet, stay a mere mortal a little longer, and perhaps leave the dungeon the old fashioned way...",
+    "exit": "Let's call it a day",
+    "stay": "I'm not done yet",
+    "ascentTitle": "Ascension",
+    "ascentDesc": "You begin to feel Yog-Dzewa's great and terrible power radiating from the amulet. Ascending back through the dungeon as a mortal might be more difficult than you thought!\n\nIf you continue ascending with the amulet the dungeon will become more dangerous, teleports between floors will be disabled, and you will only be able to win the game by defeating enemies as you ascend through the dungeon!\n\nYou can leave the amulet here for now if you want to ascend without starting this challenge, or activate the amulet before ascending to end the game normally.",
+    "ascentYes": "Continue!",
+    "ascentNo": "Stop for Now"
+  },
+  "ascension": {
+    "beckon": "The amulet begins calling out to distant enemies.",
+    "haste": "The amulet begins hastening distant enemies!",
+    "slow": "The amulet starts to feel like a lead weight in your inventory!",
+    "damage": "The amulet begins radiating dark energy. It burns!",
+    "weakenInfo": "The amulet's curse can be weakened by defeating more enemies.",
+    "weakenInfoNoKills": "If you defeat enemies the amulet's curse will weaken!",
+    "weaken": "You can feel the amulet's curse weaken slightly.",
+    "break": "You take a moment to catch your breath and feel your wounds begin to close!",
+    "almost": "You feel Yog's grip on the amulet begin to weaken, you're almost there!",
+    "onKill": "The dark energy consumes you..."
+  },
+  "npc": {
+    "shopkeeper": {
+      "flee": "The shopkeeper flees!"
+    }
+  },
+  "badges": {
+    "new": "Badge unlocked: {{name}}.",
+    "victory": "Victory!",
+    "happy_end": "Happy Ending",
+    "champion_1": "Bronze Champion",
+    "champion_2": "Silver Champion",
+    "champion_3": "Golden Champion",
+    "pacifist_ascent": "Pacifist Ascent"
+  },
   "action": {
     "equip": "Equip",
     "unequip": "Unequip",
@@ -362,6 +401,7 @@
     "inscribe": "Inscribe",
     "unlock": "Unlock",
     "keyReveal": "Reveal",
+    "endGame": "End the game",
     "quickslot": "Quickslot"
   },
   "slot": {
@@ -429,19 +469,6 @@
       "tengu_dart": "A concealed dart trap. Tengu has rigged this part of the floor with poisoned darts.",
       "burning_trap": "A trap that ignites a burst of flame when triggered.",
       "blazing_trap": "A trap that unleashes a roaring blaze when triggered."
-    }
-  },
-  "buff": {
-    "desc": {
-      "regen": "A magical remedy is causing wounds to close and flesh to knit. Every turn health will steadily regenerate until the healing effect expires.",
-      "aqua_rejuv": "A murky elixir that heals you whenever you stand in water.",
-      "berserk": "You are fueled by rage. Berserk grants greatly increased damage and shielding, but it fades quickly.",
-      "endure": "You are bracing for impact. Endure reduces incoming damage and banks the absorbed damage for your next strike.",
-      "fury": "You are angry, enemies won't like you when you're angry. A great rage burns within you, increasing the damage you deal with physical attacks by 50%.",
-      "locked_floor": "The floor is sealed by dark magic. You cannot regenerate health while the seal is active. Damage the boss to weaken the seal.",
-      "nourished": "Nourished. Healing while standing still is doubled, and you slowly recover HP even in combat.",
-      "paralysis": "You are paralyzed and unable to move or take actions.",
-      "provoked_anger": "The Warrior has recently lost their shields, their next physical attack will deal bonus damage."
     }
   },
   "entity": {
@@ -517,6 +544,8 @@
     "dried_rose": "Dried Rose",
     "petal": "Petal",
     "amulet": "Amulet of Yendor",
+    "lloydsBeaconPreventing": "Strong magic aura of this place prevents you from using the lloyd's beacon!",
+    "teleportFails": "The teleportation magic fails.",
     "velvet_pouch": "Velvet Pouch",
     "scroll_holder": "Scroll Holder",
     "magical_holster": "Magical Holster",
@@ -1199,23 +1228,74 @@
     }
   },
   "skills": {
-    "cleave": { "name": "Cleave", "desc": "Strike an adjacent enemy with infinite accuracy. If it dies, the next Cleave is free." },
-    "lunge": { "name": "Lunge", "desc": "Lunge at an enemy within 2 tiles with infinite accuracy and bonus damage." },
-    "sneak": { "name": "Sneak", "desc": "Teleport to a visible tile and turn invisible for several turns." },
-    "spike": { "name": "Spike", "desc": "Strike an enemy at reach 2 with bonus damage and knockback." },
-    "defensive_stance": { "name": "Defensive Stance", "desc": "Enter a defensive stance granting 3x evasion for several turns." },
-    "sword_dance": { "name": "Sword Dance", "desc": "Perform a blade dance granting +50% accuracy and +60% attack speed." },
-    "harvest": { "name": "Harvest", "desc": "Inflict severe armor-ignoring bleed damage on target enemy." },
-    "lash": { "name": "Whirling Strike", "desc": "Simultaneously strike all visible enemies within reach." },
-    "spin": { "name": "Spin", "desc": "Wind up momentum to unleash massive bonus damage on your next attack." },
-    "combo_strike": { "name": "Combo Strike", "desc": "Strike with infinite accuracy, scaling with recent combo hits." },
-    "heavy_blow": { "name": "Heavy Blow", "desc": "Guaranteed hit with infinite accuracy; inflicts Dazed on surprise attack." },
-    "retribution": { "name": "Execute", "desc": "Devastating strike when below 50% HP with infinite accuracy; free turn on kill." },
-    "guard": { "name": "Guard", "desc": "Enter a guarding stance to block the next incoming attack completely." },
-    "charged_shot": { "name": "Charged Shot", "desc": "Empower your next dart shot with infinite accuracy and a blast wave." },
-    "runic_slash": { "name": "Runic Slash", "desc": "Strike with infinite accuracy and greatly amplified enchantment power." },
-    "pierce": { "name": "Heavy Strike", "desc": "Strike with bonus damage vs inorganic enemies and inflict Vulnerable." },
-    "brawler_stance": { "name": "Brawler's Stance", "desc": "Toggle unarmed combat stance while maintaining weapon enchantments." }
+    "cleave": {
+      "name": "Cleave",
+      "desc": "Strike an adjacent enemy with infinite accuracy. If it dies, the next Cleave is free."
+    },
+    "lunge": {
+      "name": "Lunge",
+      "desc": "Lunge at an enemy within 2 tiles with infinite accuracy and bonus damage."
+    },
+    "sneak": {
+      "name": "Sneak",
+      "desc": "Teleport to a visible tile and turn invisible for several turns."
+    },
+    "spike": {
+      "name": "Spike",
+      "desc": "Strike an enemy at reach 2 with bonus damage and knockback."
+    },
+    "defensive_stance": {
+      "name": "Defensive Stance",
+      "desc": "Enter a defensive stance granting 3x evasion for several turns."
+    },
+    "sword_dance": {
+      "name": "Sword Dance",
+      "desc": "Perform a blade dance granting +50% accuracy and +60% attack speed."
+    },
+    "harvest": {
+      "name": "Harvest",
+      "desc": "Inflict severe armor-ignoring bleed damage on target enemy."
+    },
+    "lash": {
+      "name": "Whirling Strike",
+      "desc": "Simultaneously strike all visible enemies within reach."
+    },
+    "spin": {
+      "name": "Spin",
+      "desc": "Wind up momentum to unleash massive bonus damage on your next attack."
+    },
+    "combo_strike": {
+      "name": "Combo Strike",
+      "desc": "Strike with infinite accuracy, scaling with recent combo hits."
+    },
+    "heavy_blow": {
+      "name": "Heavy Blow",
+      "desc": "Guaranteed hit with infinite accuracy; inflicts Dazed on surprise attack."
+    },
+    "retribution": {
+      "name": "Execute",
+      "desc": "Devastating strike when below 50% HP with infinite accuracy; free turn on kill."
+    },
+    "guard": {
+      "name": "Guard",
+      "desc": "Enter a guarding stance to block the next incoming attack completely."
+    },
+    "charged_shot": {
+      "name": "Charged Shot",
+      "desc": "Empower your next dart shot with infinite accuracy and a blast wave."
+    },
+    "runic_slash": {
+      "name": "Runic Slash",
+      "desc": "Strike with infinite accuracy and greatly amplified enchantment power."
+    },
+    "pierce": {
+      "name": "Heavy Strike",
+      "desc": "Strike with bonus damage vs inorganic enemies and inflict Vulnerable."
+    },
+    "brawler_stance": {
+      "name": "Brawler's Stance",
+      "desc": "Toggle unarmed combat stance while maintaining weapon enchantments."
+    }
   },
   "admin": {
     "giveItem": "Give Item",
@@ -1347,5 +1427,687 @@
     "invulnerable": "invulnerable",
     "bleeding": "Bleeding {{value}}",
     "deferred": "deferred {{value}}"
+  },
+  "buffs": {
+    "adrenaline": {
+      "desc": "A surge of physical power, adrenaline enhanced both attack and movement speed.\n\nAdrenaline allows its target to run at 2x speed, and attack at 1.5x speed.\n\nTurns remaining: %s.",
+      "name": "adrenaline"
+    },
+    "adrenaline_surge": {
+      "desc": "A surge of great might, but sadly not permanent.\n\nStrength boost: +%d.\nTurns until boost weakens: %s.",
+      "name": "strength boost"
+    },
+    "aggression": {
+      "desc": "Manipulative magic is making all nearby enemies prefer to attack this character.\n\nTurns remaining: %s.",
+      "name": "targeted"
+    },
+    "aggressive_barrier_cooldown": {
+      "desc": "You have recently used this talent, and must wait before using it again.\n\nTurns remaining: %s.",
+      "name": "aggressive barrier cooldown"
+    },
+    "amok": {
+      "desc": "Amok causes a state of great rage and confusion in its target.\n\nWhen a creature is amoked, they will attack whatever is near them, whether they be friend or foe.\n\nTurns of amok remaining: %s.",
+      "name": "amok"
+    },
+    "aqua_healing": {
+      "desc": "You have temporarily gained restorative properties similar to that of Goo.\n\nWhile standing in water, you will recover a small amount of health per turn. The effect is paused when you are at full health or are out of water.\n\nHealing left: %d.",
+      "name": "aquatic healing"
+    },
+    "arcane_armor": {
+      "desc": "A thin shield is surrounding you, blocking some of the damage from magical attacks.\n\nYour magical armor is currently boosted by: 0-%d.\n\nTurns until arcane armor weakens: %s.",
+      "name": "arcane armor"
+    },
+    "artifact_recharge": {
+      "desc": "Energy is coursing through you, increasing the rate your equipped artifacts charge.\n\nEach artifact is affected a little differently, but they will all gain charge much faster than normal.\n\nTurns remaining: %s.",
+      "name": "artifact recharging"
+    },
+    "ascended_form": {
+      "desc": "Radiant energy is emanating from the Cleric's body. While in this form the Cleric gains 2 attack range (from the holy energy projecting from them), and 10 shielding whenever they spend a holy tome charge. They are also able to cast the spells which are unlocked via ascended form's talents.\n\nThe shield granted by ascended form and its spells will not decay normally, but will instantly fade when ascended form ends.\n\nCurrent shielding: %1$d.\nTurns remaining: %2$d.",
+      "name": "ascended form"
+    },
+    "ascension": {
+      "almost": "You feel Yog's grip on the amulet begin to weaken, you're almost there!",
+      "beckon": "The amulet begins calling out to distant enemies.",
+      "break": "You take a moment to catch your breath and feel your wounds begin to close!",
+      "damage": "The amulet begins radiating dark energy. It burns!",
+      "desc": "Somehow Yog-Dzewa is maintaining influence on this world through the amulet, and is trying to stop your ascent!\n\nYog's power is making the dungeon much more dangerous, increasing the number of enemies and making them stronger! This power will keep building if left unchecked, it can be weakened by defeating enemies that have been enhanced by Yog's power.",
+      "desc_beckon": "The amulet is currently _calling out to distant enemies,_ alerting them to your position.",
+      "desc_clear": "The dark energy radiating from the amulet has been weakened as much as possible for now.",
+      "desc_damage": "The energy from the amulet has gotten so strong that it's _directly harming you!_",
+      "desc_haste": "The amulet is currently _hastening distant enemies,_ letting them reach you faster!",
+      "desc_slow": "The amulet is currently _slowing you down,_ and negating speed boosting effects!",
+      "haste": "The amulet begins hastening distant enemies!",
+      "name": "amulet's curse",
+      "on_kill": "The dark energy consumes you...",
+      "slow": "The amulet starts to feel like a lead weight in your inventory!",
+      "weaken": "You can feel the amulet's curse weaken slightly.",
+      "weaken_info": "The amulet's curse can be weakened by defeating more enemies.",
+      "weaken_info_no_kills": "If you defeat enemies the amulet's curse will weaken!"
+    },
+    "aura_of_protection": {
+      "desc": "The Paladin is radiating protective energy around themselves.\n\nAny nearby ally (including the Paladin themselves) takes reduced damage and gains the effect of the Paladin's armor glyph with boosted power.\n\nTurns Remaining: %s.",
+      "name": "aura of protection"
+    },
+    "barkskin": {
+      "desc": "Your skin is hardened, it feels rough and solid like bark.\n\nThe hardened skin increases your effective armor, allowing you to better defend against physical attack.\n\nYour armor is currently increased by: 0-%d.\nTurns until barkskin weakens: %s.\n\nIf you receive barkskin from multiple sources, only the strongest one will apply.",
+      "name": "barkskin"
+    },
+    "barrier": {
+      "desc": "A durable bubble of force which blocks all damage.\n\nThe barrier will take damage for whatever it is protecting so long as there is shielding left. The shielding will also slowly decay over time.\n\nShielding remaining: %d.",
+      "name": "barrier"
+    },
+    "beaming_ray_boost": {
+      "desc": "This ally was recently teleported by Beaming Ray, giving them bonus damage against the nearest enemy after the teleport. Power of Many also won't expire when this buff is active.\n\nTurns Remaining: %s.",
+      "name": "beaming ray"
+    },
+    "berserk": {
+      "action_name": "Berserk",
+      "angered": "angered",
+      "angered_desc": "The severity of the Berserker's injuries strengthen his blows. As the berserker takes physical damage, his rage will build, granting him bonus damage. Damage which is blocked by armor still counts towards building rage.\n\nRage will fade over time. The lower the berserker's health, the longer it will last.\n\nAt 100%% rage, the Berserker can go berserk, granting him shielding based on the level of his armor and his missing health. While berserking, his shielding decays over time and once it runs out he will have to rest before building rage again.\n\nCurrent Rage: _%1$.0f%%_\n_+%2$.0f%%_ damage\n\nBerserk shield at current armor and HP: _%3$d_",
+      "berserk": "berserking",
+      "berserk_desc": "Fear and uncertainty bleed away, leaving only anger. In this state the Berserker is extremely powerful, _dealing +50%% damage and gaining bonus shielding,_ but also losing shielding every turn.\n\nWhen all of his shielding is reduced to 0, berserking will end.\n\nAfter raging, the Berserker will need to recover before being able to build rage again.\n\nShield Remaining: %d",
+      "exhausted": "exhausted",
+      "no_seal": "You need your broken seal to berserk!",
+      "rankings_desc": "Berserked to Death",
+      "recovering": "recovering",
+      "recovering_desc": "Inner strength has its limits. The Berserker must rest before using his rage again.\n\nWhile recovering the Berserker does not build any rage from taking damage.",
+      "recovering_desc_levels": "Levels until recovered: _%.2f_",
+      "recovering_desc_turns": "Turns until recovered: _%d_"
+    },
+    "bleeding": {
+      "desc": "That wound is leaking a worrisome amount of blood.\n\nBleeding causes damage every turn. Each turn the damage decreases by a random amount, until the bleeding eventually stops.\n\nCurrent bleed damage: %d.",
+      "heromsg": "You are bleeding!",
+      "name": "bleeding",
+      "ondeath": "You bled to death...",
+      "rankings_desc": "Bled to Death"
+    },
+    "bless": {
+      "desc": "A great burst of focus, some say it is inspired by the gods.\n\nBlessing increases accuracy and evasion by 25%%, making the blessed much more effective in combat.\n\nTurns of bless remaining: %s.",
+      "name": "blessed"
+    },
+    "blindness": {
+      "desc": "Blinding turns the surrounding world into a dark haze.\n\nWhile blinded, a character's vision range is reduced to one tile, rendering ranged attacks useless and making it very easy to lose track of distant enemies. Additionally, a blinded hero is unable to read scrolls or books.\n\nTurns of blindness remaining: %s.",
+      "heromsg": "You are blinded!",
+      "name": "blinded"
+    },
+    "blob_immunity": {
+      "desc": "Some strange force is encasing you in a thin protective barrier, blocking out all harmful airborne effects.\n\nYou are immune to all area-bound effects while this barrier lasts.\n\nTurns of immunity remaining: %s.",
+      "name": "purification barrier"
+    },
+    "block": {
+      "desc": "Your weapon's blocking enchantment has granted you a brief boost to your defensive power!\n\nShielding remaining: %d\n\nTurns remaining: %s.",
+      "name": "blocking"
+    },
+    "brawlers_stance": {
+      "desc": "While in this stance the Duelist's regular attacks will use an equipped ring of force even when she has a weapon equipped. These attacks gain bonus damage and will still use the weapon's augmentation and enchantment.\n\nMaintaining this stance takes focus however, reducing weapon ability recharge speed by 50%.\n\nThis stance can be toggled on or off by using a ring of force, but the reduction in charge speed will persist for a little while if the stance is quickly activated and deactivated.",
+      "name": "brawler's stance"
+    },
+    "burning": {
+      "burnsup": "%s burns up!",
+      "desc": "Few things are more distressing than being engulfed in flames.\n\nFire will deal damage every turn until it is put out by water or it expires. Fire can be extinguished by stepping into water, or from the splash of a shattering potion.\n\nAdditionally, the fire may ignite flammable terrain or items that it comes into contact with.\n\nTurns of burning remaining: %s.",
+      "heromsg": "You catch fire!",
+      "name": "burning",
+      "ondeath": "You burned to death...",
+      "rankings_desc": "Burned to Ash"
+    },
+    "challenge_arena": {
+      "desc": "A magical arena has appeared around you, denoted by a billowing red fog.\n\nWhile standing in the fog, your hunger will not increase and you will take 33%% less damage from all sources. If you have any other sources of damage reduction (such as armor), they will apply after the 33%% reduction.\n\nTurns remaining: %d.",
+      "name": "challenge arena"
+    },
+    "charged_shot": {
+      "desc": "The Duelist is focusing power into her crossbow. The next attack she makes with it will always hit and apply one of three effects:\n- Melee attacks will knock enemies a few tiles away.\n- Untipped darts will deal bonus damage.\n- Tipped darts will gain extra uses and apply their effect in a 7x7 area. Positive dart effects will only affect allies, and harmful effects will only apply to enemies. The Duelist cannot use this ability to apply positive dart effects to herself.",
+      "name": "charged"
+    },
+    "charm": {
+      "cant_attack": "You are charmed by that enemy and can't attack them.",
+      "desc": "A charm is manipulative magic that can make enemies temporarily adore each other.\n\nCharacters affected by charm are unable to directly attack the enemy they are charmed by. Attacking other targets is still possible however. The shock of pain will lessen the duration of charm.\n\nTurns of charm remaining: %s.",
+      "heromsg": "You are charmed!",
+      "name": "charmed"
+    },
+    "chill": {
+      "desc": "Not quite frozen, but still much too cold.\n\nChilled targets perform all actions more slowly, depending on how many turns are left in the effect. At its worst, this is equivalent to being slowed.\n\nTurns of chill remaining: %1$s.\nSpeed is reduced by: %2$s%%",
+      "freezes": "%s freezes!",
+      "name": "chilled"
+    },
+    "cleanse": {
+      "desc": "This character is temporarily immune to all harmful status effects!\n\nTurns remaining: %s.",
+      "name": "cleansed"
+    },
+    "cleave_tracker": {
+      "desc": "The Duelist is ready to follow up on her previous cleave. The next use of cleave will not cost any weapon ability charge.\n\nTurns remaining: %s.",
+      "name": "cleave"
+    },
+    "cloak_stealth": {
+      "desc": "Your cloak of shadows is granting you invisibility while you are shrouded by it. You will remain cloaked until it is cancelled or your cloak runs out of charge.\n\nWhile you are invisible enemies are unable to attack or follow you. Physical attacks and magical effects (such as scrolls and wands) will immediately cancel invisibility.\n\nTurns until charge use: %d.",
+      "levelup": "Your cloak grows stronger!",
+      "name": "cloaked",
+      "no_charge": "Your cloak has run out of energy."
+    },
+    "combo": {
+      "action_name": "combo attack",
+      "bad_target": "You must target an enemy in attack range.",
+      "combo": "%d hit combo!",
+      "desc": "The gladiator builds momentum as he lands successful blows. Each attack increases the combo counter by one, but taking too long between hits will reset the combo counter to 0. While the gladiator has combo any shielding he has from his broken seal will not start to fade.\n\nBuilding combo unlocks special combo attacks that cannot miss! A different attack is unlocked at 2, 4, 6, 8, and 10 combo count. Some moves reset combo and some do not, but each move can only be used once per combo session.\n\nCurrent combo: %1$d.\n\nTurns until Combo is lost: %2$s.",
+      "name": "combo",
+      "prompt": "Select a target to attack."
+    },
+    "combo_hits_tracker": {
+      "desc": "The Duelist is building combo that can be used to increase the damage of the combo strike ability. Each successful regular melee or thrown weapon attack will count, but not successfully attacking for 5 turns resets this combo.\n\nRecent hits: %1$d.\n\nTurns until hits are lost: %2$s.",
+      "name": "combo strike"
+    },
+    "conserved_damage": {
+      "desc": "Your weapon has stored the excess force from a previous killing blow, and will apply it as bonus damage to your next attack. The energy will slowly fade over time, however.\n\nConserved Damage: %d.",
+      "name": "conserved damage"
+    },
+    "corrosion": {
+      "desc": "Powerful acid melts away flesh, metal, and bone at an alarming rate.\n\nCorrosion damage increases over time, as the target continues to melt away.\n\nTurns of corrosion remaining: %1$s.\nCurrent corrosion damage: %2$d.",
+      "heromsg": "You are melting!",
+      "name": "corrosion",
+      "ondeath": "You melt away...",
+      "rankings_desc": "Dissolved"
+    },
+    "corruption": {
+      "desc": "Corruption seeps into the essence of a being, twisting them against their former nature.\n\nCorrupted creatures will attack their allies, and ignore their former enemies. Corruption is damaging as well, and will slowly cause its target to succumb.\n\nCorruption is permanent, its effects only end in death.",
+      "name": "corrupted"
+    },
+    "cripple": {
+      "desc": "You're pretty sure legs aren't meant to bend that way.\n\nCrippled halves movement speed, making moving a tile usually take two turns instead of one.\n\nTurns of cripple remaining: %s.",
+      "heromsg": "You are crippled!",
+      "name": "crippled"
+    },
+    "daze": {
+      "desc": "Ringing ears and blurred vision make it difficult to fight.\n\nWhile dazed, accuracy and evasion are reduced by 50%%, making both landing and evading blows much harder.\n\nTurns of daze remaining: %s.",
+      "heromsg": "You are dazed!",
+      "name": "dazed"
+    },
+    "deadly_followup_tracker": {
+      "desc": "The Duelist has recently attacked an enemy with a thrown weapon, her melee attacks against the same target will have boosted damage.\n\nTurns remaining: %s.",
+      "name": "deadly followup"
+    },
+    "death_mark": {
+      "desc": "This enemy has been marked, causing them to take 25%% bonus damage, but also rendering them unable to die until the mark ends.\n\nTurns remaining: %s.",
+      "name": "marked for death"
+    },
+    "defensive_stance": {
+      "desc": "The Duelist is using her quarterstaff to deflect incoming blows and projectiles. As long as she is in this stance, her evasion against all attacks is tripled.\n\nTurns remaining: %s.",
+      "name": "defensive stance"
+    },
+    "deferred_damage": {
+      "desc": "Damage is being dealt slowly over time instead of immediately.\n\nDeferred damage remaining: %d.",
+      "name": "deferred damage",
+      "ondeath": "The deferred damage killed you...",
+      "rankings_desc": "Killed by deferred damage"
+    },
+    "degrade": {
+      "desc": "Powerful dark magic is sapping the strength that scrolls of upgrade have applied to your equipment!\n\nWhile degraded, upgraded gear will be treated as if it is a lower level than it actually is. _Every upgrade after +3 becomes exponentially weaker than the last one._ The descriptions of your items will change to reflect their reduced power level.\n\nDegradation does not affect strength requirements, wand charges, durability of thrown weapons, or artifacts.\n\nTurns of degradation remaining: %s. Using a scroll of upgrade or remove curse will end degradation immediately.",
+      "heromsg": "Your equipment feels weaker!",
+      "name": "degraded"
+    },
+    "disguise": {
+      "desc": "Illusory magic has altered your physical appearance! The effect is purely cosmetic, but feels very strange regardless.\n\nTurns of disguise remaining: %s.",
+      "name": "disguise"
+    },
+    "divine_sense": {
+      "desc": "This character is temporarily able to see other nearby creatures with their mind!\n\nTurns remaining: %s.",
+      "name": "divine sense"
+    },
+    "doom": {
+      "desc": "It's hard to keep going when it seems like the universe wants you dead.\n\nDoomed characters will receive +67% damage from all sources.\n\nDoom is permanent, its effects only end in death.",
+      "name": "doomed"
+    },
+    "dread": {
+      "desc": "A terror so great that it will cause its target to flee the dungeon entirely!\n\nCreatures affected by dread will run from their opponent at high speed, and will disappear from the dungeon entirely once they are out of sight. Enemies that are defeated this way award half experience and drop no items. The shock of pain will lessen the duration of dread.\n\nTurns of dread remaining: %d.",
+      "name": "dread"
+    },
+    "drowsy": {
+      "desc": "A magical force is making it difficult to stay awake, after a few turns, the target will fall into a deep magical sleep.\n\nThe hero can resist drowsiness by taking damage or by being at full health.\n\nTurns until sleep: %s.",
+      "name": "drowsy"
+    },
+    "duel_participant": {
+      "desc": "This character is participating in a duel. They, and any of their allies or minions, are allowed to act normally while others are frozen.\n\nThe duel will last for a set amount of time, until one participant dies, or until the participants move more than 5 tiles away from eachother.\n\nTurns remaining: %d.",
+      "name": "duel participant"
+    },
+    "earthroot_armor": {
+      "desc": "A kind of natural, immobile armor made of bark and twine.\n\nThis herbal armor will block %d damage from any physical hit, until it eventually runs out of durability and collapses.\n\nAs the armor is immobile, moving will cause it to break apart and be lost.\n\nArmor remaining: %d.",
+      "name": "herbal armor"
+    },
+    "empowered_strike": {
+      "desc": "Trinity's body form is currently granting you the power of an enchantment or glyph, as if you had it equipped on your current weapon or armor.\n\nNote that body form cannot provide another copy of an effect that you're already benefitting from.\n\nCurrent Effect: %1$s.\n\nTurns Remaining: %2$s.",
+      "name": "body form"
+    },
+    "endure": {
+      "desc": "The Warrior is now dealing bonus damage based on the damage he endured.\n\nBonus Damage: %1$d\nHits Left: %2$d",
+      "name": "endurance"
+    },
+    "enhanced_rings": {
+      "desc": "The Rogue's recently used artifact is empowering his rings, granting them +1 level.\n\nTurns remaining: %s.",
+      "name": "enhanced rings"
+    },
+    "feather_fall": {
+      "desc": "You are under the effects of a feather fall elixir, allowing you to fall into chasms without taking damage!\n\nTurns remaining: %s.",
+      "name": "feather fall"
+    },
+    "fire_imbue": {
+      "desc": "You are imbued with the power of fire!\n\nAll physical attacks will have a chance to light enemies ablaze. Additionally, you are completely immune to the effects of fire.\n\nTurns of fire imbue remaining: %s.",
+      "name": "imbued with fire"
+    },
+    "focus_parry_buff": {
+      "desc": "The Monk is focused on her surroundings, anticipating the next attack made against her. While focused, she is guaranteed to parry the next incoming attack.",
+      "name": "focused"
+    },
+    "followup_strike_tracker": {
+      "desc": "The Huntress has recently attacked an enemy with a thrown weapon, her next melee attack against the same target will have boosted damage.\n\nTurns remaining: %s.",
+      "name": "followup strike"
+    },
+    "foresight": {
+      "desc": "You are somehow able to see the layout of surrounding terrain with your mind.\n\nWhile under the effect of foresight all tiles in a wide radius are revealed to you, including any secret traps or doors.\n\nTurns of foresight remaining: %s.",
+      "name": "foresight"
+    },
+    "frost": {
+      "desc": "Not to be confused with freezing solid, this more benign freezing simply encases the target in ice.\n\nFreezing acts similarly to paralysis, making it impossible for the target to act. Unlike paralysis, freezing is immediately cancelled if the target takes damage, as the ice will shatter.\n\nTurns of freeze remaining: %s.",
+      "freezes": "%s freezes!",
+      "name": "frozen"
+    },
+    "frost_imbue": {
+      "desc": "You are imbued with icy power!\n\nAll physical attacks will steadily stack chill on enemies. Additionally, you are completely immune to the cold.\n\nTurns of frost imbue remaining: %s.",
+      "name": "imbued with frost"
+    },
+    "fury": {
+      "desc": "You are angry, enemies won't like you when you're angry.\n\nA great rage burns within you, increasing the damage you deal with physical attacks by 50%%.\n\nThis rage will last as long as you are injured below 50%% health.",
+      "heromsg": "You become furious!",
+      "name": "furious"
+    },
+    "gravity_chaos": {
+      "desc_duration": "It's not clear how long the effect will last for, but it can't last forever.",
+      "desc_intro": "Every few turns all characters on the current dungeon floor will be thrown in a random direction.",
+      "desc_positive": "You and your allies seem to be immune though.",
+      "name": "gravity chaos"
+    },
+    "greater_haste": {
+      "desc": "An incredible boost of speed, for a moment it feels as if everything else is standing still.\n\nWhile under the effects of greater haste moving actions take no time at all, but other actions are still performed at normal speed. Each step of movement consumes a turn of greater haste.\n\nTurns of greater haste remaining: %d.",
+      "name": "greater haste"
+    },
+    "guard_tracker": {
+      "desc": "The Duelist has readied her shield in anticipation of incoming attacks. Physical or magical attacks made against her will be completely negated.\n\nTurns remaining: %s.",
+      "guarded": "guarded",
+      "name": "guarding"
+    },
+    "guiding_light_priest_cooldown": {
+      "desc": "The Priest will be able to cast Guiding Light for free again after 50 turns elapse.\n\nTurns remaining: %s.",
+      "name": "Guiding Light"
+    },
+    "haste": {
+      "desc": "Energy courses through your muscles, allowing you to run at incredible speeds!\n\nWhile under the effects of haste you will run at 3x speed, but will perform all other actions at normal speed.\n\nTurns of haste remaining: %s.",
+      "name": "haste"
+    },
+    "healing": {
+      "desc": "A magical remedy is causing wounds to close and flesh to knit.\n\nEvery turn health will steadily regenerate until the healing effect expires. The amount of healing may fade over time.\n\nNext heal: %d.\n\nHealing remaining: %d.",
+      "name": "healing"
+    },
+    "hex": {
+      "desc": "Dark magic which saps focus, making the target slightly disoriented.\n\nHexing reduces accuracy and evasion by 20%%, making the target less effective in combat.\n\nTurns of hex remaining: %s.",
+      "heromsg": "You have been hexed!",
+      "name": "hexed"
+    },
+    "holy_ward": {
+      "desc": "The Cleric has imbued their worn armor with holy energy, temporarily overriding any existing glyph and causing the armor to block an extra 1 point of damage.\n\nTurns Remaining: %s.",
+      "desc_paladin": "The Paladin has imbued their worn armor with holy energy, causing the armor to block an extra 3 points of damage.\n\nCasting other spells while holy ward is active will extend its duration by 10 turns per charge spent.\n\nTurns Remaining: %s.",
+      "name": "holy ward"
+    },
+    "holy_weapon": {
+      "desc": "The Cleric has imbued their worn weapon with holy energy, temporarily overriding any existing enchantment and causing the weapon to deal an extra 2 magical damage on each attack.\n\nTurns Remaining: %s.",
+      "desc_paladin": "The Paladin has imbued their worn weapon with holy energy, causing their attacks to deal an extra 6 magical damage.\n\nCasting other spells while holy weapon is active will extend its duration by 10 turns per charge spent.\n\nTurns Remaining: %s.",
+      "name": "holy weapon"
+    },
+    "ht_boost": {
+      "desc": "Your body feels unnaturally strong and healthy.\n\nYour maximum health is boosted for an extended period of time. As you gain levels, the boost will steadily fade.\n\nCurrent boost amount: %d.\nLevels remaining: %d.",
+      "name": "max health boost"
+    },
+    "hunger": {
+      "cursedhorn": "The cursed horn steals some of the food energy as you eat.",
+      "desc": "\n\nHunger slowly increases as you spend time in the dungeon, eventually you will begin to starve. While starving you will slowly lose health instead of regenerating it.\n\nRationing is important! If you have health to spare starving isn't a bad idea if it means there will be more food later. Effective rationing can make food last a lot longer!",
+      "desc_intro_hungry": "You can feel your stomach calling out for food, but it's not too urgent yet.",
+      "desc_intro_starving": "You're so hungry it hurts.",
+      "hungry": "hungry",
+      "ondeath": "You starved to death...",
+      "onhungry": "You are hungry.",
+      "onstarving": "You are starving!",
+      "rankings_desc": "Starved to Death",
+      "starving": "starving"
+    },
+    "illuminated": {
+      "desc": "This character is glowing as a result of being struck by guiding light. While the glow isn't strong enough to brighten the surrounding area, the magical effect will make landing blows on them much easier for the Cleric.",
+      "desc_generic": "Other heroes can still use illuminated to benefit from the searing light talent, but will not gain any accuracy.",
+      "desc_priest": "The Priest can additionally consume illuminated with radiance, a wand zap, strike from an ally, or effects from some artifacts. Using illuminated in this way will deal bonus magic damage equal to the Priest's level + 5.",
+      "name": "Illuminated"
+    },
+    "improvised_projectile_cooldown": {
+      "desc": "You have recently used this talent, and must wait before using it again.\n\nTurns remaining: %s.",
+      "name": "improvised projectiles cooldown"
+    },
+    "invisibility": {
+      "desc": "You are completely blended into the surrounding terrain, making you impossible to see.\n\nWhile you are invisible enemies are unable to attack or follow you. Physical attacks and magical effects (such as scrolls and wands) will immediately cancel invisibility.\n\nTurns of invisibility remaining: %s.",
+      "name": "invisible"
+    },
+    "invulnerability": {
+      "desc": "This character is suffused with great protective power, granting them a brief period of invulnerability!\n\nTurns remaining: %s.",
+      "name": "invulnerable"
+    },
+    "lance_cooldown": {
+      "desc": "The Priest has recently cast Holy Lance, and must wait before casting it again.\n\nTurns remaining: %s.",
+      "name": "holy lance cooldown"
+    },
+    "lethal_haste_cooldown": {
+      "desc": "You have recently used this talent, and must wait before using it again.\n\nTurns remaining: %s.",
+      "name": "lethal haste cooldown"
+    },
+    "levitation": {
+      "desc": "A magical force is levitating you over the ground, making you feel weightless.\n\nLevitating characters move silently and ignore all ground-based effects. Traps won't trigger, water won't put out fire, plants won't be trampled, roots will miss, and pits will be hovered over. Be careful, as all these things can come into effect the second the levitation ends!\n\nTurns of levitation remaining: %s.",
+      "name": "levitating"
+    },
+    "life_link": {
+      "desc": "This character's life force is linked to another character nearby. Any damage taken is shared between them.\n\nWhenever this character takes damage, half of it will be dealt to the life link target instead.\n\nTurns of life link remaining: %s.",
+      "name": "life link",
+      "ondeath": "The life linked damage killed you..."
+    },
+    "light": {
+      "desc": "Even in the Darkest Dungeon, a steady light at your side is always comforting.\n\nLight helps keep darkness at bay, allowing you to see a reasonable distance despite the environment.\n\nTurns of illumination remaining: %s.",
+      "name": "illuminated"
+    },
+    "lightning_charge": {
+      "desc": "The Battlemage is currently charged with energy, granting him immunity to his staff of lightning and increasing the range that lightning can arc from it.\n\nTurns Remaining: %s.",
+      "name": "Electrically charged"
+    },
+    "lingering_magic_tracker": {
+      "desc": "The Mage has recently used a staff or wand, his next physical attack will deal bonus damage.\n\nTurns remaining: %s.",
+      "name": "lingering magic"
+    },
+    "liquid_agility_accuracy": {
+      "desc": "The Duelist's next regular melee attack will gain bonus accuracy.\n\nTurns remaining: %s.",
+      "name": "liquid agility"
+    },
+    "locked_floor": {
+      "desc": "The current floor is locked, and you are unable to leave it!\n\nWhile a floor is locked, you will not gain hunger or take damage from starving. In addition, if you do not work towards defeating this floor's boss, passive regeneration effects will also stop.\n\nAdditionally, if you are revived by an unblessed ankh while the floor is locked, then it will reset.\n\nKill this floor's boss to break the lock.",
+      "name": "floor is locked"
+    },
+    "lost_inventory": {
+      "desc": "Your inventory has been lost somewhere in the dungeon! You won't be able to pick up or use most items until you retrieve it.",
+      "name": "lost inventory"
+    },
+    "magic_charge": {
+      "desc": "Your wand of magic missile has fed power back into your wands, boosting the effective level of the next zap they make.\n\nYour wands are boosted to: +%d.\n\nTurns of magic charge remaining: %s.",
+      "name": "magic charge"
+    },
+    "magic_immune": {
+      "desc": "All magical effects have lost their hold on you, you are completely impervious to them.\n\nWhile magic immune all harmful and helpful magical effects will not apply to you, including curses, enchants, wands, scrolls, rings, artifacts, etc. Heroic armor abilities are strong enough to work regardless of this effect.\n\nTurns of magic immunity remaining: %s.",
+      "name": "immune to magic"
+    },
+    "magical_sight": {
+      "desc": "Somehow you are able to see with your mind, rather than your eyes.\n\nWhile magical sight is active you will be able to see through all terrain in a 12 tile radius.\n\nTurns of magical sight remaining: %s.",
+      "name": "magical sight"
+    },
+    "magical_sleep": {
+      "desc": "This character has fallen into a deep magical sleep which they will not wake from naturally.\n\nMagical sleep is similar to regular sleep, except that only damage will cause the target to wake up.\n\nFor the hero and their allies, magical sleep has some restorative properties, allowing them to rapidly heal while resting.",
+      "fallasleep": "You fall into a deep magical sleep.",
+      "name": "magical sleep",
+      "toohealthy": "You are too healthy, and resist the urge to sleep.",
+      "wakeup": "You wake up feeling refreshed and healthy."
+    },
+    "mind_vision": {
+      "desc": "Somehow you are able to see all creatures on this floor through your mind. It's a weird feeling.\n\nAll characters on this floor are visible to you as long as you have mind vision. Seeing a creature through mind vision counts as it being seen or nearby for the purposes of many magical effects.\n\nTurns of mind vision remaining: %s.",
+      "name": "mind vision"
+    },
+    "momentum": {
+      "action_name": "freerun",
+      "momentum": "building momentum",
+      "momentum_desc": "As he moves, the Freerunner builds momentum, which he can spend to start freerunning.\n\nEach charge of momentum grants two turns of freerunning, and the Freerunner can build up to 10 charges. Momentum is rapidly lost when the Freerunner stops moving.\n\nCurrent momentum charge: %d.",
+      "resting": "recovering",
+      "resting_desc": "As he moves, the Freerunner builds momentum, which he can spend to start freerunning.\n\nThe Freerunner needs time to regain his stamina before building momentum again.\n\nTurns remaining: %d.",
+      "running": "freerunning",
+      "running_desc": "As he moves, the Freerunner builds momentum, which he can spend to start freerunning.\n\nWhile freerunning, the Freerunner moves at double speed and gains bonus evasion based on his level.\n\nTurns remaining: %d."
+    },
+    "monk_energy": {
+      "action": "Monk Abilities",
+      "desc": "As she defeats enemies, the Monk gains energy that she can use on a variety of abilities. Most enemies grant 1 energy when defeated, and the Monk does not lose energy over time.\n\nCurrent energy: %1$d/%2$d.",
+      "desc_cooldown": "The Monk has recently used an ability, and must wait before using another.\n\nCurrent cooldown: %d turns.",
+      "name": "energy"
+    },
+    "natures_power": {
+      "desc": "The Huntress is briefly empowered, increasing her movement speed and attack speed with her bow.\n\nTurns remaining: %s.",
+      "name": "nature's power"
+    },
+    "ooze": {
+      "desc": "This sticky acid clings to flesh, slowly melting it away.\n\nOoze will deal consistent damage over time, but can be immediately washed off in water.\n\nTurns of ooze remaining: %s.",
+      "heromsg": "Caustic ooze eats your flesh. Wash it away!",
+      "name": "caustic ooze",
+      "ondeath": "You melt away...",
+      "rankings_desc": "Dissolved"
+    },
+    "paralysis": {
+      "desc": "Oftentimes the worst thing to do is nothing at all.\n\nParalysis completely halts all actions, forcing the target to wait until the effect wears off. The pain from taking damage can cause characters to resist paralysis, breaking them out of the effect.\n\nTurns of paralysis remaining: %s.",
+      "heromsg": "You are paralysed!",
+      "name": "paralysed",
+      "out": "resisted paralysis"
+    },
+    "patient_strike": {
+      "desc": "The Duelist has just spent a turn waiting, her next melee attack will deal bonus damage.",
+      "name": "patient strike"
+    },
+    "physical_empower": {
+      "desc": "Your blows have been empowered, increasing the amount of damage you can deal when you hit enemies with physical attacks.\n\nBonus damage: %1$d.\nHits remaining: %2$d.",
+      "name": "physically empowered"
+    },
+    "pin_cushion": {
+      "desc": "The thrown weapons you have used against this character are currently stuck to them and will fall to the floor after they are defeated.\n\nThe following items are currently attached:",
+      "name": "pincushion"
+    },
+    "poison": {
+      "desc": "Poison works its way through the body, slowly impairing its internal functioning.\n\nPoison deals damage each turn proportional to how long until it expires.\n\nTurns of poison remaining: %s.",
+      "heromsg": "You are poisoned!",
+      "name": "poisoned",
+      "ondeath": "You died from poison...",
+      "rankings_desc": "Succumbed to Poison"
+    },
+    "power_of_many": {
+      "desc": "This ally has been empowered by Power of Many, granting them +25%% damage dealt and -25%% damage taken. They will also share their vision range with the Cleric, and can benefit from power of many spells.\n\nPower of Many will persist when allies such as prismatic images hide away, but its duration will still count down.\n\nTurns Remaining: %s.",
+      "name": "power of many"
+    },
+    "precise_assault_tracker": {
+      "desc": "The Duelist's next regular melee attack will gain bonus accuracy.\n\nTurns remaining: %s.",
+      "name": "precise assault"
+    },
+    "preparation": {
+      "action_name": "prepared strike",
+      "assassinated": "assassinated",
+      "desc": "The Assassin is waiting patiently, preparing to strike from the shadows.",
+      "desc_blink": "He is able to blink towards an enemy before striking them, with a max distance of _%d._",
+      "desc_dmg": "His next attack will deal _%1$d%% bonus damage_, and will execute regular enemies below _%2$d%% health_, or bosses below _%3$d%% health_.",
+      "desc_dmg_likely": "The attack will also be more likely to deal a larger amount of damage.",
+      "desc_invis_next": "Turns for stronger attack: _%d._",
+      "desc_invis_time": "Turns spent invisible: _%d._",
+      "name": "preparation",
+      "no_target": "There's nothing to attack there.",
+      "out_of_reach": "That target is out of reach.",
+      "prompt": "Select a target to attack!\nMax blink distance: %d"
+    },
+    "prismatic_guard": {
+      "desc": "You are being guarded by a prismatic image which is currently inactive. When enemies are present the prismatic image will spring to action and protect you!\n\nWhile inactive, the prismatic image will steadily recover from any damage it has taken.\n\nCurrent HP: %d/%d.",
+      "desc_many": "This prismatic image is also benefitting from Power of Many. Turns Remaining: %d.",
+      "name": "prismatic Guard"
+    },
+    "provoked_anger_tracker": {
+      "desc": "The Warrior has recently lost his shielding, his next physical attack will deal bonus damage.\n\nTurns remaining: %s.",
+      "name": "provoked anger"
+    },
+    "recharging": {
+      "desc": "Energy is coursing through you, improving the rate that your wands and staffs charge.\n\nEach turn this buff will increase current charge by one quarter, in addition to regular recharge.\n\nTurns of recharging remaining: %s.",
+      "name": "recharging"
+    },
+    "rejuvenating_steps_cooldown": {
+      "desc": "You have recently used this talent, and must wait before using it again.\n\nTurns remaining: %s.",
+      "name": "rejuvenating steps cooldown"
+    },
+    "revealed_area": {
+      "desc": "An area of the dungeon has been temporarily revealed to the hero, They will see it no matter where they are.\n\nTurns remaining: %s.",
+      "name": "revealed area"
+    },
+    "rock_armor": {
+      "desc": "Magical rocks are surrounding your body, when you are attacked they will attempt to block for you, and will reduce the damage you take by 50%%. Each damage blocked scrapes away some of the rock however.\n\nRemaining Armor: %1$d.\n\nIf enough rock is built around you, the next zap from your wand of living earth will cause the rocks to form up into a guardian which will fight with you.\n\nArmor needed for Guardian: %2$d.",
+      "desc_many": "This earthen guardian is also benefitting from Power of Many. Turns Remaining: %d.",
+      "name": "rock armor"
+    },
+    "roots": {
+      "desc": "Roots (magical or natural) grab at the feet, forcing them down to the ground.\n\nRoots lock a target in place, making movement and most movement abilities impossible. Other actions are not affected, including teleportation effects.\n\nTurns of root remaining: %s.",
+      "heromsg": "You can't move!",
+      "name": "rooted"
+    },
+    "satiated_spells_tracker": {
+      "desc": "The next spell the Cleric casts will grant them a small amount of shielding.",
+      "name": "Shielding Spell"
+    },
+    "scroll_empower": {
+      "desc": "The energy from the Mage's recently read scroll is empowering his wands!\n\nLevel Boost: +%1$d.\nZaps remaining: %2$d.",
+      "name": "scroll empower"
+    },
+    "seal_shield": {
+      "desc_active": "The Warrior's broken seal is currently helping him persevere, granting him shielding on top of his health. There is a cooldown after the shielding initially triggers before it can be used again.\n\nThis shield does not decay over time, but will end if no enemies are nearby for a few turns. When it ends, any unused shielding will reduce the cooldown, up to a max of 50%%.\n\nShield remaining: %1$d.\n\nCurrent Cooldown: %2$d.",
+      "desc_cooldown": "The Warrior has recently gained shielding from his broken seal, and must wait until he can benefit from its shielding effect again.\n\nTurns Remaining: %d.",
+      "desc_negative_cooldown": "The Warrior's shield cooldown is currently negative, meaning that when his shield activates the cooldown will be lower than the usual 150 turns. The shield cooldown can be reduced to as low as -150 turns, which means it will immediately be available again once it is activated.\n\nCurrent cooldown: %d.",
+      "name": "Warrior Shield"
+    },
+    "searing_light_cooldown": {
+      "desc": "You have recently used this talent, and must wait before using it again.\n\nTurns remaining: %s.",
+      "name": "Searing Light"
+    },
+    "seer_shot_cooldown": {
+      "desc": "You have recently used this talent, and must wait before using it again.\n\nTurns remaining: %s.",
+      "name": "seer shot cooldown"
+    },
+    "shadows": {
+      "desc": "You are blended into the shadows around you, granting you invisibility and slowing your metabolism.\n\nWhile you are invisible enemies are unable to attack or follow you. Most physical attacks and magical effects (such as scrolls and wands) will immediately cancel invisibility. Additionally, while shadowmelded, your rate of hunger is slowed.\n\nYou will remain shadowmelded until you leave the shadows or an enemy comes into contact with you.",
+      "name": "shadowmelded"
+    },
+    "shield_of_light_tracker": {
+      "desc": "A thin shield of light is standing between this character and an enemy. It's not strong enough to outright block attacks, but will soften them.\n\nTurns Remaining: %s",
+      "name": "shield of light"
+    },
+    "shuriken_instant_tracker": {
+      "desc": "You have recently thrown a shuriken instantly, and must wait before doing it again. Shurikens can still be thrown, but at normal weapon speed.\n\nTurns Remaining: %s.",
+      "name": "Shuriken Cooldown"
+    },
+    "slow": {
+      "desc": "Slowing magic affects the target's rate of time, to them everything is moving super-fast.\n\nA slowed character performs all actions in twice the amount of time they would normally take.\n\nTurns of slow remaining: %s.",
+      "name": "slowed"
+    },
+    "snipers_mark": {
+      "action_name_snapshot": "snapshot",
+      "action_name_sniper": "sniper shot",
+      "action_name_volley": "volley",
+      "desc": "The Sniper is honed in on the target she most recently attacked. She is able to perform a special attack with her bow which will vary based on how the bow is augmented.\n\nAn unaugmented bow will fire a _snapshot,_ which deals reduced damage but does not take any time to fire.\n\nA bow augmented for speed will fire a _volley_ of three arrows. Each arrow will deal reduced damage, but can still activate enchantment. This volley takes 1 turn to shoot.\n\nA bow augmented for damage will fire a _sniper shot._ This shot is guaranteed to hit, deals bonus damage based on distance from the target, and takes 2 turns to fire.\n\nTurns remaining: %s.",
+      "name": "sniper's mark"
+    },
+    "spin_tracker": {
+      "desc": "The Duelist is spinning her flail, building damage for her next regular attack with it. Each spin takes one turn but increases damage, to a max of three spins. The flail is also guaranteed to hit while spinning.\n\nCurrent spins: %1$d%%.\nTurns remaining: %2$s.",
+      "name": "spinning"
+    },
+    "spirit_form": {
+      "desc": "Trinity's spirit form is currently granting you the power of an item, as if you had it equipped.\n\nNote that spirit form cannot provide another copy of an effect that you're already benefitting from.\n\nCurrent Effect: %1$s.\n\nTurns Remaining: %2$s.",
+      "name": "spirit form"
+    },
+    "stamina": {
+      "desc": "You have unending stamina, allowing for faster movement!\n\nWhile under the effects of stamina you will run at +50%% speed, but will perform all other actions at normal speed.\n\nTurns of stamina remaining: %s.",
+      "name": "stamina"
+    },
+    "stasis": {
+      "desc": "The Cleric currently has an ally stored in stasis. All positive effects on this ally are preserved, including Power of Many, and they will reappear next to the Cleric when the effect ends. The effect can also be ended early by re-casting Stasis.\n\nAlly in stasis: %1$s.\nTurns Remaining: %2$s.",
+      "left_behind": "Your immobile ally is left behind.",
+      "name": "ally in stasis"
+    },
+    "sungrass_health": {
+      "desc": "Sungrass possesses excellent healing properties, though it is much slower than a potion of healing.\n\nMoving off the plant will break the healing effect.\n\nHealing remaining: %d.",
+      "name": "herbal healing"
+    },
+    "swift_equip_cooldown": {
+      "desc": "You have recently used this talent, and must wait before using it again.\n\nTurns remaining: %s.",
+      "name": "swift equip cooldown"
+    },
+    "sword_dance": {
+      "desc": "The Duelist is making quick momentum based strikes in a sort of dance. While this stance is active, she attacks 60%% faster (enough to attack exactly twice a turn with a scimitar) and has +50%% accuracy.\n\nTurns remaining: %s.",
+      "name": "sword dance"
+    },
+    "talisman_foresight": {
+      "desc": "You feel very nervous, as if there is nearby unseen danger.",
+      "name": "foresight",
+      "uneasy": "You feel uneasy."
+    },
+    "terror": {
+      "desc": "Terror is manipulative magic which forces its target into an uncontrollable panic.\n\nTerrified characters are forced to run away from their opponent, trying to put as many doors and walls between them as possible. The shock of pain will lessen the duration of terror, however.\n\nTurns of terror remaining: %s.",
+      "name": "terrified"
+    },
+    "thorns": {
+      "desc": "Your cape is radiating energy, surrounding you in a field of deflective force!\n\nAll damage you receive is reduced while the thorns effect is active. Additionally, if the attacker is next to you, the reduced amount is deflected back at the attacker.\n\nTurns of thorns remaining: %s.",
+      "inert": "Your Cape becomes inert again.",
+      "levelup": "Your Cape grows stronger!",
+      "name": "thorns",
+      "radiating": "Your Cape begins radiating energy, you feel protected!"
+    },
+    "thrown_use_tracker": {
+      "desc": "You have recently used an unidentified thrown weapon, which counts as one piece of used unidentified equipment for the shard of oblivion for a little while.\n\nTurns remaining: %s.",
+      "name": "Unidentified Thrown Weapon Used"
+    },
+    "time_bubble": {
+      "desc": "A small bubble of accelerated time, allowing actions to be performed instantly. Attacking or using magic will break this effect however.\n\nTurns remaining: %s.",
+      "name": "time bubble"
+    },
+    "time_freeze": {
+      "desc": "Time is frozen around you, allowing you to perform actions instantly. The effect will last until it is cancelled or your hourglass runs out of charge. Attacking or using magic will break this effect as well.\n\nTurns until charge use: %s.",
+      "name": "Time Freeze"
+    },
+    "toxic_imbue": {
+      "desc": "You are imbued with poisonous energy!\n\nAs you move around toxic gas will constantly billow forth from you, damaging your enemies. You are immune to toxic gas and poison for the duration of the effect, as well as for a few turns afterward.\n\nTurns of toxic imbue remaining: %s.",
+      "name": "imbued with toxicity"
+    },
+    "used_item_tracker": {
+      "desc": "The Cleric has recently used an item that works with the inscribed recall spell. The Cleric can cast the spell to repeat the item's effect.\n\nItem Used: %1$s.\n\nTurns Remaining: %2$s.",
+      "name": "recently used rune"
+    },
+    "vertigo": {
+      "desc": "Walking in a straight line can be difficult when the whole world is spinning.\n\nWhile under the effects of vertigo, characters who attempt to move will go in a random direction, instead of the one they intended to go in.\n\nTurns of vertigo remaining: %s.",
+      "name": "vertigo"
+    },
+    "vulnerable": {
+      "desc": "Vulnerability magic increases all physical damage that a character takes by 33%%, after that damage has been reduced by armor.\n\nTurns of vulnerable remaining: %s.",
+      "heromsg": "You feel fragile!",
+      "name": "vulnerable"
+    },
+    "wand_empower": {
+      "desc": "Your damage-dealing wands have been empowered, increasing the amount of damage they deal for a few hits.\n\nBonus damage: %1$d.\nHits remaining: %2$d.",
+      "name": "wands empowered"
+    },
+    "wand_use_tracker": {
+      "desc": "You have recently used an unidentified wand, which counts as one piece of used unidentified equipment for the shard of oblivion for a little while.\n\nTurns remaining: %s.",
+      "name": "Unidentified Wand Used"
+    },
+    "wayward_buff": {
+      "desc": "Your wayward weapon's magic has activated, making it extremely inaccurate for a short time. Note that this does not affect attacks which are guaranteed to hit, such as surprise attacks. Successfully attacking with the wayward weapon will clear this effect immediately.\n\nTurns remaining: %s.",
+      "name": "wayward"
+    },
+    "weakness": {
+      "desc": "Everything suddenly seems much heavier.\n\nWeakening magic reduces a character's physical strength, causing them to deal 33%% reduced damage.\n\nTurns of weakness remaining: %s.",
+      "heromsg": "You feel weakened!",
+      "name": "weakened"
+    },
+    "well_fed": {
+      "desc": "You feel quite satisfied and full.\n\nWhile well fed, your hunger will not increase, and you will heal an additional amount of health over time.\n\nTurns remaining: %d.",
+      "name": "well fed"
+    },
+    "nourished": {
+      "name": "nourished",
+      "desc": "Nourished. Healing while standing still is doubled, and you slowly recover HP even in combat."
+    },
+    "stagger": {
+      "name": "staggered",
+      "desc": "Staggered by a heavy blow, unable to act for a moment."
+    }
   }
 }

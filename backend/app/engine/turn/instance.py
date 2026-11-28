@@ -113,6 +113,7 @@ class TurnBasedGameInstance(GameInstance):
 
     def update_tick(self, dt: float = 0.0) -> None:
         self._invalidate_fov_cache()
+        self._mob_effects.clear()
         self._reconcile_actors()
 
         self._process_player_phase()
@@ -146,6 +147,11 @@ class TurnBasedGameInstance(GameInstance):
                 player._last_turn_cost = actor.take_turn(self)
                 self._players_acted.add(pid)
                 self._broadcast_dirty = True
+            else:
+                continue
+            if player._turn_refund:
+                player._turn_refund = False
+                self._players_acted.discard(pid)
 
     def _resolve_dungeon_phase(self) -> None:
         """Run dungeon faction turn: all mobs act, upkeep runs, next round begins.

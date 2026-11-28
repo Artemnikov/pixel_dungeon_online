@@ -50,8 +50,8 @@ def _warlock_zap(game, mob, target, floor, floor_id: int):
     if not ranged_accuracy_roll(game, mob, target, floor_id):
         return
 
-    dmg = random.randint(mob.damage_min, mob.damage_max)
-    dealt = ranged_dr_damage(game, mob, target, floor_id, dmg, bolt_type)
+    dmg = round(random.randint(mob.damage_min, mob.damage_max) * mob.asc_mod)
+    dealt = ranged_dr_damage(game, mob, target, floor_id, dmg, bolt_type, magic=True)
 
     if dealt > 0:
         proc = getattr(mob, "attack_proc", None)

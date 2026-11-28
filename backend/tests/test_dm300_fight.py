@@ -143,7 +143,7 @@ def test_dm300_rockfall_knockback_telegraph_and_delayed_damage():
     effects = DEFAULT_STATUS_EFFECT_REGISTRY.collect(player)
     paralysis_fx = next(e for e in effects if e.key == "paralysis")
     assert paralysis_fx.icon == 4
-    assert paralysis_fx.name == "Paralyzed"
+    assert paralysis_fx.name == "paralysed"
 
     # Regular mob took damage and paralysis
     assert rat.hp < rat_hp_before
@@ -481,6 +481,7 @@ def test_pylon_and_pylon_energy_score_and_badge_penalties():
     player = game.add_player("p1", "Hero")
     player.floor_id = floor.floor_id
     player.pos = Position(x=10, y=9)
+    player.max_hp = 100
     player.hp = player.get_total_max_hp()
 
     from app.engine.game.ai_pylon import _update_pylon

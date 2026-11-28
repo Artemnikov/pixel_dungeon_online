@@ -171,7 +171,7 @@ def _miss(game, fist, enemy, floor_id) -> None:
 
 
 def _hurt(game, fist, enemy, dmg, floor_id) -> None:
-    taken = enemy.take_damage(dmg)
+    taken = enemy.take_magic_damage(dmg)
     game.add_event("ATTACK", {"source": fist.id, "target": enemy.id, "damage": taken,
                               "surprise": False, "crit": False, "grim_proc": False,
                               "fist_zap": True}, floor_id=floor_id)

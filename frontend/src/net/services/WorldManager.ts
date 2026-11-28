@@ -21,6 +21,7 @@ export interface WorldManagerRefs {
   customWallsRef?: Ref<CustomTileLayer[]>;
   torchesRef?: Ref<[number, number][]>;
   setExitPos?: (pos: [number, number] | null) => void;
+  setEntrancePos?: (pos: [number, number] | null) => void;
 }
 
 export class WorldManager {
@@ -192,6 +193,7 @@ export class WorldManager {
     customWalls?: CustomTileLayer[];
     torches?: [number, number][];
     exitPos?: [number, number] | null;
+    entrancePos?: [number, number] | null;
   }): void {
     this.setFullGrid(data.grid);
     this.refs.visionRef.current.discovered = new Set();
@@ -200,6 +202,7 @@ export class WorldManager {
     if (this.refs.torchesRef) this.refs.torchesRef.current = data.torches || [];
     if (typeof data.depth === 'number') this.setDepth(data.depth);
     if (this.refs.setExitPos) this.refs.setExitPos(data.exitPos ?? null);
+    if (this.refs.setEntrancePos) this.refs.setEntrancePos(data.entrancePos ?? null);
     this.clearBlobs();
   }
 }

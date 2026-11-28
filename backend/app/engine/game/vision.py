@@ -17,6 +17,9 @@ from app.engine.mechanics import shadowcaster
 from app.engine.game.floor_state import FloorState
 
 
+MAGICAL_SIGHT_DISTANCE = 12  # MagicalSight.DISTANCE
+
+
 class VisionMixin:
     def _find_nearest_player(self, pos: Position, floor_id: int, faction: Optional[str] = Faction.DUNGEON):
         candidates = [p for p in self._players_on_floor(floor_id)
@@ -289,15 +292,28 @@ class VisionMixin:
             distance = max(0, min(radius, shadowcaster.MAX_DISTANCE))
             fov = self._fov_from(pos, floor, distance, viewer_id=viewer_id)
 
-        if blind and floor.flags is not None:
-            for dy in (-1, 0, 1):
-                ny = pos.y + dy
-                if not (0 <= ny < h):
-                    continue
-                for dx in (-1, 0, 1):
-                    nx = pos.x + dx
-                    if not (0 <= nx < w):
-                        continue
+        # Level.updateFieldOfView "sense": discoverable cells within a rounded
+        # radius are seen through walls -- radius 1 when blind, MagicalSight's
+        # 12 while it lasts.
+        sense = 1
+        if viewer is not None and viewer.has_buff("magical_sight"):
+            sense = MAGICAL_SIGHT_DISTANCE
+        if (blind or sense > 1) and floor.flags is not None:
+            if not blind:
+                fov = list(fov)
+            rounding = shadowcaster.ROUNDING[sense]
+            cx, cy = pos.x, pos.y
+            for ny in range(max(0, cy - sense), min(h - 1, cy + sense) + 1):
+                ady = abs(cy - ny)
+                if rounding[ady] < ady:
+                    left = cx - rounding[ady]
+                else:
+                    left = sense
+                    while rounding[left] < rounding[ady]:
+                        left -= 1
+                    left = cx - left
+                right = min(w - 1, cx + cx - left)
+                for nx in range(max(0, left), right + 1):
                     if floor.flags.discoverable[ny][nx]:
                         fov[ny * w + nx] = True
 

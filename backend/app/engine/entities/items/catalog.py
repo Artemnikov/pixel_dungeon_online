@@ -14,7 +14,7 @@ from app.engine.entities.items.union import Bag, MagicalHolster, PotionBandolier
 from app.engine.entities.items.artifacts import BrokenSeal, CloakOfShadows, DriedRose, Petal, SkeletonKey
 from app.engine.entities.items.consumables import Amulet, Ankh, Berry, Blandfruit, Boomerang, ChargrilledMeat, CorpseDust, Dewdrop, DwarfToken, EnergyCrystal, Food, FrozenCarpaccio, GooBlob, Gold, Key, KingsCrown, LostBackpack, MeatPie, MysteryMeat, Pasty, PhantomMeat, Ration, Seed, SmallRation, Stone, StewedMeat, SupplyRation, Throwable, ThrowableDagger, TenguMask, Waterskin, ArcaneStylus, MagicalInfusion
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle, Embers, RotberrySeed
-from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Artifact, Bow, SpiritBow, Dagger, MeleeWeapon, MissileWeapon, Ring, Staff, WornShortsword
+from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Artifact, Bow, SpiritBow, Dagger, MeleeWeapon, MissileWeapon, Ring, Shuriken, Staff, WornShortsword
 from app.engine.entities.items.potions import ElixirOfAquaticRejuvenation, FuryPotion, HealthPotion, Potion, PotionOfExperience, PotionOfFrost, PotionOfHaste, PotionOfInvisibility, PotionOfLevitation, PotionOfLiquidFlame, PotionOfMindVision, PotionOfParalyticGas, PotionOfPurity, PotionOfStrength, PotionOfToxicGas, RevivingPotion
 from app.engine.entities.items.scrolls import Scroll, ScrollOfIdentify, ScrollOfLullaby, ScrollOfMagicMapping, ScrollOfMetamorphosis, ScrollOfMirrorImage, ScrollOfRage, ScrollOfRecharging, ScrollOfRemoveCurse, ScrollOfRetribution, ScrollOfTeleportation, ScrollOfTerror, ScrollOfTransmutation, ScrollOfUpgrade, ScrollOfEnchantment, ExoticScrollOfEnchantment
 from app.engine.entities.wands import Wand, WandOfMagicMissile, WandOfFireblast, WandOfFrost, WandOfLightning, WandOfDisintegration, WandOfPrismaticLight, WandOfBlastWave, WandOfTransfusion, WandOfCorrosion, WandOfCorruption, WandOfRegrowth, WandOfWarding, WandOfLivingEarth
@@ -88,6 +88,7 @@ _CATALOG: List[tuple] = [
     ("spirit_bow", "Spirit Bow", "weapon", lambda: SpiritBow()),
     ("staff", "Staff", "weapon", lambda: Staff()),
     ("missile_weapon", "Throwing Knife", "weapon", lambda: MissileWeapon(name="Throwing Knife", tier=1)),
+    ("shuriken", "Shuriken", "weapon", lambda: Shuriken(quantity=3)),
 
     # Armor / accessories
     ("armor", "Armor", "armor", lambda: Armor(name="Armor", tier=1)),

@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import IconTitle from './IconTitle';
 import { mobDisplayName, mobDescriptionKey } from './mobText';
-import buffsImg from '../assets/pixel-dungeon/interfaces/buffs.png';
-
-const BUFF_SIZE = 7;
-const BUFF_COLS = 18;
+import BuffIconView from './BuffIconView';
+import { MAX_BUFFS, titleCase } from './buffIcon';
+import { buffName } from './buffText';
 
 function MobSprite({ mob, size = 16 }) {
   const color = mob.faction === 'dungeon' ? '#a83a3a' : '#88a83a';
@@ -16,30 +15,15 @@ function MobSprite({ mob, size = 16 }) {
   );
 }
 
-function BuffIcons({ effects, scale = 2 }) {
+function BuffIcons({ effects }) {
+  const { t, i18n } = useTranslation();
   if (!effects || effects.length === 0) return null;
-  const px = BUFF_SIZE * scale;
   return (
     <div className="wnd-info-buffs">
-      {effects.slice(0, 12).map((eff, i) => {
-        const idx = eff.icon ?? 0;
-        const col = idx % BUFF_COLS;
-        const row = Math.floor(idx / BUFF_COLS);
-        return (
-          <div
-            key={i}
-            className="wnd-info-buff"
-            title={`${eff.name}${eff.remaining != null && eff.duration ? ` (${Math.ceil(eff.remaining)}s)` : ''}`}
-            style={{
-              width: px, height: px,
-              backgroundImage: `url(${buffsImg})`,
-              backgroundPosition: `-${col * px}px -${row * px}px`,
-              backgroundSize: `${BUFF_COLS * px}px ${px * 8}`,
-              imageRendering: 'pixelated',
-            }}
-          />
-        );
-      })}
+      {effects.slice(0, MAX_BUFFS).map((eff) => (
+        <BuffIconView key={eff.key} effect={eff} scale={2} className="wnd-info-buff"
+          title={titleCase(buffName(eff, t), i18n.language)} />
+      ))}
     </div>
   );
 }
@@ -73,7 +57,7 @@ export default function WndInfoMob({ mob, heroArmorAbility }) {
         <div className="wnd-info-hpbar-fill" style={{ width: `${hpPct * 100}%` }} />
         <span className="wnd-info-hpbar-label">{totalShield > 0 ? `${mob.hp}+${totalShield}/${mob.max_hp}` : `${mob.hp}/${mob.max_hp}`}</span>
       </div>
-      {mob.buffs && mob.buffs.length > 0 && <BuffIcons effects={mob.buffs} />}
+      {mob.effects && mob.effects.length > 0 && <BuffIcons effects={mob.effects} />}
       <div className="wnd-info-stats">
         {stats.map((s, i) => <div key={i} className="wnd-info-stat-row">{s}</div>)}
       </div>

@@ -188,9 +188,9 @@ def test_goo_attack_proc_can_apply_ooze():
     random.seed(0)
     applied = False
     for _ in range(200):
-        target.ooze_amount = 0
+        target.remove_buff("ooze")
         goo.attack_proc(target)
-        if target.ooze_amount == OOZE_DURATION:
+        if target.get_buff("ooze") is not None and target.get_buff("ooze").remaining == OOZE_DURATION:
             applied = True
             break
     assert applied, "attack_proc should eventually apply ooze (~1/3 chance per the original)"

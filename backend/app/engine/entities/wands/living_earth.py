@@ -51,9 +51,8 @@ class WandOfLivingEarth(DamageWand):
             if add_event:
                 add_event("PLAY_SOUND", {"sound": "HEAL"}, floor_id=getattr(floor, "floor_id", 0))
         else:
-            # Add rock armor buff to attacker
-            attacker.add_buff("rock_armor", duration=999.0, level=armor,
-                              stack_mode="extend")
+            from app.engine.game.rock_armor import add_rock_armor
+            add_rock_armor(attacker, self.buffed_lvl(), armor)
 
     def handle_zap(self, ctx):
         lvl = self.buffed_lvl()
@@ -77,7 +76,10 @@ class WandOfLivingEarth(DamageWand):
             if ctx.target_entity and hasattr(guardian, "aggro"):
                 guardian.aggro(ctx.target_entity)
             ctx.add_event("PLAY_SOUND", {"sound": "HEAL"}, floor_id=ctx.floor_id)
-        elif armor_to_add >= guardian_threshold:
+        else:
+            from app.engine.game.rock_armor import add_rock_armor
+            armor_to_add = add_rock_armor(ctx.attacker, lvl, armor_to_add)
+        if guardian is None and armor_to_add >= guardian_threshold:
             # SPD: enough armor accumulated → spawn guardian
             # Find nearest free cell to target
             gx, gy = tx, ty
@@ -101,6 +103,8 @@ class WandOfLivingEarth(DamageWand):
             guard_id = str(_uuid.uuid4())
             from app.engine.entities.player import Mob as MobEntity
             depth = getattr(floor, "floor_id", 1)
+            if ctx.game is not None:
+                depth = ctx.game.scaling_depth(depth)
             hero_level = getattr(ctx.attacker, "level", 1)
             defense_skill = (hero_level + 4) // 2
             guard = MobEntity(
@@ -109,7 +113,7 @@ class WandOfLivingEarth(DamageWand):
                 mob_type="earth_guardian",
                 name="Earth Guardian",
                 pos=Position(x=gx, y=gy),
-                hp=16 + 8 * lvl, max_hp=16 + 8 * lvl,
+                hp=min(16 + 8 * lvl, armor_to_add), max_hp=16 + 8 * lvl,
                 attack=2 * defense_skill + 5, defense=defense_skill,
                 damage_min=2, damage_max=4 + depth // 2,
                 dr_min=lvl, dr_max=3 + 3 * lvl,
@@ -117,6 +121,7 @@ class WandOfLivingEarth(DamageWand):
                 view_distance=6,
             )
             floor.mobs[guard.id] = guard
+            ctx.attacker.remove_buff("rock_armor")
             # Aggro on target if present
             if ctx.target_entity and hasattr(guard, "aggro"):
                 guard.aggro(ctx.target_entity)
@@ -124,7 +129,4 @@ class WandOfLivingEarth(DamageWand):
                 "id": guard.id, "x": gx, "y": gy,
                 "name": "Earth Guardian",
             }, floor_id=ctx.floor_id)
-        else:
-            # Not enough armor for guardian → grant rock armor to caster
-            ctx.attacker.add_buff("rock_armor", duration=999.0, level=armor_to_add,
-                                  stack_mode="extend")
+

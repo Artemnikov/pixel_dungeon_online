@@ -436,7 +436,7 @@ def _convert_tile(val: int) -> int:
     return _SPD_TO_TILE.get(val, TileType.FLOOR)
 
 
-def _convert_room(spd_room) -> LegacyRoom:
+def _convert_room(spd_room, room_id: int) -> LegacyRoom:
     # SPD's left/right/top/bottom are the wall tiles themselves (doors sit
     # exactly on them); LegacyRoom.x/y/width/height describe the floor
     # interior only, with walls living one tile outside on every side
@@ -456,7 +456,7 @@ def _convert_room(spd_room) -> LegacyRoom:
         width=w,
         height=h,
         kind=kind,
-        room_id=id(spd_room) & 0xFFFF,
+        room_id=room_id,
     )
 
 
@@ -616,6 +616,10 @@ def _rolled_item_to_item(ri: RolledItem, cx: int, cy: int) -> Item:
             a.enchantment.type = glyph
         a.cursed = cursed
         return a
+    if ri.category == "MIS_T2" and ri.item_index == 2:
+        # Generator.MIS_T2.classes[2] = Shuriken (spawns as a set of 3).
+        from app.engine.entities.items.equip import Shuriken
+        return Shuriken(id=iid, pos=pos, quantity=3, level=ri.level)
     if ri.category in ("MISSILE", "MIS_T1", "MIS_T2", "MIS_T3", "MIS_T4", "MIS_T5"):
         return Stone(id=iid, pos=pos, name="Missile", damage=1 + ri.level, range=5)
     if ri.category == "RING":
@@ -844,8 +848,8 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
         grid.append(row)
 
     from app.engine.dungeon.spd_levelgen.connection_rooms import ConnectionRoom
-    rooms = [_convert_room(r) for r in gen_level.rooms
-             if hasattr(r, 'left') and not isinstance(r, ConnectionRoom)]
+    rooms = [_convert_room(r, i) for i, r in enumerate(
+        r for r in gen_level.rooms if hasattr(r, 'left') and not isinstance(r, ConnectionRoom))]
 
     mobs, extra_items = _adapt_gen_mobs_and_items(gen_level.mobs, w)
 
@@ -866,6 +870,7 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
         x = cell % w
         y = cell // w
         item = _spawn_chest(heap, x, y) or _spawn_item(heap.items, x, y)
+        item.levelgen = not getattr(heap, "auto_explored", False)
         items[item.id] = item
     items.update(extra_items)
 
@@ -940,6 +945,9 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
             "spd_generated": True,
             "layout_kind": getattr(gen_level, 'layout_kind', 'loop'),
             "room_ids_by_kind": _room_ids_by_kind(rooms),
+            "explore_rooms": [(r.left, r.top, r.right, r.bottom, type(r).__name__)
+                              for r in gen_level.rooms if hasattr(r, 'left')],
+            "levelgen_statue_ids": [m.id for m in mobs.values() if type(m).__name__ in ("Statue", "ArmoredStatue")],
             "magic_wells": magic_wells,
             "sacrifice_fires": sacrifice_fires,
             **({"imp_shop_room": gen_level.imp_shop_room, "imp_shop_spawned": False}

@@ -100,7 +100,8 @@ class PlayerRegenMixin:
     _HUNGER_STARVING = 450.0
 
     def _apply_hunger_tick(self, player: Player):
-        if player.is_downed:
+        # Hunger.act: no hunger while downed or inside a Challenge Arena.
+        if player.is_downed or player.has_buff("challenge_arena"):
             return
         from app.engine.entities.trinkets import SaltCube as _SaltCube
         from app.engine.entities.trinkets import trinket_level

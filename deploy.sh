@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+ALLOW_STALE_CHANGELOG=0
+for arg in "$@"; do
+  case "$arg" in
+    --allow-stale-changelog) ALLOW_STALE_CHANGELOG=1 ;;
+    *) echo "Unknown argument: $arg" >&2; exit 1 ;;
+  esac
+done
+
 # ── Config ──────────────────────────────────────────────────────────
 PROJECT="studied-sled-487417-m2"
 REGION="europe-west1"
@@ -18,6 +26,15 @@ FRONTEND_PORT=8080
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 VERSION=$(grep '"version"' "$ROOT_DIR/frontend/package.json" | head -1 | sed 's/.*"\([0-9.]*\)".*/\1/')
 echo "Version: $VERSION"
+
+CHANGELOG_VERSION=$(grep -E -m1 "version:[[:space:]]*['\"]v?[0-9]" "$ROOT_DIR/frontend/src/menu/content/changelog.js" | sed -E "s/.*version:[[:space:]]*['\"]v?([^'\"]+)['\"].*/\1/")
+if [ "$CHANGELOG_VERSION" != "$VERSION" ]; then
+  echo "ERROR: frontend/src/menu/content/changelog.js top entry (${CHANGELOG_VERSION:-missing}) does not match frontend/package.json (${VERSION})." >&2
+  if [ "$ALLOW_STALE_CHANGELOG" -ne 1 ]; then
+    echo "Update changelog.js or pass --allow-stale-changelog to deploy anyway." >&2
+    exit 1
+  fi
+fi
 
 # Resolve backend URL (uses existing service URL)
 BACKEND_URL=$(gcloud run services describe "$BACKEND_SERVICE" \

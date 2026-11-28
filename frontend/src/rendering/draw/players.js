@@ -19,7 +19,7 @@ export function drawPlayers(ctx, { entitiesRef, visionRef, assetImages, playerAn
     const y = player.renderPos.y * TILE_SIZE - ENTITY_LIFT;
     const deathElapsed = now - (player.deathStart || now);
     const anim = (playerAnimRef && playerAnimRef.current[player.id]) || {};
-    const charDesc = getCharacterDescriptor(player.class_type);
+    const charDesc = getCharacterDescriptor(player.appearance_class || player.class_type);
     const playerSprite = (assetImages && assetImages[charDesc.assetKey]) || assetImages?.warrior || null;
 
     defaultPlayerRenderPipeline.render(ctx, {

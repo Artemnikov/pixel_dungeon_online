@@ -89,9 +89,10 @@ export default function useGameSocket({
   setBossInfo,
   setGold,
   setEnergy,
-  setHasAmulet,
+  setAmuletState,
   setBossLurking,
   setExitPos,
+  setEntrancePos,
   setBelongings,
   setQuickslot,
   onLevelUp,
@@ -132,6 +133,11 @@ export default function useGameSocket({
   onGhostGearOpen,
   onBossSlain,
   onPlayerDeath,
+  onRunVictory,
+  onRunEnded,
+  onAmuletScene,
+  onAscendPrompt,
+  onBadgeUnlocked,
   onAlchemyPreviewResult,
   onAlchemyBrewed,
   onAlchemyEnergized,
@@ -188,6 +194,7 @@ export default function useGameSocket({
       customWallsRef,
       torchesRef,
       setExitPos,
+      setEntrancePos,
     });
 
     const entities = new EntityManager({
@@ -207,7 +214,7 @@ export default function useGameSocket({
       setQuickslot,
       setGold,
       setEnergy,
-      setHasAmulet,
+      setAmuletState,
       setBossInfo,
       setBossLurking,
       setDifficulty,
@@ -252,6 +259,11 @@ export default function useGameSocket({
       onGhostGearOpen,
       onBossSlain,
       onPlayerDeath,
+      onRunVictory,
+      onRunEnded,
+      onAmuletScene,
+      onAscendPrompt,
+      onBadgeUnlocked,
       onAlchemyPreviewResult,
       onAlchemyBrewed,
       onAlchemyEnergized,
@@ -358,6 +370,7 @@ export default function useGameSocket({
           customWalls: data.custom_walls,
           torches: data.torches,
           exitPos: (data as unknown as { exit_pos?: [number, number] | null }).exit_pos,
+          entrancePos: (data as unknown as { entrance_pos?: [number, number] | null }).entrance_pos,
         });
 
         if (data.difficulty) heroState.setDifficulty(data.difficulty);

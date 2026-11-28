@@ -186,9 +186,11 @@ class Slime(MobEntity):
     ]
 
     def take_damage(self, amount: int):
-        if amount > 5:
-            amount = 4 + int((math.sqrt(8 * (amount - 4) + 1) - 1) / 2)
-        return super().take_damage(amount)
+        scale = self.asc_mod
+        scaled = amount / scale
+        if scaled > 5:
+            scaled = 4 + int((math.sqrt(8 * (scaled - 4) + 1) - 1) / 2)
+        return super().take_damage(int(scaled * scale))
 
 
 # ---------------------------------------------------------------------------
@@ -280,14 +282,15 @@ class CausticSlime(MobEntity):
     ]
 
     def attack_proc(self, target: "Entity"):
-        if random.random() < 0.5:
-            target.ooze_amount = 1
+        if random.randint(0, 1) == 0:
+            from app.engine.game.ooze import apply_ooze
+            apply_ooze(target)
 
 
 class Goo(MobEntity):
     # Stats mirror the original single-player Goo (Goo.java): 100 HP, attack 10
     # (15 enraged), damage 1-8 (1-12 enraged), DR 0-2. Enrage, water-heal and the
-    # pumped-up charge are driven by GameInstance._update_goo / _process_bleed_ooze.
+    # pumped-up charge are driven by GameInstance._update_goo / _process_dots.
     type: str = "boss"
     name: str = "Goo"
     properties: List[str] = ["BOSS"]
@@ -344,4 +347,5 @@ class Goo(MobEntity):
     def attack_proc(self, target: "Entity") -> None:
         # 1/3 chance to coat the target in caustic ooze (SPD Goo.attackProc).
         if random.randint(0, 2) == 0:
-            target.ooze_amount = OOZE_DURATION
+            from app.engine.game.ooze import apply_ooze
+            apply_ooze(target)

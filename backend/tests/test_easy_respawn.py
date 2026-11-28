@@ -270,7 +270,7 @@ def test_death_without_ankh_is_final():
 
     assert data["can_resurrect"] is False
     assert data["has_ankh"] is False
-    assert data["victory"] is False
+    assert "victory" not in data
 
 
 # --- Score penalty ---

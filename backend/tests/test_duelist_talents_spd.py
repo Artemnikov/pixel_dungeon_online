@@ -67,23 +67,23 @@ def test_strengthening_meal_scaling():
     # Rank 1: 2 hits (+3 dmg)
     p.talent_info.talents[Talent.STRENGTHENING_MEAL] = 1
     g.on_food_eaten(p, Ration(id="r1", name="Ration"))
-    buff = p.get_buff("strengthening_meal_tracker")
+    buff = p.get_buff("physical_empower")
     assert buff is not None and buff.level == 2
 
     mob = _mob(hp=100, max_hp=100, x=p.pos.x + 1, y=p.pos.y)
     floor.mobs[mob.id] = mob
 
     resolve_melee_attack(p, mob, floor.mobs, mob.pos.x, mob.pos.y, floor=floor, game=g)
-    b1 = p.get_buff("strengthening_meal_tracker")
+    b1 = p.get_buff("physical_empower")
     assert b1 is not None and b1.level == 1
 
     resolve_melee_attack(p, mob, floor.mobs, mob.pos.x, mob.pos.y, floor=floor, game=g)
-    assert not p.has_buff("strengthening_meal_tracker")
+    assert not p.has_buff("physical_empower")
 
     # Rank 2: 3 hits (+3 dmg)
     p.talent_info.talents[Talent.STRENGTHENING_MEAL] = 2
     g.on_food_eaten(p, Ration(id="r2", name="Ration"))
-    b2 = p.get_buff("strengthening_meal_tracker")
+    b2 = p.get_buff("physical_empower")
     assert b2 is not None and b2.level == 3
 
 
@@ -179,8 +179,8 @@ def test_aggressive_barrier_shield():
 
     # Lunge weapon skill triggers aggressive barrier
     g.use_weapon_ability(p.id, target_x=mob.pos.x, target_y=mob.pos.y)
-    # Rank 2 grants 1 + 2*2 = 5 shield
-    shield = p.get_shield("aggressive_barrier")
+    # Rank 2 grants Barrier.setShield(1 + 2*2 = 5)
+    shield = p.get_shield("barrier")
     assert shield is not None and shield.amount == 5
 
 
@@ -255,10 +255,10 @@ def test_lethal_haste_on_weapon_kill():
 
     g.use_weapon_ability(p.id, target_x=mob.pos.x, target_y=mob.pos.y)
     assert not mob.is_alive
-    # Rank 2 gives haste duration 5.0 (level 2)
-    haste_buff = p.get_buff("haste")
+    # MeleeWeapon.onAbilityKill: GreaterHaste.set(2 + 2*points) = 6 at rank 2
+    haste_buff = p.get_buff("greater_haste")
     assert haste_buff is not None
-    assert haste_buff.remaining == pytest.approx(5.0, rel=1e-1)
+    assert haste_buff.level == 6
 
 
 def test_swift_equip_zero_delay_and_cooldown():

@@ -62,6 +62,8 @@ class RogueMixin:
 
         player.cloak_stealth_active = True
         player._cloak_drain_accum = 0.0
+        from app.engine.game.artifact_use import on_artifact_used
+        on_artifact_used(self, player)
         player.add_buff("shadows", duration=999999.0, level=1)
         player.prep_seconds = 0.0
         self.add_event("PLAY_SOUND", {"sound": "MELD"}, floor_id=player.floor_id, player_id=player.id)

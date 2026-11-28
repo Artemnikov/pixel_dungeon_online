@@ -19,7 +19,6 @@ from pydantic import ValidationError
 
 from app.api.dispatcher import dispatcher
 import app.api.ws_handlers  # noqa: F401 - Register handlers
-from app.engine.entities.items.consumables import Amulet
 from app.engine.manager import GameInstance
 from app.engine.game.constants import (
     DEFAULT_TURN_TIMER_SECONDS,
@@ -139,6 +138,7 @@ class ConnectionManager:
         # when they haven't changed since the last send (see send_to_client).
         self.last_sent_visible: Dict[str, Dict[str, List[Any]]] = {}
         self.last_sent_mapped: Dict[str, Dict[str, List[Any]]] = {}
+        self.last_sent_amulet: Dict[str, Dict[str, Dict[str, Any]]] = {}
         # game_id -> {session_id: player_id} — stable identity across reconnects.
         self.sessions: Dict[str, Dict[str, str]] = {}
         # game_id -> {player_id: monotonic deadline} — players awaiting reconnect.
@@ -194,6 +194,22 @@ class ConnectionManager:
         turn_timer = getattr(room, "turn_timer_seconds", DEFAULT_TURN_TIMER_SECONDS)
         return cls(game_id, seed=seed, turn_timer_seconds=turn_timer)
 
+    def _start_fresh_game(self, game_id: str, seed) -> None:
+        # A finished run (SPD Dungeon.win) is frozen; the next newcomer starts a
+        # new instance. Sockets still showing the old result screen stay
+        # registered but map to player ids the new instance doesn't know.
+        self.game_instances[game_id] = self._create_game_instance(
+            game_id,
+            seed=(os.environ.get(PUBLIC_ROOM_SEED_ENV) if game_id == PUBLIC_ROOM_ID else (seed or None)),
+        )
+        for cache in (self.last_sent_floor, self.last_sent_items, self.last_sent_traps,
+                      self.last_sent_plants, self.last_sent_player, self.last_sent_visible,
+                      self.last_sent_mapped, self.last_sent_amulet):
+            cache[game_id] = {}
+        self.sessions[game_id] = {}
+        self.disconnect_deadline[game_id] = {}
+        self.retained_corpses.pop(game_id, None)
+
     async def connect(self, game_id: str, websocket: WebSocket, session_id: str, seed: str = "") -> Tuple[str, bool]:
         """Accept a connection and resolve its player identity.
 
@@ -204,13 +220,11 @@ class ConnectionManager:
         await websocket.accept()
         if game_id not in self.game_instances:
             self.active_connections[game_id] = {}
-            self.game_instances[game_id] = self._create_game_instance(
-                game_id,
-                seed=(os.environ.get(PUBLIC_ROOM_SEED_ENV) if game_id == PUBLIC_ROOM_ID else (seed or None)),
-            )
-            self.last_sent_floor[game_id] = {}
-            self.sessions[game_id] = {}
-            self.disconnect_deadline[game_id] = {}
+            self._start_fresh_game(game_id, seed)
+        else:
+            finished = self.game_instances[game_id]
+            if getattr(finished, "run_over", False) and session_id not in self.sessions.get(game_id, {}):
+                self._start_fresh_game(game_id, finished.seed_text)
 
         game = self.game_instances[game_id]
         existing_player_id = self.sessions[game_id].get(session_id)
@@ -293,6 +307,7 @@ class ConnectionManager:
             # unchanged since the last connection (reconnect at the same spot).
             self.last_sent_visible.get(game_id, {}).pop(player_id, None)
             self.last_sent_mapped.get(game_id, {}).pop(player_id, None)
+            self.last_sent_amulet.get(game_id, {}).pop(player_id, None)
             stripped_sp = _strip_transient_player_fields(self_player)
             if stripped_sp is not None:
                 self.last_sent_player.setdefault(game_id, {})[player_id] = stripped_sp
@@ -373,6 +388,7 @@ class ConnectionManager:
             self.last_sent_player.get(game_id, {}).pop(player_id, None)
             self.last_sent_visible.get(game_id, {}).pop(player_id, None)
             self.last_sent_mapped.get(game_id, {}).pop(player_id, None)
+            self.last_sent_amulet.get(game_id, {}).pop(player_id, None)
             if game and player_id in game.players:
                 player = game.players[player_id]
                 # Didn't reconnect in time -- die for real (gear scatter, grave,
@@ -413,6 +429,7 @@ class ConnectionManager:
         self.last_sent_player.pop(game_id, None)
         self.last_sent_visible.pop(game_id, None)
         self.last_sent_mapped.pop(game_id, None)
+        self.last_sent_amulet.pop(game_id, None)
         self.sessions.pop(game_id, None)
         self.disconnect_deadline.pop(game_id, None)
         self.retained_corpses.pop(game_id, None)
@@ -422,7 +439,8 @@ class ConnectionManager:
     async def broadcast_state(self, game_id: str):
         if game_id in self.active_connections and game_id in self.game_instances:
             game = self.game_instances[game_id]
-            game.update_tick()
+            if not getattr(game, "run_over", False):
+                game.update_tick()
             if not game.should_broadcast():
                 return
             events = game.flush_events()
@@ -548,6 +566,14 @@ class ConnectionManager:
                     else:
                         mapped_payload = None
 
+                    current_amulet = game.amulet_state_payload()
+                    last_amulet = self.last_sent_amulet.setdefault(game_id, {}).get(player_id)
+                    if last_amulet != current_amulet:
+                        amulet_payload = current_amulet
+                        self.last_sent_amulet[game_id][player_id] = current_amulet
+                    else:
+                        amulet_payload = None
+
                     update = StateUpdateMessage(
                         players=state["players"],
                         mobs=state["mobs"],
@@ -558,6 +584,7 @@ class ConnectionManager:
                         mapped_tiles=mapped_payload,
                         events=frame_events,
                         self_player=self_player_payload,
+                        has_amulet=amulet_payload,
                         turn=game.turn_state_for(player_id),
                     )
                     await connection.send_json(update.model_dump(exclude_none=True))

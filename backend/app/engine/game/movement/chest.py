@@ -76,12 +76,13 @@ class ChestMixin:
         for x, y in positions[:4]:
             wid = str(uuid.uuid4())
             wraith = Wraith(id=wid, type="mob", pos=Position(x=x, y=y), faction=Faction.DUNGEON)
-            attack = 10 + floor_id
-            wraith.floor_level = floor_id
+            level = self.scaling_depth(floor_id)
+            attack = 10 + level
+            wraith.floor_level = level
             wraith.attack_skill = attack
             wraith.defense_skill = attack * 5
-            wraith.damage_min = 1 + floor_id // 2
-            wraith.damage_max = 2 + floor_id
+            wraith.damage_min = 1 + level // 2
+            wraith.damage_max = 2 + level
             floor.mobs[wid] = wraith
             self.add_event("SPAWN_MOB", {"mob": wraith.model_dump()}, floor_id=floor_id)
 
@@ -91,6 +92,8 @@ class ChestMixin:
             item.id = str(uuid.uuid4())
             item.pos = Position(x=x, y=y)
             item.dropped_at = time.time()
+            # SPD Heap.open turns the same level-gen heap into a HEAP.
+            item.levelgen = chest.levelgen
             floor.items[item.id] = item
 
     def _reveal_mimic_for_chest(self, player: Player, floor, floor_id: int, chest_id: str) -> bool:

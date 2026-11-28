@@ -10,7 +10,7 @@ export default function GameOverlay({
   isDowned, playerName, classType, level, depth, guidePages, gold,
   subclass, armorAbility, talentLevels, talentDefs, inventory,
   selectedClass, scoreBreakdown, canResurrect, hasAnkh, keptItems, onToggleItem,
-  isVictory, respawnsUsed, maxRespawns, lootDropped, deathCause,
+  victory, respawnsUsed, maxRespawns, lootDropped, deathCause,
   onResurrect, onAnkhChoice,
   onNewGame, onMenu, onReplayTutorial,
 }) {
@@ -53,7 +53,7 @@ export default function GameOverlay({
           onReplayTutorial={onReplayTutorial}
         />
       )}
-      {!!isDowned && canResurrect && !isVictory && (
+      {!!isDowned && canResurrect && !victory && (
         <WndResurrect
           onConfirm={onResurrect}
           onDecline={onMenu}
@@ -67,14 +67,16 @@ export default function GameOverlay({
           lootDropped={lootDropped}
         />
       )}
-      {!!isDowned && isVictory && (
+      {victory && (
         <VictoryScreen
+          kind={victory.kind}
+          holderName={victory.holderName}
           scoreBreakdown={scoreBreakdown}
           onNewGame={onNewGame}
           onMenu={onMenu}
         />
       )}
-      {!!isDowned && !canResurrect && !isVictory && (
+      {!!isDowned && !canResurrect && !victory && (
         <GameOverScreen
           playerName={playerName}
           classType={classType || selectedClass}

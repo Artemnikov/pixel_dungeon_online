@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { buffSheet, whenSheetLoaded } from '../ui/buffSheets';
 
 import sewerTiles from '../assets/pixel-dungeon/environment/tiles_sewers.png';
 import prisonTiles from '../assets/pixel-dungeon/environment/tiles_prison.png';
@@ -77,7 +78,6 @@ import effectsSprite from '../assets/pixel-dungeon/effects/effects.png';
 import specksSprite from '../assets/pixel-dungeon/effects/specks.png';
 import fireballSprite from '../assets/pixel-dungeon/effects/fireball-short.png';
 import statusPaneImg from '../assets/pixel-dungeon/interfaces/status_pane.png';
-import buffsImg from '../assets/pixel-dungeon/interfaces/buffs.png';
 import bossHpImg from '../assets/pixel-dungeon/interfaces/boss_hp.png';
 import toolbarImg from '../assets/pixel-dungeon/interfaces/toolbar.png';
 
@@ -156,6 +156,7 @@ export default function useAssetImages() {
     fireball: null,
     statusPane: null,
     buffs: null,
+    largeBuffs: null,
     bossHp: null,
     toolbar: null,
   });
@@ -281,7 +282,8 @@ export default function useAssetImages() {
     loadImage(specksSprite, 'specks');
     loadImage(fireballSprite, 'fireball');
     loadImage(statusPaneImg, 'statusPane');
-    loadImage(buffsImg, 'buffs');
+    whenSheetLoaded(buffSheet(false), (img) => setAssetImages(prev => ({ ...prev, buffs: img })));
+    whenSheetLoaded(buffSheet(true), (img) => setAssetImages(prev => ({ ...prev, largeBuffs: img })));
     loadImage(bossHpImg, 'bossHp');
     loadImage(toolbarImg, 'toolbar');
   }, []);

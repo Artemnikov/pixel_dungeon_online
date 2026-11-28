@@ -86,6 +86,8 @@ class WandOfWarding(Wand):
                 # Give sentry stats at tier 4+
                 if tier + 1 >= 4:
                     depth = getattr(floor, "floor_id", 1)
+                    if ctx.game is not None:
+                        depth = ctx.game.scaling_depth(depth)
                     existing_ward.defense = 4 + depth
                     existing_ward.dr_min = 0
                     existing_ward.dr_max = max(1, int((3 + depth // 2) / (7.0 - (tier + 1))))

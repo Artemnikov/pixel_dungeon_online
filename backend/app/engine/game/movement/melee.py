@@ -86,6 +86,10 @@ class MeleeCombatMixin:
         if entity.faction != target_entity.faction:
             if isinstance(entity, Player) and entity.is_downed:
                 return False
+            # SPD Char.isCharmedBy: a character never attacks its charmer.
+            from app.engine.game.charm import is_charmed_by
+            if is_charmed_by(entity, target_entity):
+                return False
 
             current_time = time.time()
             if isinstance(entity, Player):

@@ -4,7 +4,8 @@ import pytest
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position
-from app.engine.entities.buffs import add_buff, has_buff, is_frozen
+from app.engine.entities.buff_type import buff_type
+from app.engine.entities.buffs import BuffList, add_buff, has_buff, is_frozen
 from app.engine.entities.player import Mob
 from app.engine.manager import GameInstance
 
@@ -24,7 +25,7 @@ def _open(floor, x, y):
 
 def test_frost_douses_burning_and_chill():
     # Frost.attachTo: cold detaches Burning and overrides Chill.
-    buffs = []
+    buffs = BuffList()
     add_buff(buffs, "burning", duration=8.0, level=1)
     add_buff(buffs, "chill", duration=5.0, level=1)
     add_buff(buffs, "frozen", duration=2.0, level=1)
@@ -36,7 +37,7 @@ def test_frost_douses_burning_and_chill():
 def test_fire_does_not_thaw_frost():
     # Burning.attachTo only detaches Chill, never Frost -- a frozen char that
     # catches fire stays frozen (and now also burns).
-    buffs = []
+    buffs = BuffList()
     add_buff(buffs, "frozen", duration=5.0, level=1)
     add_buff(buffs, "burning", duration=8.0, level=1)
     assert is_frozen(buffs) and has_buff(buffs, "burning")
@@ -84,20 +85,20 @@ def test_unfrozen_mob_still_attacks(game):
 def test_frost_thaw_on_water_leaves_chill(game):
     g, p, floor = game
     floor.grid[p.pos.y][p.pos.x] = TileType.FLOOR_WATER
-    g._frost_thaw(p, floor)
+    buff_type("frost").thaw(p, floor)
     assert p.has_buff("chill")
 
 
 def test_frost_thaw_on_dry_land_no_chill(game):
     g, p, floor = game
     floor.grid[p.pos.y][p.pos.x] = TileType.FLOOR
-    g._frost_thaw(p, floor)
+    buff_type("frost").thaw(p, floor)
     assert not p.has_buff("chill")
 
 
 def test_frost_imbue_cleanses_and_blocks_frost_and_chill():
     # FrostImbue.attachTo clears Frost & Chill, and FrostImbue grants immunity to Frost & Chill
-    buffs = []
+    buffs = BuffList()
     add_buff(buffs, "frost", duration=10.0, level=1)
     add_buff(buffs, "chill", duration=5.0, level=1)
     assert has_buff(buffs, "frost") and has_buff(buffs, "chill")
@@ -158,7 +159,9 @@ def test_frost_imbue_hud_status_effect_sync(game):
     frost_imbue_eff = next((e for e in effects if e.key == "frost_imbue"), None)
 
     assert frost_imbue_eff is not None
-    assert frost_imbue_eff.name == "Frost Imbue"
+    assert frost_imbue_eff.name == "imbued with frost"
     assert frost_imbue_eff.icon == 55
     assert frost_imbue_eff.remaining == 15.0
+    assert frost_imbue_eff.text == "15"
+    assert frost_imbue_eff.fade == pytest.approx(35.0 / 50.0)
 

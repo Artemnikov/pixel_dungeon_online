@@ -39,19 +39,6 @@ export interface Player {
   dr_max: number;
   max_lvl: number;
   defense_verb: string;
-  bleed_amount: number;
-  bleed_turns: number;
-  ooze_amount: number;
-  ooze_cooldown: number;
-  burning_accum: number;
-  burning_total_seconds: number;
-  bleeding_level: number;
-  bleeding_ticks: number;
-  deferred_damage: number;
-  deferred_ticks: number;
-  deferred_wait: number;
-  poison_accum: number;
-  corrosion_accum: number;
   shields: Shield[];
   crit_damage_bonus: number;
   grim_max_chance: number;
@@ -73,6 +60,7 @@ export interface Player {
   guide_pages: string[];
   discovered_kinds: string[];
   gold: number;
+  gold_collected: number;
   energy: number;
   websocket_id: string | null;
   is_downed: boolean;
@@ -102,6 +90,8 @@ export interface Player {
   berserk_trigger_power: number;
   combo_count: number;
   combo_timer: number;
+  combo_initial_time: number;
+  prismatic_hp: number;
   clobber_used: boolean;
   parry_used: boolean;
   wealth_tries_to_drop: number;
@@ -166,6 +156,7 @@ export interface Player {
     | SpiritBow
     | Staff
     | MissileWeapon
+    | Shuriken
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -378,6 +369,7 @@ export interface Player {
         | SpiritBow
         | Staff
         | MissileWeapon
+        | Shuriken
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -591,6 +583,7 @@ export interface Player {
         | SpiritBow
         | Staff
         | MissileWeapon
+        | Shuriken
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -805,11 +798,13 @@ export interface Shield {
   amount: number;
   decay: number;
   name: string;
+  partial: number;
 }
 export interface Buff {
   id: string;
   type: string;
   remaining: number;
+  duration: number;
   level: number;
   source_id: string | null;
   interval: number;
@@ -822,6 +817,27 @@ export interface Effect {
   icon: number;
   remaining: number;
   duration: number;
+  level: number | null;
+  fade: number;
+  text: string;
+  tint: IconTint | null;
+  kind: string;
+  msg: string;
+  name_key: string;
+  desc: EffectDescPart[];
+}
+export interface IconTint {
+  rm: number;
+  gm: number;
+  bm: number;
+  ra: number;
+  ga: number;
+  ba: number;
+}
+export interface EffectDescPart {
+  key: string;
+  args: (string | number)[];
+  sep: string;
 }
 export interface Belongings {
   backpack: Bag;
@@ -834,6 +850,7 @@ export interface Belongings {
         | SpiritBow
         | Staff
         | MissileWeapon
+        | Shuriken
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1047,6 +1064,7 @@ export interface Belongings {
         | SpiritBow
         | Staff
         | MissileWeapon
+        | Shuriken
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1260,6 +1278,7 @@ export interface Belongings {
         | SpiritBow
         | Staff
         | MissileWeapon
+        | Shuriken
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1473,6 +1492,7 @@ export interface Belongings {
         | SpiritBow
         | Staff
         | MissileWeapon
+        | Shuriken
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1686,6 +1706,7 @@ export interface Belongings {
         | SpiritBow
         | Staff
         | MissileWeapon
+        | Shuriken
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1899,6 +1920,7 @@ export interface Belongings {
         | SpiritBow
         | Staff
         | MissileWeapon
+        | Shuriken
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -2130,6 +2152,7 @@ export interface Bag {
     | SpiritBow
     | Staff
     | MissileWeapon
+    | Shuriken
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -2560,6 +2583,42 @@ export interface Wand {
 }
 export interface MissileWeapon {
   kind: "missile_weapon";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+/**
+ * SPD Shuriken: tier 2, max 8 + 2/level; the first throw in 20 turns is
+ * instant (ShurikenInstantTracker).
+ */
+export interface Shuriken {
+  kind: "shuriken";
   id: string;
   name: string;
   type: string;
@@ -3145,6 +3204,8 @@ export interface CapeOfThorns {
   charge: number;
   charge_cap: number;
   exp: number;
+  cooldown: number;
+  charge_partial: number;
 }
 export interface ChaliceOfBlood {
   kind: "chalice_of_blood";
@@ -3347,6 +3408,7 @@ export interface TalismanOfForesight {
   charge: number;
   charge_cap: number;
   exp: number;
+  warn: boolean;
 }
 export interface TimekeepersHourglass {
   kind: "timekeepers_hourglass";
@@ -5469,6 +5531,7 @@ export interface LostBackpack {
     | SpiritBow
     | Staff
     | MissileWeapon
+    | Shuriken
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6228,6 +6291,7 @@ export interface Chest {
     | SpiritBow
     | Staff
     | MissileWeapon
+    | Shuriken
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6460,6 +6524,7 @@ export interface VelvetPouch {
     | SpiritBow
     | Staff
     | MissileWeapon
+    | Shuriken
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6690,6 +6755,7 @@ export interface ScrollHolder {
     | SpiritBow
     | Staff
     | MissileWeapon
+    | Shuriken
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6920,6 +6986,7 @@ export interface MagicalHolster {
     | SpiritBow
     | Staff
     | MissileWeapon
+    | Shuriken
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -7150,6 +7217,7 @@ export interface PotionBandolier {
     | SpiritBow
     | Staff
     | MissileWeapon
+    | Shuriken
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -7957,19 +8025,6 @@ export interface Mob {
   dr_max: number;
   max_lvl: number;
   defense_verb: string;
-  bleed_amount: number;
-  bleed_turns: number;
-  ooze_amount: number;
-  ooze_cooldown: number;
-  burning_accum: number;
-  burning_total_seconds: number;
-  bleeding_level: number;
-  bleeding_ticks: number;
-  deferred_damage: number;
-  deferred_ticks: number;
-  deferred_wait: number;
-  poison_accum: number;
-  corrosion_accum: number;
   shields: Shield[];
   crit_damage_bonus: number;
   grim_max_chance: number;

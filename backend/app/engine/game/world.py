@@ -199,13 +199,15 @@ def _trap_confusion(game, floor, player, floor_id, is_player, patches):
 
 
 def _trap_ooze(game, floor, player, floor_id, is_player, patches):
-    player.add_buff("ooze", duration=10.0, level=1, stack_mode="extend")
+    from app.engine.game.ooze import apply_ooze
+    apply_ooze(player)
     return 0, 0
 
 
 def _trap_corrosion(game, floor, player, floor_id, is_player, patches):
     from app.engine.game.terrain_effects import _create_gas
-    _create_gas(floor, (player.pos.x, player.pos.y), 1 + floor_id // 4, "corrosive_gas")
+    _create_gas(floor, (player.pos.x, player.pos.y), 1 + floor_id // 4, "corrosive_gas",
+                gas_strength=1 + game.scaling_depth(floor_id) // 4)
     game.add_event("PLAY_SOUND", {"sound": "GAS"}, floor_id=floor_id)
     return 0, 0
 
@@ -396,7 +398,7 @@ def _spawn_mob_at(game, floor, floor_id: int, cls, cx: int, cy: int, *,
     mob = cls(id=str(uuid.uuid4()), pos=Position(x=cx, y=cy), faction=faction)
     mob.floor_id = floor_id
     if hasattr(mob, "floor_level"):
-        mob.floor_level = floor_id
+        mob.floor_level = game.scaling_depth(floor_id)
     mob.ai_state = ai_state
     mob.owner_id = owner_id
     floor.mobs[mob.id] = mob
@@ -496,7 +498,7 @@ def _trap_flashing(game, floor, player, floor_id, is_player, patches):
     standing on it, beckons them if a mob."""
     from app.engine.entities.buffs import add_buff
 
-    dr_roll = random.randint(player.get_dr_min(), player.get_dr_max())
+    dr_roll = player.dr_roll()
     damage = max(0, (4 + floor_id // 2) - dr_roll // 2)
     if damage > 0:
         apply_bleeding(player, damage)
@@ -631,7 +633,8 @@ def _trap_grim(game, floor, player, floor_id, is_player, patches):
     dmg = round(player.max_hp / 2.0 + player.hp / 2.0)
     if isinstance(player, Player):
         dmg = min(dmg, int(player.max_hp * 0.9))
-    dealt = player.take_damage(dmg)
+    # GrimTrap is in AntiMagic.RESISTS: Arcane Armor reduces it.
+    dealt = player.take_magic_damage(dmg)
     return dmg, dealt
 
 
@@ -695,7 +698,59 @@ _TRAP_HANDLERS: Dict[str, Callable] = {
 
 
 
+FORESIGHT_DISTANCE = 8  # Foresight.DISTANCE
+
+
 class WorldInteractionMixin:
+    @staticmethod
+    def _reveal_secret_at(floor, tx: int, ty: int, patches: List[dict], force: bool) -> bool:
+        """Reveal a hidden door or trap at (tx, ty). `force` (Foresight) also
+        reveals traps that can't normally be searched."""
+        found = False
+        pos = (tx, ty)
+        if pos in floor.hidden_doors:
+            actual_tile = floor.hidden_doors.pop(pos)
+            floor.grid[ty][tx] = actual_tile
+            patches.append({"x": tx, "y": ty, "tile": actual_tile})
+            found = True
+        trap = floor.traps.get(pos)
+        if trap and trap.hidden and (trap.can_be_searched or force):
+            trap.hidden = False
+            found = True
+            if floor.grid[ty][tx] == TileType.SECRET_TRAP:
+                floor.grid[ty][tx] = TileType.TRAP
+                patches.append({"x": tx, "y": ty, "tile": TileType.TRAP})
+        return found
+
+    def foresight_scan(self, player) -> None:
+        """Hero.search with a Foresight buff: every secret within a circular
+        radius of `Foresight.DISTANCE` (8) is revealed, through walls."""
+        from app.engine.mechanics import shadowcaster
+        floor = self._get_or_create_floor(player.floor_id)
+        distance = FORESIGHT_DISTANCE
+        rounding = shadowcaster.ROUNDING[distance]
+        cx, cy = player.pos.x, player.pos.y
+        patches: List[dict] = []
+        found = False
+        for y in range(max(0, cy - distance), min(floor.height - 1, cy + distance) + 1):
+            ady = abs(cy - y)
+            if rounding[ady] < ady:
+                left = cx - rounding[ady]
+            else:
+                left = distance
+                while rounding[left] < rounding[ady]:
+                    left -= 1
+                left = cx - left
+            right = min(floor.width - 1, cx + cx - left)
+            for x in range(max(0, left), right + 1):
+                if (x, y) != (cx, cy) and self._reveal_secret_at(floor, x, y, patches, force=True):
+                    found = True
+        if patches:
+            floor.rebuild_flags()
+            self.add_event("MAP_PATCH", {"tiles": patches}, floor_id=player.floor_id)
+        if found:
+            self.add_event("PLAY_SOUND", {"sound": "SECRET"}, player_id=player.id)
+
     def search(self, player_id: str):
         player = self.players.get(player_id)
         if not player:
@@ -728,20 +783,8 @@ class WorldInteractionMixin:
                     continue
 
                 checked.append([tx, ty])
-                pos = (tx, ty)
-                if pos in floor.hidden_doors:
-                    actual_tile = floor.hidden_doors.pop(pos)
-                    floor.grid[ty][tx] = actual_tile
-                    patches.append({"x": tx, "y": ty, "tile": actual_tile})
+                if self._reveal_secret_at(floor, tx, ty, patches, force=False):
                     found_secret = True
-
-                trap = floor.traps.get(pos)
-                if trap and trap.hidden and trap.can_be_searched:
-                    trap.hidden = False
-                    found_secret = True
-                    if floor.grid[ty][tx] == TileType.SECRET_TRAP:
-                        floor.grid[ty][tx] = TileType.TRAP
-                        patches.append({"x": tx, "y": ty, "tile": TileType.TRAP})
 
         if patches:
             # Tile mutations changed the grid — refresh derived flag maps

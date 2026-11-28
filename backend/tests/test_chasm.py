@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from app.engine.dungeon.constants import TileType
 from app.engine.dungeon.terrain_flags import build_flag_maps
 from app.engine.manager import GameInstance
+from app.engine.game.bleeding import bleeding_level
 
 
 def test_chasm_tile_is_avoid_and_pit_not_passable():
@@ -209,7 +210,7 @@ def test_confirm_chasm_fall_applies_damage_cripple_and_bleed():
     assert player.hp < full_hp
     assert get_buff(player.buffs, "cripple") is not None
     assert get_buff(player.buffs, "bleeding") is not None
-    assert player.bleeding_level > 0
+    assert bleeding_level(player) > 0
 
 
 def test_confirm_chasm_fall_emits_chasm_fall_damage_screen_shake_and_descend_sound():

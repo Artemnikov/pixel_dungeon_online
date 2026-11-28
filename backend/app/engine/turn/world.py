@@ -28,11 +28,11 @@ from app.engine.game.tick_steps import (
     run_armor_charge_upkeep,
     run_blob_round_upkeep,
     run_buff_upkeep,
-    run_chaotic_censer_upkeep,
     run_class_tick_upkeep,
     run_dot_upkeep,
     run_hazard_round_upkeep,
     run_player_heal_upkeep,
+    run_player_turn_upkeep,
     run_respawn_upkeep,
     run_shield_decay_upkeep,
     run_stationary_upkeep,
@@ -112,7 +112,7 @@ def _tick_player_turn(game, player, dt: float) -> None:
     hf_factor, hf_tick = roll_hold_fast(player)
 
     run_shield_decay_upkeep(player, hf_tick)
-    run_chaotic_censer_upkeep(game, player, is_turn)
+    run_player_turn_upkeep(game, player, is_turn)
 
     game._tick_player_by_class_type(player, dt, is_turn, hf_factor)
 

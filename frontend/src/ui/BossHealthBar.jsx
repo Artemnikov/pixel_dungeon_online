@@ -1,4 +1,5 @@
 import { useEffect, useRef, memo } from 'react';
+import { drawBuffIcon, layoutBuffs } from './buffIcon';
 
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
@@ -13,9 +14,15 @@ const SMALL_HP_SRC = { x: 71, y: 0, w: 47, h: 4 };
 const SMALL_SHIELD_SRC = { x: 71, y: 5, w: 47, h: 4 };
 const SMALL_LEFT_PANE_W = 16;
 
-const BUFF_SIZE = 7;
-const BUFF_COLS = 18;
-const MAX_BUFFS = 6;
+// SPD BossHealthBar.layout: BuffIndicator(boss, large) with maxBuffs = 12.
+const BOSS_MAX_BUFFS = 12;
+const bossBuffRect = (large, hpX) => (large
+  ? { x: hpX + 1, y: 2 + 12, width: 102, height: 34, large: true, maxBuffs: BOSS_MAX_BUFFS }
+  : { x: hpX, y: 3 + 5, width: 47, height: 16, large: false, maxBuffs: BOSS_MAX_BUFFS });
+const canvasHeight = (large) => {
+  const r = bossBuffRect(large, 0);
+  return Math.max(large ? BAR_SRC.h : SMALL_BAR_SRC.h, r.y + r.height);
+};
 
 const BOSS_SPRITE_KEYS = {
   Goo: { fw: 20, fh: 14, key: 'goo' },
@@ -48,7 +55,7 @@ function BossHealthBar({ boss, bleeding, interfaceSize, assetImages }) {
   useEffect(() => {
     if (!assetImages) return;
     bossHpRef.current = assetImages.bossHp;
-    buffsSheetRef.current = assetImages.buffs;
+    buffsSheetRef.current = { small: assetImages.buffs, large: assetImages.largeBuffs };
     const info = BOSS_SPRITE_KEYS[boss?.name];
     if (info && assetImages[info.key]) {
       spriteRef.current = assetImages[info.key];
@@ -211,31 +218,12 @@ function BossHealthBar({ boss, bleeding, interfaceSize, assetImages }) {
         bloodPartsRef.current = [];
       }
 
-      const buffsSheet = buffsSheetRef.current;
       const effects = b.effects || [];
-      if (buffsSheet && effects.length > 0) {
-        effects.slice(0, MAX_BUFFS).forEach((eff, i) => {
-          const idx = eff.icon ?? 0;
-          const col = idx % BUFF_COLS;
-          const row = Math.floor(idx / BUFF_COLS);
-          const bw = BUFF_SIZE * s;
-          const bh = BUFF_SIZE * s;
-          const bx = (hpFillX + 1 + i * (BUFF_SIZE + 1)) * s;
-          const by = isLarge ? (BAR_SRC.h - 10) * s : (SMALL_BAR_SRC.h - 8) * s;
-          ctx.globalAlpha = 0.85;
-          ctx.drawImage(buffsSheet,
-            col * BUFF_SIZE, row * BUFF_SIZE, BUFF_SIZE, BUFF_SIZE,
-            bx, by, bw, bh);
-          ctx.globalAlpha = 1;
-          if (eff.duration > 0 && eff.remaining != null) {
-            const fade = Math.max(0, Math.min(1, eff.remaining / eff.duration));
-            if (fade < 1) {
-              ctx.fillStyle = '#000';
-              ctx.globalAlpha = 0.35 * (1 - fade);
-              ctx.fillRect(bx, by + bh * (1 - fade), bw, bh * fade);
-              ctx.globalAlpha = 1;
-            }
-          }
+      if (effects.length > 0) {
+        const sheet = isLarge ? buffsSheetRef.current?.large : buffsSheetRef.current?.small;
+        const rects = layoutBuffs(effects.length, bossBuffRect(isLarge, hpFillX));
+        effects.forEach((eff, i) => {
+          if (rects[i]?.visible) drawBuffIcon(ctx, sheet, eff, rects[i].x, rects[i].y, s, { large: isLarge });
         });
       }
 
@@ -253,7 +241,7 @@ function BossHealthBar({ boss, bleeding, interfaceSize, assetImages }) {
 
   const isLarge = (interfaceSize || 0) > 0;
   const barW = isLarge ? BAR_SRC.w : SMALL_BAR_SRC.w;
-  const barH = isLarge ? BAR_SRC.h : SMALL_BAR_SRC.h;
+  const barH = canvasHeight(isLarge);
 
   return (
     <div className="boss-health-bar">

@@ -41,6 +41,8 @@ from __future__ import annotations
 
 from typing import List
 
+from pydantic import Field
+
 from app.engine.entities.base import Faction
 from app.engine.entities.player import DropEntry, Mob as MobEntity
 from app.engine.entities.mobs import FireElemental, Wraith
@@ -80,10 +82,11 @@ class Wandmaker(MobEntity):
 class DustWraith(Wraith):
     """CorpseDust.DustWraith -- periodically summoned near whoever holds the
     cursed Corpse Dust quest item (see tick.py's dust_ghost_spawner buff
-    handling). Plain Wraith stats/behavior; see module docstring for the
-    dropped atkCount score-penalty tracking."""
+    handling). Plain Wraith stats/behavior; `hero_attacks` is SPD's atkCount
+    for the quest-score penalty."""
 
     name: str = "Dust Wraith"
+    hero_attacks: int = Field(default=0, exclude=True)
 
 
 class RotHeart(MobEntity):

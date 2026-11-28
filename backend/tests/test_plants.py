@@ -761,8 +761,6 @@ def test_sunfruit_cleanses_and_heals():
     player.add_buff("bleeding", duration=10.0, level=1)
     player.add_buff("cripple", duration=10.0, level=1)
     player.add_buff("ooze", duration=10.0, level=1)
-    player.bleed_amount = 5
-    player.ooze_amount = 3
 
     sunfruit = Blandfruit(potion_type="health")
     player.add_to_inventory(sunfruit)
@@ -774,8 +772,6 @@ def test_sunfruit_cleanses_and_heals():
     assert not player.has_buff("bleeding")
     assert not player.has_buff("cripple")
     assert not player.has_buff("ooze")
-    assert player.bleed_amount == 0
-    assert player.ooze_amount == 0
 
     # Potion of healing over time applied
     assert player.heal_left > 0
@@ -791,10 +787,13 @@ def test_sungrass_hud_active_effect_sync():
     sungrass_eff = next((e for e in effects if e.key == "sungrass_health"), None)
 
     assert sungrass_eff is not None
-    assert sungrass_eff.name == "Herbal Healing"
+    # SPD Sungrass.Health: HERB_HEALING, text = level, fade = (HT-level)/HT.
+    hp = player.get_total_max_hp()
+    assert sungrass_eff.name == "herbal healing"
     assert sungrass_eff.icon == 19
-    assert sungrass_eff.remaining == 15.0
-    assert sungrass_eff.duration == float(player.get_total_max_hp())
+    assert sungrass_eff.text == "15"
+    assert sungrass_eff.fade == pytest.approx(max(0.0, (hp - 15) / hp))
+    assert sungrass_eff.kind == "positive"
 
 
 def test_earthroot_hud_active_effect_sync():
@@ -808,10 +807,11 @@ def test_earthroot_hud_active_effect_sync():
     earthroot_eff = next((e for e in effects if e.key == "earthroot_armor"), None)
 
     assert earthroot_eff is not None
-    assert earthroot_eff.name == "Earthroot"
+    # SPD Earthroot.Armor: ARMOR, text = level, fade = (HT-level)/HT.
+    assert earthroot_eff.name == "herbal armor"
     assert earthroot_eff.icon == 20
-    assert earthroot_eff.remaining == float(max_hp)
-    assert earthroot_eff.duration == float(max_hp)
+    assert earthroot_eff.text == str(max_hp)
+    assert earthroot_eff.fade == 0.0
 
 
 def test_staff_of_regrowth_warden_keeps_mobile_buff():

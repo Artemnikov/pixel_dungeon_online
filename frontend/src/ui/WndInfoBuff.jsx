@@ -2,48 +2,31 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import IconTitle from './IconTitle';
 import WndOverlay from './WndOverlay';
+import BuffIconView from './BuffIconView';
 import { WindowLevel } from '../game/window/WindowTypes';
-import buffsImg from '../assets/pixel-dungeon/interfaces/buffs.png';
+import { titleCase } from './buffIcon';
+import { buffDesc, buffName, splitHighlights } from './buffText';
 
-const BUFF_SIZE = 7;
-const BUFF_COLS = 18;
-
-// SPD WndInfoBuff.java port: icon + name + description for a single buff.
-// Called from StatusPane/BossHealthBar when a buff icon is clicked.
+// SPD WndInfoBuff.java port: large icon + title-cased name + desc().
 function WndInfoBuff({ buff, onClose }) {
-  const { t } = useTranslation();
-
+  const { t, i18n } = useTranslation();
   if (!buff) return null;
-  const idx = buff.icon ?? 0;
-  const col = idx % BUFF_COLS;
-  const row = Math.floor(idx / BUFF_COLS);
-  const px = BUFF_SIZE * 3;
-
-  const remaining = buff.remaining != null && buff.duration
-    ? ` (${Math.ceil(buff.remaining)}s / ${Math.ceil(buff.duration)}s)`
-    : '';
-
-  // Look up description by buff key in the locale (buff.desc.<key>).
-  const descKey = `buff.desc.${buff.key}`;
-  const description = t(descKey, { defaultValue: buff.description || '' });
+  const description = buffDesc(buff, t);
 
   return (
     <WndOverlay id="wnd-info-buff" level={WindowLevel.SECONDARY} onClose={onClose}>
       <div className="wnd-info-card" onClick={(e) => e.stopPropagation()}>
         <IconTitle
-          icon={
-            <div style={{
-              width: px, height: px,
-              backgroundImage: `url(${buffsImg})`,
-              backgroundPosition: `-${col * px}px -${row * px}px`,
-              backgroundSize: `${BUFF_COLS * px}px ${px * 8}`,
-              imageRendering: 'pixelated',
-            }} />
-          }
-          title={buff.name}
-          sub={remaining}
+          icon={<BuffIconView effect={buff} large scale={2} />}
+          title={titleCase(buffName(buff, t), i18n.language)}
         />
-        {description && <div className="wnd-info-desc">{description}</div>}
+        {description && (
+          <div className="wnd-info-desc">
+            {splitHighlights(description).map((p, i) => (p.highlight
+              ? <span key={i} style={{ color: '#ffff44' }}>{p.text}</span>
+              : <span key={i}>{p.text}</span>))}
+          </div>
+        )}
       </div>
     </WndOverlay>
   );

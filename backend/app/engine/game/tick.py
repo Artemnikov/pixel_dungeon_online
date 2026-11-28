@@ -17,6 +17,7 @@ from app.engine.game.spawning import _universal_extra_pool  # noqa: F401
 class TickMixin:
     def update_tick(self):
         self._invalidate_fov_cache()
+        self._mob_effects.clear()
 
         dt = TICK_DURATION
         active_ids = self.active_floor_ids
@@ -65,72 +66,3 @@ class TickMixin:
                     self._tick_mob(mob, floor, floor_id)
 
         run_world_round_upkeep(self)
-
-    _SHARED_BUFF_EXPIRY_HANDLERS = {
-        "invisibility": "_on_invisibility_expired",
-        "shadows": "_on_invisibility_expired",
-        "frost": "_on_frozen_expired",
-        "frozen": "_on_frozen_expired",
-    }
-
-    _PLAYER_BUFF_EXPIRY_HANDLERS = {
-        **_SHARED_BUFF_EXPIRY_HANDLERS,
-        "endure_tracker": "_on_endure_expired",
-    }
-
-    _MOB_BUFF_EXPIRY_HANDLERS = {
-        "sheep_timer": "_on_sheep_expired",
-        "transmog_timer": "_on_transmog_expired",
-        **_SHARED_BUFF_EXPIRY_HANDLERS,
-        "drowsy": "_on_drowsy_expired",
-        "terror": "_on_terror_expired",
-    }
-
-    def _process_removed_buffs(self, entity, removed: list[str], *, floor,
-                               floor_id: int, is_player: bool) -> bool:
-        handlers = self._PLAYER_BUFF_EXPIRY_HANDLERS if is_player \
-            else self._MOB_BUFF_EXPIRY_HANDLERS
-        ran_handlers = set()
-        for buff_id, handler in handlers.items():
-            if buff_id not in removed or handler in ran_handlers:
-                continue
-            ran_handlers.add(handler)
-            if getattr(self, handler)(entity, floor, floor_id):
-                return True
-        return False
-
-    def _on_invisibility_expired(self, entity, floor, floor_id=None) -> bool:
-        entity.invisible = max(0, entity.invisible - 1)
-        return False
-
-    def _on_frozen_expired(self, entity, floor, floor_id=None) -> bool:
-        self._frost_thaw(entity, floor)
-        return False
-
-    def _on_endure_expired(self, entity, floor, floor_id=None) -> bool:
-        self._finalize_endure(entity)
-        return False
-
-    def _on_sheep_expired(self, mob, floor, floor_id=None) -> bool:
-        if not mob.is_alive:
-            return False
-        mob.is_alive = False
-        self.add_event("DEATH", {"target": mob.id}, floor_id=floor_id)
-        self.handle_mob_death(mob, floor, floor_id)
-        return True
-
-    def _on_transmog_expired(self, mob, floor, floor_id=None) -> bool:
-        if not mob.is_alive or not hasattr(mob, "revert"):
-            return False
-        return mob.revert(self, floor, floor_id)
-
-    def _on_drowsy_expired(self, mob, floor, floor_id=None) -> bool:
-        if mob.ai_state in ("idle", "wandering"):
-            mob.ai_state = "sleeping"
-        return False
-
-    def _on_terror_expired(self, mob, floor, floor_id=None) -> bool:
-        if mob.ai_state == "fleeing":
-            mob.ai_state = "hunting"
-        return False
-

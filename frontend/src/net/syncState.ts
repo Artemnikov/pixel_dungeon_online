@@ -29,7 +29,7 @@ export function syncState(data: StateUpdateMessage, ctx: SyncCtx): void {
     setQuickslot: ctx.setQuickslot,
     setGold: ctx.setGold,
     setEnergy: ctx.setEnergy,
-    setHasAmulet: ctx.setHasAmulet,
+    setAmuletState: ctx.setAmuletState,
     setBossInfo: ctx.setBossInfo,
     setBossLurking: ctx.setBossLurking,
   });

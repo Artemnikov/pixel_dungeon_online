@@ -75,7 +75,7 @@ class BombsMixin:
         if bomb.DESTRUCTIVE:
             self._explosion_destroy(floor, floor_id, cells, chained)
 
-        depth = floor_id
+        depth = self.scaling_depth(floor_id)
         victims = [e for e in self._explosion_victims(floor, floor_id, cells)]
         if bomb.DEALS_BASE_DAMAGE:
             for ch in victims:
@@ -83,7 +83,7 @@ class BombsMixin:
                     continue
                 dmg = _normal_int_range(4 + depth, 12 + 3 * depth)
                 if not bomb.PIERCES_ARMOR:
-                    dmg -= _random.randint(ch.get_dr_min(), ch.get_dr_max())
+                    dmg -= ch.dr_roll()
                 if dmg > 0:
                     taken = ch.take_damage(dmg)
                     self.add_event("DAMAGE", {"target": ch.id, "amount": taken},
@@ -214,7 +214,7 @@ class BombsMixin:
 
     def _effect_holy_bomb(self, floor, floor_id, bomb, cells, victims) -> None:
         # HolyBomb.java: +50% of a fresh base roll to UNDEAD/DEMONIC, no DR.
-        depth = floor_id
+        depth = self.scaling_depth(floor_id)
         for ch in victims:
             props = getattr(ch, "properties", [])
             if not ch.is_alive or not ("UNDEAD" in props or "DEMONIC" in props):
@@ -272,7 +272,7 @@ class BombsMixin:
     def _effect_flashbang(self, floor, floor_id, bomb, cells, victims) -> None:
         # FlashBangBomb.java: extra quarter-roll electric damage + 10-turn
         # paralysis + lightning arcs.
-        depth = floor_id
+        depth = self.scaling_depth(floor_id)
         for ch in victims:
             if not ch.is_alive:
                 continue

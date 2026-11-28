@@ -73,6 +73,11 @@ export default function useModalState() {
     setChasmPrompt(null);
   };
 
+  const [amuletScene, setAmuletScene] = useState(null);
+  const onAmuletScene = (data) => setAmuletScene(data);
+  const [ascendPrompt, setAscendPrompt] = useState(false);
+  const onAscendPrompt = () => setAscendPrompt(true);
+
   const [tenguPrompt, setTenguPrompt] = useState(null);
   const [tenguPartyStatus, setTenguPartyStatus] = useState(null);
   const onTenguJoinPrompt = (data) => setTenguPrompt(data);
@@ -169,6 +174,10 @@ export default function useModalState() {
     chasmPrompt, setChasmPrompt,
     onChasmPrompt,
     dismissChasmPrompt,
+    amuletScene, setAmuletScene,
+    onAmuletScene,
+    ascendPrompt, setAscendPrompt,
+    onAscendPrompt,
     tenguPrompt, setTenguPrompt,
     tenguPartyStatus, setTenguPartyStatus,
     onTenguJoinPrompt,

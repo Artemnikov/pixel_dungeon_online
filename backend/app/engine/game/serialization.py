@@ -17,6 +17,7 @@ from app.engine.entities.items.consumables import LostBackpack
 from app.engine.entities.items.potions import ELIXIR_BREW_KINDS
 from app.engine.entities.player import Difficulty
 from app.engine.entities.locale_keys import item_locale_key, mob_locale_key
+from app.engine.game.buff_icons import collect_effects
 from app.engine.game.constants import GAME_MODE_TURNBASED, TURN_BASED_WALK_SPEED_MULTIPLIER
 
 # How long a freshly-dropped item (chest-open / monster-death loot) keeps
@@ -169,6 +170,7 @@ class SerializationMixin:
     def _serialize_player(self, p, known=None) -> dict:
         d = p.model_dump()
         d.pop("discovered_kinds", None)
+        d["appearance_class"] = p.appearance_class()
         if known is None:
             known = self.identified_kinds
 
@@ -270,6 +272,7 @@ class SerializationMixin:
             "shields": [s.model_dump() for s in p.shields],
             "invisible": p.invisible,
             "class_type": p.class_type,
+            "appearance_class": p.appearance_class(),
             "level": p.level,
             "strength": p.strength,
             "faction": p.faction,
@@ -303,6 +306,10 @@ class SerializationMixin:
 
     def _serialize_mob(self, mob) -> dict:
         d = mob.model_dump()
+        effects = self._mob_effects.get(mob.id)
+        if effects is None:
+            effects = self._mob_effects[mob.id] = [e.model_dump() for e in collect_effects(mob)]
+        d["effects"] = effects
         lk = mob_locale_key(mob)
         if lk:
             d["locale_key"] = lk
@@ -385,6 +392,26 @@ class SerializationMixin:
                     for dx in range(-mv_radius, mv_radius + 1):
                         for dy in range(-mv_radius, mv_radius + 1):
                             mind_vision_set.add((m.pos.x + dx, m.pos.y + dy))
+            # Level.updateFieldOfView: DivineSenseTracker senses mobs within
+            # 4 + 4*points (Cleric) or 1 + 2*points (others) tiles.
+            # Level.updateFieldOfView: RevealedArea (Seer Shot) senses the 3x3
+            # around the arrow's landing cell on its floor.
+            ra = player.get_buff("revealed_area")
+            if ra is not None and ra.source_id:
+                ra_floor, _, ra_pos = ra.source_id.partition(":")
+                if ra_floor == str(floor.floor_id):
+                    rx, ry = (int(v) for v in ra_pos.split(","))
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            mind_vision_set.add((rx + dx, ry + dy))
+            if player.has_buff("divine_sense"):
+                ds = player.talent_info.level("divine_sense")
+                ds_range = 4 + 4 * ds if player.class_type == "cleric" else 1 + 2 * ds
+                for m in floor.mobs.values():
+                    if m.is_alive and max(abs(m.pos.x - player.pos.x), abs(m.pos.y - player.pos.y)) <= ds_range:
+                        for dx in (-1, 0, 1):
+                            for dy in (-1, 0, 1):
+                                mind_vision_set.add((m.pos.x + dx, m.pos.y + dy))
             if player.has_buff("mind_vision"):
                 for m in floor.mobs.values():
                     if not m.is_alive:

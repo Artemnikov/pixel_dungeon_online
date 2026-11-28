@@ -2,6 +2,8 @@ import random
 import time
 
 from app.engine.game.ai_ranged_common import ranged_approach, ranged_death_check, ranged_dr_damage
+from app.engine.entities.player import Player
+from app.engine.game.run_score import QUEST_WANDMAKER
 
 
 """NewbornFireElemental (Wandmaker quest, Ceremonial Candle variant):
@@ -54,5 +56,8 @@ def _newborn_elemental_fire_bolt(game, mob, target, floor_id: int):
 
     if dealt > 0:
         target.add_buff("burning", duration=4.0, level=1, stack_mode="extend")
+        # Elemental.NewbornFireElemental: reigniting the hero costs quest score.
+        if isinstance(target, Player):
+            game.add_quest_score(QUEST_WANDMAKER, -200)
 
     ranged_death_check(game, target, floor_id)

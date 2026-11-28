@@ -419,7 +419,7 @@ class MeditateAbility(MonkAbility):
             "vulnerable", "hex", "ooze", "corrosion", "vertigo", "terror",
             "bleeding", "rooted", "roots", "slow", "daze",
         }
-        player.buffs = [b for b in player.buffs if b.type not in negative_types]
+        player.cleanse([b.type for b in player.buffs if b.type in negative_types])
 
         # Recharging buffs
         add_buff(player.buffs, "recharging", duration=8.0, level=1)

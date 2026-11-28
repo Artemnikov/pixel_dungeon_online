@@ -1,5 +1,3 @@
-export const APP_VERSION = '1.3.0';
-
 /**
  * @typedef {{ category?: { en: string; ru: string }; description: { en: string; ru: string } }} ChangeItem
  * @typedef {{ version: string; title?: { en: string; ru: string }; date?: string; type?: 'major' | 'minor' | 'patch'; changes: ChangeItem[] }} ChangelogEntry
@@ -1153,5 +1151,8 @@ const CHANGELOG = [
     ],
   },
 ];
+
+export const APP_VERSION =
+  typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : (CHANGELOG[0]?.version ?? '');
 
 export default CHANGELOG;

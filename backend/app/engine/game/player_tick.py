@@ -14,9 +14,9 @@ from app.engine.game.tick_steps import (
     advance_turn_accumulator,
     roll_hold_fast,
     run_armor_charge_upkeep,
-    run_chaotic_censer_upkeep,
     run_class_tick_upkeep,
     run_player_heal_upkeep,
+    run_player_turn_upkeep,
     run_shield_decay_upkeep,
     run_stationary_upkeep,
 )
@@ -108,7 +108,7 @@ class PlayerTickMixin:
         # self._apply_hunger_tick(player)  # disabled per request
 
         run_shield_decay_upkeep(player, hf_tick)
-        run_chaotic_censer_upkeep(self, player, is_turn)
+        run_player_turn_upkeep(self, player, is_turn)
 
         # Class-specific per-turn abilities (Broken Seal, Berserk, combo,
         # Fury): data in -> select the ticker by class_type id -> run it.

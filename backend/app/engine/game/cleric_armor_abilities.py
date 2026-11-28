@@ -131,6 +131,9 @@ class PowerOfManyArmorAbility(ClericArmorAbility):
         )
         floor.mobs[ally.id] = ally
         ally._owner_ref = player
+        # PowerOfMany: the summoned LightAlly holds a 100-turn PowerBuff and
+        # fades when it ends.
+        ally.add_buff("power_of_many", duration=100.0, level=1)
         player.powered_ally_id = ally_id
         player._active_powered_ally = ally
         game.add_event(

@@ -6,7 +6,7 @@ const BADGE_SIZE = 16;
 const BADGE_COLS = 8;
 const SCALE = 2;
 
-function BossSlainBanner({ badgeImage, onDismiss }) {
+function BossSlainBanner({ badgeImage, onDismiss, showFrame = true }) {
   const timerRef = useRef(null);
   const onDismissRef = useRef(onDismiss);
   useEffect(() => { onDismissRef.current = onDismiss; });
@@ -28,13 +28,15 @@ function BossSlainBanner({ badgeImage, onDismiss }) {
              backgroundPosition: `${-(col * BADGE_SIZE * SCALE)}px ${-(row * BADGE_SIZE * SCALE)}px`,
              backgroundSize: `${BADGE_SIZE * BADGE_COLS * SCALE}px ${BADGE_SIZE * (256 / BADGE_SIZE) * SCALE}px`,
            }} />
-      <div className="boss-slain-banner"
-           style={{
-             width: BANNER_W * SCALE,
-             height: BANNER_H * SCALE,
-             backgroundPosition: `0 ${-(157 * SCALE)}px`,
-             backgroundSize: `${512 * SCALE}px ${256 * SCALE}px`,
-           }} />
+      {showFrame && (
+        <div className="boss-slain-banner"
+             style={{
+               width: BANNER_W * SCALE,
+               height: BANNER_H * SCALE,
+               backgroundPosition: `0 ${-(157 * SCALE)}px`,
+               backgroundSize: `${512 * SCALE}px ${256 * SCALE}px`,
+             }} />
+      )}
     </div>
   );
 }

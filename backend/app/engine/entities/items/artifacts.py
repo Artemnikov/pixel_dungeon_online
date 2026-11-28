@@ -182,6 +182,9 @@ class CapeOfThorns(Artifact):
     charge_cap: int = 100
     level_cap: ClassVar[int] = 10
     exp: int = 0
+    # SPD Thorns.cooldown: turns left radiating thorns; charge as a float.
+    cooldown: int = 0
+    charge_partial: float = 0.0
     DESC: ClassVar[str] = "A tattered cape lined with hardened thorns. It absorbs damage, then releases it back at attackers when fully charged."
 
     def on_upgrade(self) -> None:
@@ -485,6 +488,9 @@ class TalismanOfForesight(Artifact):
     level_cap: ClassVar[int] = 10
     exp: int = 0
     _charge_accum: float = 0.0
+    # SPD TalismanOfForesight.Foresight.warn: a searchable hidden trap is in
+    # view within 3 tiles.
+    warn: bool = False
     DESC: ClassVar[str] = "A mystical talisman. It slowly charges with foresight; spend 20 charges to scry the floor and reveal hidden traps and doors nearby."
 
     def actions(self, player: Optional["Player"] = None) -> List[str]:

@@ -426,6 +426,18 @@ def handle_rat_king_crown_choice(
     game.rat_king_crown_choice(player_id, message.npc_id, message.accept)
 
 
+@dispatcher.register(msg.AmuletSceneChoice)
+def handle_amulet_scene_choice(
+    game: GameInstance, player_id: str, message: msg.AmuletSceneChoice
+):
+    game.amulet_scene_choice(player_id, message.exit)
+
+
+@dispatcher.register(msg.ConfirmAscend)
+def handle_confirm_ascend(game: GameInstance, player_id: str, message: msg.ConfirmAscend):
+    game.confirm_ascend(player_id, message.accept)
+
+
 @dispatcher.register(msg.SelectStoneTarget)
 def handle_select_stone_target(
     game: GameInstance, player_id: str, message: msg.SelectStoneTarget

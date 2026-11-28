@@ -108,12 +108,10 @@ class SelfTarget(SpellTarget):
         shield = 5 + 5 * pts
         player.add_buff("bless", duration=dur)
         player.add_shield("barrier", shield, priority=1, decay=0)
-        player.add_buff("barrier", duration=30.0, level=shield)
         duplicate_to_life_linked_ally(
             game, player, lambda ally: (
                 ally.add_buff("bless", duration=dur),
                 ally.add_shield("barrier", shield, priority=1, decay=0),
-                ally.add_buff("barrier", duration=30.0, level=shield),
             )
         )
 
@@ -122,11 +120,9 @@ class SelfTarget(SpellTarget):
         to_add = max(0, min(base, max_cap - cur_shield))
         if to_add > 0:
             player.add_shield("barrier", to_add, priority=1, decay=0)
-            player.add_buff("barrier", duration=30.0, level=to_add, stack_mode="extend")
         duplicate_to_life_linked_ally(
             game, player, lambda ally: (
                 ally.add_shield("barrier", to_add, priority=1, decay=0),
-                ally.add_buff("barrier", duration=30.0, level=to_add, stack_mode="extend"),
             )
         )
 
@@ -160,14 +156,12 @@ class AllyTarget(SpellTarget):
             target_char.hp = max_hp
             excess = heal_pool - missing
             target_char.add_shield("barrier", excess, priority=1, decay=0)
-            target_char.add_buff("barrier", duration=30.0, level=excess)
         else:
             target_char.hp += heal_pool
         # Life link: a Bless landing on the powered ally duplicates back to the caster.
         if player.has_buff("life_link") and getattr(player, "powered_ally_id", None) == target_char.id:
             player.add_buff("bless", duration=dur)
             player.add_shield("barrier", heal_pool, priority=1, decay=0)
-            player.add_buff("barrier", duration=30.0, level=heal_pool)
 
     def apply_lay_on_hands(self, game: Any, player: Player, base: int, max_cap: int) -> None:
         target_char = self.entity
@@ -180,7 +174,6 @@ class AllyTarget(SpellTarget):
             to_add = max(0, min(excess, max_cap - cur_shield))
             if to_add > 0:
                 target_char.add_shield("barrier", to_add, priority=1, decay=0)
-                target_char.add_buff("barrier", duration=30.0, level=to_add, stack_mode="extend")
         else:
             target_char.hp += base
 

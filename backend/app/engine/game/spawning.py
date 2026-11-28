@@ -18,6 +18,8 @@ from app.engine.entities.mobs import Bee, CrystalMimic, EbonyMimic, MobEntity, R
 from app.engine.entities.player import Player
 from app.engine.entities.wandmaker_quest import DustWraith
 from app.engine.game.constants import (
+    AMULET_DEPTH1_MOB_LIMIT, AMULET_DEPTH1_RESPAWN_PER_MOB, AMULET_RESPAWN_MAX,
+    AMULET_RESPAWN_PER_MOB, SPD_TIME_TO_RESPAWN,
     BOSS_FLOORS, NO_RESPAWN_FLOORS, PUBLIC_MOB_RESPAWN_SPEEDUP,
     PUBLIC_ROOM_ID, RESPAWN_TURNS, RESPAWN_TURNS_FLOOR_SCALE,
 )
@@ -97,20 +99,32 @@ class SpawnTickMixin:
             return _DS.nighttime_spawn_multiplier(ds_lvl)
         return _DS.daytime_spawn_multiplier(ds_lvl)
 
+    @staticmethod
+    def _amulet_respawn_cooldown(floor_id: int, mob_count: int) -> float:
+        """SPD Level.respawnCooldown() with Statistics.amuletObtained, in SPD turns."""
+        if floor_id == 1:
+            return mob_count * AMULET_DEPTH1_RESPAWN_PER_MOB
+        return float(round(min(AMULET_RESPAWN_MAX, max(AMULET_RESPAWN_PER_MOB, mob_count * AMULET_RESPAWN_PER_MOB))))
+
     def _process_respawns(self, floor_id: int, floor: FloorState, active_players: List[Player]):
         if floor_id in BOSS_FLOORS:
             return
         # Public room: floor 1 also respawns; tooms keep original behavior.
         is_public = self.game_id == PUBLIC_ROOM_ID
-        if not is_public and floor_id in NO_RESPAWN_FLOORS:
+        amulet_depth1 = self.amulet_obtained and floor_id == 1
+        if not is_public and floor_id in NO_RESPAWN_FLOORS and not amulet_depth1:
             return
         live_mobs = sum(1 for m in floor.mobs.values() if m.is_alive)
-        if live_mobs >= floor.mob_limit:
+        mob_limit = AMULET_DEPTH1_MOB_LIMIT if amulet_depth1 else floor.mob_limit
+        if live_mobs >= mob_limit:
             floor.respawn_counter = 0
             return
         floor.respawn_counter += self.sim_ticks
         base_ticks = RESPAWN_TURNS + floor_id * RESPAWN_TURNS_FLOOR_SCALE
         threshold_ticks = int(base_ticks * PUBLIC_MOB_RESPAWN_SPEEDUP) if is_public else base_ticks
+        if self.amulet_obtained:
+            threshold_ticks = int(threshold_ticks * self._amulet_respawn_cooldown(floor_id, live_mobs)
+                                  / SPD_TIME_TO_RESPAWN)
         if floor.respawn_counter < threshold_ticks:
             return
         floor.respawn_counter = 0
@@ -193,6 +207,6 @@ class SpawnTickMixin:
         x, y = random.choice(candidates)
         wraith = self._spawn_mob_at(DustWraith, x, y, player.floor_id)
         wraith.ai_state = "hunting"
-        _apply_floor_scaling(wraith, player.floor_id)
+        _apply_floor_scaling(wraith, self.scaling_depth(player.floor_id))
         floor.mobs[wraith.id] = wraith
         dust_buff.level -= power_needed

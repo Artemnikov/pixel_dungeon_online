@@ -123,10 +123,10 @@ def death_gaze(game, eye: Eye, floor, floor_id: int, beam: Optional[Ballistica])
             game.add_event("MISS", {"source": eye.id, "target": ch.id,
                                     "defense_verb": getattr(ch, "defense_verb", "dodged")}, floor_id=floor_id)
             continue
-        dmg = normal_int_range(*EYE_GAZE_DMG)
+        dmg = round(normal_int_range(*EYE_GAZE_DMG) * eye.asc_mod)
         if isinstance(ch, Eye):
             dmg = round(dmg * 0.5)
-        taken = ch.take_damage(dmg)
+        taken = ch.take_magic_damage(dmg)
         game.add_event("ATTACK", {"source": eye.id, "target": ch.id, "damage": taken,
                                   "surprise": False, "crit": False, "grim_proc": False}, floor_id=floor_id)
         game.add_event("DAMAGE", {"target": ch.id, "amount": taken, "source_x": eye.pos.x,

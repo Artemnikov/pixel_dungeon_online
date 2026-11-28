@@ -43,7 +43,8 @@ def _plant_seed_at(floor, pos: Tuple[int, int], plant_type: str):
     floor.plants[pos] = plant
 
 
-def _create_gas(floor, pos: Tuple[int, int], strength: int, gas_type: str = "toxic_gas"):
+def _create_gas(floor, pos: Tuple[int, int], strength: int, gas_type: str = "toxic_gas",
+                gas_strength: int = 0):
     blob_id = f"{gas_type}_{pos[0]}_{pos[1]}"
     cells = set()
     volume = {}
@@ -60,6 +61,8 @@ def _create_gas(floor, pos: Tuple[int, int], strength: int, gas_type: str = "tox
             if b.get("type") == gas_type and b.get("cells", set()) & cells:
                 del floor.blob_areas[bid]
         floor.blob_areas[blob_id] = {"type": gas_type, "cells": cells, "volume": volume}
+        if gas_strength:
+            floor.blob_areas[blob_id]["strength"] = gas_strength
 
 
 def _create_fire_blob(floor, pos: Tuple[int, int], strength: int, blob_id: str) -> bool:
