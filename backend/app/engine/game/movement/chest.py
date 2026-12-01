@@ -234,7 +234,6 @@ class ChestMixin:
 
         floor.grid[y][x] = TileType.FLOOR
         self.add_event("MAP_PATCH", {"tiles": [{"x": x, "y": y, "tile": TileType.FLOOR}]}, floor_id=floor_id)
-        self.add_event("PLAY_SOUND", {"sound": "DRINK"}, floor_id=floor_id, source_player_id=player.id)
 
         if well["water_type"] == "health":
             player.hp = player.get_total_max_hp()
@@ -242,7 +241,7 @@ class ChestMixin:
             for item in player.belongings.equipped_slots():
                 if item is not None and getattr(item, "cursed", False):
                     _apply_remove_curse(self, player, item)
-            self.add_event("DRINK", {"player": player.id, "type": "well_of_health"}, floor_id=floor_id, source_player_id=player.id)
+            self.emit_drink(player, "well_of_health")
             self.add_event("HEAL", {"target": player.id, "amount": player.get_total_max_hp()}, floor_id=floor_id)
         else:
             for item in player.belongings.all_items():
@@ -258,6 +257,6 @@ class ChestMixin:
                     if floor.grid[ty][tx] == TileType.SECRET_TRAP:
                         floor.grid[ty][tx] = TileType.TRAP
                         self.add_event("MAP_PATCH", {"tiles": [{"x": tx, "y": ty, "tile": TileType.TRAP}]}, floor_id=floor_id)
-            self.add_event("DRINK", {"player": player.id, "type": "well_of_awareness"}, floor_id=floor_id, source_player_id=player.id)
+            self.emit_drink(player, "well_of_awareness")
 
         floor.rebuild_flags()
