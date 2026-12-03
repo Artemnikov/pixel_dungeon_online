@@ -40,8 +40,8 @@ def _dm100_zap(game, mob, target, floor_id: int):
     if not ranged_accuracy_roll(game, mob, target, floor_id):
         return
 
-    dmg = _normal_int_range(3, 10)
-    dealt = target.take_damage(dmg)
+    dmg = round(_normal_int_range(3, 10) * mob.asc_mod)
+    dealt = target.take_magic_damage(dmg)
 
     game.add_event("ATTACK", {
         "source": mob.id, "target": target.id,

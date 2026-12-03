@@ -32,12 +32,38 @@ def solo_bonus(ring: Ring) -> int:
     return ring.level + 1
 
 
-def solo_buffed_bonus(ring: Ring) -> int:
-    """SPD Ring.soloBuffedBonus(): same as solo_bonus but using buffedLvl.
-    Currently buffedLvl == level (EnhancedRings buff not yet implemented)."""
-    lvl = ring.level  # future: +1 if EnhancedRings buff
+def solo_buffed_bonus(ring: Ring, owner=None) -> int:
+    """SPD Ring.soloBuffedBonus(): solo_bonus on buffedLvl, which is +1 while
+    the hero has EnhancedRings."""
+    lvl = ring.level
+    if owner is not None and owner.has_buff("enhanced_rings"):
+        lvl += 1
     if ring.cursed:
         return min(0, lvl - 2)
+    return lvl + 1
+
+
+def ring_buff_class_for_kind(kind: str) -> Optional[str]:
+    """buff_class of the Ring subclass whose kind is `kind`."""
+    stack = list(Ring.__subclasses__())
+    while stack:
+        cls = stack.pop()
+        stack.extend(cls.__subclasses__())
+        fields = getattr(cls, "model_fields", {})
+        if "kind" in fields and fields["kind"].default == kind:
+            return fields["buff_class"].default if "buff_class" in fields else None
+    return None
+
+
+def _spirit_form_ring_bonus(player, buff_class: str, buffed: bool) -> int:
+    """SpiritForm.SpiritFormBuff.ring(): the borrowed ring at level
+    `points in Spirit Form` when no worn ring gives this bonus."""
+    buff = player.get_buff("spirit_form") if hasattr(player, "get_buff") else None
+    if buff is None or not buff.source_id or ring_buff_class_for_kind(buff.source_id) != buff_class:
+        return 0
+    lvl = player.talent_info.level("spirit_form")
+    if buffed and player.has_buff("enhanced_rings"):
+        lvl += 1
     return lvl + 1
 
 
@@ -51,6 +77,8 @@ def ring_bonus(player: "Player", buff_class: str) -> int:
         ring = getattr(player.belongings, slot, None)
         if isinstance(ring, Ring) and ring.buff_class == buff_class:
             total += solo_bonus(ring)
+    if total == 0:
+        total += _spirit_form_ring_bonus(player, buff_class, buffed=False)
     return total
 
 
@@ -63,7 +91,9 @@ def ring_buffed_bonus(player: "Player", buff_class: str) -> int:
     for slot in ("ring", "misc"):
         ring = getattr(player.belongings, slot, None)
         if isinstance(ring, Ring) and ring.buff_class == buff_class:
-            total += solo_buffed_bonus(ring)
+            total += solo_buffed_bonus(ring, player)
+    if total == 0:
+        total += _spirit_form_ring_bonus(player, buff_class, buffed=True)
     return total
 
 

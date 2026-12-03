@@ -171,7 +171,7 @@ def _goo_release_charge(game, goo: Goo, target, floor_id: int):
                                 "defense_verb": target.defense_verb}, floor_id=floor_id)
         return
     dmg_roll = random.randint(goo.get_damage_min() * 3, goo.get_damage_max() * 3)
-    dr = random.randint(target.get_dr_min(), target.get_dr_max())
+    dr = target.dr_roll()
     dmg = target.take_damage(max(0, dmg_roll - dr))
     game.add_event("ATTACK", {"source": goo.id, "target": target.id,
                               "damage": dmg, "surprise": False, "pumped": True}, floor_id=floor_id)

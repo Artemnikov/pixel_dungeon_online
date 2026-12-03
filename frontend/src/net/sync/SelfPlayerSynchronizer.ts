@@ -9,7 +9,8 @@ export class SelfPlayerSynchronizer implements IStateSynchronizer {
       if (ctx.entities.wasDownedRef) {
         ctx.entities.wasDownedRef.current = sp.is_downed;
       }
-      ctx.heroState.syncSelfPlayer(sp, data.has_amulet, myId);
+      ctx.heroState.syncSelfPlayer(sp);
     }
+    if (data.has_amulet) ctx.heroState.syncAmulet(data.has_amulet);
   }
 }

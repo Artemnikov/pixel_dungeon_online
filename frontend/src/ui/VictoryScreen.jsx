@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import WndScoreBreakdown from './WndScoreBreakdown';
 
-export default function VictoryScreen({ scoreBreakdown, onNewGame, onMenu }) {
+export default function VictoryScreen({ kind, holderName, scoreBreakdown, onNewGame, onMenu }) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
   const [showScoreBreakdown, setShowScoreBreakdown] = useState(false);
@@ -14,8 +14,12 @@ export default function VictoryScreen({ scoreBreakdown, onNewGame, onMenu }) {
 
   return (
     <div className={`victory-screen${shown ? ' victory-screen--shown' : ''}`}>
-      <div className="victory-screen__title">{t('game.victory', 'You Win!')}</div>
-      <div className="victory-screen__subtitle">{t('game.victoryDesc', 'You escaped the dungeon with the Amulet of Yendor!')}</div>
+      <div className="victory-screen__title">
+        {kind === 'ascended' ? t('game.victoryAscended') : t('game.victoryWon')}
+      </div>
+      {holderName && (
+        <div className="victory-screen__subtitle">{t('game.victoryHolder', { name: holderName })}</div>
+      )}
       {scoreBreakdown && (
         <div className="game-over-score">
           <div className="game-over-score__row">

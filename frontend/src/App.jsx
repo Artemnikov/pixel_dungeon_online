@@ -125,14 +125,15 @@ function App() {
   const [, setCamera] = useState({ x: 0, y: 0 });
   const [gold, setGold] = useState(0);
   const [energy, setEnergy] = useState(0);
-  const [hasAmulet, setHasAmulet] = useState(false);
+  const [amuletState, setAmuletState] = useState(null);
   const [bossLurking, setBossLurking] = useState(false);
   const [exitPos, setExitPos] = useState(null);
+  const [entrancePos, setEntrancePos] = useState(null);
   const [scoreBreakdown, setScoreBreakdown] = useState(null);
   const [canResurrect, setCanResurrect] = useState(false);
   const [hasAnkh, setHasAnkh] = useState(false);
   const [keptItems, setKeptItems] = useState([]);
-  const [isVictory, setIsVictory] = useState(false);
+  const [victory, setVictory] = useState(null);
   const [respawnsUsed, setRespawnsUsed] = useState(0);
   const [maxRespawns, setMaxRespawns] = useState(3);
   const [lootDropped, setLootDropped] = useState(false);
@@ -140,6 +141,7 @@ function App() {
   const [ghostQuestGiven, setGhostQuestGiven] = useState(false);
   const [showBossSlainBanner, setShowBossSlainBanner] = useState(false);
   const [bossSlainData, setBossSlainData] = useState(null);
+  const [badgeQueue, setBadgeQueue] = useState([]);
   const [loreOverlay, setLoreOverlay] = useState(null);
   const [inspectBuff, setInspectBuff] = useState(null);
   const [inventoryPos, setInventoryPos] = useState(null);
@@ -160,16 +162,17 @@ function App() {
     bossFightActive, setBossFightActive, bossBleeding, setBossBleeding,
     depth, setDepth, setCamera,
     gameMode, setGameMode, turnState, setTurnState,
-    gold, setGold, energy, setEnergy, hasAmulet, setHasAmulet,
-    bossLurking, setBossLurking, exitPos, setExitPos,
+    gold, setGold, energy, setEnergy, amuletState, setAmuletState,
+    bossLurking, setBossLurking, exitPos, setExitPos, setEntrancePos,
     scoreBreakdown, setScoreBreakdown,
     canResurrect, setCanResurrect, hasAnkh, setHasAnkh,
-    keptItems, setKeptItems, isVictory, setIsVictory,
+    keptItems, setKeptItems, victory, setVictory,
     respawnsUsed, setRespawnsUsed, maxRespawns, setMaxRespawns,
     lootDropped, setLootDropped, deathCause, setDeathCause,
     ghostQuestGiven, setGhostQuestGiven,
     showBossSlainBanner, setShowBossSlainBanner,
     bossSlainData, setBossSlainData,
+    setBadgeQueue,
     loreOverlay, setLoreOverlay,
     roomJoinError, setRoomJoinError,
   });
@@ -353,7 +356,7 @@ function App() {
           myStats={myStats}
           interfaceSize={interfaceSize}
           depth={depth}
-          exitPos={exitPos}
+          exitPos={amuletState?.obtained ? entrancePos : exitPos}
           isAdmin={myStats.isAdmin}
           hasTalentPoints={Object.values(talent.talentPoints || {}).some(p => p > 0)}
           onOpenHeroInfo={() => talent.openHero(0)}
@@ -460,6 +463,14 @@ function App() {
             onDismiss={() => setShowBossSlainBanner(false)}
           />
         )}
+        {!showBossSlainBanner && badgeQueue.length > 0 && (
+          <BossSlainBanner
+            key={badgeQueue[0].key}
+            badgeImage={badgeQueue[0].image}
+            showFrame={false}
+            onDismiss={() => setBadgeQueue((q) => q.slice(1))}
+          />
+        )}
 
         <GameModals
           modals={modals}
@@ -524,7 +535,7 @@ function App() {
           onToggleItem={(itemId) => setKeptItems(prev =>
             prev.includes(itemId) ? prev.filter(id => id !== itemId) : [...prev, itemId].slice(0, 2)
           )}
-          isVictory={isVictory}
+          victory={victory}
           respawnsUsed={respawnsUsed}
           maxRespawns={maxRespawns}
           lootDropped={lootDropped}

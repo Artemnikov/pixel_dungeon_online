@@ -9,6 +9,7 @@ from app.engine.entities.base import Position
 from app.engine.entities.buffs import get_buff
 from app.engine.entities.mobs import Eye, RipperDemon, Scorpio
 from app.engine.turn.instance import TurnBasedGameInstance
+from app.engine.game.bleeding import bleeding_level
 
 
 @pytest.fixture
@@ -121,7 +122,7 @@ def test_ripper_telegraphs_then_leaps_and_bleeds(room, monkeypatch):
     assert rip.leap_pos is None
     assert g._get_distance(rip.pos, hero.pos) == 1
     assert get_buff(hero.buffs, "bleeding") is not None
-    assert hero.bleeding_level == pytest.approx(15.0)
+    assert bleeding_level(hero) == pytest.approx(15.0)
 
 
 def test_ripper_leap_cancelled_when_rooted(room):

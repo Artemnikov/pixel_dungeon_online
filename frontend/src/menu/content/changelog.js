@@ -1,11 +1,41 @@
-export const APP_VERSION = '1.3.0';
-
 /**
  * @typedef {{ category?: { en: string; ru: string }; description: { en: string; ru: string } }} ChangeItem
  * @typedef {{ version: string; title?: { en: string; ru: string }; date?: string; type?: 'major' | 'minor' | 'patch'; changes: ChangeItem[] }} ChangelogEntry
  */
 
 const CHANGELOG = [
+  {
+    version: '1.4.0',
+    title: { en: 'Amulet of Yendor, Victory & SPD Buffs', ru: 'Амулет Йендора, победа и баффы SPD' },
+    date: '2026-12-03',
+    type: 'minor',
+    changes: [
+      { category: { en: 'Amulet of Yendor & Victory', ru: 'Амулет Йендора и победа' }, description: {
+        en: 'Picking up the Amulet opens the SPD Amulet scene: end the run as a win or keep playing. There is one Amulet per run, and the first victory — choosing to end, or carrying the Amulet up the Floor 1 stairs — ends the run for the whole room. Survivors see the victory screen with the winner\'s name and a full score breakdown; fallen players see who won. After the run ends, the next player to join starts a fresh game.',
+        ru: 'Подобрав Амулет, вы увидите сцену Амулета из SPD: завершить забег победой или продолжить игру. В забеге один Амулет, и первая победа — выбор завершить или подъём с Амулетом по лестнице 1 этажа — завершает забег для всей комнаты. Выжившие видят экран победы с именем победителя и подробным подсчётом очков; павшие игроки видят, кто победил. После окончания забега следующий вошедший игрок начинает новую игру.',
+      } },
+      { category: { en: 'Ascension Challenge', ru: 'Испытание восхождения' }, description: {
+        en: 'On Floor 25, stepping on the entrance with the Amulet offers the Amulet\'s curse. Accepting curses the whole party: every new floor climbed adds Ascension stacks, clears the floor and sends a stronger wanderer after you; enemies get much stronger and faster as stacks grow, and kills lower the stacks. While carrying the Amulet, Lloyd\'s Beacon and teleportation can\'t change floors, and the music switches to SPD\'s tense theme.',
+        ru: 'На 25 этаже, встав на вход с Амулетом, вы получите предложение принять проклятие амулета. Согласие проклинает всю группу: каждый новый пройденный вверх этаж добавляет заряды проклятия, очищает этаж и насылает более сильного бродягу; враги становятся намного сильнее и быстрее по мере роста зарядов, а убийства уменьшают их. Пока вы несёте Амулет, Маяк Ллойда и телепортация не меняют этаж, а музыка сменяется на напряжённую тему SPD.',
+      } },
+      { category: { en: 'SPD Scoring & Badges', ru: 'Очки и значки как в SPD' }, description: {
+        en: 'Run score now uses SPD\'s formula (exploration, bosses, quests, gold collected). Victory, Champion, Happy End and Pacifist Ascent badges are announced with banners.',
+        ru: 'Очки забега теперь считаются по формуле SPD (исследование, боссы, задания, собранное золото). Значки «Победа», «Чемпион», «Счастливый конец» и «Мирное восхождение» объявляются баннерами.',
+      } },
+      { category: { en: 'SPD Buff Indicator', ru: 'Индикатор баффов как в SPD' }, description: {
+        en: 'Buff icons now use SPD\'s small and large icons with tints, fade-out as they expire and level text, and every active buff is shown. Click a buff to read its SPD name and description; the hero window, mob info and boss bar use the same icons.',
+        ru: 'Значки баффов теперь используют малые и большие иконки SPD с оттенками, затуханием по мере истечения и текстом уровня, и отображаются все активные баффы. Нажмите на бафф, чтобы прочитать его название и описание из SPD; окно героя, информация о мобах и полоса босса используют те же значки.',
+      } },
+      { category: { en: 'Ported Buffs & Debuffs', ru: 'Перенесённые баффы и дебаффы' }, description: {
+        en: 'Barkskin, Thorns, Prismatic Guard, Rock Armor, Charm, Corrosion, Ooze, Gravity Chaos, Greater Haste, Pin Cushion, Physical Empower, Challenge Arena, Cleanse, Nature\'s Power, Foresight, Magical Sight and Vertigo now work as in SPD. Slow, Chill and attack delay scale time as in SPD, Burning lasts 8 turns from every source, and the Scroll of Challenge, Prismatic Image, Cape of Thorns, Talisman of Foresight, Followup Strike, Shuriken and Succubus charm follow SPD.',
+        ru: 'Дубовая кожа, Шипы, Радужный страж, Каменная броня, Очарование, Коррозия, Едкая слизь, Гравитационный хаос, Повышенная спешка, Мишень, Физическое усиление, Арена вызова, Очищение, Сила природы, Предвидение, Магический взор и Головокружение теперь работают как в SPD. Замедление, Холод и задержка атаки влияют на время как в SPD, Горение длится 8 ходов от любого источника, а Свиток вызова, Свиток призматического образа, Плащ шипов, Талисман предвидения, Добивающий удар, сюрикены и очарование Суккуба работают как в SPD.',
+      } },
+      { category: { en: 'Fixes', ru: 'Исправления' }, description: {
+        en: 'Every potion, elixir, waterskin and well now plays the drink sound for the drinker, and wells no longer play it twice. Killing a charming mob releases its charm, and thrown weapons stuck in a mob drop when it dies.',
+        ru: 'Каждое зелье, эликсир, бурдюк и колодец теперь проигрывают звук питья для пьющего, а колодцы больше не проигрывают его дважды. Убийство очаровавшего моба снимает очарование, а застрявшие в мобе метательные снаряды падают при его смерти.',
+      } },
+    ],
+  },
   {
     version: '1.3.0',
     title: { en: 'Yog-Dzewa, Ratmogrify & Boss Fights', ru: 'Йог-Дзева, Крысоморфоза и бои с боссами' },
@@ -1153,5 +1183,8 @@ const CHANGELOG = [
     ],
   },
 ];
+
+export const APP_VERSION =
+  typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : (CHANGELOG[0]?.version ?? '');
 
 export default CHANGELOG;

@@ -8,7 +8,7 @@ from app.engine.dungeon.spd_levelgen.level import _CIRCLE8_OFFSETS
 from app.engine.entities.base import Position, chebyshev_distance, is_immune, normal_int_range as _normal_int_range
 from app.engine.entities.buffs import add_buff
 from app.engine.entities.mobs import Tengu
-from app.engine.game.constants import GAME_MODE_TURNBASED, GAME_TURN_TICKS, TENGU_BOMB_STEP_TICKS
+from app.engine.game.constants import GAME_MODE_TURNBASED, GAME_TURN_TICKS, TENGU_BOMB_STEP_TICKS, BURNING_DURATION
 from app.engine.game.floor_state import FloorState
 from app.engine.systems.loot import roll_drops
 
@@ -83,13 +83,13 @@ class TenguAIMixin:
                 # Cell burned out — entities on it get burning debuff
                 for p in self._players_on_floor(floor_id):
                     if p.is_alive and p.pos.x == cx and p.pos.y == cy:
-                        add_buff(p.buffs, "burning", duration=4.0, level=1, stack_mode="extend")
+                        add_buff(p.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
                         burned = True
                         self.boss_scores[1] -= 100
                         self.qualified_for_boss_challenge = False
                 for m in list(floor.mobs.values()):
                     if m.is_alive and m.pos.x == cx and m.pos.y == cy and not isinstance(m, Tengu) and not is_immune(m, "burning"):
-                        add_buff(m.buffs, "burning", duration=4.0, level=1, stack_mode="extend")
+                        add_buff(m.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
                         burned = True
                 for item_id, item in list(floor.items.items()):
                     if item.pos and item.pos.x == cx and item.pos.y == cy:
@@ -266,7 +266,7 @@ class TenguAIMixin:
                          if 0 <= x < floor.width and 0 <= y < floor.height]
 
         # Damage entities on shocker cells (SPD deals damage once per turn per cell)
-        depth = floor.floor_id
+        depth = self.scaling_depth(floor.floor_id)
         shocked = False
         for cx, cy in pattern_cells:
             for p in self._players_on_floor(floor_id):
@@ -519,13 +519,13 @@ class TenguAIMixin:
         x, y = tengu.bomb_x, tengu.bomb_y
         tengu.bomb_x = -1
         tengu.bomb_y = -1
-        depth = floor.floor_id
+        depth = self.scaling_depth(floor.floor_id)
         blast = self._bomb_blast_cells(floor, x, y)
 
         for p in self._players_on_floor(floor_id):
             if p.is_alive and (p.pos.x, p.pos.y) in blast:
                 raw = _normal_int_range(5 + depth, 10 + 2 * depth)
-                taken = p.take_damage(max(0, raw - random.randint(p.get_dr_min(), p.get_dr_max())))
+                taken = p.take_damage(max(0, raw - p.dr_roll()))
                 self.add_event("ATTACK", {"source": tengu.id, "target": p.id,
                                           "damage": taken, "surprise": False}, floor_id=floor_id)
                 if taken > 0:
@@ -536,7 +536,7 @@ class TenguAIMixin:
         for m in list(floor.mobs.values()):
             if m.is_alive and m.id != tengu.id and (m.pos.x, m.pos.y) in blast:
                 raw = _normal_int_range(5 + depth, 10 + 2 * depth)
-                taken = m.take_damage(max(0, raw - random.randint(m.get_dr_min(), m.get_dr_max())))
+                taken = m.take_damage(max(0, raw - m.dr_roll()))
                 self.add_event("ATTACK", {"source": tengu.id, "target": m.id,
                                           "damage": taken, "surprise": False}, floor_id=floor_id)
                 if taken > 0:

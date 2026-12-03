@@ -6,22 +6,29 @@ Held-direction intent, step resolution (doors, chests, wells, chasms, traps,
 grass, stairs) and per-step effects like auto-pickup.
 """
 
+import random
 import time
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import is_immune
 from app.engine.entities.items.union import Chest
 from app.engine.entities.items.bombs import Bomb
-from app.engine.entities.items.consumables import Amulet, CorpseDust, Dewdrop, EnergyCrystal, Gold, Key, LostBackpack
+from app.engine.entities.items.consumables import CorpseDust, Dewdrop, EnergyCrystal, Gold, Key, LostBackpack
 from app.engine.entities.player import Player
 from app.engine.entities.buffs import add_buff, break_stationary_plant_buffs, has_buff, is_frozen, is_rooted
 from app.engine.game.constants import AUTO_MOVE_INTERVAL, MAX_FLOOR_ID, MAX_PLAYER_INPUT_QUEUE
 from app.engine.game.ai_dm300 import _dm300_maybe_seal_arena
+from app.engine.game.amulet_flow import VICTORY_KIND_ASCENDED
 from app.engine.game.ai_dwarf_king import _dwarf_king_maybe_seal_arena
 from app.engine.game.yog_arena import maybe_seal as _yog_maybe_seal_arena
 from app.engine.game.terrain_effects import press_cell
 from app.engine.talents.registry import registry
 from typing import Optional
+
+
+from app.engine.game.greater_haste import spend_greater_haste
+
+_NEIGHBOURS8 = ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1))
 
 
 class MovementMixin:
@@ -156,6 +163,7 @@ class MovementMixin:
         # (the player did something else instead of confirming).
         if isinstance(entity, Player):
             entity.pending_chasm_fall = None
+            entity.pending_amulet_ascent = False
 
         # Diagonal moves past a wall corner are allowed, matching SPD's PathFinder
         # (it only checks the destination cell's passability, not the orthogonal cells).
@@ -178,6 +186,19 @@ class MovementMixin:
         # but can't step. Players are gated the same way in Player.can_move.
         if not isinstance(entity, Player) and is_rooted(entity):
             return
+
+        # SPD Char.move: a character with Vertigo steps to a random adjacent
+        # cell instead, and stays put if that cell is blocked or occupied.
+        if has_buff(entity.buffs, "vertigo") and max(abs(dx), abs(dy)) == 1:
+            ox, oy = random.choice(_NEIGHBOURS8)
+            vx, vy = entity.pos.x + ox, entity.pos.y + oy
+            if not (0 <= vx < floor.width and 0 <= vy < floor.height) \
+                    or not floor.flags \
+                    or not (floor.flags.passable[vy][vx] or floor.flags.avoid[vy][vx]) \
+                    or self._entity_at(floor, floor_id, vx, vy, entity_id) is not None:
+                _reject_move()
+                return
+            new_x, new_y = vx, vy
 
         tile = floor.grid[new_y][new_x]
         if tile == TileType.HERO_LKD_DR and isinstance(entity, Player):
@@ -237,7 +258,7 @@ class MovementMixin:
             return
 
         old_x, old_y = entity.pos.x, entity.pos.y
-        entity.move(dx, dy)
+        entity.move(new_x - entity.pos.x, new_y - entity.pos.y)
         self._apply_post_step(entity, entity_id, floor, floor_id, old_x, old_y, seq, emit_move=True)
 
     def _apply_post_step(self, entity, entity_id: str, floor, floor_id: int, old_x: int, old_y: int, seq: Optional[int], emit_move: bool = True) -> None:
@@ -261,10 +282,20 @@ class MovementMixin:
 
         self._trigger_trap_if_needed(floor, entity, floor_id)
 
+        if isinstance(entity, Player) and entity.has_buff("greater_haste"):
+            spend_greater_haste(entity)
+
+        if isinstance(entity, Player) and entity.has_buff("foresight"):
+            self.foresight_scan(entity)
+
         if isinstance(entity, Player):
             if entity.pending_ascend:
                 entity.pending_ascend = False
-                self._apply_fadeleaf_ascend(entity, entity_id, floor_id)
+                if self.interfloor_teleport_allowed(entity):
+                    self._apply_fadeleaf_ascend(entity, entity_id, floor_id)
+                else:
+                    from app.engine.game.terrain_effects import _teleport_activator
+                    _teleport_activator(floor, entity)
             tile = floor.grid[new_y][new_x]
             self._handle_stairs_tile(entity, entity_id, tile, floor, floor_id)
             res_data = {"entity": entity_id, "x": entity.pos.x, "y": entity.pos.y, "ok": True}
@@ -372,12 +403,14 @@ class MovementMixin:
             self.add_event("STAIRS_DOWN", {"player": entity_id, "first_visit": first_visit}, player_id=entity_id)
 
         if tile == TileType.STAIRS_UP and entity.floor_id > 1:
+            if self.maybe_prompt_ascension(entity):
+                return
             self._move_player_to_floor(entity, entity.floor_id - 1, TileType.STAIRS_DOWN)
             self.add_event("STAIRS_UP", {"player": entity_id}, player_id=entity_id)
 
-        if tile == TileType.STAIRS_UP and entity.floor_id == 1:
-            if any(isinstance(it, Amulet) for it in entity.belongings.all_items()):
-                self._complete_victory(entity, floor, floor_id)
+        elif tile == TileType.STAIRS_UP and entity.floor_id == 1:
+            if self.player_holds_amulet(entity):
+                self.end_run_victory(entity, VICTORY_KIND_ASCENDED)
             else:
                 self.add_event(
                     "MESSAGE",

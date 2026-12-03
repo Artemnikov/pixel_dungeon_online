@@ -35,7 +35,11 @@ class ItemsMixin:
             return
         handler = item_actions.ITEM_ACTION_DISPATCH.get(action)
         if handler is not None:
+            charge_before = getattr(item, "charge", None) if getattr(item, "type", "") == "artifact" else None
             handler(self, player, item, target_x, target_y)
+            if charge_before is not None and getattr(item, "charge", charge_before) < charge_before:
+                from app.engine.game.artifact_use import on_artifact_used
+                on_artifact_used(self, player)
 
     def set_quickslot(self, player_id: str, index: int, item_id: Optional[str]):
         player = self.players.get(player_id)

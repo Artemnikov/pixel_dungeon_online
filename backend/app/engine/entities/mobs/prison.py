@@ -106,7 +106,7 @@ class Skeleton(MobEntity):
     ]
 
     def die(self, attacker=None, floor_mobs=None, tile_x=0, tile_y=0, players=None):
-        dmg = random.randint(6, 12)
+        dmg = round(random.randint(6, 12) * self.asc_mod)
         targets = []
         seen_ids = set()
         if floor_mobs:

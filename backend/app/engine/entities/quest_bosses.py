@@ -56,11 +56,16 @@ class FetidRat(Rat):
         # FetidRat.attackProc(): 1/3 chance to ooze the target on a landed hit.
         import random
         if random.randint(0, 2) == 0:
-            target.ooze_amount = OOZE_DURATION
+            from app.engine.game.ooze import apply_ooze
+            apply_ooze(target)
 
     def defense_proc(self, damage: int, attacker, floor_mobs: dict, tile_x: int, tile_y: int, **kwargs) -> int:
-        # Substitute for StenchGas-on-hit -- see module docstring.
+        # Substitute for StenchGas-on-hit -- see module docstring. SPD
+        # StenchGas charges quest score when it paralyses an unparalysed hero.
         if attacker is not None:
+            game = kwargs.get("game")
+            if game is not None and attacker.type == "player" and not attacker.has_buff("paralysis"):
+                game.add_quest_score(0, -100)
             attacker.add_buff("paralysis", duration=2.0, level=1)
         return damage
 

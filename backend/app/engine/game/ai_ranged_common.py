@@ -33,8 +33,8 @@ def ranged_accuracy_roll(game, mob, target, floor_id: int, miss_event_fields: Op
     + MISS event pair on a miss (merging in `miss_event_fields`, e.g. a
     caller-specific {"fire": True} flag). Returns True on a hit, False on a
     miss."""
-    acu = random.random() * mob.attack_skill
-    df = random.random() * target.get_effective_defense_skill()
+    acu = random.random() * mob.attack_skill * getattr(mob, "asc_mod", 1.0)
+    df = random.random() * target.get_effective_defense_skill() * getattr(target, "asc_mod", 1.0)
     if acu < df:
         attack_data = {
             "source": mob.id, "target": target.id,
@@ -51,12 +51,14 @@ def ranged_accuracy_roll(game, mob, target, floor_id: int, miss_event_fields: Op
     return True
 
 
-def ranged_dr_damage(game, mob, target, floor_id: int, dmg: int, bolt_type: str) -> int:
+def ranged_dr_damage(game, mob, target, floor_id: int, dmg: int, bolt_type: str,
+                     magic: bool = False) -> int:
     """Rolls the target's DR, applies damage, and emits the
     ATTACK/DAMAGE/PLAY_SOUND(HIT_MAGIC) event triad shared by every
     DR-reducible ranged bolt. Returns the amount actually dealt."""
-    dr = random.randint(target.get_dr_min(), target.get_dr_max())
-    dealt = target.take_damage(max(0, dmg - dr))
+    dr = target.dr_roll()
+    dmg = max(0, dmg - dr)
+    dealt = target.take_magic_damage(dmg) if magic else target.take_damage(dmg)
 
     game.add_event("ATTACK", {
         "source": mob.id, "target": target.id,

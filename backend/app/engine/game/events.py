@@ -54,6 +54,10 @@ class EventsMixin:
                 event["_echo_to_source"] = True
         self.events.append(event)
 
+    def emit_drink(self, player, drink_type: str, **extra) -> None:
+        self.add_event("DRINK", {"player": player.id, "type": drink_type, **extra},
+                       floor_id=player.floor_id, source_player_id=player.id, echo_to_source=True)
+
     def _mask_name_for(self, event: dict, player) -> dict:
         # Per-recipient masking of potion/scroll/ring info in events: if the
         # recipient hasn't personally discovered the kind, swap the raw name for

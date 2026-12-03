@@ -23,6 +23,7 @@ class Gold(ItemBase):
 
     def do_pickup(self, game: Any, player: Any, floor: Any, item_id: str) -> bool:
         player.gold += self.quantity
+        player.gold_collected += self.quantity
         del floor.items[item_id]
         game.add_event("PICKUP_GOLD", {"player": player.id, "amount": self.quantity}, floor_id=player.floor_id)
         return True
@@ -431,7 +432,40 @@ class Amulet(ItemBase):
     type: str = "amulet"
     stackable: ClassVar[bool] = False
     unique: bool = True
-    DESC: ClassVar[str] = "The legendary Amulet of Yendor. Carry it to the surface to win."
+    DESC: ClassVar[str] = (
+        "The Amulet of Yendor is the most powerful artifact known to human or dwarf kind. "
+        "Its shimmering crystals contain incredible and wondrous power."
+    )
+    DESC_ORIGINS: ClassVar[str] = (
+        "The origins of the amulet are unknown. History says that the King of Dwarves boasted "
+        "that he had discovered the artifact shortly before the Dwarven civilization cut off all "
+        "contact. How did he find it? How did Yog-Dzewa take it from him? Questions for another "
+        "time perhaps, all that matters now is the amulet is yours!"
+    )
+    DESC_ASCENT: ClassVar[str] = (
+        "The origins of the amulet are unknown, but clearly it has been heavily influenced by "
+        "Yog-Dzewa's power. The dungeon seems to be bending to Yog's will as you move through it, "
+        "making enemies much more plentiful and powerful! You're also no longer able to activate "
+        "or discard the amulet, almost as if it is cursed."
+    )
+
+    def actions(self, player=None) -> List[str]:
+        if player is not None and player.has_buff("ascension"):
+            return []
+        return super().actions(player) + [Action.END]
+
+    def description(self, player=None) -> str:
+        ascending = player is not None and player.has_buff("ascension")
+        return "\n\n".join([self.DESC, self.DESC_ASCENT if ascending else self.DESC_ORIGINS])
+
+    def is_identified(self) -> bool:
+        return True
+
+    def do_pickup(self, game: Any, player: Any, floor: Any, item_id: str) -> bool:
+        if not super().do_pickup(game, player, floor, item_id):
+            return False
+        game.on_amulet_picked_up(player)
+        return True
 
 
 class Berry(Food):

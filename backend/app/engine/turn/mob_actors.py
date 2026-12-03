@@ -87,16 +87,13 @@ class TurnMobActor:
 
     def move_cost(self) -> float:
         """SPD `Char.move()`: `spend(1 / speed())` -- Char.java:298."""
-        return TIME_TO_MOVE_BASE / max(0.1, float(self.mob.speed))
+        from app.engine.game.ai_spd_common import move_cost
+        return TIME_TO_MOVE_BASE * move_cost(self.mob)
 
     def attack_cost(self) -> float:
         """SPD `Char.attackDelay()`: `spend(attackDelay())` -- Char.java:775."""
-        base_dly = getattr(self.mob, "attack_delay", TIME_TO_ATTACK)
-        if self.mob.has_buff("slow") or self.mob.has_buff("chill"):
-            base_dly *= 2.0
-        if self.mob.has_buff("haste") or self.mob.has_buff("fury"):
-            base_dly *= 0.5
-        return max(0.1, float(base_dly))
+        from app.engine.game.ai_spd_common import attack_delay
+        return attack_delay(self.mob) * TIME_TO_ATTACK
 
     def idle_cost(self) -> float:
         return TIME_TO_IDLE

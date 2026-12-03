@@ -12,6 +12,7 @@ def handle_cleave(ctx: EffectContext, level: int) -> None:
     player = ctx.player
     if player.subclass_info.subclass == Subclass.GLADIATOR and player.combo_count > 0:
         player.combo_timer = 15.0 + 15.0 * level
+        player.combo_initial_time = player.combo_timer
 
 
 @registry.on("on_kill", Talent.LETHAL_MOMENTUM)
@@ -27,6 +28,20 @@ def handle_lethal_momentum(ctx: EffectContext, level: int) -> None:
                 floor_id=floor_id,
                 source_player_id=player.id,
             )
+
+
+@registry.on("on_kill", Talent.LETHAL_HASTE)
+def handle_lethal_haste(ctx: EffectContext, level: int) -> None:
+    """Mob.die (non-Duelist, e.g. metamorphed): Greater Haste with a
+    100-turn LethalHasteCooldown."""
+    from app.engine.entities.player import CharacterClass
+    from app.engine.entities.buffs import has_buff
+    from app.engine.game.greater_haste import apply_greater_haste
+    player = ctx.player
+    if player.class_type == CharacterClass.DUELIST or has_buff(player.buffs, "lethal_haste_cooldown"):
+        return
+    add_buff(player.buffs, "lethal_haste_cooldown", duration=100.0, level=1)
+    apply_greater_haste(player, 2 + 2 * level)
 
 
 @registry.on("on_kill", Talent.SOUL_EATER)

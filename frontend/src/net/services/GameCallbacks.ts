@@ -5,6 +5,11 @@ import type {
   AlchemyEnergizedEvent,
   TrinketChoiceEvent,
   ToolkitEnergizePromptEvent,
+  ScoreBreakdown,
+  VictoryEvent,
+  RunEndedEvent,
+  AmuletSceneEvent,
+  BadgeUnlockedEvent,
 } from '../../types/contract';
 
 export interface GameCallbacksConfig {
@@ -54,11 +59,15 @@ export interface GameCallbacksConfig {
     weapon?: Record<string, unknown> | null; armor?: Record<string, unknown> | null;
   }) => void;
   onBossSlain?: (data: { mob: string; depth: number; badge_image: number }) => void;
+  onRunVictory?: (data: VictoryEvent['data']) => void;
+  onRunEnded?: (data: RunEndedEvent['data']) => void;
+  onAmuletScene?: (data: AmuletSceneEvent['data']) => void;
+  onAscendPrompt?: () => void;
+  onBadgeUnlocked?: (data: BadgeUnlockedEvent['data']) => void;
   onPlayerDeath?: (data: {
-    score_breakdown?: { kills: number; floors: number; gold: number };
+    score_breakdown?: ScoreBreakdown;
     can_resurrect?: boolean;
     has_ankh?: boolean;
-    victory?: boolean;
     respawns_used?: number;
     max_respawns?: number;
     loot_dropped?: boolean;
@@ -276,11 +285,30 @@ export class GameCallbacks {
     this.config.onToolkitEnergizePrompt?.(data);
   }
 
+  public runVictory(data: VictoryEvent['data']): void {
+    this.config.onRunVictory?.(data);
+  }
+
+  public runEnded(data: RunEndedEvent['data']): void {
+    this.config.onRunEnded?.(data);
+  }
+
+  public amuletScene(data: AmuletSceneEvent['data']): void {
+    this.config.onAmuletScene?.(data);
+  }
+
+  public ascendPrompt(): void {
+    this.config.onAscendPrompt?.();
+  }
+
+  public badgeUnlocked(data: BadgeUnlockedEvent['data']): void {
+    this.config.onBadgeUnlocked?.(data);
+  }
+
   public playerDeath(data: {
-    score_breakdown?: { kills: number; floors: number; gold: number };
+    score_breakdown?: ScoreBreakdown;
     can_resurrect?: boolean;
     has_ankh?: boolean;
-    victory?: boolean;
     respawns_used?: number;
     max_respawns?: number;
     loot_dropped?: boolean;

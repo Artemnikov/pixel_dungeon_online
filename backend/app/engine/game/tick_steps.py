@@ -11,8 +11,10 @@ mechanics from app/engine/turn/world.py, once per completed SPD time unit.
 import random
 from typing import List, Tuple
 
+from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import chebyshev_distance
-from app.engine.entities.buffs import get_buff, process_buffs
+from app.engine.entities.buff_type import buff_type
+from app.engine.entities.buffs import get_buff
 from app.engine.entities.items.consumables import Gold
 from app.engine.entities.player import CharacterClass, Player
 from app.engine.entities.talent_enum import Talent
@@ -25,12 +27,32 @@ from app.engine.systems.loot import roll_drops
 _TURN_ACCUM_ATTR = '_turn_accum'
 
 
+def tick_barrier(entity, dt: float) -> None:
+    """SPD Barrier.act: each turn loses `min(1, shielding/20)` of a point
+    (scaled by Hold Fast), dropping 1 shield whenever a whole point is lost."""
+    shield = entity.get_shield("barrier") if hasattr(entity, "get_shield") else None
+    if shield is None:
+        return
+    if shield.amount <= 0:
+        entity.shields.remove(shield)
+        return
+    factor = entity.get_hold_fast_decay_factor() if hasattr(entity, "get_hold_fast_decay_factor") else 1.0
+    shield.partial += min(1.0, shield.amount / 20.0) * factor * dt
+    if shield.partial >= 1.0:
+        shield.amount -= 1
+        shield.partial = 0.0
+        if shield.amount <= 0:
+            entity.shields.remove(shield)
+
+
 def run_buff_upkeep(game, entity, floor, floor_id: int, is_player: bool, dt: float) -> bool:
-    removed = process_buffs(entity.buffs, dt)
-    if game._process_removed_buffs(entity, removed, floor=floor, floor_id=floor_id, is_player=is_player):
-        return False
+    expire = "expire_player" if is_player else "expire_mob"
+    for buff in entity.buffs.tick(dt):
+        if getattr(buff_type(buff.type), expire)(game, entity, buff, floor, floor_id):
+            return False
     tick_bleeding(game, entity, floor_id)
     tick_deferred_damage(game, entity, floor_id)
+    tick_barrier(entity, dt)
     if not entity.is_alive:
         return False
     if not is_player:
@@ -42,7 +64,8 @@ def run_blob_round_upkeep(game, active_ids) -> None:
     if not active_ids:
         return
     active_floors = {fid: game.floors[fid] for fid in active_ids}
-    blob_events = tick_blob_areas(active_floors, game.players, game.sim_unit, game.sim_ticks)
+    blob_events = tick_blob_areas(active_floors, game.players, game.sim_unit, game.sim_ticks,
+                                  game.scaling_depth)
     for ev in blob_events:
         data = ev.get("data", {})
         if ev["type"] == "DAMAGE" and data.pop("_pylon_energy_hit", False):
@@ -91,9 +114,7 @@ def sync_all_effects(game) -> None:
 
 
 def run_dot_upkeep(game, floor_id: int, active_players: List[Player]) -> None:
-    game._process_bleed_ooze(floor_id, active_players)
-    game._process_burning(floor_id, active_players)
-    game._process_poison_corrosion(floor_id, active_players)
+    game._process_dots(floor_id, active_players)
 
 
 def run_respawn_upkeep(game, floor_id: int, floor, active_players: List[Player]) -> None:
@@ -164,6 +185,44 @@ def run_shield_decay_upkeep(player: Player, hf_tick: bool) -> None:
         player.decay_shields()
 
 
+def run_ascension_upkeep(game, player: Player, is_turn: bool) -> None:
+    """SPD AscensionChallenge.act(): once per game turn while ascending."""
+    if is_turn:
+        game._ascension_player_turn(player)
+
+
+def run_barkskin_talent_upkeep(game, player: Player, is_turn: bool) -> None:
+    """SPD Hero.act: the Barkskin talent grants `lvl * points / 2` barkskin
+    (1-turn interval) each turn the hero stands on furrowed grass."""
+    if not is_turn:
+        return
+    pts = player.talent_info.level("barkskin")
+    if pts <= 0:
+        return
+    floor = game.floors.get(player.floor_id)
+    if floor is None:
+        return
+    x, y = player.pos.x, player.pos.y
+    if 0 <= y < len(floor.grid) and 0 <= x < len(floor.grid[0]) \
+            and floor.grid[y][x] == TileType.FURROWED_GRASS:
+        from app.engine.game.barkskin import apply_barkskin
+        apply_barkskin(player, (player.level * pts) // 2, 1)
+
+
+def run_thorns_upkeep(game, player: Player, is_turn: bool) -> None:
+    if is_turn:
+        from app.engine.game.cape_of_thorns import thorns_turn
+        thorns_turn(player)
+
+
+def run_buff_turn_upkeep(game, player: Player, is_turn: bool) -> None:
+    """Once per hero turn: every attached buff's `player_turn` (SPD Buff.act)."""
+    if is_turn:
+        for _p, _s, bt, buff in tuple(player.buffs.hooked("player_turn")):
+            if player.buffs.get(buff.type) is buff:
+                bt.player_turn(game, player, buff)
+
+
 def run_chaotic_censer_upkeep(game, player: Player, is_turn: bool) -> None:
     from app.engine.entities.trinkets import ChaoticCenser as _CC
     from app.engine.entities.trinkets import trinket_level
@@ -187,6 +246,15 @@ def run_chaotic_censer_upkeep(game, player: Player, is_turn: bool) -> None:
     gas_type = random.choice(["toxic_gas", "fire", "paralytic_gas"])
     from app.engine.game.terrain_effects import _create_gas
     _create_gas(floor, (target.pos.x, target.pos.y), 4, gas_type)
+
+
+def run_player_turn_upkeep(game, player: Player, is_turn: bool) -> None:
+    """The once-per-hero-turn upkeep shared by both game modes."""
+    run_chaotic_censer_upkeep(game, player, is_turn)
+    run_ascension_upkeep(game, player, is_turn)
+    run_barkskin_talent_upkeep(game, player, is_turn)
+    run_thorns_upkeep(game, player, is_turn)
+    run_buff_turn_upkeep(game, player, is_turn)
 
 
 def run_class_ability_upkeep(game, player: Player, dt: float, is_turn: bool, hf_factor: float) -> None:

@@ -8,6 +8,7 @@ from app.engine.entities.armors.armor_glyphs import _proc_viscosity
 from app.engine.entities.player import Player
 from app.engine.game.constants import TICKS_PER_TURN
 from app.engine.game.deferred_damage import tick_deferred_damage
+from app.engine.game.deferred_damage import deferred_pool
 
 
 class _Armor:
@@ -34,7 +35,7 @@ def test_viscosity_defers_then_releases_ten_percent_a_turn():
     taken = _proc_viscosity(hero, None, _Armor(), 40, {}, 0, 0, None)
     deferred = 40 - taken
     assert deferred > 0
-    assert hero.deferred_damage == deferred
+    assert deferred_pool(hero) == deferred
     assert get_buff(hero.buffs, "deferred_damage").level == deferred
     clock = _Clock()
     tick_deferred_damage(clock, hero, 1)
@@ -50,4 +51,4 @@ def test_cleansing_the_indicator_clears_the_pool():
     _proc_viscosity(hero, None, _Armor(), 40, {}, 0, 0, None)
     remove_buff(hero.buffs, "deferred_damage")
     tick_deferred_damage(_Clock(), hero, 1)
-    assert hero.deferred_damage == 0 and hero.hp == 100
+    assert deferred_pool(hero) == 0 and hero.hp == 100

@@ -72,10 +72,10 @@ def _e(game, floor, ev, data):
 def _burn_and_freeze(g, p, item, tx, ty, f, pos):
     t = _target(f, tx, ty)
     if R.int(2) == 0:
-        if t: t.add_buff("burning", duration=4.0)
+        if t: t.add_buff("burning", duration=8.0, stack_mode="extend")
         if not pos: p.add_buff("frost", duration=3.0)
     else:
-        if not pos: p.add_buff("burning", duration=4.0)
+        if not pos: p.add_buff("burning", duration=8.0, stack_mode="extend")
         if t: t.add_buff("frost", duration=3.0)
 
 def _spawn_regrowth(g, p, item, tx, ty, f, pos):
@@ -113,9 +113,11 @@ def _random_wand(g, p, item, tx, ty, f, pos):
 def _self_ooze(g, p, item, tx, ty, f, pos):
     t = _target(f, tx, ty)
     for ch in ([t] if t else []):
-        ch.add_buff("ooze", duration=10.0)
+        from app.engine.game.ooze import apply_ooze
+        apply_ooze(ch)
     if not pos:
-        p.add_buff("ooze", duration=10.0)
+        from app.engine.game.ooze import apply_ooze
+        apply_ooze(p)
 
 # ── Uncommon effects ────────────────────────────────────────────────
 def _random_plant(g, p, item, tx, ty, f, pos):
@@ -312,7 +314,12 @@ def _random_transmogrify(g, p, item, tx, ty, f, pos):
     _e(g, f, "ZAP", {"effect": "transmogrify", "player": p.id})
 
 def _hero_shape_shift(g, p, item, tx, ty, f, pos):
-    p.add_buff("disguise", duration=20.0)
+    # CursedWand: HeroDisguise for 1000 turns as a random other hero class.
+    from app.engine.entities.player import CharacterClass
+    hero_classes = [CharacterClass.WARRIOR, CharacterClass.MAGE, CharacterClass.ROGUE,
+                    CharacterClass.HUNTRESS, CharacterClass.DUELIST, CharacterClass.CLERIC]
+    disguise = R.choice([c for c in hero_classes if c != p.class_type])
+    p.add_buff("disguise", duration=1000.0, source_id=disguise)
     _e(g, f, "PLAY_SOUND", {"sound": "CURSED"})
 
 def _super_nova(g, p, item, tx, ty, f, pos):
@@ -323,7 +330,7 @@ def _super_nova(g, p, item, tx, ty, f, pos):
         dist = abs(dx) + abs(dy)
         if dist <= 6:
             m.take_damage(R.randint(10, 20))
-            m.add_buff("burning", duration=4.0)
+            m.add_buff("burning", duration=8.0, stack_mode="extend")
     _e(g, f, "PLAY_SOUND", {"sound": "BLAST"})
 
 def _sinkhole(g, p, item, tx, ty, f, pos):
@@ -341,17 +348,10 @@ def _sinkhole(g, p, item, tx, ty, f, pos):
         f.rebuild_flags()
 
 def _gravity_chaos(g, p, item, tx, ty, f, pos):
-    occupied = set()
-    for m in list(f.mobs.values()):
-        if not m.is_alive or m.faction == p.faction: continue
-        pool = _passable_cells(f)
-        occupied.add((m.pos.x, m.pos.y))
-        free = [(x, y) for x, y in pool if (x, y) not in occupied]
-        if free:
-            nx, ny = R.choice(free)
-            m.pos = Position(x=nx, y=ny)
-            occupied.add((nx, ny))
-    _e(g, f, "PLAY_SOUND", {"sound": "TELEPORT"})
+    # CursedWand GravityChaos: attaches a GravityChaosTracker to the user.
+    from app.engine.game.gravity_chaos import start_gravity_chaos
+    start_gravity_chaos(p, bool(pos))
+    _e(g, f, "PLAY_SOUND", {"sound": "DEGRADE"})
 
 
 # ── Dispatch table ──────────────────────────────────────────────────

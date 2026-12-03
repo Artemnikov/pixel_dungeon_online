@@ -99,6 +99,7 @@ export class PlayersSynchronizer implements IStateSynchronizer {
         existing.is_downed = p.is_downed;
         existing.heal_left = p.heal_left;
         existing.class_type = p.class_type;
+        existing.appearance_class = (p as { appearance_class?: string }).appearance_class;
         existing.level = p.level;
         existing.strength = p.strength;
         existing.faction = p.faction;

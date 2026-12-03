@@ -19,6 +19,7 @@ export const ACTION_KEYS = {
   INSCRIBE: 'action.inscribe',
   UNLOCK: 'action.unlock',
   KEY_REVEAL: 'action.keyReveal',
+  END: 'action.endGame',
 };
 
 export const actionLabel = (a, t) => {

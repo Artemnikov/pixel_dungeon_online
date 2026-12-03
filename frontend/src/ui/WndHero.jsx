@@ -6,10 +6,9 @@ import WndInfoBuff from './WndInfoBuff';
 import TalentPane from './TalentPane';
 import WndOverlay from './WndOverlay';
 import { WindowLevel } from '../game/window/WindowTypes';
-import buffsImg from '../assets/pixel-dungeon/interfaces/buffs.png';
-
-const BUFF_SIZE = 7;
-const BUFF_COLS = 18;
+import BuffIconView from './BuffIconView';
+import { titleCase } from './buffIcon';
+import { buffName } from './buffText';
 
 const CLASS_ICON_INDEX = { warrior: 0, mage: 1, rogue: 2, huntress: 3, duelist: 4, cleric: 5 };
 
@@ -17,24 +16,11 @@ const CLASS_ICON_INDEX = { warrior: 0, mage: 1, rogue: 2, huntress: 3, duelist: 
 // The Talents tab embeds the full TalentPane (with upgrade controls). Opened
 // via the `t` key (talents tab), avatar click (stats tab), or level-up banner.
 function BuffRow({ buff, onClick }) {
-  const idx = buff.icon ?? 0;
-  const col = idx % BUFF_COLS;
-  const row = Math.floor(idx / BUFF_COLS);
-  const px = BUFF_SIZE * 2;
-  const remaining = buff.remaining != null && buff.duration
-    ? ` (${Math.ceil(buff.remaining)}s)`
-    : '';
+  const { t, i18n } = useTranslation();
   return (
     <div className="wnd-hero-buff" onClick={() => onClick(buff)}>
-      <div style={{
-        width: px, height: px,
-        backgroundImage: `url(${buffsImg})`,
-        backgroundPosition: `-${col * px}px -${row * px}px`,
-        backgroundSize: `${BUFF_COLS * px}px ${px * 8}`,
-        imageRendering: 'pixelated',
-        flexShrink: 0,
-      }} />
-      <span>{buff.name}{remaining}</span>
+      <BuffIconView effect={buff} large scale={1} />
+      <span>{titleCase(buffName(buff, t), i18n.language)}</span>
     </div>
   );
 }
@@ -91,7 +77,7 @@ function BuffsTab({ effects, onBuffClick }) {
   return (
     <div className="wnd-hero-tab">
       {effects.map((buff, i) => (
-        <BuffRow key={i} buff={buff} onClick={onBuffClick} />
+        <BuffRow key={buff.key || i} buff={buff} onClick={onBuffClick} />
       ))}
     </div>
   );

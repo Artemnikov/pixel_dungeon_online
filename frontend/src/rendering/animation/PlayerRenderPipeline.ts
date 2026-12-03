@@ -36,7 +36,7 @@ export function drawPlayerSprite(
   if (!playerSprite) return;
 
   const isFlashing = Boolean(anim?.flashUntil && now < anim.flashUntil);
-  const charDesc = getCharacterDescriptor(player.class_type);
+  const charDesc = getCharacterDescriptor(player.appearance_class || player.class_type);
   const sWidth = charDesc.frameWidth;
   const SRC_FRAME_H = charDesc.frameHeight;
   const sx = frameIndex * sWidth;

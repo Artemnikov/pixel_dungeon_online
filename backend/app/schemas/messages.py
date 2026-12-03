@@ -402,6 +402,16 @@ class YogStartDecision(_ClientMessageBase):
     action: Literal["start_without", "wait"]
 
 
+class AmuletSceneChoice(_ClientMessageBase):
+    type: Literal["AMULET_SCENE_CHOICE"]
+    exit: bool
+
+
+class ConfirmAscend(_ClientMessageBase):
+    type: Literal["CONFIRM_ASCEND"]
+    accept: bool
+
+
 ClientMessage = Annotated[
     Union[
         Ping,
@@ -472,6 +482,8 @@ ClientMessage = Annotated[
         ToolkitEnergize,
         AnkhChoice,
         Resurrect,
+        AmuletSceneChoice,
+        ConfirmAscend,
     ],
     Field(discriminator="type"),
 ]

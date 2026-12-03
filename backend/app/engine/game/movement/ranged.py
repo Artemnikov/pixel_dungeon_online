@@ -10,10 +10,11 @@ import random
 import time
 from typing import Optional
 
+from app.engine.entities.player import CharacterClass
 from app.engine.entities.base import Position, consume_backpack_item
 from app.engine.entities.buffs import add_buff, get_buff, remove_buff
 from app.engine.entities.wands.cursed_dispatcher import fire_cursed_wand
-from app.engine.entities.items.equip import Bow, MissileWeapon, SpiritBow, Staff
+from app.engine.entities.items.equip import Bow, MissileWeapon, Shuriken, SpiritBow, Staff
 from app.engine.entities.wands import Wand, ZapContext
 from app.engine.entities.mobs import Goo
 from app.engine.entities.player import Player, Weapon, hurt_warning_sound
@@ -29,6 +30,12 @@ def _effective_wand_damage(w, lvl_bonus: int = 0) -> int:
     if hasattr(w, 'damage_roll_buffed'):
         return w.damage_roll_buffed(lvl_bonus=lvl_bonus)
     return w.damage
+
+
+def _shard_held(player) -> bool:
+    """ShardOfOblivion.passiveIDDisabled()."""
+    from app.engine.entities.trinkets import trinket_level
+    return trinket_level(player, "shard_of_oblivion") >= 0
 
 
 def _apply_backup_barrier(player, wand_item) -> None:
@@ -126,7 +133,16 @@ class RangedAttackMixin:
         cooldown = 1.0
         if is_weapon:
             cooldown = item.attack_cooldown
-        cooldown /= furor_multiplier(player)
+        speed = furor_multiplier(player)
+        if isinstance(item, SpiritBow) and player.has_buff("natures_power"):
+            from app.engine.game.huntress_armor_abilities import natures_power_bow_bonus
+            speed += natures_power_bow_bonus(player)
+        cooldown /= speed
+        # Shuriken.castDelay: instant while no ShurikenInstantTracker is up;
+        # the instant throw starts a 20-turn tracker (1 less: it was instant).
+        shuriken_instant = isinstance(item, Shuriken) and not player.has_buff("shuriken_instant_tracker")
+        if shuriken_instant:
+            cooldown = 0.0
 
         if not self.attack_ready(player, cooldown):
             return None
@@ -186,9 +202,21 @@ class RangedAttackMixin:
 
         player.last_attack_time = current_time
         player._last_action = "ranged"
+        if shuriken_instant:
+            player.add_buff("shuriken_instant_tracker", duration=19.0, level=1)
         projectile_type = getattr(item, "projectile_type", "arrow")
 
         target_entity = self._entity_at(floor, floor_id, target_x, target_y, player_id)
+
+        # Seer Shot (SpiritBow / thrown weapons): a shot landing on an empty
+        # cell reveals the 3x3 around it for 5*points turns (20-turn cooldown).
+        if (target_entity is None and (isinstance(item, (SpiritBow, MissileWeapon)))
+                and player.talent_info.level("seer_shot") > 0
+                and not player.has_buff("seer_shot_cooldown")):
+            pts = player.talent_info.level("seer_shot")
+            player.add_buff("revealed_area", duration=5.0 * pts, level=1,
+                            source_id=f"{floor_id}:{target_x},{target_y}")
+            player.add_buff("seer_shot_cooldown", duration=20.0, level=1)
 
         # SPD Wand.tryToZap: zapping a CURSED wand never fires its normal
         # effect — it triggers a random CursedWand effect instead, and the
@@ -360,6 +388,22 @@ class RangedAttackMixin:
                 if isinstance(target_entity, Goo):
                     _goo_add_locked_floor_time(self, floor_id, player, damage_dealt)
 
+                # ShardOfOblivion.ThrownUseTracker (MissileWeapon.hitSound path).
+                if isinstance(item, MissileWeapon) and _shard_held(player) and not item.is_identified():
+                    add_buff(player.buffs, "thrown_use_tracker", duration=50.0, level=1, stack_mode="extend")
+
+                # Hero.attackProc (Sniper): a thrown weapon hit marks the target.
+                if (player.subclass_info.subclass == "sniper" and isinstance(item, MissileWeapon)
+                        and not isinstance(item, SpiritBow) and target_entity.is_alive):
+                    su = player.talent_info.level("shared_upgrades")
+                    level_bonus = min(2 * su, item.buffed_lvl()) if su > 0 else 0
+                    player.add_buff("snipers_mark", duration=4.0 + level_bonus, level=level_bonus,
+                                    source_id=target_entity.id)
+
+                if isinstance(item, SpiritBow) and player.has_buff("natures_power"):
+                    from app.engine.game.huntress_armor_abilities import natures_power_bow_proc
+                    natures_power_bow_proc(self, player, target_entity, floor)
+
                 # Improvised Projectiles (warrior T2): non-launcher thrown
                 # items blind the target on hit (50-turn cooldown).
                 ip = player.subclass_info.talent_info.level(Talent.IMPROVISED_PROJECTILES)
@@ -407,6 +451,10 @@ class RangedAttackMixin:
             charges_used = getattr(effective_wand, "charges_per_cast", lambda: 1)()
             if wp <= 0 or random.random() >= wp * 0.17:
                 wand_item.charges = max(0, wand_item.charges - charges_used)
+            # ShardOfOblivion.WandUseTracker (Wand.wandUsed): passive ID is off
+            # while a shard is held, so using an unidentified wand is tracked.
+            if _shard_held(player) and not wand_item.is_identified():
+                add_buff(player.buffs, "wand_use_tracker", duration=50.0, level=1, stack_mode="extend")
             # Magic Charge: buff that boosts next non-Magic-Missile wand by +1 level
             if wand_item.kind == "wand_magic_missile" and damage_dealt > 0:
                 player.add_buff("magic_charge", duration=4.0, level=wand_item.buffed_lvl(), stack_mode="extend")
@@ -420,6 +468,14 @@ class RangedAttackMixin:
                 es_talent = player.talent_info.level("empowered_strike")
                 if es_talent > 0:
                     player.add_buff("empowered_strike_tracker", duration=10.0, level=es_talent)
+            # Searing Light (metamorphed onto a non-Cleric, Wand.wandUsed):
+            # the target is illuminated, then a 20-turn cooldown.
+            if (target_entity is not None and getattr(target_entity, "faction", None) != player.faction
+                    and player.class_type != CharacterClass.CLERIC
+                    and player.talent_info.level("searing_light") > 0
+                    and not player.has_buff("searing_light_cooldown")):
+                target_entity.add_buff("illuminated", duration=1.0e9, level=1)
+                player.add_buff("searing_light_cooldown", duration=20.0, level=1)
             # Lingering Magic (mage T1): this zap lingers — the next melee
             # attack deals bonus magic damage (SPD Wand.java:513-517).
             lingering = player.talent_info.level("lingering_magic")
@@ -436,6 +492,15 @@ class RangedAttackMixin:
                 effective_wand._empower_bonus = 0
         elif not is_bow:
             removed = consume_backpack_item(player, item)
+            # MissileWeapon.rangedHit: a weapon that hits sticks in the enemy
+            # (PinCushion) and drops when it dies; otherwise it lands.
+            if (removed is not None and isinstance(removed, MissileWeapon) and getattr(removed, "sticky", True)
+                    and result.get("hit") and target_entity is not None and target_entity.is_alive
+                    and getattr(target_entity, "faction", None) != player.faction
+                    and not isinstance(target_entity, Player)):
+                from app.engine.game.pin_cushion import stick
+                stick(target_entity, removed)
+                removed = None
             if removed is not None:
                 removed.pos = Position(x=target_x, y=target_y)
                 floor.items[removed.id] = removed

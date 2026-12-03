@@ -134,6 +134,7 @@ _ITEM_ACTION_COSTS: Dict[str, float] = {
     "EQUIP": TIME_TO_EQUIP,
     "UNEQUIP": TIME_TO_EQUIP,
     "DROP": TIME_TO_DROP,
+    "END": 0.0,
 }
 
 _TARGETED_STONES = frozenset(
@@ -572,6 +573,14 @@ _FREE_MENUS: Dict[str, tuple] = {
     _msg_type(msg.WandmakerClaimReward): (
         lambda g, p, m: g.wandmaker_claim_reward(p.id, m.npc_id, m.choice),
         "REWARD",
+    ),
+    _msg_type(msg.AmuletSceneChoice): (
+        lambda g, p, m: g.amulet_scene_choice(p.id, m.exit),
+        "AMULET",
+    ),
+    _msg_type(msg.ConfirmAscend): (
+        lambda g, p, m: g.confirm_ascend(p.id, m.accept),
+        "ASCEND",
     ),
     _msg_type(msg.RatKingCrownChoice): (
         lambda g, p, m: g.rat_king_crown_choice(p.id, m.npc_id, m.accept),

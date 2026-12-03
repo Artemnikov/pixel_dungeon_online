@@ -385,6 +385,8 @@ class MissileWeapon(KindOfWeapon):
     tier: int = 1
     throw_behavior: str = "missile"
     stackable: ClassVar[bool] = True
+    # SPD MissileWeapon.sticky: hits stick in the enemy (PinCushion).
+    sticky: ClassVar[bool] = True
     DESC: ClassVar[str] = "A thrown weapon. Hurl it at an enemy from afar."
 
     def default_action(self) -> Optional[str]:
@@ -398,6 +400,23 @@ class MissileWeapon(KindOfWeapon):
             price *= (self.level + 1)
         return max(1, round(price))
 
+
+
+class Shuriken(MissileWeapon):
+    """SPD Shuriken: tier 2, max 8 + 2/level; the first throw in 20 turns is
+    instant (ShurikenInstantTracker)."""
+    kind: Literal["shuriken"] = "shuriken"
+    name: str = "Shuriken"
+    tier: int = 2
+    hit_sound: str = "HIT_STAB"
+    hit_sound_pitch: float = 1.2
+    DESC: ClassVar[str] = "Star-shaped pieces of metal with razor-sharp blades. They are lightweight and easy to use on the move. A single shuriken can be thrown instantly after moving."
+
+    def dmg_min(self, lvl: int = 0) -> int:
+        return 2 * self.tier + lvl
+
+    def dmg_max(self, lvl: int = 0) -> int:
+        return 4 * self.tier + (2 * lvl if self.tier == 1 else self.tier * lvl)
 
 class ArmorEnchantment(BaseModel):
     type: str = "none"

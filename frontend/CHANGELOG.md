@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-03
+
+### Added
+- **Amulet of Yendor & Victory (SPD port)**: Picking up the Amulet opens the SPD Amulet scene for its holder ("Let's call it a day" ends the run as a win, "I'm not done yet" keeps playing); the Amulet is always identified and gains an End action. One Amulet per run: the first victory — choosing to end, or carrying the Amulet up the Floor 1 stairs — ends the run for the whole room. Surviving players get the victory screen ("won" / "ascended", the holder's name and a full score breakdown); dead players see who won the run. Winners' items are identified, the room freezes, and the next player to join gets a fresh game.
+- **Ascension Challenge**: On Floor 25, stepping on the entrance while holding the Amulet offers the Amulet's curse. Accepting curses the whole party with a shared Ascension stack counter: each new floor climbed adds stacks, clears the floor's enemies and spawns a stronger wanderer; enemies gain SPD's per-mob stat multipliers and speed up at stack thresholds; kills reduce stacks; shopkeepers flee below Floor 20.
+- **Amulet Run Rules**: While carrying the Amulet, Lloyd's Beacon and Teleportation scrolls fail and teleport traps / Fadeleaf no longer change floors; Floor 1 respawns enemies again, the stairs arrow points up, and the music switches to SPD's tense theme (Floor 26 plays the finale until the Amulet is taken).
+- **SPD Scoring & Badges**: Run score now uses SPD's formula (exploration, bosses, quests, gold collected). Victory, Champion, Happy End and Pacifist Ascent badges are announced as banners (not persisted).
+- **SPD Buff Indicator**: Buff icons now use SPD's small and large icon sheets with tints, fade-out by remaining duration, level text and SPD layout, and no longer cap the number of buffs shown. Clicking a buff opens its SPD name and description; the hero window, mob info and boss bar (now up to 12 buffs) use the same icons. Full English and Russian buff texts.
+- **Ported Buffs & Debuffs**: Barkskin, Cape of Thorns, Prismatic Guard, Rock Armor (Wand of Living Earth), Charm, Corrosion, Ooze, Gravity Chaos (cursed wand), Greater Haste, Pin Cushion (thrown weapons stick in the target and drop where it dies), Physical Empower, Challenge Arena, Cleanse, Nature's Power, Lost Inventory, Time Freeze, Foresight, Magical Sight and Vertigo now work as in SPD.
+
+### Changed
+- **Speed & Attack Delay**: Slow, Chill and attack delay now scale time as in SPD for both heroes and mobs.
+- **Burning**: Duration is 8 turns for every source and extends when reapplied; fire-immune characters are no longer burned by fire.
+- **Scrolls & Artifacts**: Scroll of Challenge builds an arena (67% damage taken for 100 turns); Prismatic Image summons a Prismatic Guard; Cape of Thorns charges from damage taken and radiates thorns for 10 + level turns; Talisman of Foresight warns about hidden traps within 3 tiles.
+- **Talents & Wands**: Followup Strike marks the enemy for a bonus on the next melee hit; Shuriken's first throw every 20 turns is instant; Seer Shot, Sniper's Mark and Nature's Power bow speed added; Living Earth guardian HP is capped by its rock armor; Wand of Corrosion and Ooze durations follow SPD.
+- **Mobs**: Succubus charms on a 1-in-3 chance for 5 turns (broken by the next hit) and gains a barrier; ooze hits apply the Ooze debuff.
+- **Vision**: Magical Sight senses through walls within 12 tiles; blind sense radius follows SPD.
+
+### Fixed
+- **Drink Sounds**: Every potion, elixir, waterskin and well now plays the drink sound and effect for the drinker (harmful potions were silent), and wells no longer play it twice.
+- **Mob Death Cleanup**: Killing a charming mob releases its charm; stuck thrown weapons drop on death.
+- **Wand Durations**: Fire, ooze and Living Earth wands no longer use mismatched durations.
+
+### Internal
+- Buffs are now `BuffType` hook classes indexed by hook, replacing per-buff `has_buff` branches in combat; potion effects moved to a registry.
+- `deploy.sh` refuses to deploy when the top `changelog.js` entry differs from `package.json` (`--allow-stale-changelog` to override); the in-game version comes from `package.json`.
+
 ## [1.3.0] - 2026-11-27
 
 ### Added

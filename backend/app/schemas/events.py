@@ -39,6 +39,8 @@ class MissData(_EventData):
 class DamageData(_EventData):
     target: str
     amount: int
+    # "ascension": the amulet's curse (SPD FloatingText.AMULET icon).
+    source: Optional[str] = None
     crit: Optional[bool] = None
     grim_proc: Optional[bool] = None
     bleed: Optional[bool] = None
@@ -58,7 +60,6 @@ class DeathData(_EventData):
     score_breakdown: Optional[dict] = None
     can_resurrect: Optional[bool] = None
     has_ankh: Optional[bool] = None
-    victory: Optional[bool] = None
     loot_dropped: Optional[bool] = None
     respawns_used: Optional[int] = None
     max_respawns: Optional[int] = None
@@ -68,6 +69,37 @@ class DeathData(_EventData):
     # Present on blob-evolved deaths (electricity), for LOS scoping.
     x: Optional[int] = None
     y: Optional[int] = None
+
+
+class VictoryData(_EventData):
+    target: str
+    kind: str
+    holder_id: str
+    holder_name: str
+    score_breakdown: dict
+
+
+class RunEndedData(VictoryData):
+    pass
+
+
+class AmuletSceneData(_EventData):
+    show_text: bool
+
+
+class AscendPromptData(_EventData):
+    pass
+
+
+class ElmoBurstData(_EventData):
+    x: int
+    y: int
+    count: int
+
+
+class BadgeUnlockedData(_EventData):
+    badge: str
+    image: int
 
 
 class MoveData(_EventData):
@@ -993,4 +1025,10 @@ EVENT_MODELS = {
     "BOMB_BLAST": BombBlastData,
     "SPAWN": SpawnData,
     "EQUIP_CURSED": EquipCursedData,
+    "VICTORY": VictoryData,
+    "RUN_ENDED": RunEndedData,
+    "AMULET_SCENE": AmuletSceneData,
+    "ASCEND_PROMPT": AscendPromptData,
+    "BADGE_UNLOCKED": BadgeUnlockedData,
+    "ELMO_BURST": ElmoBurstData,
 }

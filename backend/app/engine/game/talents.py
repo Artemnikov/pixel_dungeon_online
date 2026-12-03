@@ -1,6 +1,7 @@
 import random
 from typing import List, Optional
 
+from app.engine.game.barkskin import apply_barkskin
 from app.engine.entities.base import chebyshev_distance
 from app.engine.entities.player import Player
 from app.engine.entities.buffs import add_buff, get_buff, remove_buff
@@ -332,7 +333,7 @@ class TalentsMixin:
                 return False
             if enhanced >= 3:
                 self._combo_leap_to_target(player, target, floor)
-            dr_roll = random.randint(player.get_dr_min(), player.get_dr_max())
+            dr_roll = player.dr_roll()
             dmg_bonus = round(dr_roll * count / 5)
             self._combo_strike(player, target, floor, floor_id, move, dmg_bonus=dmg_bonus, is_in_los=is_in_los)
 
@@ -360,7 +361,7 @@ class TalentsMixin:
                 if chebyshev_distance(mob.pos.x, mob.pos.y, target.pos.x, target.pos.y) > 3:
                     continue
                 dmg_roll = random.randint(player.get_damage_min(), player.get_damage_max())
-                dr_roll = random.randint(mob.get_dr_min(), mob.get_dr_max())
+                dr_roll = mob.dr_roll()
                 dmg = round(dmg_roll * 0.25 * count) // 2 - dr_roll
                 if getattr(mob, "vulnerable", 0) > 0:
                     dmg = int(dmg * 1.33)
@@ -586,7 +587,7 @@ class TalentsMixin:
         if kind == "mystery_meat":
             roll = random.randint(0, 4)
             if roll == 0:
-                add_buff(player.buffs, "burning", duration=10.0)
+                add_buff(player.buffs, "burning", duration=8.0, stack_mode="extend")
             elif roll == 1:
                 add_buff(player.buffs, "roots", duration=10.0, stack_mode="extend")
             elif roll == 2:
@@ -600,8 +601,7 @@ class TalentsMixin:
             if roll == 0:
                 add_buff(player.buffs, "invisibility", duration=20.0)
             elif roll == 1:
-                armor = max(1, player.get_total_max_hp() // 4)
-                add_buff(player.buffs, "barkskin", duration=6.0, level=armor)
+                apply_barkskin(player, player.get_total_max_hp() // 4, 1)
             elif roll == 2:
                 for debuff in self._CURE_DEBUFFS:
                     remove_buff(player.buffs, debuff)
@@ -611,8 +611,7 @@ class TalentsMixin:
 
         elif kind == "phantom_meat":
             # All four FrozenCarpaccio buffs simultaneously (SPD PhantomMeat.effect)
-            armor = max(1, player.get_total_max_hp() // 4)
-            add_buff(player.buffs, "barkskin", duration=6.0, level=armor)
+            apply_barkskin(player, player.get_total_max_hp() // 4, 1)
             add_buff(player.buffs, "invisibility", duration=20.0)
             heal = max(1, player.get_total_max_hp() // 4)
             player.hp = min(player.get_total_max_hp(), player.hp + heal)

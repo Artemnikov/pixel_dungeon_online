@@ -55,6 +55,8 @@ def action_throw_runestone(game, player, item, tx=None, ty=None) -> None:
         "time": getattr(game, "total_time", 0.0),
         "duration": dur,
     }
+    # RecallInscription.UsedItemTracker (10 turns, 300 at +2).
+    player.add_buff("used_item_tracker", duration=dur, level=1)
 
     if kind == "stone_of_blast":
         _blast_effect(game, player, floor, lx, ly)

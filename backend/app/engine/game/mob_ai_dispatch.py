@@ -48,6 +48,9 @@ class MobAIDispatchMixin:
         if not mob.is_alive:
             return
 
+        if self._ascension_mob_tick(mob, floor, floor_id):
+            return
+
         if isinstance(mob, CrystalMimic) and mob.disguised:
             return
 

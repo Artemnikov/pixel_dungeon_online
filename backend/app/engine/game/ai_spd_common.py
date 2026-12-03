@@ -12,7 +12,9 @@ import time
 from typing import Optional, Set, Tuple
 
 from app.engine.entities.base import Faction, is_hostile
+from app.engine.entities.char_speed import buff_speed_multiplier, time_scale
 from app.engine.game.boss_targets import mob_fov
+from app.engine.game.constants import ASCENSION_ENEMY_SPEED_MULT
 
 INFINITE_ACCURACY = 1_000_000
 
@@ -63,7 +65,8 @@ def spd_hit(attacker, defender, accuracy: Optional[float] = None) -> bool:
         return True
     get_def = getattr(defender, "get_effective_defense_skill", None)
     df = get_def() if get_def else getattr(defender, "defense_skill", 0)
-    return random.random() * acu >= random.random() * df
+    return (random.random() * acu * getattr(attacker, "asc_mod", 1.0)
+            >= random.random() * df * getattr(defender, "asc_mod", 1.0))
 
 
 def spd_attack(game, mob, target) -> float:
@@ -88,15 +91,11 @@ def spd_attack(game, mob, target) -> float:
 
 
 def attack_delay(mob) -> float:
-    """SPD `Char.attackDelay()` with the port's slow/haste buffs."""
+    """SPD `Char.attackDelay()`, spent through `Char.spend` (Slow/Chill)."""
     dly = float(getattr(mob, "attack_delay", 1.0))
-    if mob.has_buff("slow") or mob.has_buff("chill"):
-        dly *= 2.0
-    if mob.has_buff("haste") or mob.has_buff("fury"):
-        dly *= 0.5
     if mob.has_buff("adrenaline"):
         dly /= 1.5
-    return max(0.1, dly)
+    return max(0.1, dly / time_scale(mob))
 
 
 def mob_attack_cooldown(mob) -> float:
@@ -110,14 +109,24 @@ def mob_attack_cooldown(mob) -> float:
 
 def mob_speed(mob) -> float:
     """SPD `Char.speed()` buff multipliers the port models for mobs."""
-    speed = float(mob.speed)
-    if mob.has_buff("adrenaline"):
-        speed *= 2.0
+    speed = float(mob.speed) * buff_speed_multiplier(mob)
+    if getattr(mob, "asc_haste", False) and mob.ai_state not in ("hunting", "fleeing"):
+        speed *= ASCENSION_ENEMY_SPEED_MULT
     return speed
 
 
+def beckon(game, mob, cell) -> None:
+    """SPD `Mob.beckon(cell)`: wander toward the cell unless hunting or fleeing."""
+    if mob.ai_state not in ("hunting", "fleeing"):
+        mob.ai_state = "wandering"
+    targets = getattr(game, "_mob_wander_targets", None)
+    if targets is None:
+        targets = game._mob_wander_targets = {}
+    targets[mob.id] = tuple(cell)
+
+
 def move_cost(mob) -> float:
-    return 1.0 / max(0.1, mob_speed(mob))
+    return 1.0 / max(0.1, mob_speed(mob)) / time_scale(mob)
 
 
 def is_paralysed(mob) -> bool:

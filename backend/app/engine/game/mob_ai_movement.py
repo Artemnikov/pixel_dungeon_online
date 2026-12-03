@@ -11,6 +11,7 @@ import random
 import time
 
 from app.engine.entities.base import Faction, Position
+from app.engine.entities.char_speed import time_scale
 from app.engine.entities.buffs import is_frozen
 from app.engine.entities.mobs import CrystalMimic, Goo
 from app.engine.entities.player import Difficulty, Player
@@ -27,9 +28,7 @@ class MobAIMovementMixin:
         if move_times is None:
             move_times = self._mob_move_times = {}
         now = time.time()
-        move_interval = 2 * AUTO_MOVE_INTERVAL / max(0.1, mob_speed(mob))
-        if mob.has_buff("slow") or mob.has_buff("chill"):
-            move_interval *= 2
+        move_interval = 2 * AUTO_MOVE_INTERVAL / max(0.1, mob_speed(mob)) / time_scale(mob)
         if mob.has_buff("paralysis") or mob.has_buff("spectator_freeze"):
             move_interval = 9999
         if mob.has_buff("stagger") or mob.has_buff("spectator_freeze"):

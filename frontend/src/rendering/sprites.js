@@ -193,7 +193,7 @@ export const ITEM_SPRITES = {
   "Crystal Key":      [9, 3],   // CRYSTAL_KEY (MISC_CONSUMABLE+9 = idx 57)
   "Rusty Key":        [7, 3],   // IRON_KEY (MISC_CONSUMABLE+7 = idx 55)
   "Key":              [7, 3],
-  "Amulet of Yendor": [14, 4],  // AMULET = MISC_CONSUMABLE+13 = xy(1,4)+13 = idx 78 -> col14,row4
+  "Amulet of Yendor": [13, 3],  // AMULET = MISC_CONSUMABLE+13 = xy(1,4)+13 = idx 61 -> col13,row3
   "Energy Crystal":   [3, 1],   // ENERGY (UNCOLLECTIBLE+1 = idx 19)
   "Stewed Meat":      [2, 27],  // STEWED (FOOD+2 = idx 434)
   "Meat Pie":         [7, 27],  // MEAT_PIE (FOOD+7 = idx 439)
@@ -284,7 +284,7 @@ export const getItemSpriteCoords = (itemName, itemType) => {
   if (itemType === 'lost_backpack') return [1, 30]; // BACKPACK (BAGS+1)
   if (itemType === 'bomb')      return [0, 5];   // BOMB (generic)
   if (itemType === 'waterskin') return [0, 30];  // WATERSKIN (BAGS+0)
-  if (itemType === 'amulet')    return [14, 4];  // AMULET (MISC_CONSUMABLE+13)
+  if (itemType === 'amulet')    return [13, 3];  // AMULET (MISC_CONSUMABLE+13)
   if (itemType === 'energy_crystal') return [3, 1]; // ENERGY (UNCOLLECTIBLE+1)
   if (itemType === 'bag')       return [1, 30];  // BACKPACK (BAGS+1)
   if (itemType === 'chest')     return [4, 2];   // CHEST (CONTAINER+0)

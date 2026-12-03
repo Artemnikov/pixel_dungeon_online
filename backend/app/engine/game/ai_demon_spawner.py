@@ -4,10 +4,13 @@ import random
 
 from app.engine.dungeon.spd_levelgen.level import _CIRCLE8_OFFSETS
 from app.engine.entities.mobs import DemonSpawner, RipperDemon
+from app.engine.game.constants import ASCENSION_DEMON_SPAWNER_COOLDOWN_CAP
 from app.engine.game.floor_state import FloorState
 
 
 def _update_demon_spawner(game, spawner: DemonSpawner, floor: FloorState, floor_id: int):
+    if game.ascending and spawner.spawn_cooldown > ASCENSION_DEMON_SPAWNER_COOLDOWN_CAP:
+        spawner.spawn_cooldown = ASCENSION_DEMON_SPAWNER_COOLDOWN_CAP
     spawner.spawn_cooldown -= 1
     if spawner.spawn_cooldown > 0:
         return

@@ -45,8 +45,8 @@ def _shaman_zap(game, mob, target, floor, floor_id: int):
     if not ranged_accuracy_roll(game, mob, target, floor_id):
         return
 
-    dmg = random.randint(6, 15)
-    dealt = ranged_dr_damage(game, mob, target, floor_id, dmg, bolt_type)
+    dmg = round(random.randint(6, 15) * mob.asc_mod)
+    dealt = ranged_dr_damage(game, mob, target, floor_id, dmg, bolt_type, magic=True)
 
     if dealt > 0:
         if isinstance(mob, RedShaman) and random.random() < 0.5:

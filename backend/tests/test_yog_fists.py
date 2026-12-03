@@ -14,6 +14,8 @@ from app.engine.game import ai_yog_fists
 from app.engine.game.ai_yog_fists import fist_act, fist_flush
 from app.engine.game.blobs import fire_volume_at
 from app.engine.turn.instance import TurnBasedGameInstance
+from app.engine.game.bleeding import bleeding_level
+from app.engine.game.deferred_damage import deferred_pool
 
 YOG = (10, 3)
 
@@ -148,7 +150,7 @@ def test_rotting_fist_turns_damage_into_bleeding(room):
     f = _fist(g, floor, RottingFist, 10, 10)
     assert f.take_damage(50) == 0
     assert f.hp == 300
-    assert f.bleeding_level == pytest.approx(30.0)
+    assert bleeding_level(f) == pytest.approx(30.0)
 
 
 def test_rotting_zap_seeds_toxic_gas_and_heals_in_water(room):
@@ -166,7 +168,7 @@ def test_rotting_zap_seeds_toxic_gas_and_heals_in_water(room):
 def test_rusted_fist_defers_damage_and_zap_cripples(room):
     g, hero, floor = room
     f = _fist(g, floor, RustedFist, 10, 10)
-    assert f.take_damage(40) == 0 and f.deferred_damage == 40 and f.hp == 300
+    assert f.take_damage(40) == 0 and deferred_pool(f) == 40 and f.hp == 300
     fist_act(g, f, floor, 25)
     assert get_buff(hero.buffs, "cripple").remaining == pytest.approx(4.0)
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 import random as _random
 from typing import ClassVar, Literal, List, Optional
 
+from app.engine.game.ooze import apply_ooze
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.wands.base import Wand
 
@@ -43,10 +44,10 @@ class WandOfCorrosion(Wand):
                         continue
                     for m in floor.mobs.values():
                         if m.is_alive and m.pos.x == nx and m.pos.y == ny:
-                            m.add_buff("ooze", duration=10.0 * power_mult, level=1, stack_mode="extend")
+                            apply_ooze(m, 20.0 * power_mult)
                     for p in (getattr(floor, "players", {}) or {}).values():
                         if getattr(p, "is_alive", True) and p.pos.x == nx and p.pos.y == ny:
-                            p.add_buff("ooze", duration=10.0 * power_mult, level=1, stack_mode="extend")
+                            apply_ooze(p, 20.0 * power_mult)
             if add_event:
                 add_event("PLAY_SOUND", {"sound": "GAS"}, floor_id=getattr(floor, "floor_id", 0))
 
@@ -67,12 +68,14 @@ class WandOfCorrosion(Wand):
                 old_vol = existing.get("volume", {})
                 old_vol[cell] = old_vol.get(cell, 0) + volume_val
                 existing["volume"] = old_vol
+                existing["strength"] = max(existing.get("strength", 0), strength)
                 existing["cells"] = existing.get("cells", set()) | {cell}
             else:
                 floor.blob_areas[blob_id] = {
                     "type": "corrosive_gas",
                     "cells": {cell},
                     "volume": {cell: volume_val},
+                    "strength": strength,
                 }
             if add_event:
                 ctx.add_event("BLOB_UPDATE", {
@@ -147,6 +150,8 @@ class WandOfCorruption(Wand):
         floor = ctx.floor
         depth = getattr(floor, "floor_id", 1) if floor else 1
         enemy_resist = 1.0 + depth
+        if ctx.game is not None and getattr(ctx.game, "ascending", False):
+            enemy_resist = 1.0 + ctx.game.ascension_corrupt_resist(target)
         hp_ratio = target.hp / max(1, target.get_total_max_hp())
         enemy_resist *= (1.0 + 4.0 * hp_ratio * hp_ratio)
         # SPD: debuffs reduce resistance

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import random
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Entity, is_immune
+from app.engine.game.corrosion import apply_corrosion
 from app.engine.entities.buffs import add_buff
 from app.engine.game.constants import BURNING_DURATION, GAS_TICK_INTERVAL, TICK_DURATION
 from app.engine.game.floor_state import FloorState
@@ -39,12 +40,19 @@ def _blob_ev(origin, kind: str, data: dict) -> dict:
     return {"type": kind, "data": data}
 
 
+def _blob_depth(floor: FloorState, depth_of: Optional[Callable[[int], int]]) -> int:
+    """SPD Dungeon.scalingDepth() for blob damage (true depth without a resolver)."""
+    depth = getattr(floor, "floor_id", 1)
+    return depth_of(depth) if depth_of is not None else depth
+
+
 def _evolve_electricity_blob(
     floor: FloorState,
     blob_id: Any,
     blob: dict,
     players: Dict[str, Entity],
     events: List[dict],
+    depth_of: Optional[Callable[[int], int]] = None,
 ) -> None:
     cells: Set[Tuple[int, int]] = blob.get("cells", set())
     volume: Dict[Tuple[int, int], int] = blob.get("volume", {})
@@ -67,7 +75,7 @@ def _evolve_electricity_blob(
     new_volume: Dict[Tuple[int, int], int] = {}
     spread_targets: Dict[Tuple[int, int], int] = {}
     damaged = False
-    depth = getattr(floor, "floor_id", 1)
+    depth = _blob_depth(floor, depth_of)
 
     for cx, cy in list(cells):
         vol = volume.get((cx, cy), 1)
@@ -331,11 +339,12 @@ def _fire_burn(floor: FloorState, cx: int, cy: int, players: Dict[str, Entity]) 
     for p in players.values():
         if p.floor_id != floor.floor_id or not p.is_alive:
             continue
-        if p.pos.x == cx and p.pos.y == cy and not is_immune(p, "burning"):
+        if p.pos.x == cx and p.pos.y == cy and not is_immune(p, "burning") and not is_immune(p, "fire"):
             add_buff(p.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
             burned = True
     for m in list(floor.mobs.values()):
-        if m.is_alive and m.pos.x == cx and m.pos.y == cy and not is_immune(m, "burning"):
+        if m.is_alive and m.pos.x == cx and m.pos.y == cy and not is_immune(m, "burning") \
+                and not is_immune(m, "fire"):
             add_buff(m.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
             burned = True
     if (cx, cy) in floor.plants:
@@ -431,12 +440,13 @@ def _evolve_gas_blob(
     players: Dict[str, Entity],
     events: List[dict],
     ticks: int = 1,
+    depth_of: Optional[Callable[[int], int]] = None,
 ) -> None:
     turns = _turn_elapsed(blob, ticks, first_immediate=False)
     for _ in range(turns):
         if blob_id not in floor.blob_areas:
             return
-        _gas_turn(floor, blob_id, blob, players, events)
+        _gas_turn(floor, blob_id, blob, players, events, depth_of)
 
 
 def _gas_turn(
@@ -445,13 +455,14 @@ def _gas_turn(
     blob: dict,
     players: Dict[str, Entity],
     events: List[dict],
+    depth_of: Optional[Callable[[int], int]] = None,
 ) -> None:
     cells: Set[Tuple[int, int]] = blob.get("cells", set())
     volume: Dict[Tuple[int, int], int] = blob.get("volume", {})
     if not cells:
         return
     btype = blob.get("type", "toxic_gas")
-    depth = getattr(floor, "floor_id", 1)
+    depth = _blob_depth(floor, depth_of)
 
     # Collect all cells to process (current + 1-step neighbors)
     all_cells: Set[Tuple[int, int]] = set(cells)
@@ -504,7 +515,7 @@ def _gas_turn(
                     add_buff(p.buffs, "paralysis", duration=3.0, level=1, stack_mode="extend")
                     events.append({"type": "MESSAGE", "data": {"text": "You are paralyzed!"}, "_player_id": p.id})
                 elif btype == "corrosive_gas" and not is_immune(p, "corrosive_gas"):
-                    add_buff(p.buffs, "corrosion", duration=5.0, level=1, stack_mode="extend")
+                    apply_corrosion(p, 2.0, blob.get("strength", 0))
                 elif btype == "confusion_gas" and not is_immune(p, "confusion_gas"):
                     add_buff(p.buffs, "vertigo", duration=2.0, level=1, stack_mode="replace")
                 elif btype == "shrouding_fog" and not is_immune(p, "shrouding_fog"):
@@ -524,7 +535,7 @@ def _gas_turn(
                 elif btype == "paralytic_gas" and not is_immune(m, "paralytic_gas"):
                     add_buff(m.buffs, "paralysis", duration=3.0, level=1, stack_mode="extend")
                 elif btype == "corrosive_gas" and not is_immune(m, "corrosive_gas"):
-                    add_buff(m.buffs, "corrosion", duration=5.0, level=1, stack_mode="extend")
+                    apply_corrosion(m, 2.0, blob.get("strength", 0))
                 elif btype == "confusion_gas" and not is_immune(m, "confusion_gas"):
                     add_buff(m.buffs, "vertigo", duration=2.0, level=1, stack_mode="replace")
                 elif btype == "shrouding_fog" and not is_immune(m, "shrouding_fog"):
@@ -609,7 +620,7 @@ def _evolve_hallowed_ground_blob(floor: FloorState, blob_id: str, blob: dict, pl
                 if p.hp < max_hp:
                     p.hp = min(max_hp, p.hp + 1)
                 else:
-                    p.add_buff("barrier", duration=30.0, level=1, stack_mode="extend")
+                    p.add_shield("barrier", 1, priority=1, decay=0)
 
         for m in floor.mobs.values():
             if not getattr(m, "is_alive", False) or (m.pos.x, m.pos.y) not in cell_set:
@@ -618,7 +629,7 @@ def _evolve_hallowed_ground_blob(floor: FloorState, blob_id: str, blob: dict, pl
                 if m.hp < m.max_hp:
                     m.hp = min(m.max_hp, m.hp + 1)
                 else:
-                    m.add_buff("barrier", duration=30.0, level=1, stack_mode="extend")
+                    m.add_shield("barrier", 1, priority=1, decay=0)
             else:
                 if not getattr(m, "flying", False):
                     m.add_buff("crippled", duration=1.0)
@@ -635,6 +646,7 @@ def tick_blob_areas(
     players: Dict[str, Entity],
     dt: float = TICK_DURATION,
     ticks: int = 1,
+    depth_of: Optional[Callable[[int], int]] = None,
 ) -> List[dict]:
     """Advance every blob by one call's worth of time: `dt` SPD turns (as
     seconds) and `ticks` real-time ticks -- 1/40 and 1 in real time, 1.0 and
@@ -709,14 +721,14 @@ def tick_blob_areas(
                 _evolve_fire_blob(floor, blob_id, blob, players, events, ticks)
 
             elif btype == "electricity":
-                _evolve_electricity_blob(floor, blob_id, blob, players, events)
+                _evolve_electricity_blob(floor, blob_id, blob, players, events, depth_of)
 
             elif btype == "pylon_energy":
                 _evolve_pylon_energy_blob(floor, blob_id, blob, players, events, ticks)
 
             elif btype in ("toxic_gas", "paralytic_gas", "corrosive_gas",
                            "confusion_gas", "shrouding_fog"):
-                _evolve_gas_blob(floor, blob_id, blob, players, events, ticks)
+                _evolve_gas_blob(floor, blob_id, blob, players, events, ticks, depth_of)
 
             elif btype in ("tengu_fire", "tengu_shocker"):
                 volume = blob.get("volume", {})

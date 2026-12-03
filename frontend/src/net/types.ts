@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type {
   Player,
   Mob,
+  MobState,
   Difficulty,
   GameEvent,
   SerializedItem,
@@ -15,6 +16,12 @@ import type {
   AlchemyEnergizedEvent,
   TrinketChoiceEvent,
   ToolkitEnergizePromptEvent,
+  AmuletState,
+  ScoreBreakdown,
+  VictoryEvent,
+  RunEndedEvent,
+  AmuletSceneEvent,
+  BadgeUnlockedEvent,
 } from '../types/contract';
 
 export type { Player, Mob, Difficulty, GameEvent, SerializedItem, TrapInfo, PlantInfo, CustomTileLayer };
@@ -25,6 +32,8 @@ export interface RenderVec {
 }
 
 export interface RenderPlayer extends Player {
+  /** HeroDisguise: the hero class whose sprite is shown. */
+  appearance_class?: string;
   renderPos: RenderVec;
   animStartPos: RenderVec;
   animStartTime: number | null;
@@ -42,7 +51,7 @@ export interface RenderPlayer extends Player {
   faded?: boolean;
 }
 
-export interface RenderMob extends Mob {
+export interface RenderMob extends MobState {
   renderPos: RenderVec;
   animStartPos: RenderVec;
   animStartTime: number | null;
@@ -185,6 +194,7 @@ export interface MyStats {
   maxExp: number;
   effects: Player['active_effects'];
   classType: string;
+  avatarClass?: string;
   armorTier: number;
   shield: number;
   strength: number;
@@ -277,13 +287,14 @@ export interface HookProps {
     shield?: number;
     supercharged?: boolean;
     pylonsActivated?: number;
-    effects?: { key?: string; name?: string; icon?: number; remaining?: number; duration?: number }[];
+    effects?: import('../types/generated/entities').Effect[];
   } | null) => void;
   setGold?: (gold: number) => void;
   setEnergy?: (energy: number) => void;
-  setHasAmulet?: (hasAmulet: boolean) => void;
+  setAmuletState?: (amuletState: AmuletState) => void;
   setBossLurking?: (bossLurking: boolean) => void;
   setExitPos?: (pos: [number, number] | null) => void;
+  setEntrancePos?: (pos: [number, number] | null) => void;
   setBelongings?: Dispatch<SetStateAction<Player['belongings'] | null>>;
   setQuickslot?: Dispatch<SetStateAction<Player['quickslot'] | null>>;
   onLevelUp?: (data: { level: number; tier_unlocked?: number | null; talent_points?: Record<string, number>; can_choose_subclass: boolean; can_choose_armor_ability: boolean }) => void;
@@ -328,7 +339,12 @@ export interface HookProps {
     weapon?: Record<string, unknown> | null; armor?: Record<string, unknown> | null;
   }) => void;
   onBossSlain?: (data: { mob: string; depth: number; badge_image: number }) => void;
-  onPlayerDeath?: (data: { score_breakdown?: { kills: number; floors: number; gold: number }; can_resurrect?: boolean; has_ankh?: boolean; victory?: boolean; respawns_used?: number; max_respawns?: number; loot_dropped?: boolean; death_cause?: string }) => void;
+  onPlayerDeath?: (data: { score_breakdown?: ScoreBreakdown; can_resurrect?: boolean; has_ankh?: boolean; respawns_used?: number; max_respawns?: number; loot_dropped?: boolean; death_cause?: string }) => void;
+  onRunVictory?: (data: VictoryEvent['data']) => void;
+  onRunEnded?: (data: RunEndedEvent['data']) => void;
+  onAmuletScene?: (data: AmuletSceneEvent['data']) => void;
+  onAscendPrompt?: () => void;
+  onBadgeUnlocked?: (data: BadgeUnlockedEvent['data']) => void;
   onAlchemyPreviewResult?: (data: AlchemyPreviewResultEvent['data']) => void;
   onAlchemyBrewed?: (data: AlchemyBrewedEvent['data']) => void;
   onAlchemyEnergized?: (data: AlchemyEnergizedEvent['data']) => void;
@@ -408,6 +424,11 @@ export type HandlerCtx = Pick<
   onEnchantChoiceAvailable?: HookProps['onEnchantChoiceAvailable'];
   onBossSlain?: HookProps['onBossSlain'];
   onPlayerDeath?: HookProps['onPlayerDeath'];
+  onRunVictory?: HookProps['onRunVictory'];
+  onRunEnded?: HookProps['onRunEnded'];
+  onAmuletScene?: HookProps['onAmuletScene'];
+  onAscendPrompt?: HookProps['onAscendPrompt'];
+  onBadgeUnlocked?: HookProps['onBadgeUnlocked'];
   onAlchemyPreviewResult?: HookProps['onAlchemyPreviewResult'];
   onAlchemyBrewed?: HookProps['onAlchemyBrewed'];
   onAlchemyEnergized?: HookProps['onAlchemyEnergized'];
@@ -436,6 +457,6 @@ export type SyncCtx = Pick<
   | 'setEnergy'
   | 'setGameMode'
   | 'setTurnState'
-  | 'setHasAmulet'
+  | 'setAmuletState'
   | 'setBossLurking'
 >;

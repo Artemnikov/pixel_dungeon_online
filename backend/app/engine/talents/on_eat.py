@@ -82,14 +82,20 @@ def handle_enlightening_meal(ctx: EffectContext, level: int) -> None:
 
 @registry.on("on_eat", Talent.STRENGTHENING_MEAL)
 def handle_strengthening_meal(ctx: EffectContext, level: int) -> None:
-    # Bonus damage on next 2 | 3 melee hits
-    hits = 1 + level
-    add_buff(ctx.player.buffs, "strengthening_meal_tracker", duration=999999.0, level=hits)
+    # 3 bonus physical damage for the next 2 | 3 attacks
+    from app.engine.game.physical_empower import set_physical_empower
+    set_physical_empower(ctx.player, 3, 1 + level)
 
 
 @registry.on("on_eat", Talent.FOCUSED_MEAL)
 def handle_focused_meal(ctx: EffectContext, level: int) -> None:
-    # Grants +0.67 | +1.0 weapon charge
+    # Non-Duelists: bonus damage on the next hit (lvl/3 | lvl/2).
+    from app.engine.entities.player import CharacterClass
+    if ctx.player.class_type != CharacterClass.DUELIST:
+        from app.engine.game.physical_empower import set_physical_empower
+        set_physical_empower(ctx.player, round(ctx.player.level / (4.0 - level)), 1)
+        return
+    # Duelist: +0.67 | +1.0 weapon charge
     charge_amt = 0.67 if level == 1 else 1.0
     ctx.player.gain_weapon_charge(charge_amt)
     if hasattr(ctx.game, "add_event"):

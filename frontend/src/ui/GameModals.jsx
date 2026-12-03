@@ -13,6 +13,8 @@ import WndSadGhost from './WndSadGhost';
 import WndGhostGear from './WndGhostGear';
 import WndWandmaker from './WndWandmaker';
 import WndChasmJump from './WndChasmJump';
+import WndAmulet from './WndAmulet';
+import WndAscend from './WndAscend';
 import { WndTenguJoinPrompt, WndTenguPartyStatus } from './WndTenguPrompt';
 import { WndDwarfKingJoinPrompt, WndDwarfKingPartyStatus } from './WndDwarfKingPrompt';
 import { YOG_TEXT } from './bossPromptText';
@@ -56,6 +58,8 @@ function GameModals({
     ghostGearData, setGhostGearData,
     chasmPrompt, setChasmPrompt,
     dismissChasmPrompt,
+    amuletScene, setAmuletScene,
+    ascendPrompt, setAscendPrompt,
     tenguPrompt, setTenguPrompt,
     tenguPartyStatus, setTenguPartyStatus,
     dwarfKingPrompt, setDwarfKingPrompt,
@@ -194,6 +198,21 @@ function GameModals({
             setChasmPrompt(null);
           }}
           onDecline={dismissChasmPrompt}
+        />
+      )}
+
+      {amuletScene && (
+        <WndAmulet
+          showText={amuletScene.show_text}
+          onChoose={(exit) => send({ type: 'AMULET_SCENE_CHOICE', exit })}
+          onClose={() => setAmuletScene(null)}
+        />
+      )}
+
+      {ascendPrompt && (
+        <WndAscend
+          onChoose={(accept) => send({ type: 'CONFIRM_ASCEND', accept })}
+          onClose={() => setAscendPrompt(false)}
         />
       )}
 

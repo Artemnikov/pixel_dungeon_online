@@ -137,7 +137,9 @@ class Spinner(MobEntity):
 
     def attack_proc(self, target: "Entity") -> None:
         if random.random() < 0.5:
-            target.add_buff("poison", duration=8.0, level=1, stack_mode="extend")
+            # Half the ascension modifier: total poison damage isn't linear.
+            duration = float(round(8 * (self.asc_mod / 2 + 0.5)))
+            target.add_buff("poison", duration=duration, level=1, stack_mode="extend")
             self.ai_state = "fleeing"
 
 

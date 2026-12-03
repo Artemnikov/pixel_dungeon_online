@@ -14,7 +14,7 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Faction, Position
 from app.engine.entities.items.union import Bag, VelvetPouch
 from app.engine.entities.items.artifacts import CloakOfShadows, HolyTome
-from app.engine.entities.items.consumables import Amulet, Ankh, Dewdrop, Gold, LostBackpack, Ration, Stone, ThrowableDagger, Waterskin
+from app.engine.entities.items.consumables import Ankh, Dewdrop, Gold, LostBackpack, Ration, Stone, ThrowableDagger, Waterskin
 from app.engine.entities.items.equip import Bow, ClothArmor, Dagger, SpiritBow, Staff, WornShortsword, MissileWeapon, make_named_melee_weapon
 from app.engine.entities.items.potions import ELIXIR_BREW_KINDS, PotionOfLiquidFlame, PotionOfStrength
 from app.engine.entities.items.scrolls import ScrollOfIdentify, ScrollOfUpgrade, ScrollOfMirrorImage
@@ -322,6 +322,8 @@ class PlayersMixin:
         if first_visit:
             self._grant_guide_pages_for_floor(player, target_floor_id)
 
+        self._on_player_floor_switch(player)
+
     # SPD Adventurer's Guide page IDs (Document.ADVENTURERS_GUIDE page keys).
     # Pages are granted progressively on first floor visits, matching SPD's
     # EntranceRoom.placeEarlyGuidePages and regular-level page drops.
@@ -534,6 +536,7 @@ class PlayersMixin:
         player.floors_explored = max(player.floors_explored, floor_id + 1)
         player.pos = landing
         self.depth = floor_id + 1
+        self._on_player_floor_switch(player)
 
         # 3. heroLand — applied after arriving on the new floor so the DAMAGE /
         #    shake events render at the landing cell on the right floor (fixes
@@ -598,7 +601,6 @@ class PlayersMixin:
             "score_breakdown": self._score_breakdown(player, victory=False),
             "can_resurrect": can_resurrect,
             "has_ankh": has_ankh,
-            "victory": False,
             "loot_dropped": loot_dropped,
             "respawns_used": player.respawns_used,
             "max_respawns": RESPAWN_MAX_USES,
@@ -830,6 +832,8 @@ class PlayersMixin:
                 stored_items=dropped_items,
                 quickslot_map=quickslot_map,
             )
+            # LostInventory: shown until the backpack is recovered.
+            player.add_buff("lost_inventory", duration=1.0e9, level=1)
 
     def _recover_lost_backpack(self, player: Player, backpack: LostBackpack) -> None:
         """Return every item in a recovered LostBackpack to the player.
@@ -847,6 +851,7 @@ class PlayersMixin:
         as picking that item up off the ground normally never auto-binds
         it to a quickslot.
         """
+        player.remove_buff("lost_inventory")
         for stored in backpack.stored_items:
             player.add_to_inventory(stored)
             if isinstance(stored, Bag):
@@ -1004,56 +1009,3 @@ class PlayersMixin:
                 if is_free(cx, cy):
                     return Position(x=cx, y=cy)
         return self._random_fall_landing_cell(floor)
-
-    def _complete_victory(self, player: Player, floor: FloorState, floor_id: int):
-        # Parallel to _kill_player, not built on it: a winner keeps every
-        # item (no backpack scatter, no grave) -- the run ends in triumph,
-        # not death. Setting is_alive=False + death_processed=True together
-        # excludes the player from further ticking/input via the same checks
-        # _kill_player relies on, without ever routing through it.
-        player.is_alive = False
-        player.death_processed = True
-
-        self.add_event("DEATH", {
-            "target": player.id,
-            "score_breakdown": self._score_breakdown(player, victory=True),
-            "can_resurrect": False,
-            "victory": True,
-        }, floor_id=floor_id)
-
-    def _score_breakdown(self, player: Player, victory: bool) -> dict:
-        # SPD WndScoreBreakdown: progress + treasure + explore + boss + quest.
-        # Each category is capped; multipliers apply for win/challenges.
-        progress = min(50000, player.floors_explored * 1500 + (player.level - 1) * 2000)
-        treasure = min(20000, player.gold * 20)
-        explore = min(20000, player.floors_explored * 800)
-        boss_total = sum(self.boss_scores.values())
-        boss = min(15000, boss_total)
-        quest = min(10000, 0)  # quest tracking not yet implemented
-        win_mult = 1.5 if victory else 1.0
-        chal_mult = 1.25 if "stronger_bosses" in self.challenges else 1.0
-        # Easy-mode respawn penalties (multiplicative). Own respawns halve
-        # the score each time (3 respawns → 12.5%). Witnessed teammates'
-        # respawns shave 25% each (floored at 10% final). Both only apply
-        # when the player actually used/witnessed a respawn.
-        respawn_mult = 0.5 ** player.respawns_used if player.respawns_used > 0 else 1.0
-        witness_mult = max(0.1, 1.0 - 0.25 * player.witnessed_respawns) if player.witnessed_respawns > 0 else 1.0
-        total = int((progress + treasure + explore + boss + quest) * win_mult * chal_mult * respawn_mult * witness_mult)
-        return {
-            "kills": player.kills_count,
-            "floors": player.floors_explored,
-            "gold": player.gold,
-            "progress_score": progress,
-            "treasure_score": treasure,
-            "explore_score": explore,
-            "boss_score": boss,
-            "quest_score": quest,
-            "win_multiplier": win_mult if victory else None,
-            "challenge_multiplier": chal_mult if chal_mult > 1 else None,
-            "respawn_multiplier": round(respawn_mult, 3) if respawn_mult < 1 else None,
-            "witness_multiplier": round(witness_mult, 3) if witness_mult < 1 else None,
-            "respawns_used": player.respawns_used,
-            "witnessed_respawns": player.witnessed_respawns,
-            "total_score": total,
-            "victory": victory,
-        }

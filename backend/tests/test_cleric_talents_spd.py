@@ -59,7 +59,7 @@ def test_satiated_spells_grants_barrier_on_next_spell():
     # Cast Holy Ward -> consumes tracker and grants 1 + 2*2 = 5 barrier
     assert g.cast_spell(p, "holy_ward") is True
     assert not p.has_buff("satiated_spells_tracker")
-    assert p.has_buff("barrier")
+    assert p.get_shield("barrier") is not None
     assert p.get_total_shield() == 5
 
 
@@ -175,9 +175,10 @@ def test_divine_sense_mind_vision():
     p.talent_info.talents[Talent.DIVINE_SENSE] = 2
 
     assert g.cast_spell(p, "divine_sense") is True
-    buff = p.get_buff("mind_vision")
+    # DivineSenseTracker for 50 turns; sense range 4 + 4*2 = 12 for a Cleric.
+    buff = p.get_buff("divine_sense")
     assert buff is not None
-    assert buff.level == 12
+    assert buff.remaining == 50.0
 
 
 def test_bless_spell_self_and_ally():
@@ -197,7 +198,7 @@ def test_bless_spell_self_and_ally():
 
     assert g.cast_spell(p, "bless", tx=ally.pos.x, ty=ally.pos.y) is True
     assert ally.hp == 20  # healed 10
-    assert ally.has_buff("barrier")  # excess 5 barrier
+    assert ally.get_shield("barrier") is not None  # excess 5 barrier
     assert ally.has_buff("bless")
 
 

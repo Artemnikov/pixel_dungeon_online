@@ -15,6 +15,8 @@ from app.engine.game.blobs import tick_blob_areas
 from app.engine.game.constants import TICKS_PER_TURN, TICK_DURATION
 from app.engine.game.deferred_damage import extend_deferred, tick_deferred_damage
 from tests.conftest import make_open_floor
+from app.engine.game.bleeding import bleeding_level
+from app.engine.game.deferred_damage import deferred_pool
 
 
 class _Clock:
@@ -77,7 +79,7 @@ def test_bleeding_set_only_raises_level():
     rat = Rat(id="r", pos=Position(x=1, y=1))
     apply_bleeding(rat, 8)
     apply_bleeding(rat, 3)
-    assert rat.bleeding_level == 8
+    assert bleeding_level(rat) == 8
     assert get_buff(rat.buffs, "bleeding").level == 8
 
 
@@ -99,10 +101,10 @@ def test_deferred_damage_waits_a_turn_then_releases_ten_percent(turn_room):
         tick_deferred_damage(clock, rat, 1)
     assert rat.hp == 300
     tick_deferred_damage(clock, rat, 1)
-    assert rat.hp == 295 and rat.deferred_damage == 45
+    assert rat.hp == 295 and deferred_pool(rat) == 45
     for _ in range(_calls_per_turn(turn_room)):
         tick_deferred_damage(clock, rat, 1)
-    assert rat.hp == 291 and rat.deferred_damage == 41
+    assert rat.hp == 291 and deferred_pool(rat) == 41
 
 
 def test_burning_ticks_once_per_turn_in_turn_room():
@@ -117,5 +119,5 @@ def test_burning_ticks_once_per_turn_in_turn_room():
     rat.hp = rat.max_hp = 100
     floor.mobs[rat.id] = rat
     add_buff(rat.buffs, "burning", duration=8.0, level=1)
-    g._process_burning(1, [])
+    g._process_dots(1, [])
     assert rat.hp < 100

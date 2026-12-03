@@ -10,9 +10,10 @@ door and NPC shop/quest concerns.
 import random
 import uuid
 
-from app.engine.entities.base import Position, chebyshev_distance
+from app.engine.entities.base import Faction, Position, chebyshev_distance
 from app.engine.entities.items.consumables import Key
 from app.engine.game.floor_state import FloorState
+from app.engine.game.run_score import QUEST_GHOST, QUEST_WANDMAKER
 from app.engine.game.ai_goo import _goo_unseal_entrance
 from app.engine.game.public_room import PUBLIC_ROOM_BOSS_TYPES, _purge_dead_bosses
 from app.engine.game.constants import PUBLIC_ROOM_ID
@@ -115,6 +116,20 @@ class MobDeathMixin:
         from app.engine.entities.wands.wandmaker_quest_items import Embers, RotberrySeed
 
         self._process_sacrifice_fire_death(mob, floor, floor_id)
+        self.process_ascension_enemy_kill(mob, floor_id)
+
+        # PinCushion.detach: weapons stuck in the mob drop where it died.
+        if mob.pin_cushion:
+            from app.engine.game.pin_cushion import drop_stuck_items
+            drop_stuck_items(mob, floor)
+
+        # Char.die: charms held by the dead character end.
+        from app.engine.game.charm import release_charms_of
+        release_charms_of(mob.id, list(self.players.values()) + list(floor.mobs.values()))
+        for p in self.players.values():
+            mark = p.get_buff("snipers_mark")
+            if mark is not None and mark.source_id == mob.id:
+                p.remove_buff("snipers_mark")
 
         # Dwarf King Phase 2 minion death breaking the King's barrier
         from app.engine.game.ai_dwarf_king import handle_dwarf_king_minion_death
@@ -156,11 +171,14 @@ class MobDeathMixin:
         # RotHeart.die(): always drops the Rotberry seed, regardless of how
         # the Wandmaker quest's Rotberry variant is currently tracked.
         if isinstance(mob, RotHeart):
+            self.add_quest_score(QUEST_WANDMAKER, 2000)
             seed = RotberrySeed(id=str(uuid.uuid4()), pos=Position(x=mob.pos.x, y=mob.pos.y))
             floor.items[seed.id] = seed
 
         # Elemental.NewbornFireElemental.die(): always drops embers.
         if isinstance(mob, NewbornFireElemental):
+            if mob.faction == Faction.DUNGEON:
+                self.add_quest_score(QUEST_WANDMAKER, 2000)
             embers = Embers(id=str(uuid.uuid4()), pos=Position(x=mob.pos.x, y=mob.pos.y))
             floor.items[embers.id] = embers
 
@@ -169,6 +187,7 @@ class MobDeathMixin:
         # gated by depth == the floor the quest was given on.
         ghost_quest = self.run_state.ghost_quest
         if ghost_quest.boss_id and mob.id == ghost_quest.boss_id and ghost_quest.process(floor_id):
+            self.add_quest_score(QUEST_GHOST, 1000)
             self.add_event("MESSAGE", {"text": "Thank you... come find me..."}, floor_id=floor_id)
             self.add_event("PLAY_SOUND", {"sound": "GHOST"}, floor_id=floor_id)
             # Quest.active() just went false -- tell clients on this floor to

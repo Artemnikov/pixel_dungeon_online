@@ -16,7 +16,7 @@ export interface UnconfirmedStep {
   timestamp: number;
 }
 
-const BLOCKING_DEBUFFS = new Set(['paralysis', 'frozen', 'stagger', 'roots', 'daze']);
+const BLOCKING_DEBUFFS = new Set(['paralysis', 'frost', 'stagger', 'roots', 'daze', 'vertigo', 'magical_sleep']);
 const PENDING_TIMEOUT_MS = MOVE_DURATION * 2.5;
 const SMOOTH_GLIDE_MAX_TILES = 3;
 // In-flight step buffer. Was 2: on a live WAN the step ack cadence lags the

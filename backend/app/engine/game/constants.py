@@ -201,7 +201,9 @@ LOCKED_FLOOR_DURATION_STRONG = 20.0
 BLINDNESS_DURATION = 10.0        # Blindness.DURATION
 CRIPPLE_DURATION = 10.0          # Cripple.DURATION
 ROOTS_DURATION = 5.0             # Roots.DURATION
-BURNING_DURATION = 8.0           # Burning.DURATION
+BURNING_DURATION = 8.0
+GREATER_HASTE_SPEED = 1000.0       # GreaterHaste: a move costs no time
+MAGICAL_SLEEP_DURATION = 1.0e9     # MagicalSleep has no timer; it ends at full HP           # Burning.DURATION
 LIGHT_DISTANCE = 6               # Light.DISTANCE
 
 # --- Yog-Dzewa (actors/mobs/YogDzewa.java) ---------------------------------
@@ -271,3 +273,50 @@ DEFERRED_BUFF_DURATION = 1000.0
 # Ratmogrify (SPD Ratmogrify.TransmogRat.timeLeft): turns before a
 # ratmogrified enemy turns back.
 TRANSMOG_RAT_DURATION: float = 6.0
+
+# --- Ascension challenge (SPD AscensionChallenge / Amulet) -----------------
+ASCENSION_BUFF = "ascension"
+ASCENSION_BLOCKER_BUFF = "ascension_blocker"   # AscensionChallenge.AscensionBuffBlocker
+PERMANENT_BUFF_DURATION = 999999.0
+ASCENSION_START_DEPTH = 25
+ASCENSION_SCALING_DEPTH = 26                    # Dungeon.scalingDepth() while ascending
+ASCENSION_STACKS_PER_FLOOR = 2.0
+ASCENSION_BECKON_STACKS = 2.0
+ASCENSION_HASTE_STACKS = 4.0
+ASCENSION_SLOW_STACKS = 6.0
+ASCENSION_DAMAGE_STACKS = 8.0
+ASCENSION_BECKON_DISTANCE = 8
+ASCENSION_ENEMY_SPEED_MULT = 2.0
+ASCENSION_SPAWN_DISTANCE = 12                   # Level.spawnMob(disLimit)
+ASCENSION_SPAWN_TRIES = 30
+ASCENSION_KILL_STACK_DECAY = 1.0
+ASCENSION_KILL_STACK_DECAY_WEAK = 0.5           # Ghoul, RipperDemon
+ASCENSION_MAX_LEVEL_XP_PER_STACK = 10
+ASCENSION_SHOPKEEPER_FLEE_BELOW = 20
+ASCENSION_DEMON_SPAWNER_COOLDOWN_CAP = 20
+ASCENSION_BOSS_FLOOR_HEAL_FLAT = 20.0           # Healing.setHeal(HT, 0, 20)
+ASCENSION_CORRUPT_RESIST = {"RipperDemon": 10, "Ghoul": 7}
+ASCENSION_CORRUPT_RESIST_MIN = 13
+# AscensionChallenge.modifiers, keyed by the port's class name; subclasses
+# inherit their base entry (isinstance), as SPD's isAssignableFrom does.
+ASCENSION_STAT_MODIFIERS = (
+    ("SpdRat", 10.0), ("Snake", 9.0), ("Gnoll", 9.0), ("GnollExile", 9.0),
+    ("Swarm", 8.5), ("Crab", 8.0), ("HermitCrab", 8.0), ("Slime", 8.0), ("CausticSlime", 8.0),
+    ("Skeleton", 5.0), ("Thief", 5.0), ("DM100", 4.5), ("Guard", 4.0), ("Necromancer", 4.0),
+    ("Bat", 2.5), ("Brute", 2.25), ("Shaman", 2.25), ("Spinner", 2.0), ("DM200", 2.0),
+    ("Ghoul", 1.67), ("FireElemental", 1.67), ("Warlock", 1.5), ("Monk", 1.5),
+    ("Golem", 1.33), ("RipperDemon", 1.2), ("Succubus", 1.2), ("Eye", 1.1), ("Scorpio", 1.1),
+)
+# SPD Level.respawnCooldown / RegularLevel.mobLimit once the Amulet is obtained.
+# The port's respawn clock is tuned independently, so SPD's amulet cooldown is
+# applied as a fraction of SPD's normal TIME_TO_RESPAWN.
+SPD_TIME_TO_RESPAWN = 50.0
+AMULET_DEPTH1_RESPAWN_PER_MOB = SPD_TIME_TO_RESPAWN / 25.0
+AMULET_RESPAWN_PER_MOB = SPD_TIME_TO_RESPAWN / 10.0
+AMULET_RESPAWN_MAX = SPD_TIME_TO_RESPAWN / 2.0
+AMULET_DEPTH1_MOB_LIMIT = 10
+# SPD Badges shown by the victory flow: name -> badges.png image index.
+BADGE_IMAGES = {
+    "victory": 82, "happy_end": 99, "champion_1": 111,
+    "pacifist_ascent": 120, "champion_2": 126, "champion_3": 127,
+}

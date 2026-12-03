@@ -608,10 +608,9 @@ class CrystalPathRoom(SpecialRoom):
 
         # prize1/prize2 cells need no center() roll. Java marks these
         # autoExplored=true (player can only see them after unlocking both
-        # crystal doors) -- not modeled, GenHeap has no such field, same as
-        # the CrystalVaultRoom precedent above.
-        level.drop(frozenset({"Potion"}), prize1 if shuffle == 1 else prize2)
-        level.drop(frozenset({"Scroll"}), prize2 if shuffle == 1 else prize1)
+        # crystal doors).
+        level.drop(frozenset({"Potion"}), prize1 if shuffle == 1 else prize2).auto_explored = True
+        level.drop(frozenset({"Scroll"}), prize2 if shuffle == 1 else prize1).auto_explored = True
 
         level.add_item_to_spawn(frozenset({"CrystalKey"}))
         level.add_item_to_spawn(frozenset({"CrystalKey"}))

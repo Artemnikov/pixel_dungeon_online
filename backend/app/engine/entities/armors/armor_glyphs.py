@@ -362,7 +362,8 @@ def _proc_corrosion(defender, attacker, armor, raw_damage, floor_mobs, tile_x, t
         return raw_damage
     for mob in (floor_mobs or {}).values():
         if mob.is_alive and abs(mob.pos.x - defender.pos.x) + abs(mob.pos.y - defender.pos.y) <= 1:
-            mob.add_buff("ooze", duration=5.0)
+            from app.engine.game.ooze import apply_ooze
+            apply_ooze(mob, 20.0 / 2)
     if kwargs.get("add_event"):
         kwargs["add_event"]("CORROSION_PROC", {
             "defender": defender.id,

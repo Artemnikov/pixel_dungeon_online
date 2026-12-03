@@ -113,8 +113,8 @@ class HeroicLeapArmorAbility(WarriorArmorAbility):
                         continue
                     if body_slam > 0:
                         dmg = random.randint(body_slam, 4 * body_slam)
-                        dmg += round(random.randint(player.get_dr_min(), player.get_dr_max()) * 0.25 * body_slam)
-                        dmg -= random.randint(mob.get_dr_min(), mob.get_dr_max())
+                        dmg += round(player.dr_roll() * 0.25 * body_slam)
+                        dmg -= mob.dr_roll()
                         dmg = max(0, dmg)
                         mob.hp -= dmg
                         slammed.add(mob.id)
@@ -198,7 +198,7 @@ class ShockwaveArmorAbility(WarriorArmorAbility):
                 continue
 
             dmg = random.randint(5 + scaling_str, 10 + 2 * scaling_str)
-            dmg -= random.randint(mob.get_dr_min(), mob.get_dr_max())
+            dmg -= mob.dr_roll()
             if shock_force > 0:
                 dmg = int(dmg * (1 + 0.2 * shock_force))
             dmg = max(0, dmg)
@@ -224,6 +224,7 @@ class ShockwaveArmorAbility(WarriorArmorAbility):
                 if player.subclass_info.subclass == Subclass.GLADIATOR:
                     player.combo_count += 1
                     player.combo_timer = max(player.combo_timer, 5.0)
+                    player.combo_initial_time = player.combo_timer
                 if striking >= 4:
                     add_buff(player.buffs, "striking_wave_tracker", duration=5.0, level=1)
 

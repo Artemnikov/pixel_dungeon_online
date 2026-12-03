@@ -14,6 +14,7 @@
 import type {
   Player,
   Mob,
+  Effect,
   MeleeWeapon,
   Dagger,
   Bow,
@@ -51,6 +52,10 @@ import type {
 } from './generated/entities';
 
 export type { Player, Mob } from './generated/entities';
+
+/** A mob in a state frame: the model plus its BuffIndicator icons
+ * (serialization.py `_serialize_mob`). */
+export type MobState = Mob & { effects?: Effect[] };
 
 /** A grid cell coordinate pair `[x, y]` as sent in `visible_tiles` / `open_doors`. */
 export type Vec2 = [number, number];
@@ -197,6 +202,8 @@ export interface DamageEvent {
     source_x?: number;
     source_y?: number;
     beam_type?: string;
+    /** "ascension": damage from the amulet's curse. */
+    source?: string;
   };
 }
 
@@ -213,10 +220,9 @@ export interface DeathEvent {
   type: 'DEATH';
   data: {
     target: string;
-    score_breakdown?: { kills: number; floors: number; gold: number };
+    score_breakdown?: ScoreBreakdown;
     can_resurrect?: boolean;
     has_ankh?: boolean;
-    victory?: boolean;
     loot_dropped?: boolean;
     respawns_used?: number;
     max_respawns?: number;
@@ -823,6 +829,83 @@ export interface StoneIntuitionGuessKindEvent {
 export interface StoneAugmentPickItemEvent {
   type: 'STONE_AUGMENT_PICK_ITEM';
   data: { player: string; stone_id: string; candidates: string[] };
+}
+
+/** Run-wide Amulet state (SPD Statistics.amuletObtained + holder + ascension). */
+export interface AmuletState {
+  player_id: string | null;
+  depth: number | null;
+  obtained: boolean;
+  ascending: boolean;
+}
+
+/** Server `_score_breakdown` payload (SPD Rankings.calculateScore categories). */
+export interface ScoreBreakdown {
+  kills: number;
+  floors: number;
+  gold: number;
+  progress_score?: number;
+  treasure_score?: number;
+  explore_score?: number;
+  boss_score?: number;
+  quest_score?: number;
+  win_multiplier?: number | null;
+  challenge_multiplier?: number | null;
+  respawn_multiplier?: number | null;
+  witness_multiplier?: number | null;
+  respawns_used?: number;
+  witnessed_respawns?: number;
+  total_score?: number;
+  victory?: boolean;
+  /** Winning record kind (SPD Rankings.Record) when `victory` is true. */
+  kind?: VictoryKind | null;
+  /** SPD Statistics.highestAscent, when an ascent was started. */
+  ascent?: number | null;
+}
+
+/** SPD Rankings record kind: "won" (AmuletScene exit) or "ascended" (surface exit). */
+export type VictoryKind = 'won' | 'ascended';
+
+/** Party victory (SPD Dungeon.win): the run is over for the whole room. */
+export interface VictoryEvent {
+  type: 'VICTORY';
+  data: {
+    target: string;
+    kind: VictoryKind;
+    holder_id: string;
+    holder_name: string;
+    score_breakdown: ScoreBreakdown;
+  };
+}
+
+/** Sent instead of VICTORY to players already finally dead when the party wins. */
+export interface RunEndedEvent {
+  type: 'RUN_ENDED';
+  data: VictoryEvent['data'];
+}
+
+/** SPD AmuletScene: shown on first Amulet pickup (with text) and via the END action. */
+export interface AmuletSceneEvent {
+  type: 'AMULET_SCENE';
+  data: { show_text: boolean };
+}
+
+/** SPD HallsBossLevel ascent confirmation, sent to the Amulet holder. */
+export interface AscendPromptEvent {
+  type: 'ASCEND_PROMPT';
+  data: Record<string, never>;
+}
+
+/** SPD ElmoParticle burst (e.g. a fleeing shopkeeper and its wares). */
+export interface ElmoBurstEvent {
+  type: 'ELMO_BURST';
+  data: { x: number; y: number; count: number };
+}
+
+/** A badge was earned this run (banner only; badges are not persisted). */
+export interface BadgeUnlockedEvent {
+  type: 'BADGE_UNLOCKED';
+  data: { badge: string; image: number };
 }
 
 /** Boss was slain — shows "BOSS SLAIN" banner + badge icon. */
@@ -1535,6 +1618,12 @@ export type GameEvent =
   | ChatEvent
   | ToastEvent
   | BossSlainEvent
+  | VictoryEvent
+  | RunEndedEvent
+  | AmuletSceneEvent
+  | AscendPromptEvent
+  | BadgeUnlockedEvent
+  | ElmoBurstEvent
   | ShockingProcEvent
   | BlobUpdateEvent
   | BlobDepletedEvent
@@ -1613,6 +1702,7 @@ export interface TurnOrderEntry {
   needs_input: boolean;
   name?: string;
   class_type?: string;
+  appearance_class?: string;
   has_acted?: boolean;
 }
 
@@ -1677,7 +1767,7 @@ export interface CustomTileLayer {
 export interface StateUpdateMessage {
   type: 'STATE_UPDATE';
   players: Player[];
-  mobs: Mob[];
+  mobs: MobState[];
   /** Omitted when the per-player FOV is unchanged since the last frame (server-side diff). */
   visible_tiles?: Vec2[];
   events: GameEvent[];
@@ -1688,7 +1778,7 @@ export interface StateUpdateMessage {
   mapped_tiles?: Vec2[];
   gold?: number;
   energy?: number;
-  has_amulet?: { player_id?: string; depth?: number } | null;
+  has_amulet?: AmuletState | null;
   self_player?: Player;
   /**
    * Read defensively by the client but not currently forwarded in STATE_UPDATE;

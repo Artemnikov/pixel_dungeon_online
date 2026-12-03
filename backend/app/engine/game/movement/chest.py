@@ -76,12 +76,13 @@ class ChestMixin:
         for x, y in positions[:4]:
             wid = str(uuid.uuid4())
             wraith = Wraith(id=wid, type="mob", pos=Position(x=x, y=y), faction=Faction.DUNGEON)
-            attack = 10 + floor_id
-            wraith.floor_level = floor_id
+            level = self.scaling_depth(floor_id)
+            attack = 10 + level
+            wraith.floor_level = level
             wraith.attack_skill = attack
             wraith.defense_skill = attack * 5
-            wraith.damage_min = 1 + floor_id // 2
-            wraith.damage_max = 2 + floor_id
+            wraith.damage_min = 1 + level // 2
+            wraith.damage_max = 2 + level
             floor.mobs[wid] = wraith
             self.add_event("SPAWN_MOB", {"mob": wraith.model_dump()}, floor_id=floor_id)
 
@@ -91,6 +92,8 @@ class ChestMixin:
             item.id = str(uuid.uuid4())
             item.pos = Position(x=x, y=y)
             item.dropped_at = time.time()
+            # SPD Heap.open turns the same level-gen heap into a HEAP.
+            item.levelgen = chest.levelgen
             floor.items[item.id] = item
 
     def _reveal_mimic_for_chest(self, player: Player, floor, floor_id: int, chest_id: str) -> bool:
@@ -231,7 +234,6 @@ class ChestMixin:
 
         floor.grid[y][x] = TileType.FLOOR
         self.add_event("MAP_PATCH", {"tiles": [{"x": x, "y": y, "tile": TileType.FLOOR}]}, floor_id=floor_id)
-        self.add_event("PLAY_SOUND", {"sound": "DRINK"}, floor_id=floor_id, source_player_id=player.id)
 
         if well["water_type"] == "health":
             player.hp = player.get_total_max_hp()
@@ -239,7 +241,7 @@ class ChestMixin:
             for item in player.belongings.equipped_slots():
                 if item is not None and getattr(item, "cursed", False):
                     _apply_remove_curse(self, player, item)
-            self.add_event("DRINK", {"player": player.id, "type": "well_of_health"}, floor_id=floor_id, source_player_id=player.id)
+            self.emit_drink(player, "well_of_health")
             self.add_event("HEAL", {"target": player.id, "amount": player.get_total_max_hp()}, floor_id=floor_id)
         else:
             for item in player.belongings.all_items():
@@ -255,6 +257,6 @@ class ChestMixin:
                     if floor.grid[ty][tx] == TileType.SECRET_TRAP:
                         floor.grid[ty][tx] = TileType.TRAP
                         self.add_event("MAP_PATCH", {"tiles": [{"x": tx, "y": ty, "tile": TileType.TRAP}]}, floor_id=floor_id)
-            self.add_event("DRINK", {"player": player.id, "type": "well_of_awareness"}, floor_id=floor_id, source_player_id=player.id)
+            self.emit_drink(player, "well_of_awareness")
 
         floor.rebuild_flags()
