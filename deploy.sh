@@ -58,11 +58,32 @@ docker push "$FRONTEND_IMAGE:$VERSION"
 docker push "$FRONTEND_IMAGE:latest"
 
 # ── Deploy (no traffic yet) ────────────────────────────────────────
-# PUBLIC_ROOM_SEED (optional) fixes the public room's dungeon seed; when
-# unset/empty the backend falls back to its deterministic crc32(game_id).
-PUBLIC_ROOM_SEED="${PUBLIC_ROOM_SEED:-}"
-TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-}"
-TELEGRAM_CHAT_ID="${TELEGRAM_CHAT_ID:-}"
+# Backend env: the shell wins, then the root .env. Empty values are skipped and
+# --update-env-vars merges, so a deploy never wipes values already stored on the
+# service. PUBLIC_ROOM_SEED (optional) fixes the public room's dungeon seed; when
+# unset the backend falls back to its deterministic crc32(game_id).
+read_dotenv() {
+  local file="$ROOT_DIR/.env"
+  [ -f "$file" ] || return 0
+  { grep -E "^[[:space:]]*(export[[:space:]]+)?$1=" "$file" || true; } | tail -1 \
+    | sed -E "s/^[[:space:]]*(export[[:space:]]+)?$1=//; s/[[:space:]]+\$//; s/^\"(.*)\"\$/\1/; s/^'(.*)'\$/\1/"
+}
+
+BACKEND_ENV=()
+for key in PUBLIC_ROOM_SEED TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do
+  value="${!key:-}"
+  [ -n "$value" ] || value="$(read_dotenv "$key")"
+  if [ -n "$value" ]; then
+    BACKEND_ENV+=("${key}=${value}")
+  else
+    echo "Note: $key not set in shell or .env; keeping the service's current value."
+  fi
+done
+
+BACKEND_ENV_ARGS=()
+if [ ${#BACKEND_ENV[@]} -gt 0 ]; then
+  BACKEND_ENV_ARGS=(--update-env-vars="$(IFS=,; echo "${BACKEND_ENV[*]}")")
+fi
 
 echo "── Deploying backend ──"
 gcloud run deploy "$BACKEND_SERVICE" \
@@ -70,7 +91,7 @@ gcloud run deploy "$BACKEND_SERVICE" \
   --project="$PROJECT" --region="$REGION" \
   --service-account="$SERVICE_ACCOUNT" \
   --port="$BACKEND_PORT" \
-  --set-env-vars="PUBLIC_ROOM_SEED=${PUBLIC_ROOM_SEED},TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN},TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}" \
+  "${BACKEND_ENV_ARGS[@]}" \
   --no-traffic
 
 echo "── Deploying frontend ──"
