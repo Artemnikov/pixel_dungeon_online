@@ -3,6 +3,7 @@
 from app.engine.entities.buffs import add_buff
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import TalentType, register
+from app.engine.game.eating_time import MealTalent
 from app.engine.game.constants import (
     FARSIGHT_VIEW_BONUS_PER_LEVEL,
     INVIGORATING_MEAL_BASE_DURATION,
@@ -12,7 +13,7 @@ from app.engine.game.constants import (
 
 
 @register
-class InvigoratingMeal(TalentType):
+class InvigoratingMeal(MealTalent):
     key = Talent.INVIGORATING_MEAL
     hook_priority = {"on_food_eaten": 6}
 

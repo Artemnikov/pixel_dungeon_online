@@ -31,12 +31,14 @@ export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid
   }
 
   const allyWarpRange = 2 * (talentLevels?.ally_warp || 0);
-  if (chebyshev > 1 && chebyshev <= allyWarpRange && mobs) {
+  const perfectCopyRange = talentLevels?.perfect_copy || 0;
+  if (chebyshev > 1 && chebyshev <= Math.max(allyWarpRange, perfectCopyRange) && mobs) {
     const ally = Object.values(mobs).find(
       m => m.is_alive !== false && m.type !== 'npc' && m.faction === playerFaction
         && Math.round(m.pos.x) === tileX && Math.round(m.pos.y) === tileY
     );
-    if (ally) {
+    const reach = ally && ally.type === 'shadow_clone' ? Math.max(allyWarpRange, perfectCopyRange) : allyWarpRange;
+    if (ally && chebyshev <= reach) {
       return { type: 'ALLY_INTERACT', ally_id: ally.id };
     }
   }

@@ -5,6 +5,7 @@ import uuid
 from app.engine.entities.buffs import add_buff, has_buff
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import TalentType, register, register_for
+from app.engine.game.eating_time import MealTalent
 
 
 @register
@@ -18,7 +19,7 @@ class StrengtheningMeal(TalentType):
 
 
 @register
-class FocusedMeal(TalentType):
+class FocusedMeal(MealTalent):
     """Non-Duelists: bonus damage on the next hit (lvl/3 | lvl/2)."""
 
     key = Talent.FOCUSED_MEAL
@@ -30,7 +31,7 @@ class FocusedMeal(TalentType):
 
 
 @register_for("duelist")
-class DuelistFocusedMeal(TalentType):
+class DuelistFocusedMeal(MealTalent):
     """Duelist: +0.67 | +1.0 weapon charge."""
 
     key = Talent.FOCUSED_MEAL

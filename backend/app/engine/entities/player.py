@@ -321,6 +321,11 @@ class Mob(Entity):
     def die(self, attacker=None, floor_mobs=None, tile_x=0, tile_y=0, players=None):
         pass
 
+    def delegated_weapon(self):
+        """The owner's weapon whose enchantment procs through this ally's
+        hits (SPD `MirrorImage.attackProc`)."""
+        return getattr(self, "_owner_weapon", None)
+
 def hurt_warning_sound(damage_dealt: int, post_hp: int, max_hp: int) -> Optional[str]:
     """SPD Hero.damage(): picks between the low-health warning sound and the
     louder critical one based on a "flash intensity" combining how much of

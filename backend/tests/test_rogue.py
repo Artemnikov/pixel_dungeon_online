@@ -1266,6 +1266,7 @@ def test_shadow_clone_summons_one_ally_costing_charge_and_a_turn(either):
     clones = [m for m in floor.mobs.values() if m.type == "shadow_clone"]
     assert len(clones) == 1 and clones[0].faction == "player"
     assert clones[0].max_hp == 80 and clones[0].defense_skill == p.level + 4
+    assert clones[0].dr_max == 0
     assert clones[0].attack_skill == p.level + 9
     assert p.armor_charge == 65
     assert p.invisible == 0
@@ -1273,11 +1274,11 @@ def test_shadow_clone_summons_one_ally_costing_charge_and_a_turn(either):
         assert _spent(g, p) == ACTOR_TICK
 
 
-def test_shadow_clone_is_not_summoned_twice(room):
+def test_shadow_clone_cast_again_directs_instead_of_summoning(room):
     g, floor, p = room
     p.armor_charge = 100
     g.use_armor_ability(p.id, "shadow_clone")
-    assert g.use_armor_ability(p.id, "shadow_clone") is False
+    assert g.use_armor_ability(p.id, "shadow_clone", 9, 5) is True
     assert p.armor_charge == 65
     assert len([m for m in floor.mobs.values() if m.type == "shadow_clone"]) == 1
 
@@ -1297,15 +1298,14 @@ def test_shadow_clone_with_no_room_is_refused_for_free():
     assert p.armor_charge == 100 and _spent(g, p) == 0.0
 
 
-def test_perfect_copy_shadow_blade_and_cloned_armor_scale_the_clone(room):
+def test_perfect_copy_scales_the_clone_hp(room):
     g, floor, p = room
     p.armor_charge = 100
     p.level = 10
-    _pts(p, **{Talent.PERFECT_COPY: 3, Talent.SHADOW_BLADE: 2, Talent.CLONED_ARMOR: 2})
+    _pts(p, **{Talent.PERFECT_COPY: 3})
     g.use_armor_ability(p.id, "shadow_clone")
     clone = next(m for m in floor.mobs.values() if m.type == "shadow_clone")
     assert clone.max_hp == 80 + round(0.1 * 3 * (15 + 5 * 10))
-    assert clone.damage_min > 10 and clone.damage_max > 20
 
 
 def test_shadow_clone_heroic_energy(room):

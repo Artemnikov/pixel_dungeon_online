@@ -109,6 +109,16 @@ export default function useTargetingExamine({
         return;
       }
     }
+    if (ability === 'shadow_clone') {
+      const myId = myPlayerIdRef.current;
+      const directing = Object.values(entitiesRef.current.mobs || {}).some(
+        (m) => m.type === 'shadow_clone' && m.owner_id === myId && m.is_alive !== false,
+      );
+      if (directing) {
+        setTargetingMode({ ability });
+        return;
+      }
+    }
     if (TARGETED_ABILITIES.includes(ability)) {
       setTargetingMode({ ability });
       return;

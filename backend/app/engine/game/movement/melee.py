@@ -18,6 +18,7 @@ from app.engine.entities.player import CharacterClass, Mob as MobEntity, Player,
 from app.engine.entities.quest_bosses import Ghost
 from app.engine.entities.rings import furor_multiplier
 from app.engine.game.ai_goo import _goo_add_locked_floor_time
+from app.engine.game.ally_warp import interact_reach
 from app.engine.game.ai_spd_common import mob_attack_cooldown
 from app.engine.game.ai_pylon import _activate_pylon
 from app.engine.systems.combat import resolve_melee_attack
@@ -54,7 +55,7 @@ class MeleeCombatMixin:
         ):
             if "IMMOVABLE" in getattr(target_entity, "properties", []):
                 return False
-            if entity.talents.fold("ally_interact_range", 1) > 1:
+            if interact_reach(entity, target_entity) > 0:
                 self.ally_interact(entity.id, target_entity.id)
                 self.refund_hero_turn(entity)
                 return False

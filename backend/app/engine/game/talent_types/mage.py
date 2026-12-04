@@ -10,6 +10,7 @@ import random
 from app.engine.entities.buffs import add_buff, get_buff, remove_buff
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import TalentType, register, register_for
+from app.engine.game.eating_time import MealTalent
 from app.engine.entities.wands import Wand
 from app.engine.game.buff_types.mage import (
     EmpoweredStrikeTracker,
@@ -55,7 +56,7 @@ class EmpoweringMeal(TalentType):
 
 
 @register
-class EnergizingMeal(TalentType):
+class EnergizingMeal(MealTalent):
     key = Talent.ENERGIZING_MEAL
     hook_priority = {"on_food_eaten": 5}
 

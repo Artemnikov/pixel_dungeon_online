@@ -28,10 +28,18 @@ def _reachable(floor, start, goal) -> bool:
     return False
 
 
+def interact_reach(player, ally) -> int:
+    """SPD `Char.canInteract` range beyond a step: Ally Warp's, or Perfect
+    Copy's for the hero's own Shadow Clone; 0 when only walking swaps places."""
+    from app.engine.game.shadow_clone import perfect_copy_reach
+    warp = player.talents.fold("ally_interact_range", 1)
+    return max(warp if warp > 1 else 0, perfect_copy_reach(player, ally))
+
+
 class AllyWarpMixin:
     def ally_interact(self, player_id: str, ally_id: str) -> None:
-        """The hero interacts with an ally within `ally_interact_range`: with
-        Ally Warp they trade places at once, however far the ally stands."""
+        """The hero interacts with an ally within `interact_reach`: they trade
+        places at once, however far the ally stands."""
         player = self.players.get(player_id)
         if not player or not player.is_alive or player.is_downed:
             return
@@ -39,8 +47,8 @@ class AllyWarpMixin:
         ally = floor.mobs.get(ally_id)
         if ally is None or not ally.is_alive or ally.faction != player.faction or "IMMOVABLE" in ally.properties:
             return
-        reach = player.talents.fold("ally_interact_range", 1)
-        if reach <= 1 or chebyshev_distance(player.pos.x, player.pos.y, ally.pos.x, ally.pos.y) > reach:
+        reach = interact_reach(player, ally)
+        if reach <= 0 or chebyshev_distance(player.pos.x, player.pos.y, ally.pos.x, ally.pos.y) > reach:
             return
         hero_cell = (player.pos.x, player.pos.y)
         ally_cell = (ally.pos.x, ally.pos.y)

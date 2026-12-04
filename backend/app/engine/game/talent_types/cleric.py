@@ -3,6 +3,7 @@
 from app.engine.entities.buffs import add_buff
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import TalentType, register
+from app.engine.game.eating_time import MealTalent
 from app.engine.game.constants import (
     LIGHT_READING_RANKS,
     LIGHT_READING_UNEQUIPPED_RECHARGE,
@@ -31,7 +32,7 @@ class LightReading(TalentType):
 
 
 @register
-class EnlighteningMeal(TalentType):
+class EnlighteningMeal(MealTalent):
     key = Talent.ENLIGHTENING_MEAL
     hook_priority = {"on_food_eaten": 8}
 

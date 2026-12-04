@@ -618,7 +618,8 @@ def resolve_melee_attack(
     # Mirror image weapon proc delegation: images have no belongings, but the
     # hero's weapon enchantment should still proc through them (SPD
     # MirrorImage.attackProc delegates to hero.belongings.weapon().proc).
-    owner_weapon = getattr(attacker, "_owner_weapon", None)
+    delegated = getattr(attacker, "delegated_weapon", None)
+    owner_weapon = delegated() if delegated is not None else None
     if owner_weapon is not None and owner_weapon.enchantment and actual_damage > 0:
         from app.engine.entities.weapons.weapon_enchants import apply_enchant_proc
         apply_enchant_proc(

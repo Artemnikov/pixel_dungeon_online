@@ -23,11 +23,6 @@ from app.engine.game.constants import (
     DOUBLE_MARK_WINDOW,
     HASTY_RETREAT_BASE_TURNS,
     NINJA_LOG_HP_PER_POINT,
-    CLONED_ARMOR_RATIO,
-    PERFECT_COPY_RATIO,
-    SHADOW_BLADE_RATIO,
-    SHADOW_CLONE_DAMAGE,
-    SHADOW_CLONE_HP,
     SHADOW_STEP_COST_FACTOR,
     SMOKE_BOMB_BLIND_FACTOR,
     SMOKE_BOMB_RANGE,
@@ -252,9 +247,27 @@ class DeathMarkArmorAbility(RogueArmorAbility):
 
 class ShadowCloneArmorAbility(RogueArmorAbility):
     """Summon a Shadow Clone ally beside the hero (and drop the hero's
-    invisibility). Only one clone exists at a time."""
+    invisibility). Cast again while it lives, the ability costs no charge and
+    no time and directs the clone to the chosen cell instead."""
 
     base_cost = COST_SHADOW_CLONE
+
+    def use(
+        self, game: Any, player: Player, tx: Optional[int], ty: Optional[int]
+    ) -> bool:
+        from app.engine.game.shadow_clone import direct_to_cell, living_clone
+
+        clone = living_clone(game._get_or_create_floor(player.floor_id), player)
+        if clone is None:
+            return super().use(game, player, tx, ty)
+        guard = self._class_guard(player)
+        if guard is not None:
+            return self.refuse(game, player, guard)
+        if tx is None or ty is None:
+            return self.refuse(game, player, "Choose where to send your shadow.")
+        direct_to_cell(game, player, clone, tx, ty)
+        game.refund_hero_turn(player)
+        return True
 
     def can_use(
         self, game: Any, player: Player, tx: Optional[int], ty: Optional[int]
@@ -263,8 +276,6 @@ class ShadowCloneArmorAbility(RogueArmorAbility):
         if guard is not None:
             return False, guard
         floor = game._get_or_create_floor(player.floor_id)
-        if any(m.is_alive for m in _owned_mobs(floor, player.id, "shadow_clone")):
-            return False, "Your shadow is already at your side."
         charge_error = self._check_charge(player)
         if charge_error is not None:
             return False, charge_error
@@ -289,46 +300,11 @@ class ShadowCloneArmorAbility(RogueArmorAbility):
     def perform(
         self, game: Any, player: Player, tx: Optional[int], ty: Optional[int]
     ) -> None:
+        from app.engine.game.shadow_clone import summon
+
         floor = game._get_or_create_floor(player.floor_id)
         spawn = random.choice(self._spawn_points(floor, player))
-
-        perfect_copy = _pts(player, Talent.PERFECT_COPY)
-        hp = SHADOW_CLONE_HP + round(PERFECT_COPY_RATIO * perfect_copy * (15 + 5 * player.level))
-
-        damage_min, damage_max = SHADOW_CLONE_DAMAGE
-        shadow_blade = _pts(player, Talent.SHADOW_BLADE)
-        if shadow_blade > 0:
-            weapon = player.belongings.weapon
-            attack_delay = getattr(weapon, "attack_cooldown", 1.0) if weapon is not None else 1.0
-            hero_avg_damage = (player.get_damage_min() + player.get_damage_max()) / 2
-            bonus_dmg = round(SHADOW_BLADE_RATIO * shadow_blade * (hero_avg_damage / attack_delay))
-            if bonus_dmg > 0:
-                damage_min += bonus_dmg
-                damage_max += bonus_dmg
-
-        dr_min, dr_max = 0, 2
-        cloned_armor = _pts(player, Talent.CLONED_ARMOR)
-        if cloned_armor > 0:
-            hero_avg_dr = (player.get_dr_min() + player.get_dr_max()) / 2
-            bonus_dr = round(CLONED_ARMOR_RATIO * cloned_armor * hero_avg_dr)
-            if bonus_dr > 0:
-                dr_min += bonus_dr
-                dr_max += bonus_dr
-
-        clone = Mob(
-            id=f"shadow_clone_{uuid.uuid4().hex[:8]}",
-            name="Shadow Clone",
-            type="shadow_clone",
-            pos=Position(x=spawn[0], y=spawn[1]),
-            hp=hp, max_hp=hp,
-            attack=10, attack_skill=player.level + 9, defense=player.level + 4,
-            defense_skill=player.level + 4,
-            damage_min=damage_min, damage_max=damage_max,
-            dr_min=dr_min, dr_max=dr_max,
-            attack_cooldown=1.0,
-            faction=player.faction,
-        )
-        clone.owner_id = player.id
+        clone = summon(player, *spawn)
         floor.mobs[clone.id] = clone
         game.add_event(
             "PLAY_SOUND", {"sound": "PUFF"}, floor_id=player.floor_id, source_player_id=player.id

@@ -1,6 +1,6 @@
 # Copyright (C) 2026 ArtemNikov
 #
-from typing import ClassVar, Dict, List, Optional
+from typing import Any, ClassVar, Dict, List, Optional, Tuple
 
 from pydantic import Field
 
@@ -184,3 +184,45 @@ class MirrorImage(MobEntity):
     faction: str = Faction.PLAYER
     ai_state: str = "hunting"
     immunities: List[str] = Field(default_factory=lambda: ["toxic_gas", "corrosive_gas", "burning", "ally_buff"])
+
+
+class ShadowClone(MobEntity):
+    """The Rogue's Shadow Clone (ShadowClone.ShadowAlly, a DirectableAlly).
+
+    Its damage, armor and procs are the owner's, read per attack through
+    `game/shadow_clone.py`; the fields below are its directing state.
+    """
+    name: str = "Shadow Clone"
+    type: str = "shadow_clone"
+    faction: str = Faction.PLAYER
+    ai_state: str = "hunting"
+    attack_cooldown: float = 1.0
+    damage_min: int = 10
+    damage_max: int = 20
+    dr_min: int = 0
+    dr_max: int = 0
+    properties: List[str] = Field(default_factory=lambda: ["INORGANIC"])
+    immunities: List[str] = Field(default_factory=lambda: ["ally_buff"])
+
+    owner_ref: Any = Field(default=None, exclude=True)
+    defend_pos: Optional[Tuple[int, int]] = Field(default=None, exclude=True)
+    moving_to_defend: bool = Field(default=False, exclude=True)
+    directed_target_id: Optional[str] = Field(default=None, exclude=True)
+    hunting: bool = Field(default=False, exclude=True)
+
+    def adjust_damage_roll(self, roll: int) -> int:
+        from app.engine.game.shadow_clone import damage_roll
+        return damage_roll(self)
+
+    def dr_roll(self) -> int:
+        from app.engine.game.shadow_clone import armor_dr_bonus
+        return super().dr_roll() + armor_dr_bonus(self)
+
+    def defense_proc(self, damage: int, attacker, floor_mobs: dict, tile_x: int, tile_y: int,
+                     floor=None, game=None) -> int:
+        from app.engine.game.shadow_clone import armor_defense_proc
+        return armor_defense_proc(self, damage, attacker, floor_mobs, tile_x, tile_y, floor, game)
+
+    def delegated_weapon(self):
+        from app.engine.game.shadow_clone import blade_weapon
+        return blade_weapon(self)

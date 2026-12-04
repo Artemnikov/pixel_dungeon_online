@@ -9,7 +9,7 @@ turn rooms override these on the SPD scheduler.
 
 import time
 
-from app.engine.game.constants import SHORT_FOOD_EATING_TIME, SHORT_FOOD_KINDS, TIME_TO_EAT
+from app.engine.game.eating_time import base_eating_time
 
 
 class HeroTimeMixin:
@@ -31,8 +31,7 @@ class HeroTimeMixin:
 
     def eating_time(self, player, food_item) -> float:
         """SPD `Food.eatingTime`, in turns."""
-        base = SHORT_FOOD_EATING_TIME if getattr(food_item, "kind", "") in SHORT_FOOD_KINDS else TIME_TO_EAT
-        return player.talents.fold("eating_time", base, food_item)
+        return player.talents.fold("eating_time", base_eating_time(food_item), food_item)
 
     def hero_attack_done(self, player, target, hit: bool) -> None:
         """SPD `Hero.onAttackComplete`: the attack costs its delay (nothing

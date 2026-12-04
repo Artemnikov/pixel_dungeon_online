@@ -7,6 +7,7 @@ from app.engine.entities.buffs import add_buff
 from app.engine.entities.items.equip import Ring
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import TalentType, register
+from app.engine.game.eating_time import MealTalent
 from app.engine.dungeon.dungeon_seed import seed_for_depth
 from app.engine.dungeon.spd_random import SPDRandom
 from app.engine.game.artifact_charge import charge_artifacts
@@ -22,18 +23,14 @@ from app.engine.game.constants import (
     INSCRIBED_STEALTH_TURNS_PER_LEVEL,
     LIGHT_CLOAK_RANKS,
     LIGHT_CLOAK_UNEQUIPPED_RECHARGE,
-    MEAL_TALENT_EATING_TIME_REDUCTION,
     MYSTICAL_MEAL_BASE_TURNS,
     MYSTICAL_MEAL_TURNS_PER_LEVEL,
     PERMANENT_BUFF_DURATION,
     ROGUES_FORESIGHT_BASE_CHANCE,
     ROGUES_FORESIGHT_ROLL_RANGE,
     ROGUES_FORESIGHT_SEED_OFFSET,
-    SHORT_FOOD_EATING_TIME,
-    SHORT_FOOD_KINDS,
     SILENT_STEPS_NOTICE_DISTANCE,
     SUCKER_PUNCH_MAX_BONUS,
-    TIME_TO_EAT,
 )
 
 _NEIGHBOURS8 = ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1))
@@ -105,15 +102,11 @@ class ProtectiveShadows(TalentType):
 
 
 @register
-class MysticalMeal(TalentType):
+class MysticalMeal(MealTalent):
     """Eating is quicker and recharges every artifact for 3/5 turns."""
 
     key = Talent.MYSTICAL_MEAL
     hook_priority = {"on_food_eaten": 4}
-
-    def eating_time(self, hero, pts, value, food_item):
-        base = SHORT_FOOD_EATING_TIME if getattr(food_item, "kind", "") in SHORT_FOOD_KINDS else TIME_TO_EAT
-        return min(value, max(0.0, base - MEAL_TALENT_EATING_TIME_REDUCTION))
 
     def on_food_eaten(self, hero, pts, game, food_item):
         horn = getattr(food_item, "kind", "") == "horn_of_plenty"

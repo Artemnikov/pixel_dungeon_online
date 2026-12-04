@@ -8,6 +8,7 @@ from app.engine.entities.items.broken_seal import COMMON_GLYPHS, UNCOMMON_GLYPHS
 from app.engine.entities.items.equip import Armor, MissileWeapon
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import TalentType, register, register_for
+from app.engine.game.eating_time import MealTalent
 from app.engine.game.buff_types.warrior import affect_warrior_shield, java_round
 from app.engine.game.charm import set_barrier
 from app.engine.game.constants import (
@@ -20,7 +21,6 @@ from app.engine.game.constants import (
     LETHAL_MOMENTUM_CHANCE_PER_POINT,
     LIQUID_WILLPOWER_BASE_RATIO,
     LIQUID_WILLPOWER_RATIO_PER_LEVEL,
-    MEAL_TALENT_EATING_TIME_REDUCTION,
     PERMANENT_BUFF_DURATION,
     PROVOKED_ANGER_DURATION,
     STRONGMAN_BASE_BONUS,
@@ -122,12 +122,9 @@ class MetamorphedRunicTransference(RunicTransference):
 
 
 @register
-class IronStomach(TalentType):
+class IronStomach(MealTalent):
     key = Talent.IRON_STOMACH
     hook_priority = {"on_food_eaten": 1}
-
-    def eating_time(self, hero, pts, value, food_item):
-        return max(0.0, value - MEAL_TALENT_EATING_TIME_REDUCTION)
 
     def on_food_eaten(self, hero, pts, game, food_item):
         eating = game.eating_time(hero, food_item)

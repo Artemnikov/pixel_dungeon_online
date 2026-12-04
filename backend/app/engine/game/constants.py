@@ -331,7 +331,7 @@ STRONGMAN_BONUS_PER_POINT = 0.05
 HEARTY_MEAL_THRESHOLD = 0.334
 HEARTY_MEAL_BASE_HEAL = 2
 HEARTY_MEAL_HEAL_PER_LEVEL = 2
-# Food.eatingTime with Iron Stomach: `TIME_TO_EAT - 2` (items/food/Food.java:101)
+# Food.eatingTime with any meal talent: `TIME_TO_EAT - 2` (items/food/Food.java:101)
 MEAL_TALENT_EATING_TIME_REDUCTION = 2.0
 # Berry / SupplyRation base eatingTime (items/food/Berry.java:43, SupplyRation.java:44)
 SHORT_FOOD_EATING_TIME = 1.0
@@ -568,3 +568,9 @@ ACTOR_TICK = 1.0
 DEATH_MARK_DAMAGE_MULTIPLIER = 1.25
 PROJECTILE_MOMENTUM_ACCURACY_PER_POINT = 0.5
 PROJECTILE_MOMENTUM_DAMAGE_PER_POINT = 0.15
+
+# Shadow Clone (actors/hero/abilities/rogue/ShadowClone.java): `Random.Int(4) < points`
+# gates the Shadow Blade weapon proc and the Cloned Armor glyph proc; the clone
+# moves two tiles at a time while returning to its hero.
+SHADOW_CLONE_PROC_SIDES = 4
+SHADOW_CLONE_RETURN_SPEED = 2.0
