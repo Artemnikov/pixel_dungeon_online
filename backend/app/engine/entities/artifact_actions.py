@@ -495,8 +495,7 @@ def action_scry(game, player, item, tx=None, ty=None) -> None:
 # ---------------------------------------------------------------------------
 
 # SPD Hourglass spends charge at ~1 per 2 turns of freeze and 5 turns of stasis.
-# A "turn" is 20 ticks (_TICKS_PER_TURN); freeze burns per-mob freeze_ticks.
-_FREEZE_TICKS_PER_CHARGE = 2 * _TICKS_PER_TURN   # 2 turns of freeze per charge
+_FREEZE_TURNS_PER_CHARGE = 2.0
 _STASIS_SECONDS_PER_CHARGE = 5.0                 # 5 turns of stasis per charge
 
 
@@ -508,17 +507,16 @@ def action_freeze(game, player, item, tx=None, ty=None) -> None:
         return
     used = min(item.charge, 2)
     item.charge -= used
-    freeze_ticks = used * _FREEZE_TICKS_PER_CHARGE
+    freeze_turns = used * _FREEZE_TURNS_PER_CHARGE
     # TimekeepersHourglass.timeFreeze: the hero's indicator for the freeze
     # (one charge per 2 turns of frozen time).
-    from app.engine.game.constants import GAME_TURN_TICKS
-    player.add_buff("time_freeze", duration=freeze_ticks / GAME_TURN_TICKS, level=used, stack_mode="extend")
+    player.add_buff("time_freeze", duration=freeze_turns, level=used, stack_mode="extend")
     floor = game._get_or_create_floor(player.floor_id)
     for mob in floor.mobs.values():
         if mob.is_alive and getattr(mob, "faction", "") != "player":
-            mob.freeze_ticks = freeze_ticks
+            mob.add_buff("time_frozen", duration=freeze_turns)
     game.add_event("TIME_FREEZE", {
-        "player": player.id, "ticks": freeze_ticks,
+        "player": player.id, "ticks": int(freeze_turns * _TICKS_PER_TURN),
     }, floor_id=player.floor_id, source_player_id=player.id)
     game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 

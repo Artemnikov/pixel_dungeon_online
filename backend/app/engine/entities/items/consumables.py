@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, computed_field, model_validator, Serializ
 from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
+from app.engine.game.constants import KINGS_CROWN_ARMOR_CHARGE
 
 from app.engine.entities.base import *  # noqa: F401,F403
 
@@ -146,6 +147,7 @@ class KingsCrown(ItemBase):
             game.add_event("MESSAGE", {"key": "ability.ratmogrify.ratgraded", "text": self.RATGRADED_TEXT},
                            floor_id=player.floor_id, player_id=player.id)
         player.armor_ability = ability
+        player.armor_charge = KINGS_CROWN_ARMOR_CHARGE
         player._kings_crown_worn = False
         game._recompute_talent_points(player)
         game.add_event("ARMOR_ABILITY_CHOSEN", {"player": player.id, "ability": ability},

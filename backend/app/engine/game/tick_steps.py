@@ -21,7 +21,9 @@ from app.engine.entities.talent_enum import Talent
 from app.engine.game.bleeding import tick_bleeding
 from app.engine.game.blobs import tick_blob_areas
 from app.engine.game.deferred_damage import tick_deferred_damage
-from app.engine.game.constants import TICKS_PER_TURN
+from app.engine.entities.rings import energy_armor_charge_multiplier
+from app.engine.game.constants import ARMOR_CHARGE_MAX, ARMOR_CHARGE_PER_TURN, TICKS_PER_TURN
+from app.engine.game.locked_floor import regen_on
 from app.engine.systems.loot import roll_drops
 
 _TURN_ACCUM_ATTR = '_turn_accum'
@@ -131,7 +133,7 @@ def run_world_round_upkeep(game) -> None:
 
 
 def run_player_heal_upkeep(game, player: Player, dt: float) -> None:
-    game._apply_heal_tick(player)
+    game._apply_heal_tick(player, dt)
     game._apply_aqua_heal_tick(player)
     game._apply_rest_regen(player, dt)
     game._apply_passive_regen(player, dt)
@@ -152,8 +154,12 @@ def advance_turn_accumulator(player: Player, ticks: float = 1.0) -> bool:
 
 
 def run_armor_charge_upkeep(player: Player, is_turn: bool) -> None:
-    if is_turn and player.armor_charge < 100:
-        player.armor_charge = min(100, player.armor_charge + 2)
+    """SPD `ClassArmor.Charger.act`: 500 turns to full charge, scaled by Ring
+    of Energy, paused while a sealed arena stops regeneration."""
+    if not (is_turn and player.armor_ability and regen_on(player)):
+        return
+    gain = ARMOR_CHARGE_PER_TURN * energy_armor_charge_multiplier(player)
+    player.armor_charge = min(ARMOR_CHARGE_MAX, player.armor_charge + gain)
 
 
 def run_class_tick_upkeep(game, player: Player, dt: float, moved: bool) -> None:

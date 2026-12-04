@@ -34,8 +34,7 @@ class MobAIMovementMixin:
         if mob.has_buff("stagger") or mob.has_buff("spectator_freeze"):
             return
         # TimekeepersHourglass: frozen mobs skip AI entirely.
-        if getattr(mob, "freeze_ticks", 0) > 0:
-            mob.freeze_ticks -= 1
+        if mob.has_buff("time_frozen"):
             return
         # SPD Frost paralyses: a frozen mob does nothing until it thaws.
         if is_frozen(mob.buffs):

@@ -18,6 +18,7 @@ import random as _random
 from typing import TYPE_CHECKING, ClassVar, Literal, Optional
 
 from app.engine.entities.items.equip import Ring
+from app.engine.game.constants import ENERGY_ARMOR_CHARGE_BASE
 
 if TYPE_CHECKING:
     from app.engine.entities.player import Player
@@ -339,6 +340,11 @@ def energy_wand_multiplier(player: "Player") -> float:
     """SPD RingOfEnergy: wand recharge *= 1.175^L."""
     L = ring_buffed_bonus(player, "energy")
     return 1.175 ** L
+
+
+def energy_armor_charge_multiplier(player: "Player") -> float:
+    """SPD RingOfEnergy.armorChargeMultiplier: class armor charge *= 1.175^L."""
+    return ENERGY_ARMOR_CHARGE_BASE ** ring_buffed_bonus(player, "energy")
 
 
 def arcana_multiplier(player: "Player") -> float:

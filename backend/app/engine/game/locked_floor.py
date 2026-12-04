@@ -13,6 +13,13 @@ def lock_duration(game) -> float:
     return LOCKED_FLOOR_DURATION_STRONG if is_stronger(game) else LOCKED_FLOOR_DURATION
 
 
+def regen_on(player) -> bool:
+    """SPD `Regeneration.regenOn()`: a sealed arena pauses regeneration once
+    its LockedFloor timer runs out."""
+    left = player.locked_floor_left
+    return left is None or left >= 1
+
+
 def apply_locked_floor(game, floor_id: int) -> None:
     left = lock_duration(game)
     for player in game._players_on_floor(floor_id):

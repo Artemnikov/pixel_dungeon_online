@@ -18015,10 +18015,6 @@
           ],
           "default": null
         },
-        "freeze_ticks": {
-          "default": 0,
-          "type": "integer"
-        },
         "owner_id": {
           "anyOf": [
             {
@@ -18092,7 +18088,6 @@
         "aggro_windup",
         "engaged",
         "last_known_target_pos",
-        "freeze_ticks",
         "owner_id",
         "summon_lifespan",
         "aggro_target_id"
@@ -19228,8 +19223,8 @@
           "type": "number"
         },
         "heal_cooldown": {
-          "default": 0,
-          "type": "integer"
+          "default": 0.0,
+          "type": "number"
         },
         "aqua_heal_left": {
           "default": 0.0,
@@ -19363,8 +19358,8 @@
           "type": "boolean"
         },
         "armor_charge": {
-          "default": 0,
-          "type": "integer"
+          "default": 0.0,
+          "type": "number"
         },
         "armor_ability": {
           "default": "",

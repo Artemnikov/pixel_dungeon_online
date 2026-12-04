@@ -47,7 +47,7 @@ def test_freeze_consumes_two_charges_and_freezes_hostiles():
     h.charge = 5
     aa.action_freeze(g, p, h)
     assert h.charge == 3                            # min(charge, 2) consumed
-    assert rat.freeze_ticks > 0
+    assert rat.has_buff("time_frozen")
 
 
 def test_freeze_cursed_is_noop():

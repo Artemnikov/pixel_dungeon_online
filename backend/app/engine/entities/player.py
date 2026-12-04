@@ -272,8 +272,6 @@ class Mob(Entity):
     # the mob moves toward this position before degrading to wandering (mirrors
     # SPD's HUNTING state where the mob paths to the last-seen cell).
     last_known_target_pos: Optional[Position] = None
-    # TimekeepersHourglass: remaining ticks of time-freeze (0 = not frozen).
-    freeze_ticks: int = 0
     # Summoned ally (e.g. Rogue's Shadow Clone): the owning player's id and the
     # remaining real-time lifespan in seconds (0 = permanent until killed).
     owner_id: Optional[str] = None
@@ -386,7 +384,7 @@ class Player(Entity):
     heal_left: float = 0.0
     heal_pct_per_tick: float = 0.0
     heal_flat_per_tick: float = 0.0
-    heal_cooldown: int = 0
+    heal_cooldown: float = 0.0
     # Elixir of Aquatic Rejuvenation healing pool (SPD AquaHealing buff): heals
     # max(1, maxHP/50) per turn while standing in water, until exhausted.
     aqua_heal_left: float = 0.0
@@ -560,7 +558,7 @@ class Player(Entity):
     double_jump_ready: bool = False
 
     # Armor ability charge (0–100, shared resource for Leap/Shockwave/Endure)
-    armor_charge: int = 0
+    armor_charge: float = 0.0
 
     # Armor ability selected by player (Leap/Shockwave/Endure), set via talent
     armor_ability: str = ""
@@ -1014,10 +1012,11 @@ class Player(Entity):
     def set_heal(self, amount: float, percent_per_tick: float, flat_per_tick: float):
         # Multiple healing sources don't stack; they combine the best of each
         # property (mirrors Healing.setHeal in the original game).
+        if self.heal_left <= 0:
+            self.heal_cooldown = 0.0
         self.heal_left = max(self.heal_left, amount)
         self.heal_pct_per_tick = max(self.heal_pct_per_tick, percent_per_tick)
         self.heal_flat_per_tick = max(self.heal_flat_per_tick, flat_per_tick)
-        self.heal_cooldown = 0  # first tick applies immediately
 
     def get_view_distance(self) -> int:
         return MODIFIERS.apply("view_distance", self, self.view_distance)

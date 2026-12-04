@@ -271,8 +271,8 @@ class ArtifactsMixin:
             item.charge = min(item.charge + 1, item.charge_cap)
 
     # -----------------------------------------------------------------------
-    # TimekeepersHourglass — passive recharge (freeze is per-mob freeze_ticks,
-    # decremented in tick.py; stasis is a player buff — nothing to track here)
+    # TimekeepersHourglass — passive recharge (freeze is a per-mob time_frozen
+    # buff; stasis is a player buff — nothing to track here)
     # -----------------------------------------------------------------------
     def _tick_hourglass(self, player: Player, item: TimekeepersHourglass, dt: float) -> None:
         if item.charge < item.charge_cap:

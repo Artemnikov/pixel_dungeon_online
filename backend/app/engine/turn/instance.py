@@ -28,6 +28,7 @@ import time
 from typing import Dict, List, Optional, Set
 
 from app.engine.entities.player import Player
+from app.engine.entities.buffs import has_buff
 from app.engine.game.constants import (
     GAME_MODE_TURNBASED,
     MAX_MOB_PASSES_PER_ROUND,
@@ -183,6 +184,8 @@ class TurnBasedGameInstance(GameInstance):
         start = self.scheduler.now
         end = start + 1.0
         for floor_id in list(self.active_floor_ids):
+            if self._floor_time_bubbled(floor_id):
+                continue
             for _ in range(MAX_MOB_PASSES_PER_ROUND):
                 floor = self.floors.get(floor_id)
                 if floor is None:
@@ -204,6 +207,12 @@ class TurnBasedGameInstance(GameInstance):
                     cost = actor.take_turn(self)
                     actor.scheduled_time = TurnScheduler._snap(
                         actor.scheduled_time + max(float(cost), MIN_MOB_TURN_COST))
+
+    def _floor_time_bubbled(self, floor_id: int) -> bool:
+        """Swiftthistle's TimeBubble: mobs on the floor stand still, as in
+        the real-time loop (game/tick.py)."""
+        return any(has_buff(p.buffs, "time_bubble") for p in self._players_on_floor(floor_id)
+                   if p.is_alive and not p.is_downed)
 
     def _flush_boss_damage_effects(self) -> None:
         from app.engine.game.yog_arena import flush_floor

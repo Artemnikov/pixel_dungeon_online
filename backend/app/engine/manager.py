@@ -22,7 +22,6 @@ from app.engine.game.constants import (
     AUTO_MOVE_INTERVAL,
     DEFAULT_TURN_TIMER_SECONDS,
     GAME_MODE_REALTIME,
-    HEAL_TICK_INTERVAL,
     MAP_HEIGHT,
     MAP_WIDTH,
     MAX_FLOOR_ID,

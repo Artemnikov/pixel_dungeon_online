@@ -36,7 +36,7 @@ SURPRISE_WINDOW_SECONDS = 2.0
 PATH_BLOCKED_GIVE_UP_TICKS = 6
 
 GAME_TURN_TICKS = int(round(GAME_LOOP_HZ * 1.0))  # ticks per game turn (e.g. 40 at 40Hz)
-HEAL_TICK_INTERVAL = GAME_TURN_TICKS              # 1 turn (~1s at 40Hz) between heal ticks
+HEAL_TICK_TURNS = 1.0
 PASSIVE_REGEN_INTERVAL = max(1, int(round(0.5 * GAME_LOOP_HZ)))  # ~0.5s regen tick
 # Real-time stand-in for SPD's idle turns passing as fast as the hero waits: while the
 # shielded Dwarf King has no living minion, his turn clock runs this many times faster.
@@ -324,3 +324,9 @@ BADGE_IMAGES = {
 # --- Talents (actors/hero/Talent.java and its call sites) -------------------
 STRONGMAN_BASE_BONUS = 0.03
 STRONGMAN_BONUS_PER_POINT = 0.05
+
+# --- Class armor (items/armor/ClassArmor.java, items/rings/RingOfEnergy.java)
+ARMOR_CHARGE_MAX = 100.0
+ARMOR_CHARGE_PER_TURN = ARMOR_CHARGE_MAX / 500
+KINGS_CROWN_ARMOR_CHARGE = 50.0
+ENERGY_ARMOR_CHARGE_BASE = 1.175

@@ -8047,7 +8047,6 @@ export interface Mob {
   aggro_windup: number;
   engaged: boolean;
   last_known_target_pos: Position | null;
-  freeze_ticks: number;
   owner_id: string | null;
   summon_lifespan: number;
   aggro_target_id: string | null;
