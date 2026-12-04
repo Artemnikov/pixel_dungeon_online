@@ -1,8 +1,8 @@
 import useTalentData from './useTalentData';
 import useTalentUI from './useTalentUI';
 
-export default function useTalents({ gameState, selectedClass, myStats, send }) {
-  const data = useTalentData({ gameState, selectedClass, myStats });
+export default function useTalents({ gameState, myStats, send }) {
+  const data = useTalentData({ gameState, myStats });
   const ui = useTalentUI();
 
   const sendUpgradeTalent = (talent) => send({ type: 'UPGRADE_TALENT', talent });

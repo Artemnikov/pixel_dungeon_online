@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 from app.engine.entities.talent_enum import Subclass, ArmorAbilityType, Talent
 from app.engine.entities.talent_data.tree import (  # noqa: F401
+    CLASS_ABILITIES,
     CLASS_SUBCLASSES,
     CLASS_TALENT_BASE,
     TIER_MAX_POINTS,
@@ -86,90 +87,6 @@ TALENT_CLASS_REQ: Dict[str, str] = {
 _undefined = {m for m in Talent} - set(TALENT_DEFS)
 assert not _undefined, f"talents missing TALENT_DEFS entries: {sorted(_undefined)}"
 
-
-# Armor-ability talents → the ability they unlock (first point locks the choice).
-ABILITY_TALENTS: Dict[str, str] = {
-    # Mage
-    Talent.ELEMENTAL_BLAST_ABILITY: ArmorAbilityType.ELEMENTAL_BLAST,
-    Talent.WILD_MAGIC_ABILITY: ArmorAbilityType.WILD_MAGIC,
-    Talent.WARP_BEACON_ABILITY: ArmorAbilityType.WARP_BEACON,
-    # Huntress
-    Talent.SPECTRAL_BLADES_ABILITY: ArmorAbilityType.SPECTRAL_BLADES,
-    Talent.NATURES_POWER_ABILITY: ArmorAbilityType.NATURES_POWER,
-    Talent.SPIRIT_HAWK_ABILITY: ArmorAbilityType.SPIRIT_HAWK,
-    # Duelist
-    Talent.CHALLENGE_ABILITY: ArmorAbilityType.CHALLENGE,
-    Talent.ELEMENTAL_STRIKE_ABILITY: ArmorAbilityType.ELEMENTAL_STRIKE,
-    Talent.FEINT_ABILITY: ArmorAbilityType.FEINT,
-    # Cleric
-    Talent.ASCENDED_FORM_ABILITY: ArmorAbilityType.ASCENDED_FORM,
-    Talent.TRINITY_ABILITY: ArmorAbilityType.TRINITY,
-    Talent.POWER_OF_MANY_ABILITY: ArmorAbilityType.POWER_OF_MANY,
-}
-
-
-# Tier 4 talent → the armor ability it belongs to. Talents absent from this
-# map (e.g. HEROIC_ENERGY-equivalents) are available regardless of which
-# ability was chosen.
-T4_ABILITY_TALENTS: Dict[str, str] = {
-    Talent.BODY_SLAM: ArmorAbilityType.HEROIC_LEAP,
-    Talent.IMPACT_WAVE: ArmorAbilityType.HEROIC_LEAP,
-    Talent.DOUBLE_JUMP: ArmorAbilityType.HEROIC_LEAP,
-    Talent.EXPANDING_WAVE: ArmorAbilityType.SHOCKWAVE,
-    Talent.STRIKING_WAVE: ArmorAbilityType.SHOCKWAVE,
-    Talent.SHOCK_FORCE: ArmorAbilityType.SHOCKWAVE,
-    Talent.SUSTAINED_RETRIBUTION: ArmorAbilityType.ENDURE,
-    Talent.SHRUG_IT_OFF: ArmorAbilityType.ENDURE,
-    Talent.EVEN_THE_ODDS: ArmorAbilityType.ENDURE,
-    # Rogue
-    Talent.HASTY_RETREAT: ArmorAbilityType.SMOKE_BOMB,
-    Talent.BODY_REPLACEMENT: ArmorAbilityType.SMOKE_BOMB,
-    Talent.SHADOW_STEP: ArmorAbilityType.SMOKE_BOMB,
-    Talent.FEAR_THE_REAPER: ArmorAbilityType.DEATH_MARK,
-    Talent.DEATHLY_DURABILITY: ArmorAbilityType.DEATH_MARK,
-    Talent.DOUBLE_MARK: ArmorAbilityType.DEATH_MARK,
-    Talent.SHADOW_BLADE: ArmorAbilityType.SHADOW_CLONE,
-    Talent.CLONED_ARMOR: ArmorAbilityType.SHADOW_CLONE,
-    Talent.PERFECT_COPY: ArmorAbilityType.SHADOW_CLONE,
-    # Duelist
-    Talent.CLOSE_THE_GAP: ArmorAbilityType.CHALLENGE,
-    Talent.INVIGORATING_VICTORY: ArmorAbilityType.CHALLENGE,
-    Talent.ELIMINATION_MATCH: ArmorAbilityType.CHALLENGE,
-    Talent.ELEMENTAL_REACH: ArmorAbilityType.ELEMENTAL_STRIKE,
-    Talent.STRIKING_FORCE: ArmorAbilityType.ELEMENTAL_STRIKE,
-    Talent.DIRECTED_POWER: ArmorAbilityType.ELEMENTAL_STRIKE,
-    Talent.FEIGNED_RETREAT: ArmorAbilityType.FEINT,
-    Talent.EXPOSE_WEAKNESS: ArmorAbilityType.FEINT,
-    Talent.COUNTER_ABILITY: ArmorAbilityType.FEINT,
-    # Cleric
-    Talent.DIVINE_INTERVENTION: ArmorAbilityType.ASCENDED_FORM,
-    Talent.JUDGEMENT: ArmorAbilityType.ASCENDED_FORM,
-    Talent.FLASH: ArmorAbilityType.ASCENDED_FORM,
-    Talent.BODY_FORM: ArmorAbilityType.TRINITY,
-    Talent.MIND_FORM: ArmorAbilityType.TRINITY,
-    Talent.SPIRIT_FORM: ArmorAbilityType.TRINITY,
-    Talent.BEAMING_RAY: ArmorAbilityType.POWER_OF_MANY,
-    Talent.LIFE_LINK: ArmorAbilityType.POWER_OF_MANY,
-    Talent.STASIS: ArmorAbilityType.POWER_OF_MANY,
-    # Ratmogrify (any class)
-    Talent.RATSISTANCE: ArmorAbilityType.RATMOGRIFY,
-    Talent.RATLOMACY: ArmorAbilityType.RATMOGRIFY,
-    Talent.RATFORCEMENTS: ArmorAbilityType.RATMOGRIFY,
-}
-
-# Armor-ability-specific T4 talents any class may take (they ride on a
-# class-agnostic ability rather than on a class's own ability list).
-UNIVERSAL_ABILITY_T4_TALENTS: frozenset = frozenset({
-    Talent.RATSISTANCE, Talent.RATLOMACY, Talent.RATFORCEMENTS,
-})
-
-# Armor abilities a class may choose from, by class_type.
-CLASS_ARMOR_ABILITIES: Dict[str, tuple[str, ...]] = {
-    "warrior": (ArmorAbilityType.HEROIC_LEAP, ArmorAbilityType.SHOCKWAVE, ArmorAbilityType.ENDURE),
-    "rogue": (ArmorAbilityType.SMOKE_BOMB, ArmorAbilityType.DEATH_MARK, ArmorAbilityType.SHADOW_CLONE),
-    "duelist": (ArmorAbilityType.CHALLENGE, ArmorAbilityType.ELEMENTAL_STRIKE, ArmorAbilityType.FEINT),
-    "cleric": (ArmorAbilityType.ASCENDED_FORM, ArmorAbilityType.TRINITY, ArmorAbilityType.POWER_OF_MANY),
-}
 
 # Level thresholds where talent tiers unlock
 TIER_UNLOCK_LEVELS: Dict[int, int] = {

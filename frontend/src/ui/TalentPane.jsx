@@ -6,14 +6,14 @@ import WndInfoTalent from './WndInfoTalent';
 const TIER_THRESHOLDS = [0, 2, 7, 13, 21, 31];
 const MAX_TALENT_TIERS = 4;
 
-function computeTiersAvailable(level, subclass, armorAbility, maxTiers) {
+function computeTiersAvailable(level, subclass, armorAbility) {
   let available = 1;
   while (available < MAX_TALENT_TIERS && level + 1 >= TIER_THRESHOLDS[available + 1]) {
     available++;
   }
   if (available > 2 && !subclass) available = 2;
   if (available > 3 && !armorAbility) available = 3;
-  return Math.min(available, maxTiers);
+  return available;
 }
 
 const BLOCKER_MESSAGES = {
@@ -24,6 +24,7 @@ const BLOCKER_MESSAGES = {
 
 export default function TalentPane({
   talentDefs,
+  talentTree,
   talentLevels,
   talentPoints,
   level,
@@ -43,14 +44,15 @@ export default function TalentPane({
   const { t } = useTranslation();
   const [info, setInfo] = useState(null);
 
-  const sortedTiers = useMemo(() => {
-    return Object.entries(talentDefs?.tiers || {})
-      .sort(([a], [b]) => Number(a) - Number(b));
-  }, [talentDefs]);
+  const tierTalents = useMemo(() => {
+    const defs = talentDefs?.talents || {};
+    return Array.from({ length: MAX_TALENT_TIERS }, (_, i) =>
+      (talentTree?.[i] || []).map(id => defs[id]).filter(Boolean));
+  }, [talentDefs, talentTree]);
 
   const tiersAvailable = useMemo(() => {
-    return computeTiersAvailable(level, subclass, armorAbility, sortedTiers.length);
-  }, [level, subclass, armorAbility, sortedTiers.length]);
+    return computeTiersAvailable(level, subclass, armorAbility);
+  }, [level, subclass, armorAbility]);
 
   const hasTalentPoints = useMemo(() => {
     return Object.values(talentPoints || {}).some(pts => pts > 0);
@@ -58,19 +60,19 @@ export default function TalentPane({
 
   const descMap = useMemo(() => {
     const m = {};
-    for (const [, tier] of sortedTiers) {
-      for (const t of tier.talents) {
+    for (const talents of tierTalents) {
+      for (const t of talents) {
         m[t.id] = t.description || '';
       }
     }
     return m;
-  }, [sortedTiers]);
+  }, [tierTalents]);
 
   const handleInfo = useCallback((talentId, name, currentLevel, maxPoints, canUpgrade) => {
     setInfo({ talentId, name, desc: descMap[talentId], currentLevel, maxPoints, canUpgrade });
   }, [descMap]);
 
-  const blockerMsg = tiersAvailable < sortedTiers.length
+  const blockerMsg = tiersAvailable < MAX_TALENT_TIERS
     ? BLOCKER_MESSAGES[tiersAvailable]
     : null;
 
@@ -150,20 +152,17 @@ export default function TalentPane({
       </div>
 
       <div className="talent-body">
-        {sortedTiers.slice(0, tiersAvailable).map(([tierKey, tier], idx) => {
-          const tierNum = Number(tierKey);
-          const normalTalents = (tier?.talents || []).filter(t => !t.is_ability_selector);
-          if (normalTalents.length === 0) return null;
+        {tierTalents.slice(0, tiersAvailable).map((talents, idx) => {
+          if (talents.length === 0) return null;
 
           return (
-            <div key={tierKey}>
+            <div key={idx + 1}>
               {idx > 0 && <div className="tier-separator" />}
               <TalentTierPane
-                tier={tierNum}
-                talents={normalTalents}
+                tier={idx + 1}
+                talents={talents}
                 talentLevels={talentLevels}
                 talentPoints={talentPoints}
-                subclass={subclass}
                 armorAbility={armorAbility}
                 effects={effects}
                 onUpgradeTalent={onUpgradeTalent}

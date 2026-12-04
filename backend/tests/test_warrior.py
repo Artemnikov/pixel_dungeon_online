@@ -8,7 +8,7 @@ from app.engine.entities.base import Position, Action
 from app.engine.entities.items.consumables import KingsCrown, TenguMask
 from app.engine.entities.items.equip import Armor
 from app.engine.entities.player import Mob as MobEntity
-from app.engine.entities.subclasses import Subclass, Talent, ArmorAbilityType, CLASS_ARMOR_ABILITIES
+from app.engine.entities.subclasses import Subclass, Talent, ArmorAbilityType, CLASS_ABILITIES
 from app.engine.systems.loot import _make_item
 
 
@@ -153,7 +153,7 @@ def test_wear_kings_crown_with_armor_emits_choice_event():
     events = [e for e in raw_events if e["type"] == "ARMOR_ABILITY_CHOICE_AVAILABLE"]
     assert len(events) == 1
     assert events[0]["data"]["player"] == p.id
-    assert events[0]["data"]["options"] == list(CLASS_ARMOR_ABILITIES.get(p.class_type, ()))
+    assert events[0]["data"]["options"] == list(CLASS_ABILITIES.get(p.class_type, ()))
     filtered = [e for e in g.filter_events_for_player(raw_events, p.id) if e["type"] == "ARMOR_ABILITY_CHOICE_AVAILABLE"]
     assert len(filtered) == 1
     # Wearing opens the choice window but does NOT consume the crown (SPD:

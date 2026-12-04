@@ -8,7 +8,6 @@ export default function TalentTierPane({
   talents,
   talentLevels,
   talentPoints,
-  subclass,
   armorAbility,
   effects,
   onUpgradeTalent,
@@ -27,39 +26,25 @@ export default function TalentTierPane({
     return t.name || t.id;
   }
 
-  function isTalentLocked(t) {
-    if (t.subclass && t.subclass !== subclass) return true;
-    if (t.ability && t.ability !== armorAbility) return true;
-    return false;
-  }
-
   const handleShuffleAll = useCallback(() => {
     let remaining = talentPoints?.[tier] || 0;
     let attempts = 0;
     while (remaining > 0 && attempts < 100) {
-      const unlocked = talents.filter(t => {
-        if (t.subclass && t.subclass !== subclass) return false;
-        if (t.ability && t.ability !== armorAbility) return false;
-        return (talentLevels?.[t.id] || 0) < t.max_pts;
-      });
+      const unlocked = talents.filter(t => (talentLevels?.[t.id] || 0) < t.max_pts);
       if (unlocked.length === 0) break;
       const pick = unlocked[Math.floor(Math.random() * unlocked.length)];
       onUpgradeTalent?.(pick.id);
       remaining--;
       attempts++;
     }
-  }, [tier, talents, talentLevels, talentPoints, onUpgradeTalent, subclass, armorAbility]);
+  }, [tier, talents, talentLevels, talentPoints, onUpgradeTalent]);
 
   const handleShuffleOne = useCallback(() => {
-    const unlocked = talents.filter(t => {
-      if (t.subclass && t.subclass !== subclass) return false;
-      if (t.ability && t.ability !== armorAbility) return false;
-      return (talentLevels?.[t.id] || 0) < t.max_pts;
-    });
+    const unlocked = talents.filter(t => (talentLevels?.[t.id] || 0) < t.max_pts);
     if (unlocked.length === 0) return;
     const pick = unlocked[Math.floor(Math.random() * unlocked.length)];
     onUpgradeTalent?.(pick.id);
-  }, [talents, talentLevels, onUpgradeTalent, subclass, armorAbility]);
+  }, [talents, talentLevels, onUpgradeTalent]);
 
   return (
     <div className="tier-pane">
@@ -82,7 +67,6 @@ export default function TalentTierPane({
       )}
       <div className="tier-buttons">
         {talents.map((t) => {
-          const locked = isTalentLocked(t);
           const currentLevel = talentLevels?.[t.id] || 0;
           return (
             <TalentButton
@@ -93,7 +77,7 @@ export default function TalentTierPane({
               currentLevel={currentLevel}
               maxPoints={t.max_pts}
               pointsAvailable={ptsAvailable}
-              locked={locked || (metamorphMode && currentLevel === 0)}
+              locked={metamorphMode && currentLevel === 0}
               onInfo={onInfo}
               effects={effects}
               metamorphMode={metamorphMode}

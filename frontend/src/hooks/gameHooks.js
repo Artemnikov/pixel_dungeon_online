@@ -169,7 +169,7 @@ export default function useGameHooks(state) {
   // --- domain hooks ---
   const modals = useModalState();
   useEffect(() => { onOpenAlchemyRef.current = modals.onOpenAlchemy; });
-  const talent = useTalents({ gameState, selectedClass, myStats, send });
+  const talent = useTalents({ gameState, myStats, send });
   const targeting = useTargetingExamine({
     entitiesRef, visionRef, myPlayerIdRef, gridRef,
     equippedItems, send, selectedEnemyIdRef,

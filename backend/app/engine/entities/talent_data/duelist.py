@@ -36,9 +36,6 @@ DUELIST_TALENT_DEFS: Dict[str, tuple[int, int, Optional[str]]] = {
     Talent.COMBINED_ENERGY: (3, 3, Subclass.MONK),
 
     # Tier 3 — Armor Ability Unlocks
-    Talent.CHALLENGE_ABILITY: (1, 3, None),
-    Talent.ELEMENTAL_STRIKE_ABILITY: (1, 3, None),
-    Talent.FEINT_ABILITY: (1, 3, None),
 
     # Tier 4 — Challenge Talents (4 max points, tier 4)
     Talent.CLOSE_THE_GAP: (4, 4, None),
@@ -79,9 +76,6 @@ DUELIST_TALENT_CLASS_REQ: Dict[str, str] = {
     Talent.UNENCUMBERED_SPIRIT: "duelist",
     Talent.MONASTIC_VIGOR: "duelist",
     Talent.COMBINED_ENERGY: "duelist",
-    Talent.CHALLENGE_ABILITY: "duelist",
-    Talent.ELEMENTAL_STRIKE_ABILITY: "duelist",
-    Talent.FEINT_ABILITY: "duelist",
 
     # Tier 4
     Talent.CLOSE_THE_GAP: "duelist",
@@ -118,9 +112,6 @@ DUELIST_TALENT_TITLES: Dict[str, str] = {
     Talent.UNENCUMBERED_SPIRIT: "Unencumbered Spirit",
     Talent.MONASTIC_VIGOR: "Monastic Vigor",
     Talent.COMBINED_ENERGY: "Combined Energy",
-    Talent.CHALLENGE_ABILITY: "Challenge",
-    Talent.ELEMENTAL_STRIKE_ABILITY: "Elemental Strike",
-    Talent.FEINT_ABILITY: "Feint",
 
     # Tier 4
     Talent.CLOSE_THE_GAP: "Close the Gap",
@@ -157,9 +148,6 @@ DUELIST_TALENT_DESCRIPTIONS: Dict[str, str] = {
     Talent.UNENCUMBERED_SPIRIT: "Lighter tier equipment grants higher Monk energy multipliers. Max rank grants free identified starter gear.",
     Talent.MONASTIC_VIGOR: "Lowers the energy threshold required for empowered Monk abilities.",
     Talent.COMBINED_ENERGY: "Using a weapon ability and a high-cost Monk ability sequentially restores 1 energy.",
-    Talent.CHALLENGE_ABILITY: "Unlocks the Challenge armor ability to isolate and duel a target foe.",
-    Talent.ELEMENTAL_STRIKE_ABILITY: "Unlocks the Elemental Strike armor ability to unleash weapon enchantment in a cone.",
-    Talent.FEINT_ABILITY: "Unlocks the Feint armor ability to confuse foes and leave an afterimage.",
 
     # Tier 4
     Talent.CLOSE_THE_GAP: "Hero leaps towards the target upon initiating Challenge.",

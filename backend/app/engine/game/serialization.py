@@ -247,6 +247,7 @@ class SerializationMixin:
         d["step_duration_ms"] = step_dur_ms
         d["last_processed_seq"] = p.last_processed_seq
         d["max_weapon_charges"] = p.get_max_weapon_charges()
+        d["talent_tree"] = [list(tier) for tier in p.talents.tiers()]
         return d
 
     def _serialize_player_stub(self, p) -> dict:

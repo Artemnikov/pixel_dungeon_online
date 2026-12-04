@@ -11,9 +11,7 @@ from app.engine.entities.subclasses import (
     Talent,
     TALENT_DEFS,
     TALENT_CLASS_REQ,
-    ABILITY_TALENTS,
     CLASS_SUBCLASSES,
-    CLASS_ARMOR_ABILITIES,
     CLASS_TALENT_BASE,
     COMBO_MOVES,
 )
@@ -114,8 +112,7 @@ class TalentsMixin:
             return False  # SPD: only Kings Crown grants the armor ability choice
         if player.armor_ability:
             return False
-        base_class = CLASS_TALENT_BASE.get(player.class_type, player.class_type)
-        if ability not in CLASS_ARMOR_ABILITIES.get(base_class, ()):
+        if ability not in self.armor_ability_options(player):
             return False
         # The crown is consumed by the pick, not by wearing it (SPD
         # KingsCrown.upgradeArmor). Best-effort: if the crown was thrown away
@@ -140,7 +137,7 @@ class TalentsMixin:
                     "player": player.id, "options": options,
                 }, floor_id=player.floor_id, player_id=player.id)
         if player._kings_crown_worn and not player.armor_ability:
-            options = list(CLASS_ARMOR_ABILITIES.get(base_class, ()))
+            options = self.armor_ability_options(player)
             if options:
                 self.add_event("ARMOR_ABILITY_CHOICE_AVAILABLE", {
                     "player": player.id, "options": options,
@@ -511,9 +508,6 @@ class TalentsMixin:
         info.talent_info.talents[new_talent] = transfer
         # Record metamorphosis
         info.metamorphed_talents[old_talent] = new_talent
-        # If the old talent was an armor ability selector, clear the armor ability
-        if old_talent in ABILITY_TALENTS and player.armor_ability == ABILITY_TALENTS.get(old_talent):
-            player.armor_ability = None
         self._recompute_talent_points(player)
         self.add_event("TALENT_METAMORPHED", {
             "player": player.id, "old_talent": old_talent, "new_talent": new_talent,

@@ -195,3 +195,62 @@ def test_upgrade_runs_on_upgraded_of_that_talent_only(game):
     finally:
         for k, v in saved.items():
             _IMPLS[k] = v
+
+
+def test_every_talent_is_in_an_spd_tree():
+    assert set(Talent) == set(TALENT_TIER)
+
+
+@pytest.mark.parametrize("cls", CLASSES)
+def test_crown_offers_this_class_abilities(game, cls):
+    hero = _hero(game, cls)
+    options = game.armor_ability_options(hero)
+    assert set(options) <= set(CLASS_ABILITIES[cls])
+    assert all(a in game.ARMOR_ABILITY_MAP for a in options)
+
+
+def test_crown_for_alt_class_uses_base_class(game):
+    hero = _hero(game, "gnoll")
+    assert game.armor_ability_options(hero) == list(CLASS_ABILITIES["warrior"])
+
+
+def test_crown_choice_unlocks_ability_talents(game):
+    from app.engine.entities.items.consumables import KingsCrown
+    hero = _hero(game, "huntress")
+    hero.level = 21
+    hero.belongings.backpack.collect(KingsCrown(id="crown"))
+    hero._kings_crown_worn = True
+    assert game.choose_armor_ability(hero.id, ArmorAbilityType.NATURES_POWER)
+    assert hero.talents.tiers()[3] == ARMOR_ABILITY_TALENTS[ArmorAbilityType.NATURES_POWER]
+    assert game.upgrade_talent(hero.id, Talent.GROWING_POWER)
+
+
+def test_hero_payload_carries_the_tree(game):
+    hero = _hero(game, "rogue")
+    hero.subclass_info.subclass = Subclass.ASSASSIN
+    tree = game._serialize_player(hero)["talent_tree"]
+    assert tree[0] == list(CLASS_TALENTS["rogue"][0])
+    assert tree[2] == list(CLASS_TALENTS["rogue"][2] + SUBCLASS_TALENTS[Subclass.ASSASSIN])
+    assert tree[3] == []
+
+
+@pytest.mark.anyio
+async def test_talent_catalog_route():
+    from app.api.routes import get_talent_catalog
+    res = await get_talent_catalog()
+    assert set(res["talents"]) == set(TALENT_TIER)
+    entry = res["talents"][Talent.SOUL_SIPHON]
+    assert entry["tier"] == 3 and entry["owner"] == "mage"
+    assert entry["subclass"] == Subclass.WARLOCK and entry["max_pts"] == 3
+    assert res["talents"][Talent.HEROIC_ENERGY]["owner"] is None
+    assert res["tier_unlock_levels"] == {1: 2, 2: 7, 3: 13, 4: 21}
+
+
+@pytest.mark.anyio
+async def test_class_talents_route_has_no_selectors():
+    from app.api.routes import get_talents
+    res = await get_talents("mage")
+    assert "ability_selectors" not in res
+    assert res["armor_abilities"] == list(CLASS_ABILITIES["mage"])
+    t4 = res["ability_tier4"][ArmorAbilityType.WARP_BEACON]
+    assert t4 == list(ARMOR_ABILITY_TALENTS[ArmorAbilityType.WARP_BEACON])

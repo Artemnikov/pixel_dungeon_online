@@ -5,6 +5,7 @@ from typing import Any, Dict, Optional
 from app.engine.entities.base import Faction, chebyshev_distance
 from app.engine.entities.player import Player
 from app.engine.entities.subclasses import Talent
+from app.engine.entities.talent_data.tree import CLASS_ABILITIES, base_class
 from app.engine.game.cleric_armor_abilities import CLERIC_ARMOR_ABILITY_MAP
 from app.engine.game.duelist_armor_abilities import DUELIST_ARMOR_ABILITY_MAP
 from app.engine.game.huntress_armor_abilities import HUNTRESS_ARMOR_ABILITY_MAP
@@ -28,6 +29,11 @@ class ArmorAbilitiesMixin:
         **HUNTRESS_ARMOR_ABILITY_MAP,
         **RATMOGRIFY_ARMOR_ABILITY_MAP,
     }
+
+    def armor_ability_options(self, player: Player) -> list:
+        """SPD HeroClass.armorAbilities(), for the King's Crown choice."""
+        return [a for a in CLASS_ABILITIES.get(base_class(player.class_type), ())
+                if a in self.ARMOR_ABILITY_MAP]
 
     def _finalize_endure(self, player: Player) -> None:
         banked = player.endure_banked

@@ -38,6 +38,7 @@ export default function TalentLayer({
 
   const talentPaneProps = {
     talentDefs,
+    talentTree: myStats.talentTree || [],
     talentLevels: myStats.talentLevels || {},
     talentPoints,
     level: myStats.level || 1,
@@ -69,7 +70,6 @@ export default function TalentLayer({
       {showArmorAbilityChoice && (
         <ArmorAbilityChoice
           options={armorAbilityOptions}
-          abilitySelectors={talentDefs?.ability_selectors || {}}
           onChoose={(tid) => {
             handleChooseArmorAbility(tid);
             setShowArmorAbilityChoice(false);

@@ -57,9 +57,6 @@ export const TALENT_ICONS = {
   soul_eater: 46,            // SOUL_EATER
   soul_siphon: 47,           // SOUL_SIPHON
   necromancers_minions: 48,  // NECROMANCERS_MINIONS
-  elemental_blast_talent: 49,// BLAST_RADIUS
-  wild_magic_talent: 52,     // WILD_POWER
-  warp_beacon_talent: 55,    // TELEFRAG
   blast_radius: 49,          // BLAST_RADIUS
   elemental_power_talent: 50,// ELEMENTAL_POWER
   reactive_barrier: 51,      // REACTIVE_BARRIER
@@ -116,9 +113,6 @@ export const TALENT_ICONS = {
   durable_tips: 110,         // DURABLE_TIPS
   barkskin: 111,             // BARKSKIN
   shielding_dew: 112,        // SHIELDING_DEW
-  spectral_blades_talent: 113, // FAN_OF_BLADES
-  natures_power_talent: 116,   // GROWING_POWER
-  spirit_hawk_talent: 119,     // EAGLE_EYE
   fan_of_blades: 113,        // FAN_OF_BLADES
   projecting_blades: 114,    // PROJECTING_BLADES
   spirit_blades: 115,        // SPIRIT_BLADES
@@ -147,9 +141,6 @@ export const TALENT_ICONS = {
   unencumbered_spirit: 142,
   monastic_vigor: 143,
   combined_energy: 144,
-  challenge_talent: 145,
-  elemental_strike_talent: 148,
-  feint_talent: 151,
   close_the_gap: 145,
   invigorating_victory: 146,
   elimination_match: 147,
@@ -178,9 +169,6 @@ export const TALENT_ICONS = {
   lay_on_hands: 174,
   aura_of_protection: 175,
   wall_of_light: 176,
-  ascended_form_talent: 177,
-  trinity_talent: 180,
-  power_of_many_talent: 183,
   divine_intervention: 177,
   judgement: 178,
   flash: 179,

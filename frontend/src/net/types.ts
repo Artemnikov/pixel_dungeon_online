@@ -215,6 +215,7 @@ export interface MyStats {
   talentLevels?: Record<string, number>;
   talentPoints?: Record<string, number>;
   bonusTalentPoints?: Record<string, number>;
+  talentTree?: string[][];
   pos?: { x: number; y: number } | null;
   keys?: Player['keys'];
   guidePages?: string[];
