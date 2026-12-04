@@ -2,6 +2,7 @@
 #
 from __future__ import annotations
 
+import math
 import uuid as _uuid
 import random as _random
 from typing import Annotated, ClassVar, Literal, Optional, List, Dict, Tuple, Union
@@ -14,6 +15,13 @@ from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.equip import Artifact, KindofMisc, MeleeWeapon, Armor
+from app.engine.game.constants import (
+    ARMBAND_CHARGE_PER_TURN, BEACON_CHARGE_PER_TURN, CAPE_CHARGE_PER_TURN, CHAINS_CHARGE_PER_TURN,
+    CHALICE_HEAL_DELAY_BASE, CHALICE_HEAL_DELAY_REDUCTION, CHALICE_HEAL_DELAY_REDUCTION_PER_LEVEL,
+    CHALICE_UPFRONT_HEAL_TURNS, CLOAK_CHARGE_PER_TURN, HORN_CHARGE_PER_TURN, HOURGLASS_CHARGE_PER_TURN,
+    HUNGER_STARVING, KEY_CHARGE_PER_TURN, ROSE_CHARGE_PER_TURN, SANDALS_CHARGE_PER_TURN,
+    SPELLBOOK_CHARGE_PER_TURN, TALISMAN_CHARGE_PER_TURN, TOME_CHARGE_PER_TURN, TOOLKIT_CHARGE_PER_TURN,
+)
 
 
 def gain_artifact_exp(item, amount: int) -> None:
@@ -69,6 +77,13 @@ class CloakOfShadows(Artifact):
         lines.append(f"The cloak holds {self.charge} of {self.charge_cap} charges.")
         return lines
 
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if self._recharge_blocked(hero):
+            return
+        if not hero.belongings.is_equipped(self.id):
+            amount *= hero.talents.fold("unequipped_recharge", 0.0, self)
+        self._charge_up(CLOAK_CHARGE_PER_TURN * amount)
+
     def on_upgrade(self) -> None:
         self.charge_cap = min(self.charge_cap + 1, self.level_cap)
 
@@ -117,6 +132,20 @@ class DriedRose(Artifact):
     def ghost_strength(self) -> int:
         return 13 + self.level // 2
 
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if self._recharge_blocked(hero):
+            return
+        if self.ghost_id is None:
+            if self.charge < self.charge_cap:
+                self._charge_up(ROSE_CHARGE_PER_TURN * amount)
+            return
+        ghost = game._get_or_create_floor(hero.floor_id).mobs.get(self.ghost_id) if game is not None else None
+        if ghost is not None and ghost.is_alive and ghost.hp < ghost.max_hp:
+            heal = math.floor((1 + self.level / 3.0) * amount + 0.5)
+            ghost.hp = min(ghost.max_hp, ghost.hp + heal)
+            game.add_event("HEAL", {"target": ghost.id, "amount": heal, "x": ghost.pos.x, "y": ghost.pos.y},
+                           floor_id=hero.floor_id)
+
     def on_upgrade(self) -> None:
         self.charge_cap = min(self.charge_cap + 1, self.level_cap)
 
@@ -150,6 +179,14 @@ class AlchemistsToolkit(Artifact):
         self.charge = max(0, self.charge - amount)
         return max(0, remainder)
 
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if hero.has_buff("magic_immune"):
+            return
+        self.partial_charge += TOOLKIT_CHARGE_PER_TURN * amount
+        while self.partial_charge >= 1.0:
+            self.partial_charge -= 1.0
+            self.charge += 1
+
     def on_upgrade(self) -> None:
         # SPD AlchemistsToolkit.upgrade(): chargeCap++ unconditionally — the
         # kit's charge capacity is unrelated to level_cap (10 kit levels can
@@ -168,6 +205,10 @@ class CapeOfThorns(Artifact):
     cooldown: int = 0
     charge_partial: float = 0.0
     DESC: ClassVar[str] = "A tattered cape lined with hardened thorns. It absorbs damage, then releases it back at attackers when fully charged."
+
+    def recharge(self, hero, amount: float, game=None) -> None:
+        from app.engine.game.cape_of_thorns import charge_cape
+        charge_cape(self, math.floor(CAPE_CHARGE_PER_TURN * amount + 0.5))
 
     def on_upgrade(self) -> None:
         pass  # cape levels grant increased retaliation, no charge_cap change
@@ -194,6 +235,22 @@ class ChaliceOfBlood(Artifact):
         if self.level < self.level_cap and not player.has_buff("time_stasis"):
             return [Action.PRICK] + base
         return base
+
+    def recharge(self, hero, amount: float, game=None) -> None:
+        """Grants `amount` turns of healing up-front, unless the hero starves."""
+        if self._recharge_blocked(hero) or hero.hunger >= HUNGER_STARVING:
+            return
+        heal_delay = (CHALICE_HEAL_DELAY_BASE - (CHALICE_HEAL_DELAY_REDUCTION
+                      + self.level * CHALICE_HEAL_DELAY_REDUCTION_PER_LEVEL)) / amount
+        heal = CHALICE_UPFRONT_HEAL_TURNS / heal_delay
+        if _random.random() < heal % 1:
+            heal += 1
+        heal = int(heal)
+        if heal >= 1 and hero.hp < hero.get_total_max_hp():
+            hero.hp = min(hero.get_total_max_hp(), hero.hp + heal)
+            if game is not None:
+                game.add_event("HEAL", {"target": hero.id, "amount": heal,
+                                        "x": hero.pos.x, "y": hero.pos.y}, floor_id=hero.floor_id)
 
     def on_upgrade(self) -> None:
         # SPD only swaps the sprite tier on upgrade; no stat field to change here.
@@ -227,6 +284,15 @@ class EtherealChains(Artifact):
     def default_action(self) -> Optional[str]:
         return Action.CAST
 
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if self._recharge_blocked(hero):
+            return
+        if self.charge < self.charge_cap * 2:
+            self.partial_charge += CHAINS_CHARGE_PER_TURN * amount
+            while self.partial_charge >= 1.0:
+                self.partial_charge -= 1.0
+                self.charge += 1
+
     def on_upgrade(self) -> None:
         self.charge_cap = 5 + self.level * 2
 
@@ -258,6 +324,13 @@ class HolyTome(Artifact):
         if self.cursed:
             return None
         return Action.CAST
+
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if self._recharge_blocked(hero):
+            return
+        if self.charge < self.charge_cap and not hero.belongings.is_equipped(self.id):
+            amount *= hero.talents.fold("unequipped_recharge", 0.0, self)
+        self._charge_up(TOME_CHARGE_PER_TURN * amount)
 
     def on_upgrade(self) -> None:
         self.charge_cap = min(self.level + 3, 10)
@@ -321,6 +394,10 @@ class HornOfPlenty(Artifact):
         acts.append(Action.STORE)
         return acts + base
 
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if not self._recharge_blocked(hero):
+            self._charge_up(HORN_CHARGE_PER_TURN * amount)
+
     def on_upgrade(self) -> None:
         self.charge_cap = min(self.charge_cap + 1, 10)
 
@@ -355,6 +432,9 @@ class LloydsBeacon(Artifact):
     def default_action(self) -> Optional[str]:
         return Action.BEACON_RETURN if self.beacon_floor is not None else Action.BEACON_SET
 
+    def recharge(self, hero, amount: float, game=None) -> None:
+        self._charge_up(BEACON_CHARGE_PER_TURN * amount)
+
     def on_upgrade(self) -> None:
         self.charge_cap = min(self.charge_cap + 1, 6)
 
@@ -387,6 +467,10 @@ class MasterThievesArmband(Artifact):
     def default_action(self) -> Optional[str]:
         return Action.STEAL
 
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if not self._recharge_blocked(hero):
+            self._charge_up(ARMBAND_CHARGE_PER_TURN * amount)
+
     def on_upgrade(self) -> None:
         self.charge_cap = min(self.charge_cap + 1, 10)
 
@@ -416,6 +500,10 @@ class SandalsOfNature(Artifact):
         if self.stored_seeds:
             acts.append(Action.PLANT_SEED)
         return acts + base
+
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if not self._recharge_blocked(hero):
+            self._charge_up(SANDALS_CHARGE_PER_TURN * amount)
 
     def on_upgrade(self) -> None:
         self.charge_cap = min(self.charge_cap + 1, 10)
@@ -452,6 +540,10 @@ class SkeletonKey(Artifact):
     def default_action(self) -> Optional[str]:
         return Action.UNLOCK
 
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if not self._recharge_blocked(hero):
+            self._charge_up(KEY_CHARGE_PER_TURN * amount)
+
     def on_upgrade(self) -> None:
         # SPD SkeletonKey.upgrade: chargeCap = 3 + level()/2, capped by level_cap.
         self.charge_cap = min(3 + (self.level + 1) // 2, self.level_cap)
@@ -486,6 +578,10 @@ class TalismanOfForesight(Artifact):
     def default_action(self) -> Optional[str]:
         return Action.SCRY
 
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if not self._recharge_blocked(hero):
+            self._charge_up(TALISMAN_CHARGE_PER_TURN * amount)
+
     def on_upgrade(self) -> None:
         pass  # leveling increases scry radius, no field change needed
 
@@ -515,6 +611,10 @@ class TimekeepersHourglass(Artifact):
 
     def default_action(self) -> Optional[str]:
         return Action.FREEZE
+
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if not self._recharge_blocked(hero):
+            self._charge_up(HOURGLASS_CHARGE_PER_TURN * amount)
 
     def on_upgrade(self) -> None:
         self.charge_cap = 5 + self.level
@@ -596,6 +696,10 @@ class UnstableSpellbook(Artifact):
 
     def default_action(self) -> Optional[str]:
         return Action.BOOK_READ
+
+    def recharge(self, hero, amount: float, game=None) -> None:
+        if not self._recharge_blocked(hero):
+            self._charge_up(SPELLBOOK_CHARGE_PER_TURN * amount)
 
     def on_upgrade(self) -> None:
         self.charge_cap = int(self.level * 0.6) + 2

@@ -21,18 +21,29 @@ def worn_cape(player):
     return cape
 
 
+def add_cape_charge(cape, amount: float) -> None:
+    """Charge the inert cape; a full one starts radiating thorns."""
+    cape.charge_partial += amount
+    cape.charge = min(cape.charge_cap, int(cape.charge_partial))
+    if cape.charge_partial >= cape.charge_cap:
+        cape.charge = 0
+        cape.charge_partial = 0.0
+        cape.cooldown = 10 + cape.level
+
+
+def charge_cape(cape, amount: float) -> None:
+    """SPD `CapeOfThorns.charge(Hero, float)`: charging an inert cape."""
+    if cape.cooldown == 0:
+        add_cape_charge(cape, amount)
+
+
 def thorns_proc(player, damage: int, attacker):
     """Returns (damage left, damage deflected onto the attacker)."""
     cape = worn_cape(player)
     if cape is None or damage <= 0:
         return damage, 0
     if cape.cooldown == 0:
-        cape.charge_partial += damage * (0.5 + cape.level * 0.05)
-        cape.charge = min(cape.charge_cap, int(cape.charge_partial))
-        if cape.charge_partial >= cape.charge_cap:
-            cape.charge = 0
-            cape.charge_partial = 0.0
-            cape.cooldown = 10 + cape.level
+        add_cape_charge(cape, damage * (0.5 + cape.level * 0.05))
     if cape.cooldown == 0:
         return damage, 0
     deflected = normal_int_range(0, damage)

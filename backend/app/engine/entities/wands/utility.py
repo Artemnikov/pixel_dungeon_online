@@ -77,12 +77,14 @@ class WandOfCorrosion(Wand):
                     "volume": {cell: volume_val},
                     "strength": strength,
                 }
-            if add_event:
-                ctx.add_event("BLOB_UPDATE", {
-                    "id": blob_id, "type": "corrosive_gas",
-                    "cells": [(cx, cy, volume_val)],
-                })
+            ctx.add_event("BLOB_UPDATE", {
+                "id": blob_id, "type": "corrosive_gas",
+                "cells": [(cx, cy, volume_val)],
+            })
             ctx.add_event("PLAY_SOUND", {"sound": "GAS"}, floor_id=ctx.floor_id)
+        for ch in list(floor.mobs.values()) + list(ctx.floor_players or []):
+            if getattr(ch, "is_alive", True) and abs(ch.pos.x - cx) <= 1 and abs(ch.pos.y - cy) <= 1:
+                ctx.proc(ch)
         # Staff proc on all chars in 3×3
         self.on_hit(ctx.attacker, ctx.target_entity, ctx.damage_dealt,
                      floor_mobs=ctx.floor_mobs, tile_x=cx, tile_y=cy,
@@ -144,6 +146,7 @@ class WandOfCorruption(Wand):
             return
         if getattr(target, "name", "") == "Dwarf King" and ctx.game is not None:
             ctx.game.qualified_for_boss_challenge = False
+        ctx.proc(target)
         lvl = self.buffed_lvl()
         corrupting_power = 3.0 + lvl / 3.0
         # SPD: base enemy resistance from depth/exp

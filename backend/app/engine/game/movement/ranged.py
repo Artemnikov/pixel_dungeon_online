@@ -47,6 +47,16 @@ _MAGIC_PROJECTILE_TYPES = {
 
 
 class RangedAttackMixin:
+    def _wand_identify_by_use(self, player, wand) -> None:
+        """Wand.wandUsed's identification: the zap counts toward identifying an
+        unknown wand; ShardOfOblivion.WandUseTracker is tracked while it is held."""
+        if wand.is_identified():
+            return
+        shard = _shard_held(player)
+        wand.use_to_identify(player, shard)
+        if shard:
+            add_buff(player.buffs, "wand_use_tracker", duration=50.0, level=1, stack_mode="extend")
+
     def _autoaim_cell(self, player, target) -> tuple:
         """Mirror of SPD QuickSlotButton.autoAim: aim straight at the target if a
         shot lands on it, else 'angle' the shot from a nearby cell whose ballistica
@@ -237,6 +247,7 @@ class RangedAttackMixin:
             # SPD Wand.zapper: before-zap talents run before the curse branch,
             # so a cursed zap that empties the wand still shields.
             player.talents.fire("before_wand_zap", self, effective_wand, is_staff)
+            self._wand_identify_by_use(player, effective_wand)
             player.talents.fire("on_wand_used", self, effective_wand, is_staff)
             # SPD wandUsed(): cursed zaps always consume exactly 1 charge
             effective_wand.charges = max(0, effective_wand.charges - 1)
@@ -245,6 +256,14 @@ class RangedAttackMixin:
 
         if is_wand or is_staff:
             player.talents.fire("before_wand_zap", self, wand_item, is_staff)
+
+        procced = set()
+
+        def proc_target(ch):
+            if ch is None or ch.id in procced:
+                return
+            procced.add(ch.id)
+            wand_proc(self, player, effective_wand, ch)
 
         # GreatCrab: negates wand/spell damage while awake & not paralyzed
         crab_blocked = (
@@ -288,6 +307,7 @@ class RangedAttackMixin:
         damage_dealt = 0
         result = {}
         magic_charge_consumed = False
+        zap_damage = None
         if not crab_blocked and not is_piercing and target_entity and player.faction != target_entity.faction:
             if isinstance(item, SpiritBow):
                 atk_min = item.dmg_min(player.level)
@@ -312,6 +332,7 @@ class RangedAttackMixin:
                     tprops = getattr(target_entity, "properties", None) or []
                     if "DEMONIC" in tprops or "UNDEAD" in tprops:
                         atk_min = atk_max = int(atk_min * 1.333)
+                zap_damage = atk_min
             elif is_weapon:
                 if player.belongings.weapon and item.id == player.belongings.weapon.id:
                     atk_min = player.get_damage_min()
@@ -323,7 +344,7 @@ class RangedAttackMixin:
                 dmg = item.damage + (player.strength // 2)
                 atk_min = atk_max = dmg
             if effective_wand is not None:
-                wand_proc(self, player, effective_wand, target_entity)
+                proc_target(target_entity)
             old_min, old_max = player.damage_min, player.damage_max
             player.damage_min, player.damage_max = atk_min, atk_max
             result = resolve_ranged_attack(
@@ -332,6 +353,7 @@ class RangedAttackMixin:
                 is_in_los=lambda a, b: self._is_in_los(a, b, floor_id=floor_id),
                 floor=floor,
                 game=self,
+                damage_roll=zap_damage,
             )
             player.damage_min, player.damage_max = old_min, old_max
             if result["missed"]:
@@ -420,6 +442,7 @@ class RangedAttackMixin:
                 floor_players=list(self._players_on_floor(floor_id)),
                 add_event=lambda type, data, **kw: self.add_event(type, data, **kw),
                 game=self,
+                proc=proc_target,
             )
             effective_wand.handle_zap(ctx)
 
@@ -428,12 +451,9 @@ class RangedAttackMixin:
             # one aimed at empty ground (entity hits already dispel in the
             # ranged resolver).
             _dispel_stealth(player)
+            self._wand_identify_by_use(player, wand_item)
             player.talents.fire("on_wand_used", self, wand_item, is_staff)
             wand_item.charges = max(0, wand_item.charges - effective_wand.charges_per_cast())
-            # ShardOfOblivion.WandUseTracker (Wand.wandUsed): passive ID is off
-            # while a shard is held, so using an unidentified wand is tracked.
-            if _shard_held(player) and not wand_item.is_identified():
-                add_buff(player.buffs, "wand_use_tracker", duration=50.0, level=1, stack_mode="extend")
             # Magic Charge: buff that boosts next non-Magic-Missile wand by +1 level
             if wand_item.kind == "wand_magic_missile" and damage_dealt > 0:
                 player.add_buff("magic_charge", duration=4.0, level=wand_item.buffed_lvl(), stack_mode="extend")

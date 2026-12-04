@@ -423,7 +423,7 @@ class MeditateAbility(MonkAbility):
 
         # Recharging buffs
         add_buff(player.buffs, "recharging", duration=8.0, level=1)
-        add_buff(player.buffs, "artifact_recharge", duration=8.0, level=1)
+        add_buff(player.buffs, "artifact_recharge", duration=8.0, level=1, stack_mode="extend")
 
         healed = 0
         if empowered:

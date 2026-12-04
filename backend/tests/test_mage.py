@@ -581,10 +581,11 @@ def test_mystical_charge_recharges_artifacts_by_half_a_turn_per_point(room, monk
     g, floor, p, mob = room
     _battlemage(p)
     _pts(p, **{Talent.MYSTICAL_CHARGE: 3})
-    ticks = []
-    monkeypatch.setattr(type(g), "tick_artifacts", lambda self, player, dt: ticks.append(dt))
+    charged = []
+    monkeypatch.setattr(
+        "app.engine.game.talent_types.mage.charge_artifacts", lambda game, hero, amount: charged.append(amount))
     _melee(g, p, mob)
-    assert ticks == [1.5]
+    assert charged == [1.5]
 
 
 # --- Excess Charge --------------------------------------------------------------------------------------------

@@ -571,4 +571,25 @@ class Artifact(KindofMisc):
     type: str = "artifact"
     charge: int = 0
     charge_cap: int = 100
+    partial_charge: float = Field(default=0.0, exclude=True)
     DESC: ClassVar[str] = "A unique artifact with a special power that grows as you use it."
+
+    def recharge(self, hero, amount: float, game=None) -> None:
+        """SPD `Artifact.charge(Hero, float)`: `amount` turns of charging;
+        an artifact with no charge to speak of ignores it."""
+
+    def _recharge_blocked(self, hero) -> bool:
+        return self.cursed or hero.has_buff("magic_immune")
+
+    def _charge_up(self, amount: float) -> None:
+        """The shared body of `charge(Hero, float)`: fractional charge turns
+        into whole charges until the artifact is full."""
+        if self.charge >= self.charge_cap:
+            return
+        self.partial_charge += amount
+        while self.partial_charge >= 1.0:
+            self.partial_charge -= 1.0
+            self.charge += 1
+        if self.charge >= self.charge_cap:
+            self.partial_charge = 0.0
+            self.charge = self.charge_cap

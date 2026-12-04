@@ -7,6 +7,8 @@ from app.engine.entities.talent_type import TalentType, register
 from app.engine.game.constants import (
     CACHED_RATIONS_BASE_HEAL,
     CACHED_RATIONS_HEAL_PER_LEVEL,
+    LIGHT_CLOAK_RANKS,
+    LIGHT_CLOAK_UNEQUIPPED_RECHARGE,
     MOMENTUM_MAX,
     SPEEDY_STEALTH_SPEED_MULT,
 )
@@ -31,6 +33,18 @@ class MysticalMeal(TalentType):
         cloak = hero.belongings.artifact if hasattr(hero, "belongings") else None
         if cloak is not None and getattr(cloak, "kind", "") == "cloak_of_shadows":
             cloak.charge = min(cloak.charge_cap, cloak.charge + pts)
+
+
+@register
+class LightCloak(TalentType):
+    """The Cloak of Shadows charges at up to 75% speed unequipped."""
+
+    key = Talent.LIGHT_CLOAK
+
+    def unequipped_recharge(self, hero, pts, factor, artifact):
+        if getattr(artifact, "kind", "") == "cloak_of_shadows":
+            return factor + LIGHT_CLOAK_UNEQUIPPED_RECHARGE * pts / LIGHT_CLOAK_RANKS
+        return factor
 
 
 @register

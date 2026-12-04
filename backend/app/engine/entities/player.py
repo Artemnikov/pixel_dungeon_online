@@ -1075,6 +1075,7 @@ class Player(Entity):
             return False
         self._toolkit_gain_charge(amount)
         percent = amount / self.max_exp()
+        self._wands_gain_exp(percent)
         for _p, _s, bt, buff in tuple(self.buffs.hooked("exp_gained")):
             bt.exp_gained(self, buff, percent)
         if self.level >= self.MAX_LEVEL:
@@ -1112,6 +1113,14 @@ class Player(Entity):
             if ring.levels_to_id <= 0:
                 ring.level_known = True
                 ring.cursed_known = True
+
+    def _wands_gain_exp(self, percent: float) -> None:
+        """SPD Hero.earnExp: every carried item hears of the experience; wands
+        use it to refill the uses that can identify them."""
+        from app.engine.entities.wands import Wand
+        for item in self.belongings.all_items():
+            if isinstance(item, Wand):
+                item.on_hero_gain_exp(percent, self)
 
     def _refill_item_id_uses(self) -> None:
         """SPD Weapon.onHeroGainExp / Armor.onHeroGainExp: refill

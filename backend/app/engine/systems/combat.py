@@ -729,7 +729,10 @@ def resolve_ranged_attack(
     floor=None,
     add_event=None,
     game=None,
+    damage_roll: Optional[int] = None,
 ) -> dict:
+    """`damage_roll` replaces the attacker's own damage roll (a wand zap
+    deals its wand's damage, not the equipped weapon's)."""
     result = {
         "hit": False,
         "damage": 0,
@@ -771,7 +774,7 @@ def resolve_ranged_attack(
     result["rolled"] = True
     result["crit"] = result["surprise"]
 
-    dmg_roll = _roll_damage(attacker, result)
+    dmg_roll = damage_roll if damage_roll is not None else _roll_damage(attacker, result)
     proj_momentum = getattr(attacker, "subclass_info", None) and attacker.subclass_info.talent_info.level("projectile_momentum")
     if proj_momentum and getattr(attacker, "freerun_seconds", 0) > 0:
         dmg_roll = round(dmg_roll * (1 + PROJECTILE_MOMENTUM_DAMAGE_PER_LEVEL * proj_momentum))

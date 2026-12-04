@@ -66,6 +66,7 @@ class WandOfLivingEarth(DamageWand):
                 guardian = m
                 break
         tx, ty = ctx.target_x, ctx.target_y
+        ctx.proc(ctx.target_entity)
         armor_to_add = self.damage_roll(lvl)
         guardian_threshold = 8 + lvl * 4
         if guardian:

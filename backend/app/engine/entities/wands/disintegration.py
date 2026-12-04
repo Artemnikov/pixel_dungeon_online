@@ -6,6 +6,7 @@ from __future__ import annotations
 import random as _random
 from typing import ClassVar, Literal
 
+from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.wands.base import DamageWand
 
@@ -76,6 +77,7 @@ class WandOfDisintegration(DamageWand):
         for idx, ent in enumerate(hit_entities):
             if getattr(ent, "name", "") == "Dwarf King" and ctx.game is not None:
                 ctx.game.qualified_for_boss_challenge = False
+            ctx.proc(ent)
             extra_hits = idx
             eff_lvl = lvl + terrain_bonus + extra_hits
             dmg = _random.randint(self.min(eff_lvl), self.max(eff_lvl))

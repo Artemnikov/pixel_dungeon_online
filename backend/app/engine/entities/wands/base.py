@@ -15,19 +15,20 @@ class ZapContext:
 
     Carries everything the wand-specific effect needs: the attacker, target
     cell, floor state, event emitter, and the result of the generic combat
-    resolution (damage/hit/miss).
+    resolution (damage/hit/miss). `proc(char)` is SPD `wandProc`: call it for
+    each character the zap reaches (once per character per zap).
     """
     __slots__ = (
         "attacker", "target_x", "target_y", "target_entity",
         "damage_dealt", "hit", "crit", "missed",
         "floor", "floor_id", "floor_mobs", "floor_players",
-        "add_event", "game",
+        "add_event", "game", "proc",
     )
 
     def __init__(self, attacker, target_x, target_y, target_entity,
                  damage_dealt, hit, crit, missed,
                  floor, floor_id, floor_mobs, floor_players,
-                 add_event, game=None):
+                 add_event, game=None, proc=None):
         self.attacker = attacker
         self.target_x = target_x
         self.target_y = target_y
@@ -42,6 +43,7 @@ class ZapContext:
         self.floor_players = floor_players
         self.add_event = add_event
         self.game = game
+        self.proc = proc or (lambda ch: None)
 
 
 def knockback_char(floor, char, dx, dy, power, damage_on_collision=True,
@@ -127,6 +129,42 @@ class Wand(ItemBase):
     staff_name: str = "Staff"
     recharge_scale: float = 1.0
     DESC: ClassVar[str] = "A wand of magical power. Zap an enemy to spend a charge; charges recover over time."
+    # Use-to-ID (SPD Wand.USES_TO_ID / usesLeftToID / availableUsesToID)
+    USES_TO_ID: ClassVar[int] = 10
+    uses_left_to_id: float = Field(default=10.0, exclude=True)
+    available_uses_to_id: float = Field(default=5.0, exclude=True)
+
+    def identify(self) -> None:
+        self.level_known = True
+        self.cursed_known = True
+
+    def set_id_ready(self) -> None:
+        self.uses_left_to_id = -1.0
+
+    def ready_to_identify(self) -> bool:
+        return not self.is_identified() and self.uses_left_to_id <= 0
+
+    def on_hero_gain_exp(self, level_percent: float, hero) -> None:
+        """SPD Wand.onHeroGainExp: levelling refills the uses that can count."""
+        level_percent *= hero.talents.fold("wand_id_speed", 1.0)
+        if not self.is_identified() and self.available_uses_to_id <= self.USES_TO_ID / 2:
+            self.available_uses_to_id = min(
+                self.USES_TO_ID / 2, self.available_uses_to_id + level_percent * self.USES_TO_ID / 2)
+
+    def use_to_identify(self, hero, passive_id_disabled: bool) -> None:
+        """The identification half of SPD Wand.wandUsed: a zap spends the
+        available uses; at zero left the wand identifies (or, with a Shard of
+        Oblivion held, is only made ready to identify)."""
+        if self.is_identified():
+            return
+        uses = min(self.available_uses_to_id, hero.talents.fold("wand_id_speed", 1.0))
+        self.available_uses_to_id -= uses
+        self.uses_left_to_id -= uses
+        if self.uses_left_to_id <= 0:
+            if passive_id_disabled:
+                self.set_id_ready()
+            else:
+                self.identify()
 
     def actions(self, player: Optional["Player"] = None) -> List[str]:
         return [Action.ZAP] + super().actions(player)

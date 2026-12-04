@@ -146,6 +146,7 @@ class WandOfFireblast(DamageWand):
                         ch = next((m for m in ctx.floor_mobs.values()
                                    if m.is_alive and m.pos.x == cx and m.pos.y == cy), None)
                     if ch and ch.is_alive:
+                        ctx.proc(ch)
                         from app.engine.entities.buffs import add_buff
                         from app.engine.game.constants import BURNING_DURATION
                         add_buff(ch.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
@@ -305,6 +306,7 @@ class WandOfLightning(DamageWand):
             base_dmg = self.damage_roll(lvl)
             mult = 1.0 if is_main_in_water else (0.4 + 0.6 / max(len(chain_mobs) + 1, 1))
             for m in chain_mobs:
+                ctx.proc(m)
                 dmg = round(base_dmg * mult)
                 dr_roll = m.dr_roll()
                 actual = m.take_damage(max(1, dmg - dr_roll))

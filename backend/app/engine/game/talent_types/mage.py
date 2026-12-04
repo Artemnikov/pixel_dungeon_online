@@ -17,6 +17,7 @@ from app.engine.game.buff_types.mage import (
     empower_scroll,
     empower_wands,
 )
+from app.engine.game.artifact_charge import charge_artifacts
 from app.engine.game.buff_types.warrior import java_round
 from app.engine.game.charm import set_barrier
 from app.engine.game.constants import (
@@ -65,9 +66,12 @@ class EnergizingMeal(TalentType):
 
 @register
 class ScholarsIntuition(TalentType):
-    """At two points a wand identifies on its first zap."""
+    """Wands identify three times as fast; at two points on the first zap."""
 
     key = Talent.SCHOLARS_INTUITION
+
+    def wand_id_speed(self, hero, pts, mult):
+        return mult * (1.0 + 2.0 * pts)
 
     def on_wand_used(self, hero, pts, game, wand, in_staff):
         if pts == 2:
@@ -221,8 +225,7 @@ class MysticalCharge(TalentType):
     key = Talent.MYSTICAL_CHARGE
 
     def staff_proc(self, hero, pts, damage, enemy, game):
-        if game is not None:
-            game.tick_artifacts(hero, pts * MYSTICAL_CHARGE_TURNS_PER_LEVEL)
+        charge_artifacts(game, hero, pts * MYSTICAL_CHARGE_TURNS_PER_LEVEL)
         return damage
 
 

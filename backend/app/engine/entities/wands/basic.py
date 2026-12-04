@@ -157,6 +157,7 @@ class WandOfBlastWave(DamageWand):
                 chars.append(p)
         ctx.add_event("PLAY_SOUND", {"sound": "BLAST"}, floor_id=ctx.floor_id)
         for ch in chars:
+            ctx.proc(ch)
             at_center = (ch.pos.x == tx and ch.pos.y == ty)
             # SPD: neighbours take damageRoll() if not ally
             is_enemy = ch.faction != ctx.attacker.faction
@@ -217,6 +218,7 @@ class WandOfTransfusion(DamageWand):
         from app.engine.entities.player import Mob as MobEntity
         if not isinstance(target, MobEntity):
             return
+        ctx.proc(target)
         is_undead = "UNDEAD" in (getattr(target, "properties", None) or [])
         is_enemy = target.faction != player.faction
         if is_undead and is_enemy:

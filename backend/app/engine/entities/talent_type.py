@@ -29,6 +29,8 @@ HOOKS: Tuple[str, ...] = (
     "movement_speed",
     "weapon_id_speed",
     "armor_id_speed",
+    "wand_id_speed",
+    "unequipped_recharge",
     "on_food_eaten",
     "on_potion_used",
     "on_kill",
@@ -94,6 +96,14 @@ class TalentType:
     def armor_id_speed(self, hero: Any, pts: int, mult: float) -> float:
         """Fold: how many uses a hit counts toward identifying the armor."""
         return mult
+
+    def wand_id_speed(self, hero: Any, pts: int, mult: float) -> float:
+        """Fold: how many uses a zap counts toward identifying the wand."""
+        return mult
+
+    def unequipped_recharge(self, hero: Any, pts: int, factor: float, artifact: Any) -> float:
+        """Fold: how fast a carried, unequipped artifact charges (from 0)."""
+        return factor
 
     def on_food_eaten(self, hero: Any, pts: int, game: Any, food_item: Any) -> None:
         """Fire: the hero ate `food_item` (SPD Talent.onFoodEaten)."""
