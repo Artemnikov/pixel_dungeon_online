@@ -89,8 +89,8 @@ SUCKER_PUNCH_STAGGER_SECONDS = 1.0          # rogue T1: stagger duration per tal
 SUCKER_PUNCH_TRACKER = "sucker_punch_tracker"
 POINT_BLANK_BONUS_PER_LEVEL = 0.25          # huntress T3: ranged dmg bonus at close range
 FURY_DAMAGE_MULTIPLIER = 1.5
-VULNERABLE_DAMAGE_MULTIPLIER = 1.33
 DEATH_MARK_DAMAGE_MULTIPLIER = 1.25
+VULNERABLE_DAMAGE_MULTIPLIER = 1.33
 DEGRADE_DAMAGE_MULTIPLIER = 0.85
 GRIM_EXECUTE_FRACTION = 0.5                 # fraction of current HP dealt on a Grim proc
 HEX_ACCURACY_MULTIPLIER = 0.75
@@ -369,9 +369,8 @@ def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "E
     if result.get("surprise") and attacker.crit_damage_bonus > 0:
         effective = int(effective * (1 + attacker.crit_damage_bonus))
 
-    vuln = getattr(defender, "vulnerable", 0)
-    if vuln > 0:
-        effective = int(effective * VULNERABLE_DAMAGE_MULTIPLIER)
+    if not zap:
+        effective = fold_buffs(defender, "post_armor_mult", effective)
 
     effective = _apply_talent_multipliers(effective, attacker, defender, result, is_ranged, zap)
 
@@ -388,6 +387,12 @@ def deal_attack_damage(defender: "Entity", damage: int) -> int:
         return defender.take_damage(max(0, damage))
     finally:
         defender._hit_by_attack = False
+
+
+def deal_zap_damage(defender: "Entity", damage: int) -> int:
+    """`Char.damage(dmg, wand)`: a wand is no Char, so nothing was reduced
+    beforehand, and it is in `AntiMagic.RESISTS`."""
+    return defender.take_magic_damage(max(0, damage))
 
 
 def _check_grim(attacker: "Entity", defender: "Entity", result: dict):
@@ -732,7 +737,8 @@ def resolve_ranged_attack(
     damage_roll: Optional[int] = None,
 ) -> dict:
     """`damage_roll` replaces the attacker's own damage roll (a wand zap
-    deals its wand's damage, not the equipped weapon's)."""
+    deals its wand's damage, not the equipped weapon's). A zap always hits and
+    skips armor: `Wand.onZap` calls `Char.damage` directly."""
     result = {
         "hit": False,
         "damage": 0,
@@ -748,13 +754,16 @@ def resolve_ranged_attack(
     if game is not None:
         game.quest_penalty_on_attack(attacker, defender)
 
+    from app.engine.entities.wands import Wand
+    zap = isinstance(item, (Wand, Staff))
+
     if getattr(attacker, "invisible", 0) > 0 and _can_surprise_attack(attacker, weapon=item):
         result["surprise"] = True
         result["hit"] = True
     elif _is_surprise_attack(attacker, defender, is_in_los, weapon=item):
         result["surprise"] = True
         result["hit"] = True
-    elif getattr(attacker, "is_admin", False):
+    elif zap or getattr(attacker, "is_admin", False):
         result["hit"] = True
     else:
         attack_skill = fold_buffs(attacker, "accuracy", attacker.attack_skill, True)
@@ -782,20 +791,22 @@ def resolve_ranged_attack(
         from app.engine.entities.rings import sharpshooting_damage_bonus
         dmg_roll += sharpshooting_damage_bonus(attacker)
     dmg_roll = int(dmg_roll * asc_mod(attacker))
-    dr_roll = round(defender.dr_roll() * asc_mod(defender))
+    dr_roll = 0 if zap else round(defender.dr_roll() * asc_mod(defender))
     # Char.attack: a Sniper's missile weapons ignore armor beyond melee range.
     sub = getattr(getattr(attacker, "subclass_info", None), "subclass", None)
     if (sub == "sniper" and isinstance(item, MissileWeapon)
             and max(abs(attacker.pos.x - defender.pos.x), abs(attacker.pos.y - defender.pos.y)) > 1):
         dr_roll = 0
 
-    dmg_roll = attack_multipliers(attacker, defender, dmg_roll, game)
+    if zap:
+        aop_level = _aura_of_protection_level(defender, game)
+        if aop_level > 0:
+            dmg_roll = max(0, int(dmg_roll * (0.90 - 0.10 * aop_level)))
+    else:
+        dmg_roll = attack_multipliers(attacker, defender, dmg_roll, game)
 
     # Invisibility dispel on attack
     _dispel_stealth(attacker)
-
-    from app.engine.entities.wands import Wand
-    zap = isinstance(item, (Wand, Staff))
 
     # enemy.defenseProc on the damage before armor (a wand zap is no attack,
     # so mobs' buffs skip it)
@@ -815,7 +826,8 @@ def resolve_ranged_attack(
         effective_damage *= 4
 
     hp_before = defender.hp
-    actual_damage = deal_attack_damage(defender, effective_damage)
+    deal = deal_zap_damage if zap else deal_attack_damage
+    actual_damage = deal(defender, effective_damage)
     result["damage"] = actual_damage
     _alert_defender(defender)
 

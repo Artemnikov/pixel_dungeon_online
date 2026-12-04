@@ -227,7 +227,7 @@ def test_experience_refills_available_uses_in_proportion_to_the_level_gained():
 def test_identified_wands_gain_no_uses():
     g, floor = _room()
     p = _hero(g, CharacterClass.WARRIOR)
-    wand = _loose(p, WandOfMagicMissile(id="w", level_known=True, cursed_known=True))
+    wand = _loose(p, WandOfMagicMissile(id="w", level_known=True, cursed_known=True, cur_charge_known=True))
     wand.available_uses_to_id = 0.0
     p.earn_exp(p.max_exp() // 2)
     assert wand.available_uses_to_id == 0.0

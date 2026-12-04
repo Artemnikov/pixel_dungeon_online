@@ -164,9 +164,10 @@ class WandOfBlastWave(DamageWand):
             if at_center:
                 kdx, kdy = bolt_dx, bolt_dy
                 power = lvl + 3
-                # Centre char always takes damage (SPD: unconditional)
-                wand_dmg = self.damage_roll(lvl)
-                ch.take_damage(wand_dmg)
+                # Centre char always takes the zap's damage once (SPD: unconditional);
+                # the engine's zap resolution already dealt it to a hostile target.
+                if not (ch is ctx.target_entity and ctx.hit):
+                    ch.take_damage(self.damage_roll(lvl))
             else:
                 kdx, kdy = ch.pos.x - tx, ch.pos.y - ty
                 # Java Math.round(1.5f + lvl/2f) for non-negative integers

@@ -2569,6 +2569,7 @@ export interface Wand {
   beam_type: string | null;
   wand_sound: string | null;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3488,6 +3489,7 @@ export interface DamageWand {
   beam_type: string | null;
   wand_sound: string | null;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3516,6 +3518,7 @@ export interface WandOfMagicMissile {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3544,6 +3547,7 @@ export interface WandOfFireblast {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3572,6 +3576,7 @@ export interface WandOfFrost {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3600,6 +3605,7 @@ export interface WandOfLightning {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3628,6 +3634,7 @@ export interface WandOfDisintegration {
   beam_type: string;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3656,6 +3663,7 @@ export interface WandOfPrismaticLight {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3684,6 +3692,7 @@ export interface WandOfBlastWave {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3712,6 +3721,7 @@ export interface WandOfTransfusion {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3740,6 +3750,7 @@ export interface WandOfCorrosion {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3768,6 +3779,7 @@ export interface WandOfCorruption {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3796,6 +3808,7 @@ export interface WandOfRegrowth {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3824,6 +3837,7 @@ export interface WandOfWarding {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3852,6 +3866,7 @@ export interface WandOfLivingEarth {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3880,6 +3895,7 @@ export interface CursedWand {
   beam_type: string | null;
   wand_sound: string | null;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }

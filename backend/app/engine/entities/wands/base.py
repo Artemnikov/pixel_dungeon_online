@@ -126,6 +126,7 @@ class Wand(ItemBase):
     beam_type: Optional[str] = None
     wand_sound: Optional[str] = None
     partial_charge: float = 0.0
+    cur_charge_known: bool = False
     staff_name: str = "Staff"
     recharge_scale: float = 1.0
     DESC: ClassVar[str] = "A wand of magical power. Zap an enemy to spend a charge; charges recover over time."
@@ -137,6 +138,16 @@ class Wand(ItemBase):
     def identify(self) -> None:
         self.level_known = True
         self.cursed_known = True
+        self.cur_charge_known = True
+
+    def is_identified(self) -> bool:
+        return super().is_identified() and self.cur_charge_known
+
+    def status(self) -> Optional[str]:
+        """SPD Wand.status(): `cur/max`, the current charges shown as `?` until known."""
+        if not self.level_known:
+            return None
+        return f"{self.charges if self.cur_charge_known else '?'}/{self.max_charges}"
 
     def set_id_ready(self) -> None:
         self.uses_left_to_id = -1.0
@@ -178,8 +189,12 @@ class Wand(ItemBase):
             lines = [f"Deals {self.min(lvl)}-{self.max(lvl)} damage per hit."]
         else:
             lines = [f"Deals {self.damage} damage per hit."]
-        lines.append(f"It currently holds {self.charges} of {self.max_charges} charges.")
+        lines.append(self._charges_line())
         return lines
+
+    def _charges_line(self) -> str:
+        held = self.charges if self.cur_charge_known else "?"
+        return f"It currently holds {held} of {self.max_charges} charges."
 
     def value(self, identified: bool = False) -> int:
         return _charm_value(self.level, self.level_known, self.cursed, self.cursed_known)
@@ -229,6 +244,10 @@ class Wand(ItemBase):
         """Number of charges consumed per zap (override for Fireblast/Regrowth)."""
         return 1
 
+    def ignores_target(self, target) -> bool:
+        """A zap that reaches `target` but does nothing to it: no proc, no damage."""
+        return False
+
     def handle_zap(self, ctx: ZapContext):
         """Post-damage effects after a ranged zap lands.
 
@@ -270,5 +289,5 @@ class DamageWand(Wand):
     def _info_lines(self, player: Optional["Player"] = None) -> List[str]:
         lvl = self.level if self.level_known else 0
         lines = [f"Deals {self.min(lvl)}-{self.max(lvl)} damage per hit."]
-        lines.append(f"It currently holds {self.charges} of {self.max_charges} charges.")
+        lines.append(self._charges_line())
         return lines

@@ -102,6 +102,7 @@ class PlayersMixin:
                 max_charges=4,
                 level_known=True,
                 cursed_known=True,
+                cur_charge_known=True,
             )
             belongings.weapon = Staff(
                 id=str(uuid.uuid4()),
@@ -215,6 +216,7 @@ class PlayersMixin:
                 max_charges=4,
                 level_known=True,
                 cursed_known=True,
+                cur_charge_known=True,
             )
             belongings.weapon = Staff(
                 id=str(uuid.uuid4()),

@@ -10224,6 +10224,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff",
           "type": "string"
@@ -10259,6 +10263,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -10584,6 +10589,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff",
           "type": "string"
@@ -10619,6 +10628,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -37175,6 +37185,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff",
           "type": "string"
@@ -37210,6 +37224,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -37334,6 +37349,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Blast Wave",
           "type": "string"
@@ -37369,6 +37388,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -37493,6 +37513,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Corrosion",
           "type": "string"
@@ -37528,6 +37552,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -37652,6 +37677,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Corruption",
           "type": "string"
@@ -37687,6 +37716,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -37804,6 +37834,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Disintegration",
           "type": "string"
@@ -37839,6 +37873,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -37963,6 +37998,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Fireblast",
           "type": "string"
@@ -37998,6 +38037,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -38122,6 +38162,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Frost",
           "type": "string"
@@ -38157,6 +38201,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -38281,6 +38326,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Lightning",
           "type": "string"
@@ -38316,6 +38365,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -38440,6 +38490,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Living Earth",
           "type": "string"
@@ -38475,6 +38529,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -38599,6 +38654,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Magic Missile",
           "type": "string"
@@ -38634,6 +38693,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -38758,6 +38818,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Prismatic Light",
           "type": "string"
@@ -38793,6 +38857,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -38917,6 +38982,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Regrowth",
           "type": "string"
@@ -38952,6 +39021,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -39076,6 +39146,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Transfusion",
           "type": "string"
@@ -39111,6 +39185,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]
@@ -39235,6 +39310,10 @@
           "default": 0.0,
           "type": "number"
         },
+        "cur_charge_known": {
+          "default": false,
+          "type": "boolean"
+        },
         "staff_name": {
           "default": "Staff of Warding",
           "type": "string"
@@ -39270,6 +39349,7 @@
         "beam_type",
         "wand_sound",
         "partial_charge",
+        "cur_charge_known",
         "staff_name",
         "recharge_scale"
       ]

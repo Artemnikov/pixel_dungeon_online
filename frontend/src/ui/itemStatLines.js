@@ -38,7 +38,7 @@ export function statLines(item, t) {
   }
   if (item.kind === 'wand' || item.type === 'wand') {
     if (item.charges != null && item.max_charges != null)
-      lines.push(t('ui.wandCharges', { charges: item.charges, max: item.max_charges }));
+      lines.push(t('ui.wandCharges', { charges: item.cur_charge_known === false ? '?' : item.charges, max: item.max_charges }));
   }
   if (item.cursed_known && item.cursed) lines.push(t('ui.cursed'));
   if (item.cursed_known === false && (wTypes.includes(item.type) || item.type === 'wearable'

@@ -480,6 +480,7 @@ def _carry_over_enchantment(target_item, new_item) -> None:
     if isinstance(target_item, Wand) and isinstance(new_item, Wand):
         new_item.charges = target_item.charges
         new_item.max_charges = target_item.max_charges
+        new_item.cur_charge_known = target_item.cur_charge_known
 
 
 def _apply_transmutation(game, player, target_item):

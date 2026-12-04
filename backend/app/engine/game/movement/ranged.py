@@ -271,6 +271,10 @@ class RangedAttackMixin:
             and hasattr(target_entity, "blocks_ranged_source")
             and target_entity.blocks_ranged_source(player)
         )
+        wand_ignored = (
+            target_entity is not None and effective_wand is not None
+            and effective_wand.ignores_target(target_entity)
+        )
 
         beam_type = getattr(item, "beam_type", None)
         target_hp_ratio = None
@@ -308,7 +312,8 @@ class RangedAttackMixin:
         result = {}
         magic_charge_consumed = False
         zap_damage = None
-        if not crab_blocked and not is_piercing and target_entity and player.faction != target_entity.faction:
+        if (not crab_blocked and not wand_ignored and not is_piercing and target_entity
+                and player.faction != target_entity.faction):
             if isinstance(item, SpiritBow):
                 atk_min = item.dmg_min(player.level)
                 atk_max = item.dmg_max(player.level)

@@ -170,6 +170,10 @@ class WandOfFrost(DamageWand):
     def min(self, lvl: int) -> int: return 2 + lvl
     def max(self, lvl: int) -> int: return 8 + 5 * lvl
 
+    def ignores_target(self, target) -> bool:
+        """WandOfFrost.onZap: a frozen target cannot be affected."""
+        return target.has_buff("frost")
+
     def on_hit(self, attacker, defender, damage, floor_mobs=None, tile_x=None, tile_y=None, floor=None, add_event=None):
         if defender is None:
             return
@@ -308,8 +312,7 @@ class WandOfLightning(DamageWand):
             for m in chain_mobs:
                 ctx.proc(m)
                 dmg = round(base_dmg * mult)
-                dr_roll = m.dr_roll()
-                actual = m.take_damage(max(1, dmg - dr_roll))
+                actual = m.take_magic_damage(dmg)
                 if actual > 0:
                     ctx.add_event("DAMAGE", {"target": m.id, "amount": actual, "shock": True}, floor_id=ctx.floor_id)
                     if not m.is_alive:

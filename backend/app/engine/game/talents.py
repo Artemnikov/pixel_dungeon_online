@@ -3,7 +3,7 @@ from typing import List, Optional
 
 from app.engine.game.barkskin import apply_barkskin
 from app.engine.entities.player import Player
-from app.engine.entities.buffs import add_buff, get_buff, remove_buff
+from app.engine.entities.buffs import add_buff, fold_buffs, get_buff, remove_buff
 from app.engine.entities.items.consumables import KingsCrown
 from app.engine.entities.subclasses import (
     Talent,
@@ -266,8 +266,7 @@ class TalentsMixin:
                 continue
             dmg = random.randint(player.get_damage_min(), player.get_damage_max())
             dmg = java_round(dmg * 0.25 * count) // 2 - mob.dr_roll()
-            if getattr(mob, "vulnerable", 0) > 0:
-                dmg = int(dmg * 1.33)
+            dmg = fold_buffs(mob, "post_armor_mult", dmg)
             dmg = max(0, dmg)
             mob.take_damage(dmg)
             self.add_event("DAMAGE", {"target": mob.id, "amount": dmg}, floor_id=floor_id)

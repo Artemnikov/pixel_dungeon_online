@@ -25,7 +25,7 @@ class WandOfCorrosion(Wand):
         lvl = self.level if self.level_known else 0
         return [
             f"Creates a cloud of corrosive gas (tier {2 + lvl}).",
-            f"It currently holds {self.charges} of {self.max_charges} charges.",
+            self._charges_line(),
         ]
 
     def on_hit(self, attacker, defender, damage, floor_mobs=None, tile_x=None, tile_y=None, floor=None, add_event=None):

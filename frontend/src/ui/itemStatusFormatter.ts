@@ -7,6 +7,8 @@ export interface ItemLike {
   volume?: number;
   charges?: number;
   max_charges?: number;
+  level_known?: boolean;
+  cur_charge_known?: boolean;
   charge?: number;
   charge_cap?: number;
   quantity?: number;
@@ -59,7 +61,8 @@ export class WandStatusFormatter implements IItemStatusFormatter {
   }
 
   format(item: ItemLike | null | undefined): ItemStatusResult | null {
-    const charges = item?.charges ?? 0;
+    if (item?.level_known === false) return null;
+    const charges = item?.cur_charge_known === false ? '?' : (item?.charges ?? 0);
     const max = item?.max_charges ?? 0;
     return {
       text: `${charges}/${max}`,

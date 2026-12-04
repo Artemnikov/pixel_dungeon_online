@@ -94,6 +94,15 @@ class HolyWard(BuffType):
 
 
 @register
+class Vulnerable(BuffType):
+    """Vulnerable: attacks on the target deal 33% more damage after armor."""
+    key = "vulnerable"
+
+    def post_armor_mult(self, defender, buff, dmg):
+        return int(dmg * C.VULNERABLE_DAMAGE_MULTIPLIER)
+
+
+@register
 class DeathMark(BuffType):
     """Rogue Death Mark: marked foes take 25% more damage."""
     key = "death_mark"

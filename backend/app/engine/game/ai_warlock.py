@@ -6,7 +6,7 @@ from app.engine.entities.base import Position
 from app.engine.entities.mobs import DKWarlock, Warlock
 from app.engine.entities.player import Player
 from app.engine.game.ai_ranged_common import (
-    ranged_accuracy_roll, ranged_approach, ranged_death_check, ranged_dr_damage,
+    ranged_accuracy_roll, ranged_approach, ranged_death_check, ranged_bolt_damage,
 )
 
 
@@ -51,7 +51,7 @@ def _warlock_zap(game, mob, target, floor, floor_id: int):
         return
 
     dmg = round(random.randint(mob.damage_min, mob.damage_max) * mob.asc_mod)
-    dealt = ranged_dr_damage(game, mob, target, floor_id, dmg, bolt_type, magic=True)
+    dealt = ranged_bolt_damage(game, mob, target, floor_id, dmg, bolt_type)
 
     if dealt > 0:
         proc = getattr(mob, "attack_proc", None)

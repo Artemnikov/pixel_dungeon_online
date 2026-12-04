@@ -315,6 +315,7 @@ class Staff(MeleeWeapon):
         self.imbued_wand = wand
         wand.level_known = True
         wand.cursed_known = True
+        wand.cur_charge_known = True
         self.name = wand.staff_name
         self.update_wand(False)
         self.imbued_wand.charges = min(
@@ -351,7 +352,7 @@ class Staff(MeleeWeapon):
 
     def status(self) -> str:
         if self.imbued_wand is not None:
-            return f"{self.imbued_wand.charges}/{self.imbued_wand.max_charges}"
+            return self.imbued_wand.status()
         return super().status()
 
     def value(self, identified: bool = False) -> int:

@@ -75,8 +75,7 @@ class ScholarsIntuition(TalentType):
 
     def on_wand_used(self, hero, pts, game, wand, in_staff):
         if pts == 2:
-            wand.level_known = True
-            wand.cursed_known = True
+            wand.identify()
 
 
 @register
