@@ -223,11 +223,11 @@ def test_hold_fast_only_gates_the_blocking_shield():
     p.shields = []
     p.add_shield("block", 8, priority=0, decay=5)
     p.add_shield("dew", 8, priority=0, decay=5)
-    p.add_shield("transfusion_shield", 8, priority=1, decay=5)
+    p.add_shield("barrier", 8, priority=1, decay=0)
     run_shield_decay_upkeep(p, False)
     assert p.get_shield("block").amount == 8
     assert p.get_shield("dew").amount < 8
-    assert p.get_shield("transfusion_shield").amount < 8
+    assert p.get_shield("barrier").amount == 8
     run_shield_decay_upkeep(p, True)
     assert p.get_shield("block").amount < 8
 

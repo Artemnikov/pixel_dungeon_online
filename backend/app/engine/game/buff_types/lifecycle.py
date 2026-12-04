@@ -74,7 +74,9 @@ class _Invisible(BuffType):
     """Invisibility / Shadows: `Char.invisible++` while attached."""
 
     def on_attach(self, entity, buff):
+        from app.engine.game.buff_types.rogue import attach_invisibility_followers
         entity.invisible += 1
+        attach_invisibility_followers(entity)
 
     def on_detach(self, entity, buff):
         entity.invisible = max(0, entity.invisible - 1)

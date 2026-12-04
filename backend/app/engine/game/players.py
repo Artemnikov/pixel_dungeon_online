@@ -329,6 +329,7 @@ class PlayersMixin:
             self._grant_guide_pages_for_floor(player, target_floor_id)
 
         self._on_player_floor_switch(player)
+        player.talents.fire("on_floor_entered", self, target_floor_id)
 
     # SPD Adventurer's Guide page IDs (Document.ADVENTURERS_GUIDE page keys).
     # Pages are granted progressively on first floor visits, matching SPD's

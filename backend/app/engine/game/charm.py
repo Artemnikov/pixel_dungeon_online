@@ -53,3 +53,13 @@ def set_barrier(entity, amount: int) -> None:
     elif shield.amount < amount:
         shield.amount = amount
         shield.partial = 0.0
+
+
+def inc_barrier(entity, amount: int) -> None:
+    """`Buff.affect(ch, Barrier.class).incShield(amount)`: adds to the Barrier
+    shield and restarts its decay (an amount of 0 only postpones the decay)."""
+    shield = entity.get_shield("barrier")
+    if shield is None:
+        shield = entity.add_shield("barrier", 0, priority=1, decay=0)
+    shield.amount += amount
+    shield.partial = 0.0

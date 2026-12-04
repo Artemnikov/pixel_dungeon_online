@@ -13,10 +13,12 @@ from app.engine.game.buff_types.warrior import (
     BERSERKING, NORMAL, RECOVERING, BerserkState, current_shield_boost, highest_combo_move, max_shield_boost,
 )
 from app.engine.game.constants import (
+    CLOAK_TURNS_PER_CHARGE, MOMENTUM_ICON_COOLDOWN_TURNS, MOMENTUM_ICON_RUN_TURNS,
     BERSERK_LEVEL_RECOVER_START, BERSERK_MAX_POWER_PER_ENDLESS_RAGE, BERSERK_TURN_RECOVERY_START,
     BROKEN_SEAL_COOLDOWN_START, SEAL_SHIELD,
 )
 from app.engine.game.buff_icons.registry import register_buff
+from app.engine.systems.rogue_prep import PREP_LEVELS, prep_blink_range, prep_ko_threshold, prep_level
 from app.engine.game.buff_icons.spec import (
     BI, NEUTRAL, POSITIVE, IconSpec, brightness, flavour, gate, hardlight, hardlight_rgb, invert, turns, vc,
 )
@@ -234,6 +236,84 @@ SPECS += [
                                       25 + 25 * talent(e, "hold_fast")],
               msg="actors.buffs.holdfast"),),
 ]
+
+def _momentum_icon(e, b) -> int:
+    s = b.state
+    return BI.MOMENTUM if s.stacks > 0 or s.freerun_cooldown > 0 else BI.NONE
+
+
+def _momentum_tint(e, b):
+    s = b.state
+    return hardlight(1, 1, 0) if s.freerun_cooldown == 0 or s.freerun_turns > 0 else hardlight(0.5, 0.5, 1)
+
+
+def _momentum_fade(e, b) -> float:
+    s = b.state
+    if s.freerun_turns > 0:
+        return (MOMENTUM_ICON_RUN_TURNS - s.freerun_turns) / MOMENTUM_ICON_RUN_TURNS
+    if s.freerun_cooldown > 0:
+        return s.freerun_cooldown / MOMENTUM_ICON_COOLDOWN_TURNS
+    return 0.0
+
+
+def _momentum_text(e, b) -> str:
+    s = b.state
+    if s.freerun_turns > 0:
+        return str(s.freerun_turns)
+    return str(s.freerun_cooldown) if s.freerun_cooldown > 0 else ""
+
+
+def _momentum_desc(e, b):
+    s = b.state
+    if s.freerun_turns > 0:
+        return [("running_desc", [s.freerun_turns], "")]
+    if s.freerun_cooldown > 0:
+        return [("resting_desc", [s.freerun_cooldown], "")]
+    return [("momentum_desc", [s.stacks], "")]
+
+
+def _momentum_name(e, b) -> str:
+    s = b.state
+    if s.freerun_turns > 0:
+        return "running"
+    return "resting" if s.freerun_cooldown > 0 else "momentum"
+
+
+_PREP_TINTS = (hardlight(0, 1, 0), hardlight(1, 1, 0), hardlight(1, 0.6, 0), hardlight(1, 0, 0))
+
+
+def _prep_level(b) -> int:
+    return prep_level(b.state.turns_invis)
+
+
+def _prep_desc(e, b):
+    level = _prep_level(b)
+    _req, dmg, rolls = PREP_LEVELS[level]
+    ko = prep_ko_threshold(level, talent(e, "enhanced_lethality"))
+    blink = prep_blink_range(level, talent(e, "assassins_reach"))
+    parts = [("desc", [], ""), ("desc_dmg", [int(dmg * 100), int(ko * 100), int(ko * 20)], "\n\n")]
+    if rolls > 1:
+        parts.append(("desc_dmg_likely", [], " "))
+    if blink > 0:
+        parts.append(("desc_blink", [blink], "\n\n"))
+    parts.append(("desc_invis_time", [b.state.turns_invis], "\n\n"))
+    if level < len(PREP_LEVELS) - 1:
+        parts.append(("desc_invis_next", [PREP_LEVELS[level + 1][0]], "\n"))
+    return parts
+
+
+SPECS += [
+    (IconSpec("momentum", "momentum", _momentum_icon, POSITIVE, _momentum_tint, fade=_momentum_fade,
+              text=_momentum_text, desc=_momentum_desc, msg="actors.buffs.momentum",
+              name_key=_momentum_name),),
+    (IconSpec("preparation", "preparation", BI.PREPARATION, POSITIVE, lambda e, b: _PREP_TINTS[_prep_level(b)],
+              desc=_prep_desc, msg="actors.buffs.preparation"),),
+    (IconSpec("cloak_stealth", "cloaked", BI.INVISIBLE, POSITIVE, brightness(0.6),
+              fade=lambda e, b: (CLOAK_TURNS_PER_CHARGE - b.state.turns_to_cost) / CLOAK_TURNS_PER_CHARGE,
+              text=lambda e, b: str(b.state.turns_to_cost), desc_args=lambda e, b: [b.state.turns_to_cost],
+              msg="items.artifacts.cloakofshadows$cloakstealth"),),
+]
+
 
 def _seal_shielding(e) -> int:
     shield = e.get_shield(SEAL_SHIELD)

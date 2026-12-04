@@ -44,14 +44,6 @@ _SCROLL_VISUALS: dict[str, str] = {
 }
 
 
-def _maybe_proc_inscribed_stealth(game, player) -> None:
-    """Inscribed Stealth talent: reading any scroll grants brief invisibility."""
-    inscribed_stealth = player.subclass_info.talent_info.level("inscribed_stealth")
-    if inscribed_stealth > 0:
-        player.add_buff("invisibility", duration=1.0 * (1 + 2 * inscribed_stealth), level=1)
-        game.add_event("PLAY_SOUND", {"sound": "MELD"}, floor_id=player.floor_id, player_id=player.id)
-
-
 def _teleport_player(game, player) -> None:
     """SPD ScrollOfTeleportation: move the player to a random passable,
     unoccupied cell on their current floor.
@@ -175,7 +167,6 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         candidates = [it.id for it in player_inventory_items(player) if it.id != item.id and PREDICATE[effect](it, game)]
         was_unidentified = item.kind not in game.identified_kinds
         game.identify_kind(item, player)
-        _maybe_proc_inscribed_stealth(game, player)
         if was_unidentified:
             # SPD: reading an unidentified scroll consumes it immediately,
             # before the target-selection dialog even opens.
@@ -301,7 +292,6 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         _consume_item(player, item)
     elif effect == "scroll_of_metamorphosis":
         _consume_item(player, item)
-        _maybe_proc_inscribed_stealth(game, player)
         sound = _SCROLL_SOUNDS.get(effect, "READ")
         visual = _SCROLL_VISUALS.get(effect)
         read_data: dict = {"player": player.id, "item": item.id, "sound": sound}
@@ -408,8 +398,6 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         _consume_item(player, item)
         if enthralled:
             _extra_event_data["enthralled"] = enthralled.id
-
-    _maybe_proc_inscribed_stealth(game, player)
 
     sound = _SCROLL_SOUNDS.get(effect, "READ")
     visual = _SCROLL_VISUALS.get(effect)

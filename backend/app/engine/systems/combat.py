@@ -4,12 +4,11 @@ from typing import Callable, Optional, TYPE_CHECKING
 
 from app.engine.entities.buffs import buff_hooks, fold_buffs
 from app.engine.entities.items.equip import MissileWeapon, Staff
-from app.engine.systems.rogue_prep import (
-    prep_tier, prep_damage_bonus, prep_damage_rolls, prep_ko_threshold,
-)
 from app.engine.entities.talent_enum import Subclass
 from app.engine.game.ascension import asc_mod
-from app.engine.game.constants import FURY_MULT_PRIORITY, STAFF_MELEE_WAND_CHARGE
+from app.engine.game.constants import (
+    FURY_MULT_PRIORITY, STAFF_MELEE_WAND_CHARGE,
+)
 
 if TYPE_CHECKING:
     from app.engine.entities.base import Entity, Position
@@ -52,44 +51,14 @@ def _apply_earthroot_armor(defender, amount: int, depth: int) -> int:
     return amount - blocked
 
 
-def _preparation(attacker: "Entity", defender: "Entity") -> Optional[dict]:
-    """Assassin Preparation effect for a surprise melee strike, or None.
-
-    Returns {ko, dmg_mult, rolls} where `ko` flags an instant kill of a
-    sufficiently-wounded foe. Requires the attacker to be an invisible Assassin
-    with at least one Preparation tier accrued.
-    """
-    info = getattr(attacker, "subclass_info", None)
-    if info is None or info.subclass != "assassin":
-        return None
-    if getattr(attacker, "invisible", 0) <= 0:
-        return None
-    secs = getattr(attacker, "prep_seconds", 0.0)
-    if prep_tier(secs) < 0:
-        return None
-    enhanced_lethality = attacker.talent_info.level("enhanced_lethality")
-    threshold = prep_ko_threshold(secs, enhanced_lethality)
-    if getattr(defender, "is_boss", False) or getattr(defender, "is_miniboss", False):
-        threshold /= 5.0
-    hp_ratio = defender.hp / max(defender.max_hp, 1)
-    return {
-        "ko": hp_ratio < threshold,
-        "dmg_mult": 1.0 + prep_damage_bonus(secs),
-        "rolls": prep_damage_rolls(secs),
-    }
-
-
 # Remake states where SPD's Mob.enemySeen would be false: the mob has not
 # noticed its enemy yet, so any player attack on it counts as a sneak attack.
 _UNAWARE_AI_STATES = ("idle", "sleeping", "wandering", "passive")
 
 # Post-DR/accuracy multipliers, named so balance tuning doesn't require
 # hunting through resolve_*_attack for a bare literal.
-SUCKER_PUNCH_STAGGER_SECONDS = 1.0          # rogue T1: stagger duration per talent point
-SUCKER_PUNCH_TRACKER = "sucker_punch_tracker"
 POINT_BLANK_BONUS_PER_LEVEL = 0.25          # huntress T3: ranged dmg bonus at close range
 FURY_DAMAGE_MULTIPLIER = 1.5
-DEATH_MARK_DAMAGE_MULTIPLIER = 1.25
 VULNERABLE_DAMAGE_MULTIPLIER = 1.33
 DEGRADE_DAMAGE_MULTIPLIER = 0.85
 GRIM_EXECUTE_FRACTION = 0.5                 # fraction of current HP dealt on a Grim proc
@@ -98,8 +67,6 @@ DAZE_ACCURACY_MULTIPLIER = 0.5
 HEX_DEFENSE_MULTIPLIER = 0.75
 WEAKNESS_DAMAGE_MULTIPLIER = 0.67
 BLESS_DAMAGE_MULTIPLIER = 1.2
-PROJECTILE_MOMENTUM_ACCURACY_SCALE = 0.5
-PROJECTILE_MOMENTUM_DAMAGE_PER_LEVEL = 0.15
 
 
 def _can_surprise_attack(attacker: "Entity", weapon=None) -> bool:
@@ -154,18 +121,14 @@ def _alert_defender(defender: "Entity") -> None:
 
 
 def _dispel_stealth(attacker: "Entity") -> None:
-    """Attacking breaks invisibility: clear the invisibility buffs and the
-    cloak's sustained stealth flag. Preparation (Assassin) is NOT cleared
-    here — it persists across stealth windows per design."""
+    """`Invisibility.dispel`: attacking ends every form of invisibility."""
+    from app.engine.game.buff_types.rogue import dispel_invisibility
+    dispel_invisibility(attacker)
     if getattr(attacker, "invisible", 0) > 0:
         attacker.invisible = 0
-    attacker.remove_buff("invisibility")
-    attacker.remove_buff("shadows")
-    if getattr(attacker, "cloak_stealth_active", False):
-        attacker.cloak_stealth_active = False
 
 
-def _roll_damage(attacker: "Entity", result: dict, prep: Optional[dict] = None, defender: Optional["Entity"] = None) -> int:
+def _roll_damage(attacker: "Entity", result: dict, defender: Optional["Entity"] = None) -> int:
     """Roll base damage, applying surprise damage floor if applicable."""
     dmg_min = attacker.get_damage_min()
     dmg_max = attacker.get_damage_max()
@@ -176,19 +139,12 @@ def _roll_damage(attacker: "Entity", result: dict, prep: Optional[dict] = None, 
             diff = dmg_max - dmg_min
             dmg_min = dmg_min + int(diff * floor)
 
-    dmg_roll = attacker.adjust_damage_roll(random.randint(dmg_min, dmg_max))
-    # Preparation: keep the highest of N rolls.
-    if prep is not None:
-        for _ in range(prep["rolls"] - 1):
-            r = attacker.adjust_damage_roll(random.randint(dmg_min, dmg_max))
-            if r > dmg_roll:
-                dmg_roll = r
+    def reroll() -> int:
+        return attacker.adjust_damage_roll(random.randint(dmg_min, dmg_max))
 
-    # Sucker Punch (rogue T1): bonus damage on a surprise attack.
-    if result.get("surprise"):
-        sp = getattr(attacker, "talent_info", None)
-        if sp is not None and sp.level("sucker_punch") > 0:
-            dmg_roll += random.randint(sp.level("sucker_punch"), 2)
+    dmg_roll = reroll()
+    for _p, _s, bt, buff in tuple(buff_hooks(attacker, "attack_damage_roll")):
+        dmg_roll = bt.attack_damage_roll(attacker, buff, dmg_roll, reroll)
 
     if attacker.has_buff("holy_weapon"):
         b = attacker.get_buff("holy_weapon")
@@ -207,22 +163,12 @@ def _roll_damage(attacker: "Entity", result: dict, prep: Optional[dict] = None, 
     return dmg_roll
 
 
-def _apply_sucker_punch_stagger(attacker: "Entity", defender: "Entity") -> None:
-    """Rogue T1 Sucker Punch: a surprise attack staggers the target, blocking
-    its actions and lowering its evasion by 1 for the duration. SPD gates the
-    proc with a permanent per-enemy tracker (SuckerPunchTracker), so each foe
-    can only be staggered by this talent once per run."""
-    sp = getattr(attacker, "talent_info", None)
-    if sp is None or sp.level("sucker_punch") <= 0:
-        return
-    if defender.has_buff(SUCKER_PUNCH_TRACKER):
-        return
-    defender.add_buff(
-        "stagger",
-        duration=sp.level("sucker_punch") * SUCKER_PUNCH_STAGGER_SECONDS,
-        level=1,
-    )
-    defender.add_buff(SUCKER_PUNCH_TRACKER, duration=999999.0, level=1)
+def _knocked_out(attacker: "Entity", defender: "Entity", ko_hooks) -> bool:
+    """`Char.attack`: after the blow, a buff such as Preparation may finish a
+    foe off (`prep.canKO`), whatever the foe's remaining HP."""
+    if not defender.is_alive or defender.faction == attacker.faction:
+        return False
+    return any(bt.attack_ko(attacker, buff, defender) for _p, _s, bt, buff in ko_hooks)
 
 
 def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False) -> int:
@@ -231,7 +177,7 @@ def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Ent
     if ti is None:
         return effective
 
-    effective = attacker.talents.fold("on_attack_proc", effective, defender)
+    effective = attacker.talents.fold("on_attack_proc", effective, defender, result.get("surprise", False))
 
     # Followup Strike (Talent.onAttackProc): a thrown/ranged hit marks the
     # enemy for 5 turns; the next melee hit on it deals +1+points.
@@ -505,15 +451,7 @@ def resolve_melee_attack(
     result["rolled"] = True
     result["crit"] = result["surprise"]
 
-    # Assassin Preparation: instant-KO a wounded foe, else amplify the strike.
-    prep = _preparation(attacker, defender) if result["surprise"] else None
-    if prep is not None and prep["ko"]:
-        hp_before = defender.hp
-        defender.take_damage(max(1, defender.hp))
-        result["damage"] = hp_before
-        result["ko"] = True
-        _dispel_stealth(attacker)
-        return result
+    ko_hooks = tuple(buff_hooks(attacker, "attack_ko"))
 
     # Champion Combined Lethality: Execute non-boss enemies below threshold
     subclass_info = getattr(attacker, "subclass_info", None)
@@ -555,7 +493,7 @@ def resolve_melee_attack(
         if df_buff and df_buff.level > 0:
             dmg_multi *= (1.0 + 0.10 * df_buff.level)
 
-    dmg_roll = _roll_damage(attacker, result, prep, defender=defender)
+    dmg_roll = _roll_damage(attacker, result, defender=defender)
     # ThirteenLeafClover trinket: alters damage roll toward extremes
     if hasattr(attacker, "belongings"):
         from app.engine.entities.trinkets import ThirteenLeafClover as _TLC
@@ -604,8 +542,6 @@ def resolve_melee_attack(
     effective_damage = _apply_post_dr_multipliers(raw_damage, attacker, defender, result, is_ranged=False)
     if isinstance(weapon, Staff):
         effective_damage = attacker.talents.fold("staff_proc", effective_damage, defender, game)
-    if prep is not None:
-        effective_damage = int(effective_damage * prep["dmg_mult"])
     if getattr(attacker, "is_admin", False):
         effective_damage *= 4
     if hasattr(defender, "belongings"):
@@ -614,6 +550,9 @@ def resolve_melee_attack(
 
     hp_before = defender.hp
     actual_damage = deal_attack_damage(defender, effective_damage)
+    if _knocked_out(attacker, defender, ko_hooks):
+        actual_damage += defender.take_damage(max(1, defender.hp))
+        result["ko"] = True
     result["damage"] = actual_damage
     _alert_defender(defender)
 
@@ -711,10 +650,6 @@ def resolve_melee_attack(
     if actual_damage > 0:
         apply_attack_buff_procs(attacker, defender, actual_damage, is_ranged=False, add_event=add_event_fn)
 
-    # Sucker Punch (rogue T1): a surprise attack staggers the target.
-    if result.get("surprise"):
-        _apply_sucker_punch_stagger(attacker, defender)
-
     return result
 
 
@@ -803,9 +738,6 @@ def resolve_ranged_attack(
         result["hit"] = True
     else:
         attack_skill = fold_buffs(attacker, "accuracy", attacker.attack_skill, True)
-        proj_momentum = getattr(attacker, "subclass_info", None) and attacker.subclass_info.talent_info.level("projectile_momentum")
-        if proj_momentum and getattr(attacker, "freerun_seconds", 0) > 0:
-            attack_skill *= 1 + proj_momentum * PROJECTILE_MOMENTUM_ACCURACY_SCALE
         def_ev = fold_buffs(defender, "evasion", defender.get_effective_defense_skill(), True)
         acc_mult = getattr(item, "acc_factor", 1.0)
         acu_roll = random.random() * attack_skill * acc_mult * asc_mod(attacker)
@@ -819,10 +751,14 @@ def resolve_ranged_attack(
     result["rolled"] = True
     result["crit"] = result["surprise"]
 
-    dmg_roll = damage_roll if damage_roll is not None else _roll_damage(attacker, result)
-    proj_momentum = getattr(attacker, "subclass_info", None) and attacker.subclass_info.talent_info.level("projectile_momentum")
-    if proj_momentum and getattr(attacker, "freerun_seconds", 0) > 0:
-        dmg_roll = round(dmg_roll * (1 + PROJECTILE_MOMENTUM_DAMAGE_PER_LEVEL * proj_momentum))
+    ko_hooks = tuple(buff_hooks(attacker, "attack_ko"))
+    if damage_roll is None:
+        dmg_roll = _roll_damage(attacker, result)
+    else:
+        dmg_roll = damage_roll
+        for _p, _s, bt, buff in tuple(buff_hooks(attacker, "attack_damage_roll")):
+            dmg_roll = bt.attack_damage_roll(attacker, buff, dmg_roll, lambda: damage_roll)
+    dmg_roll = fold_buffs(attacker, "missile_damage_roll", dmg_roll)
     if hasattr(attacker, "belongings"):
         from app.engine.entities.rings import sharpshooting_damage_bonus
         dmg_roll += sharpshooting_damage_bonus(attacker)
@@ -852,6 +788,9 @@ def resolve_ranged_attack(
 
     hp_before = defender.hp
     actual_damage = deal_attack_damage(defender, effective_damage)
+    if _knocked_out(attacker, defender, ko_hooks):
+        actual_damage += defender.take_damage(max(1, defender.hp))
+        result["ko"] = True
     result["damage"] = actual_damage
     _alert_defender(defender)
 
@@ -878,10 +817,6 @@ def resolve_ranged_attack(
 
     if actual_damage > 0:
         apply_attack_buff_procs(attacker, defender, actual_damage, is_ranged=True, add_event=add_event_fn)
-
-    # Sucker Punch (rogue T1): a surprise attack staggers the target.
-    if result.get("surprise"):
-        _apply_sucker_punch_stagger(attacker, defender)
 
     # Deadly Followup (Duelist T3): Thrown weapon hit boosts melee attack against target
     ti = getattr(attacker, "talent_info", None)

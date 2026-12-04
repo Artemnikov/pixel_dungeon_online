@@ -91,10 +91,6 @@ export interface Player {
   armor_ability: string;
   warp_beacon: WarpBeaconPlacement | null;
   hunger: number;
-  cloak_stealth_active: boolean;
-  prep_seconds: number;
-  momentum_stacks: number;
-  freerun_seconds: number;
   weapon_charge: number;
   finisher_ready: boolean;
   duel_mode_active: boolean;
@@ -136,6 +132,14 @@ export interface Player {
    * The Berserker's rage while it can still be spent (SPD `Berserk.power`).
    */
   berserk_power: number;
+  /**
+   * Turns the Assassin has stayed invisible (SPD `Preparation.turnsInvis`).
+   */
+  prep_turns: number;
+  /**
+   * The Freerunner's stacks, ready to spend (SPD `Momentum.momentumStacks`).
+   */
+  momentum_stacks: number;
   /**
    * The Gladiator's running combo (SPD `Combo.getComboCount`).
    */
@@ -276,6 +280,7 @@ export interface Player {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -489,6 +494,7 @@ export interface Player {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -703,6 +709,7 @@ export interface Player {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -970,6 +977,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -1184,6 +1192,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -1398,6 +1407,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -1612,6 +1622,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -1826,6 +1837,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -2040,6 +2052,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -2272,6 +2285,7 @@ export interface Bag {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -5298,6 +5312,25 @@ export interface Ration {
   dropped_at: number | null;
   energy: number;
 }
+export interface SupplyRation {
+  kind: "supply_ration";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  energy: number;
+}
 export interface Pasty {
   kind: "pasty";
   id: string;
@@ -5677,6 +5710,7 @@ export interface LostBackpack {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -6437,6 +6471,7 @@ export interface Chest {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -6670,6 +6705,7 @@ export interface VelvetPouch {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -6901,6 +6937,7 @@ export interface ScrollHolder {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -7132,6 +7169,7 @@ export interface MagicalHolster {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -7363,6 +7401,7 @@ export interface PotionBandolier {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit

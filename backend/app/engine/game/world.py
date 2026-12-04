@@ -20,7 +20,8 @@ from app.engine.entities.base import Faction, Position
 from app.engine.entities.player import CharacterClass, Player, hurt_warning_sound
 from app.engine.game.floor_state import FloorState
 from app.engine.game.bleeding import apply_bleeding
-from app.engine.game.constants import KEY_TIME_TO_UNLOCK
+from app.engine.entities.talent_data.tree import base_class
+from app.engine.game.constants import BASE_SEARCH_DISTANCE, KEY_TIME_TO_UNLOCK, ROGUE_SEARCH_DISTANCE
 from app.engine.entities.buffs import remove_roots
 
 _FIRE_CARDINALS = [(0, -1), (1, 0), (0, 1), (-1, 0)]
@@ -764,12 +765,9 @@ class WorldInteractionMixin:
         checked: List[List[int]] = []
         found_secret = False
 
-        wide_search = player.subclass_info.talent_info.level("wide_search")
-        distance = 2 if player.class_type == CharacterClass.ROGUE else 1
-        circular = False
-        if wide_search > 0:
-            distance += 1
-            circular = wide_search == 1
+        distance = ROGUE_SEARCH_DISTANCE if base_class(player.class_type) == CharacterClass.ROGUE else BASE_SEARCH_DISTANCE
+        distance = player.talents.fold("search_distance", distance)
+        circular = player.talents.fold("search_circular", False)
 
         for dy in range(-distance, distance + 1):
             for dx in range(-distance, distance + 1):

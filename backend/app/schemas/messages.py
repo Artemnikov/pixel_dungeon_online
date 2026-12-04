@@ -150,6 +150,10 @@ class TriggerBerserk(_ClientMessageBase):
     type: Literal["TRIGGER_BERSERK"]
 
 
+class TriggerMomentum(_ClientMessageBase):
+    type: Literal["TRIGGER_MOMENTUM"]
+
+
 class PreparationStrike(_ClientMessageBase):
     type: Literal["PREPARATION_STRIKE"]
     target_x: int
@@ -454,6 +458,7 @@ ClientMessage = Annotated[
         UseComboMove,
         UseArmorAbility,
         TriggerBerserk,
+        TriggerMomentum,
         PreparationStrike,
         DuelistFinisher,
         UseWeaponAbility,

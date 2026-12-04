@@ -53,6 +53,13 @@ HOOKS: Tuple[str, ...] = (
     "attack_delay",
     "dr_roll_bonus",
     "mob_defense_proc",
+    "attack_damage_roll",
+    "attack_ko",
+    "loot_chance",
+    "armor_evasion",
+    "deathmarked",
+    "mob_act",
+    "missile_damage_roll",
 )
 
 
@@ -199,6 +206,33 @@ class BuffType:
 
     def mob_defense_proc(self, entity: Any, buff: Any, game: Any, attacker: Any, damage: int) -> None:
         """An attack of `damage` (before armor) is about to land on the mob `entity` (SPD Mob.defenseProc)."""
+
+    def attack_damage_roll(self, attacker: Any, buff: Any, dmg: int, reroll: Any) -> int:
+        """Fold: the attacker's damage roll, given `reroll()` for another (SPD Char.attack's `prep.damageRoll`)."""
+        return dmg
+
+    def attack_ko(self, attacker: Any, buff: Any, defender: Any) -> bool:
+        """Whether the attack that just landed finishes `defender` off (SPD Char.attack's `prep.canKO`)."""
+        return False
+
+    def loot_chance(self, entity: Any, buff: Any, bonus: float) -> float:
+        """Fold: the bonus to a mob's loot chance a hero gives (SPD Mob.lootChance)."""
+        return bonus
+
+    def armor_evasion(self, entity: Any, buff: Any, evasion: float, excess_strength: int) -> float:
+        """Fold: the hero's evasion with armor, given its excess strength (SPD Armor.evasionFactor)."""
+        return evasion
+
+    def deathmarked(self, entity: Any, buff: Any) -> bool:
+        """Whether `entity` stays alive at 0 HP (SPD Char.deathMarked)."""
+        return False
+
+    def missile_damage_roll(self, attacker: Any, buff: Any, dmg: int) -> int:
+        """Fold: the damage roll of a hero's thrown weapon (SPD MissileWeapon.damageRoll)."""
+        return dmg
+
+    def mob_act(self, game: Any, mob: Any, buff: Any, floor: Any, floor_id: int) -> None:
+        """Every upkeep of a mob carrying this buff (SPD Buff.act)."""
 
 
 class Immobilizing(BuffType):

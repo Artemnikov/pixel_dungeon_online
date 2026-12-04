@@ -204,7 +204,8 @@ export interface MyStats {
   armorAbilityCost?: number | null;
   berserkPower?: number;
   invisible?: number;
-  prepSeconds?: number;
+  prepTurns?: number;
+  momentumStacks?: number;
   comboCount?: number;
   weaponCharge?: number;
   maxWeaponCharges?: number;

@@ -462,8 +462,9 @@ class TalentsMixin:
             heal = min(5, player.get_total_max_hp() - player.hp)
             if heal > 0:
                 player.hp += heal
-            cloak = player.belongings.artifact
-            if cloak is not None and getattr(cloak, "kind", "") == "cloak_of_shadows":
+            from app.engine.game.buff_types.rogue import find_cloak
+            cloak = find_cloak(player)
+            if cloak is not None:
                 cloak.charge = min(cloak.charge_cap, cloak.charge + 1)
                 # SPD SupplyRation.satisfy(): ScrollOfRecharging.charge(hero)
                 # is a cosmetic-only helper (energy particle burst, no actual

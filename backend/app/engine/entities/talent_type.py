@@ -36,7 +36,6 @@ HOOKS: Tuple[str, ...] = (
     "on_kill",
     "on_death_mark_kill",
     "on_step",
-    "tick_momentum",
     "eating_time",
     "on_rest",
     "charge_use",
@@ -57,6 +56,13 @@ HOOKS: Tuple[str, ...] = (
     "staff_wand_preserved",
     "on_level_gained",
     "ally_interact_range",
+    "ring_id_speed",
+    "on_item_collected",
+    "on_artifact_used",
+    "search_distance",
+    "search_circular",
+    "mob_notice_chance",
+    "on_floor_entered",
 )
 
 
@@ -108,6 +114,31 @@ class TalentType:
     def on_food_eaten(self, hero: Any, pts: int, game: Any, food_item: Any) -> None:
         """Fire: the hero ate `food_item` (SPD Talent.onFoodEaten)."""
 
+    def ring_id_speed(self, hero: Any, pts: int, mult: float) -> float:
+        """Fold: how many levels' worth of experience a level counts toward identifying a worn ring."""
+        return mult
+
+    def on_item_collected(self, hero: Any, pts: int, item: Any) -> None:
+        """Fire: the hero picked `item` up (SPD Talent.onItemCollected)."""
+
+    def on_floor_entered(self, hero: Any, pts: int, game: Any, floor_id: int) -> None:
+        """Fire: the hero arrived on `floor_id` (SPD GameScene.create)."""
+
+    def on_artifact_used(self, hero: Any, pts: int, game: Any) -> None:
+        """Fire: an artifact's active ability was used (SPD Talent.onArtifactUsed)."""
+
+    def search_distance(self, hero: Any, pts: int, distance: int) -> int:
+        """Fold: how far the hero's search reaches (SPD Hero.search)."""
+        return distance
+
+    def search_circular(self, hero: Any, pts: int, circular: bool) -> bool:
+        """Fold: whether the hero's search is circular rather than square (SPD Hero.search)."""
+        return circular
+
+    def mob_notice_chance(self, hero: Any, pts: int, chance: float, distance: int) -> float:
+        """Fold: the chance a sleeping mob `distance` away notices the hero (SPD Mob.Sleeping.act)."""
+        return chance
+
     def on_potion_used(self, hero: Any, pts: int, game: Any, potion_item: Any) -> None:
         """Fire: the hero drank `potion_item` (SPD Talent.onPotionUsed)."""
 
@@ -120,9 +151,6 @@ class TalentType:
     def on_step(self, hero: Any, pts: int, game: Any, floor_id: int) -> None:
         """Fire: the hero finished a step on `floor_id`."""
 
-    def tick_momentum(self, hero: Any, pts: int) -> None:
-        """Fire: each Freerunner momentum tick."""
-
     def eating_time(self, hero: Any, pts: int, value: float, food_item: Any) -> float:
         """Fold: SPD Food.eatingTime, in turns."""
         return value
@@ -134,8 +162,8 @@ class TalentType:
         """Fold: the armor charge an ability costs (SPD ArmorAbility.chargeUse)."""
         return value
 
-    def on_attack_proc(self, hero: Any, pts: int, dmg: int, enemy: Any) -> int:
-        """Fold: the damage of a hero attack after armor (SPD Talent.onAttackProc)."""
+    def on_attack_proc(self, hero: Any, pts: int, dmg: int, enemy: Any, surprise: bool = False) -> int:
+        """Fold: the damage of a hero attack after armor (SPD Talent.onAttackProc); `surprise` says the foe was surprised."""
         return dmg
 
     def on_item_thrown(self, hero: Any, pts: int, game: Any, item: Any, target: Any) -> None:

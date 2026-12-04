@@ -207,8 +207,6 @@ class MeleeCombatMixin:
         kill talents, and loot/gold drops."""
         target_is_mob = isinstance(target_entity, MobEntity)
         attacker_is_player = isinstance(attacker, Player)
-        if target_is_mob:
-            self.process_death_mark_kill(attacker, target_entity, floor, floor_id)
         if attacker_is_player:
             self.on_kill(attacker, target_entity, floor.mobs, floor_id)
             if hasattr(self, "on_duelist_kill"):

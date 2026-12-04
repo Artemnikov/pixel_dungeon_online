@@ -53,6 +53,9 @@ def run_buff_upkeep(game, entity, floor, floor_id: int, is_player: bool, dt: flo
     for buff in entity.buffs.tick(dt):
         if getattr(buff_type(buff.type), expire)(game, entity, buff, floor, floor_id):
             return False
+    if not is_player:
+        for _p, _s, bt, buff in tuple(entity.buffs.hooked("mob_act")):
+            bt.mob_act(game, entity, buff, floor, floor_id)
     tick_bleeding(game, entity, floor_id)
     tick_deferred_damage(game, entity, floor_id)
     tick_barrier(entity, dt)

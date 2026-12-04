@@ -4,6 +4,7 @@ import uuid
 from typing import Dict, List, Optional
 
 from app.engine.entities.base import ItemBase, Position
+from app.engine.entities.buffs import fold_buffs
 from app.engine.game.constants import party_loot_multiplier
 from app.engine.entities.items.consumables import Gold, GooBlob, Key, KingsCrown, MysteryMeat, PhantomMeat, Seed, TenguMask
 from app.engine.entities.items.equip import ClothArmor, LeatherArmor, MailArmor, make_named_melee_weapon, PlateArmor, ScaleArmor
@@ -96,13 +97,16 @@ def roll_drops(
         alive_n = sum(1 for p in players if getattr(p, "is_alive", True))
         party_mult = party_loot_multiplier(alive_n)
 
+    loot_bonus = 1.0 + sum(fold_buffs(p, "loot_chance", 0.0) for p in players or ())
+
     for entry in mob.loot_table:
         if entry.max_global > 0 and drop_counters.get(entry.item_kind, 0) >= entry.max_global:
             continue
         # chance can exceed 1.0 once party-scaled; each whole point is a
         # guaranteed copy and the remainder is one more Bernoulli trial (same
         # accumulator idiom as the CrackedSpyglass bonus below).
-        chance = entry.chance * party_mult if entry.item_kind in _PARTY_SCALED_KINDS else entry.chance
+        base_chance = entry.chance if entry.chance > 1.0 else min(1.0, entry.chance * loot_bonus)
+        chance = base_chance * party_mult if entry.item_kind in _PARTY_SCALED_KINDS else base_chance
         if entry.decay_key is not None:
             chance *= (1.0 / 3.0) ** drop_counters.get(entry.decay_key, 0)
         count = 0

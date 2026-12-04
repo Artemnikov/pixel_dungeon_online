@@ -4,6 +4,7 @@ import InventoryPane from './InventoryPane';
 import WndBag from './WndBag';
 import AbilityButton from './AbilityButton';
 import BerserkButton from './BerserkButton';
+import MomentumButton from './MomentumButton';
 import PrepStrikeButton from './PrepStrikeButton';
 import ComboDisplay from './ComboDisplay';
 import DuelistFinisherButton from './DuelistFinisherButton';
@@ -16,7 +17,7 @@ function GameHud({
   assetImages,
   onSearch, onInventory, onQuickBag, onSwap,
   onSlotClick, onSlotDoubleClick, onSlotLongPress, onSlotContextMenu,
-  onUseAbility, onTriggerBerserk, onPrepStrike, onUseComboMove,
+  onUseAbility, onTriggerBerserk, onTriggerMomentum, onPrepStrike, onUseComboMove,
   onDuelistFinisher,
   onOpenItem, onContextMenu, onDefaultAction,
   onCloseInventory,
@@ -59,8 +60,13 @@ function GameHud({
       <PrepStrikeButton
         subclass={myStats.subclass}
         invisible={myStats.invisible || 0}
-        prepSeconds={myStats.prepSeconds || 0}
+        prepTurns={myStats.prepTurns || 0}
         onPrepStrike={onPrepStrike}
+      />
+      <MomentumButton
+        subclass={myStats.subclass}
+        momentumStacks={myStats.momentumStacks || 0}
+        onTriggerMomentum={onTriggerMomentum}
       />
       <ComboDisplay
         subclass={myStats.subclass}

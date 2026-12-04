@@ -434,11 +434,13 @@ _BUILDERS: Dict[str, Builder] = {
         True,
     ),
     _msg_type(msg.TriggerBerserk): _free(lambda g, p, m: g.trigger_berserk(p.id), "BERSERK"),
+    _msg_type(msg.TriggerMomentum): _free(lambda g, p, m: g.trigger_momentum(p.id), "MOMENTUM"),
     _msg_type(msg.PreparationStrike): lambda g, p, m: TurnAction(
         _attack_cost(g, p),
         lambda gg, pp, mm: gg.preparation_strike(pp.id, mm.target_x, mm.target_y),
         "STRIKE",
         m,
+        True,
     ),
     _msg_type(msg.DuelistFinisher): lambda g, p, m: TurnAction(
         _attack_cost(g, p),

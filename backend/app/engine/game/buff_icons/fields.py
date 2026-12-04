@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from types import SimpleNamespace
 
-from app.engine.game.buff_icons.core import max_hp, talent
+from app.engine.game.buff_icons.core import max_hp
 from app.engine.game.buff_icons.registry import register_field
 from app.engine.game.buff_icons.spec import (
     BI, NEUTRAL, POSITIVE, IconSpec, brightness, gate, hardlight,
@@ -17,8 +17,6 @@ from app.engine.game.buff_icons.spec import (
 
 HUNGRY = 300.0
 STARVING = 450.0
-PREP_LEVELS = ((1, 0.10, 1), (3, 0.20, 1), (5, 0.35, 2), (9, 0.50, 3))
-CLOAK_TURNS_TO_COST = 4.0
 
 
 def _subclass(e) -> str:
@@ -91,36 +89,6 @@ register_field(lambda e: _src() if getattr(e, "locked_floor_left", None) is not 
     "locked_floor", "floor is locked", BI.LOCKED_FLOOR, NEUTRAL, msg="actors.buffs.lockedfloor"))
 
 
-# --- Momentum (Freerunner) ---------------------------------------------------
-
-def _momentum(e):
-    if _subclass(e) != "freerunner":
-        return None
-    stacks = int(getattr(e, "momentum_stacks", 0) or 0)
-    run = turns(float(getattr(e, "freerun_seconds", 0.0) or 0.0))
-    cooldown = turns(float(getattr(e, "freerun_cooldown", 0.0) or 0.0))
-    if stacks <= 0 and cooldown <= 0 and run <= 0:
-        return None
-    return _src(stacks=stacks, run=run, cooldown=cooldown)
-
-
-def _momentum_desc(e, s):
-    if s.run > 0:
-        return [("running_desc", [s.run], "")]
-    if s.cooldown > 0:
-        return [("resting_desc", [s.cooldown], "")]
-    return [("momentum_desc", [s.stacks], "")]
-
-
-register_field(_momentum, IconSpec(
-    "momentum", "momentum", BI.MOMENTUM, POSITIVE,
-    lambda e, s: hardlight(1, 1, 0) if (s.cooldown == 0 or s.run > 0) else hardlight(0.5, 0.5, 1),
-    fade=lambda e, s: (20 - s.run) / 20.0 if s.run > 0 else (s.cooldown / 30.0 if s.cooldown > 0 else 0.0),
-    text=lambda e, s: str(s.run) if s.run > 0 else (str(s.cooldown) if s.cooldown > 0 else ""),
-    desc=_momentum_desc, msg="actors.buffs.momentum",
-    name_key=lambda e, s: "running" if s.run > 0 else ("resting" if s.cooldown > 0 else "momentum")))
-
-
 # --- MonkEnergy (Monk) ----------------------------------------------------
 
 def _monk(e):
@@ -144,62 +112,6 @@ register_field(_monk, IconSpec(
     fade=lambda e, s: gate(s.cooldown / 5.0),
     text=lambda e, s: str(s.cooldown) if s.cooldown > 0 else "",
     desc=_monk_desc, msg="actors.buffs.monkenergy"))
-
-
-# --- Preparation (Assassin) ---------------------------------------------------
-
-def _prep(e):
-    if _subclass(e) != "assassin":
-        return None
-    secs = float(getattr(e, "prep_seconds", 0.0) or 0.0)
-    if secs <= 0:
-        return None
-    turns_invis = int(secs)
-    level = 0
-    for i, (req, _b, _r) in enumerate(PREP_LEVELS):
-        if turns_invis >= req:
-            level = i
-    return _src(turns=turns_invis, level=level)
-
-
-def _prep_desc(e, s):
-    from app.engine.systems.rogue_prep import PREP_BLINK_RANGES, PREP_KO_THRESHOLDS
-    _req, dmg, rolls = PREP_LEVELS[s.level]
-    ko = PREP_KO_THRESHOLDS[s.level][min(3, talent(e, "enhanced_lethality"))]
-    blink = PREP_BLINK_RANGES[s.level][min(3, talent(e, "assassins_reach"))]
-    parts = [("desc", [], ""), ("desc_dmg", [int(dmg * 100), int(ko * 100), int(ko * 20)], "\n\n")]
-    if rolls > 1:
-        parts.append(("desc_dmg_likely", [], " "))
-    if blink > 0:
-        parts.append(("desc_blink", [blink], "\n\n"))
-    parts.append(("desc_invis_time", [s.turns], "\n\n"))
-    if s.level < len(PREP_LEVELS) - 1:
-        parts.append(("desc_invis_next", [PREP_LEVELS[s.level + 1][0]], "\n"))
-    return parts
-
-
-_PREP_TINTS = (hardlight(0, 1, 0), hardlight(1, 1, 0), hardlight(1, 0.6, 0), hardlight(1, 0, 0))
-
-register_field(_prep, IconSpec(
-    "preparation", "preparation", BI.PREPARATION, POSITIVE, lambda e, s: _PREP_TINTS[s.level],
-    desc=_prep_desc, msg="actors.buffs.preparation"))
-
-
-# --- CloakOfShadows.cloakStealth ---------------------------------------------
-
-def _cloak(e):
-    if not getattr(e, "cloak_stealth_active", False):
-        return None
-    from app.engine.game.rogue import CLOAK_DRAIN_INTERVAL
-    accum = float(getattr(e, "_cloak_drain_accum", 0.0) or 0.0)
-    return _src(turns_to_cost=turns(CLOAK_DRAIN_INTERVAL - accum))
-
-
-register_field(_cloak, IconSpec(
-    "cloak_stealth", "cloaked", BI.INVISIBLE, POSITIVE, brightness(0.6),
-    fade=lambda e, s: (CLOAK_TURNS_TO_COST - s.turns_to_cost) / CLOAK_TURNS_TO_COST,
-    text=lambda e, s: str(s.turns_to_cost), desc_args=lambda e, s: [s.turns_to_cost],
-    msg="items.artifacts.cloakofshadows$cloakstealth"))
 
 
 # --- Duelist / Cleric ability state -----------------------------------------

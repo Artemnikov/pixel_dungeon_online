@@ -156,7 +156,7 @@ def _heal_ward(ward, factor: float) -> None:
 
 def _transfuse_ally(game, floor, ch, multi: float) -> None:
     healing = java_round(ELEMENTAL_BLAST_TRANSFUSION_HEAL * multi)
-    max_hp = ch.get_total_max_hp()
+    max_hp = ch.get_total_max_hp() if isinstance(ch, Player) else ch.max_hp
     shielding = ch.hp + healing - max_hp
     if shielding > 0:
         healing -= shielding

@@ -93,31 +93,6 @@ def test_passive_stats_farsight_modifier():
     assert eff_vd == 10
 
 
-def test_speedy_stealth_speed_modifier():
-    game = _make_game()
-    player = _make_player(game)
-    player.subclass_info.talent_info.talents[Talent.SPEEDY_STEALTH] = 3
-    player.invisible = 5
-
-    speed = player.talents.fold("movement_speed", 1.0)
-    assert speed == 2.0
-
-    player.invisible = 0
-    speed_normal = player.talents.fold("movement_speed", 1.0)
-    assert speed_normal == 1.0
-
-
-def test_speedy_stealth_momentum_trigger():
-    game = _make_game()
-    player = _make_player(game, "rogue")
-    player.subclass_info.talent_info.talents[Talent.SPEEDY_STEALTH] = 1
-    player.invisible = 5
-    player.momentum_stacks = 0
-
-    player.talents.fire("tick_momentum")
-    assert player.momentum_stacks == 2
-
-
 def test_hearty_meal_eat_trigger():
     game = _make_game()
     player = _make_player(game)

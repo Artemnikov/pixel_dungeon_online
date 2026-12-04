@@ -40,10 +40,9 @@ def gain_artifact_exp(item, amount: int) -> None:
 
 class CloakOfShadows(Artifact):
     # The Rogue's signature artifact. Toggling STEALTH turns the hero invisible,
-    # draining one charge every few seconds (see tick.py's cloak drain). It self-
-    # levels with use (charge_cap grows 3 -> 10). Charge regenerates while not
-    # stealthed. Mirrors SPD's CloakOfShadows; turn-based timers are recast as
-    # real seconds for this engine.
+    # draining one charge every 4 turns (buff_types/rogue.py's CloakStealth). It
+    # self-levels with use (charge_cap grows 3 -> 10) and recharges while not
+    # stealthed (CloakRecharge). Mirrors SPD's CloakOfShadows.
     kind: Literal["cloak_of_shadows"] = "cloak_of_shadows"
     name: str = "Cloak of Shadows"
     type: str = "artifact"
@@ -62,10 +61,10 @@ class CloakOfShadows(Artifact):
         base = super().actions(player)
         if player is None:
             return base
-        light_cloak = player.talent_info.has("light_cloak")
+        light_cloak = player.talents.has("light_cloak")
         usable = (player.belongings.is_equipped(self.id) or light_cloak) and not self.cursed
-        has_charge = self.charge > 0 or player.cloak_stealth_active
-        if usable and has_charge:
+        has_charge = self.charge > 0 or player.has_buff("cloak_stealth")
+        if usable and has_charge and not player.has_buff("magic_immune"):
             return [Action.STEALTH] + base
         return base
 

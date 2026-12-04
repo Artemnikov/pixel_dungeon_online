@@ -29,6 +29,10 @@ from app.engine.entities.mobs import (
     Goo,
     Skeleton, Thief, DM100, Guard, Necromancer,
 )
+from app.engine.dungeon.spd_levelgen.run_state import CachedRationsSlot
+from app.engine.game.buff_types.rogue import (
+    cached_rations_count_up, cached_rations_dropped, cached_rations_points,
+)
 from app.engine.game.constants import MAX_FLOOR_ID, MOB_LIMIT_MAX, SEWERS_MAX_FLOOR, PRISON_MAX_FLOOR
 from app.engine.game.spd_adapter import gen_level_to_floor_state
 from app.engine.dungeon.spd_levelgen.run_state import is_boss_level
@@ -180,6 +184,16 @@ class GenerationMixin:
                         del floor.items[item_id]
                         floor.items[fake_chest.id] = fake_chest
 
+    def _cached_rations_slots(self) -> list:
+        """The Cached Rations talent of each hero in the party, with that
+        hero's own `CachedRationsDropped` counter."""
+        slots = []
+        for hero in self.players.values():
+            pts = cached_rations_points(hero)
+            if pts > 0:
+                slots.append((hero, CachedRationsSlot(pts, cached_rations_dropped(hero))))
+        return slots
+
     def _generate_floor_spd(self, depth: int) -> FloorState:
         import random
         from app.engine.dungeon.spd_random import SPDRandom
@@ -207,8 +221,14 @@ class GenerationMixin:
             gen_level, _rooms = build_boss_floor(rng, depth, self.run_state,
                                                  challenged="stronger_bosses" in self.challenges)
         else:
+            slots = self._cached_rations_slots()
+            self.run_state.cached_rations = [slot for _hero, slot in slots]
             gen_level, _rooms = build_floor(rng, depth, self.run_state,
                                             mossy_chance, trap_chance)
+            self.run_state.cached_rations = []
+            for hero, slot in slots:
+                if slot.dropped > cached_rations_dropped(hero):
+                    cached_rations_count_up(hero, slot.dropped - cached_rations_dropped(hero))
         rng.pop_generator()
 
         floor = gen_level_to_floor_state(gen_level, depth)

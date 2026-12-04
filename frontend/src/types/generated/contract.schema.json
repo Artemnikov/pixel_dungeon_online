@@ -1212,6 +1212,7 @@
                 "stone_of_flock": "#/$defs/StoneOfFlock",
                 "stone_of_intuition": "#/$defs/StoneOfIntuition",
                 "stone_of_shock": "#/$defs/StoneOfShock",
+                "supply_ration": "#/$defs/SupplyRation",
                 "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -1650,6 +1651,9 @@
               },
               {
                 "$ref": "#/$defs/Ration"
+              },
+              {
+                "$ref": "#/$defs/SupplyRation"
               },
               {
                 "$ref": "#/$defs/Pasty"
@@ -2093,6 +2097,7 @@
                   "stone_of_flock": "#/$defs/StoneOfFlock",
                   "stone_of_intuition": "#/$defs/StoneOfIntuition",
                   "stone_of_shock": "#/$defs/StoneOfShock",
+                  "supply_ration": "#/$defs/SupplyRation",
                   "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -2531,6 +2536,9 @@
                 },
                 {
                   "$ref": "#/$defs/Ration"
+                },
+                {
+                  "$ref": "#/$defs/SupplyRation"
                 },
                 {
                   "$ref": "#/$defs/Pasty"
@@ -2950,6 +2958,7 @@
                   "stone_of_flock": "#/$defs/StoneOfFlock",
                   "stone_of_intuition": "#/$defs/StoneOfIntuition",
                   "stone_of_shock": "#/$defs/StoneOfShock",
+                  "supply_ration": "#/$defs/SupplyRation",
                   "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -3388,6 +3397,9 @@
                 },
                 {
                   "$ref": "#/$defs/Ration"
+                },
+                {
+                  "$ref": "#/$defs/SupplyRation"
                 },
                 {
                   "$ref": "#/$defs/Pasty"
@@ -3807,6 +3819,7 @@
                   "stone_of_flock": "#/$defs/StoneOfFlock",
                   "stone_of_intuition": "#/$defs/StoneOfIntuition",
                   "stone_of_shock": "#/$defs/StoneOfShock",
+                  "supply_ration": "#/$defs/SupplyRation",
                   "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -4245,6 +4258,9 @@
                 },
                 {
                   "$ref": "#/$defs/Ration"
+                },
+                {
+                  "$ref": "#/$defs/SupplyRation"
                 },
                 {
                   "$ref": "#/$defs/Pasty"
@@ -4664,6 +4680,7 @@
                   "stone_of_flock": "#/$defs/StoneOfFlock",
                   "stone_of_intuition": "#/$defs/StoneOfIntuition",
                   "stone_of_shock": "#/$defs/StoneOfShock",
+                  "supply_ration": "#/$defs/SupplyRation",
                   "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -5102,6 +5119,9 @@
                 },
                 {
                   "$ref": "#/$defs/Ration"
+                },
+                {
+                  "$ref": "#/$defs/SupplyRation"
                 },
                 {
                   "$ref": "#/$defs/Pasty"
@@ -5521,6 +5541,7 @@
                   "stone_of_flock": "#/$defs/StoneOfFlock",
                   "stone_of_intuition": "#/$defs/StoneOfIntuition",
                   "stone_of_shock": "#/$defs/StoneOfShock",
+                  "supply_ration": "#/$defs/SupplyRation",
                   "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -5959,6 +5980,9 @@
                 },
                 {
                   "$ref": "#/$defs/Ration"
+                },
+                {
+                  "$ref": "#/$defs/SupplyRation"
                 },
                 {
                   "$ref": "#/$defs/Pasty"
@@ -6378,6 +6402,7 @@
                   "stone_of_flock": "#/$defs/StoneOfFlock",
                   "stone_of_intuition": "#/$defs/StoneOfIntuition",
                   "stone_of_shock": "#/$defs/StoneOfShock",
+                  "supply_ration": "#/$defs/SupplyRation",
                   "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -6816,6 +6841,9 @@
                 },
                 {
                   "$ref": "#/$defs/Ration"
+                },
+                {
+                  "$ref": "#/$defs/SupplyRation"
                 },
                 {
                   "$ref": "#/$defs/Pasty"
@@ -8917,6 +8945,7 @@
                 "stone_of_flock": "#/$defs/StoneOfFlock",
                 "stone_of_intuition": "#/$defs/StoneOfIntuition",
                 "stone_of_shock": "#/$defs/StoneOfShock",
+                "supply_ration": "#/$defs/SupplyRation",
                 "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -9355,6 +9384,9 @@
               },
               {
                 "$ref": "#/$defs/Ration"
+              },
+              {
+                "$ref": "#/$defs/SupplyRation"
               },
               {
                 "$ref": "#/$defs/Pasty"
@@ -15148,6 +15180,7 @@
                 "stone_of_flock": "#/$defs/StoneOfFlock",
                 "stone_of_intuition": "#/$defs/StoneOfIntuition",
                 "stone_of_shock": "#/$defs/StoneOfShock",
+                "supply_ration": "#/$defs/SupplyRation",
                 "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -15586,6 +15619,9 @@
               },
               {
                 "$ref": "#/$defs/Ration"
+              },
+              {
+                "$ref": "#/$defs/SupplyRation"
               },
               {
                 "$ref": "#/$defs/Pasty"
@@ -16119,6 +16155,7 @@
                 "stone_of_flock": "#/$defs/StoneOfFlock",
                 "stone_of_intuition": "#/$defs/StoneOfIntuition",
                 "stone_of_shock": "#/$defs/StoneOfShock",
+                "supply_ration": "#/$defs/SupplyRation",
                 "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -16557,6 +16594,9 @@
               },
               {
                 "$ref": "#/$defs/Ration"
+              },
+              {
+                "$ref": "#/$defs/SupplyRation"
               },
               {
                 "$ref": "#/$defs/Pasty"
@@ -19401,22 +19441,6 @@
           "default": 0.0,
           "type": "number"
         },
-        "cloak_stealth_active": {
-          "default": false,
-          "type": "boolean"
-        },
-        "prep_seconds": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "momentum_stacks": {
-          "default": 0,
-          "type": "integer"
-        },
-        "freerun_seconds": {
-          "default": 0.0,
-          "type": "number"
-        },
         "weapon_charge": {
           "default": 0.0,
           "type": "number"
@@ -19642,6 +19666,16 @@
           "readOnly": true,
           "type": "number"
         },
+        "prep_turns": {
+          "description": "Turns the Assassin has stayed invisible (SPD `Preparation.turnsInvis`).",
+          "readOnly": true,
+          "type": "integer"
+        },
+        "momentum_stacks": {
+          "description": "The Freerunner's stacks, ready to spend (SPD `Momentum.momentumStacks`).",
+          "readOnly": true,
+          "type": "integer"
+        },
         "combo_count": {
           "description": "The Gladiator's running combo (SPD `Combo.getComboCount`).",
           "readOnly": true,
@@ -19831,6 +19865,7 @@
                 "stone_of_flock": "#/$defs/StoneOfFlock",
                 "stone_of_intuition": "#/$defs/StoneOfIntuition",
                 "stone_of_shock": "#/$defs/StoneOfShock",
+                "supply_ration": "#/$defs/SupplyRation",
                 "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -20271,6 +20306,9 @@
                 "$ref": "#/$defs/Ration"
               },
               {
+                "$ref": "#/$defs/SupplyRation"
+              },
+              {
                 "$ref": "#/$defs/Pasty"
               },
               {
@@ -20685,6 +20723,7 @@
                   "stone_of_flock": "#/$defs/StoneOfFlock",
                   "stone_of_intuition": "#/$defs/StoneOfIntuition",
                   "stone_of_shock": "#/$defs/StoneOfShock",
+                  "supply_ration": "#/$defs/SupplyRation",
                   "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -21123,6 +21162,9 @@
                 },
                 {
                   "$ref": "#/$defs/Ration"
+                },
+                {
+                  "$ref": "#/$defs/SupplyRation"
                 },
                 {
                   "$ref": "#/$defs/Pasty"
@@ -21542,6 +21584,7 @@
                   "stone_of_flock": "#/$defs/StoneOfFlock",
                   "stone_of_intuition": "#/$defs/StoneOfIntuition",
                   "stone_of_shock": "#/$defs/StoneOfShock",
+                  "supply_ration": "#/$defs/SupplyRation",
                   "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -21982,6 +22025,9 @@
                   "$ref": "#/$defs/Ration"
                 },
                 {
+                  "$ref": "#/$defs/SupplyRation"
+                },
+                {
                   "$ref": "#/$defs/Pasty"
                 },
                 {
@@ -22290,10 +22336,6 @@
         "armor_ability",
         "warp_beacon",
         "hunger",
-        "cloak_stealth_active",
-        "prep_seconds",
-        "momentum_stacks",
-        "freerun_seconds",
         "weapon_charge",
         "finisher_ready",
         "duel_mode_active",
@@ -22328,6 +22370,8 @@
         "powered_ally_id",
         "last_used_inscription",
         "berserk_power",
+        "prep_turns",
+        "momentum_stacks",
         "combo_count",
         "inventory",
         "equipped_weapon",
@@ -22726,6 +22770,7 @@
                 "stone_of_flock": "#/$defs/StoneOfFlock",
                 "stone_of_intuition": "#/$defs/StoneOfIntuition",
                 "stone_of_shock": "#/$defs/StoneOfShock",
+                "supply_ration": "#/$defs/SupplyRation",
                 "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -23164,6 +23209,9 @@
               },
               {
                 "$ref": "#/$defs/Ration"
+              },
+              {
+                "$ref": "#/$defs/SupplyRation"
               },
               {
                 "$ref": "#/$defs/Pasty"
@@ -28811,6 +28859,7 @@
                 "stone_of_flock": "#/$defs/StoneOfFlock",
                 "stone_of_intuition": "#/$defs/StoneOfIntuition",
                 "stone_of_shock": "#/$defs/StoneOfShock",
+                "supply_ration": "#/$defs/SupplyRation",
                 "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -29249,6 +29298,9 @@
               },
               {
                 "$ref": "#/$defs/Ration"
+              },
+              {
+                "$ref": "#/$defs/SupplyRation"
               },
               {
                 "$ref": "#/$defs/Pasty"
@@ -34855,6 +34907,113 @@
         "metamorphed_talents"
       ]
     },
+    "SupplyRation": {
+      "properties": {
+        "kind": {
+          "const": "supply_ration",
+          "default": "supply_ration",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Supply Ration",
+          "type": "string"
+        },
+        "type": {
+          "default": "food",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 1,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": false,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "regular",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "energy": {
+          "default": 200,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "energy"
+      ]
+    },
     "TalentInfo": {
       "properties": {
         "talents": {
@@ -36277,6 +36436,7 @@
                 "stone_of_flock": "#/$defs/StoneOfFlock",
                 "stone_of_intuition": "#/$defs/StoneOfIntuition",
                 "stone_of_shock": "#/$defs/StoneOfShock",
+                "supply_ration": "#/$defs/SupplyRation",
                 "talisman_of_foresight": "#/$defs/TalismanOfForesight",
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
@@ -36715,6 +36875,9 @@
               },
               {
                 "$ref": "#/$defs/Ration"
+              },
+              {
+                "$ref": "#/$defs/SupplyRation"
               },
               {
                 "$ref": "#/$defs/Pasty"

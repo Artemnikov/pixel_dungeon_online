@@ -144,6 +144,31 @@
 .prep-btn-bar { width: 60px; height: 4px; background: #1a1a22; border-radius: 2px; overflow: hidden; }
 .prep-btn-fill { height: 100%; background: #4a4; border-radius: 2px; transition: width 0.15s; }
 
+/* --- Momentum button --- */
+.momentum-btn-container {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  z-index: 300;
+  padding: 4px;
+}
+.momentum-btn {
+  background: #2a2a1a;
+  border: 2px solid #663;
+  border-radius: 6px;
+  color: #ffc;
+  cursor: pointer;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  padding: 4px 12px;
+  line-height: 1;
+}
+.momentum-btn:hover {
+  border-color: #aa4;
+  background: #3a3a1a;
+}
+.momentum-btn-label { white-space: nowrap; }
+
 /* --- Combo display --- */
 .combo-container {
   position: absolute;

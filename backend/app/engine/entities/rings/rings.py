@@ -342,6 +342,11 @@ def energy_wand_multiplier(player: "Player") -> float:
     return 1.175 ** L
 
 
+def energy_artifact_multiplier(player: "Player") -> float:
+    """SPD RingOfEnergy.artifactChargeMultiplier: artifact recharge *= 1.175^L."""
+    return 1.175 ** ring_buffed_bonus(player, "energy")
+
+
 def energy_armor_charge_multiplier(player: "Player") -> float:
     """SPD RingOfEnergy.armorChargeMultiplier: class armor charge *= 1.175^L."""
     return ENERGY_ARMOR_CHARGE_BASE ** ring_buffed_bonus(player, "energy")

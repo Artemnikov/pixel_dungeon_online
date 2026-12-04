@@ -103,15 +103,6 @@ class Vulnerable(BuffType):
 
 
 @register
-class DeathMark(BuffType):
-    """Rogue Death Mark: marked foes take 25% more damage."""
-    key = "death_mark"
-
-    def damage_taken_mult(self, defender, buff, dmg):
-        return int(dmg * C.DEATH_MARK_DAMAGE_MULTIPLIER)
-
-
-@register
 class Degrade(BuffType):
     """Degrade: 15% less damage dealt."""
     key = "degrade"

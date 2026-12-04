@@ -95,7 +95,8 @@ function App() {
     armorAbilityCost: null,
     berserkPower: 0,
     invisible: 0,
-    prepSeconds: 0,
+    prepTurns: 0,
+    momentumStacks: 0,
     comboCount: 0,
     talentLevels: {},
     talentPoints: {},
@@ -446,6 +447,7 @@ function App() {
             onSlotContextMenu={(item, idx) => modals.openQuickslotPicker(idx)}
             onUseAbility={sendUseAbility}
             onTriggerBerserk={() => send({ type: 'TRIGGER_BERSERK' })}
+            onTriggerMomentum={() => send({ type: 'TRIGGER_MOMENTUM' })}
             onPrepStrike={sendPrepStrike}
             onUseComboMove={sendUseComboMove}
             onDuelistFinisher={sendDuelistFinisher}

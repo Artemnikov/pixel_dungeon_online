@@ -547,25 +547,8 @@ class Player(Entity):
 
     _pending_seal: Optional[Dict[str, Any]] = None
 
-    # --- Rogue ----------------------------------------------------------------
-    # Cloak of Shadows sustained stealth: while active the hero is invisible and
-    # the cloak bleeds charge (see tick.py). `_cloak_drain_accum` accumulates
-    # real seconds toward the next charge drain; `_cloak_recharge_accum` toward
-    # the next regenerated charge while not stealthed.
     # Hunger: 0=full, 300=hungry warning, 450=starving (takes damage)
     hunger: float = 0.0
-
-    cloak_stealth_active: bool = False
-    _cloak_drain_accum: float = 0.0
-    _cloak_recharge_accum: float = 0.0
-    # Assassin Preparation: real seconds spent invisible this stealth window.
-    # Drives the surprise damage tier / KO threshold / blink range (see combat).
-    prep_seconds: float = 0.0
-    # Freerunner Momentum: stacks build per move and decay while standing still;
-    # spending them grants a short freerun (speed + evasion).
-    momentum_stacks: int = 0
-    _momentum_decay_accum: float = 0.0
-    freerun_seconds: float = 0.0
 
     # --- Duelist --------------------------------------------------------------
     # Weapon charge: fractional/integer capacity scaling with level and subclass.
@@ -721,6 +704,20 @@ class Player(Entity):
         """The Berserker's rage while it can still be spent (SPD `Berserk.power`)."""
         buff = self.buffs.get("berserk")
         return buff.state.power if buff is not None and buff.state.mode == "normal" else 0.0
+
+    @computed_field
+    @property
+    def prep_turns(self) -> int:
+        """Turns the Assassin has stayed invisible (SPD `Preparation.turnsInvis`)."""
+        from app.engine.game.buff_types.rogue import preparation_turns
+        return preparation_turns(self)
+
+    @computed_field
+    @property
+    def momentum_stacks(self) -> int:
+        """The Freerunner's stacks, ready to spend (SPD `Momentum.momentumStacks`)."""
+        buff = self.buffs.get("momentum")
+        return buff.state.stacks if buff is not None else 0
 
     @computed_field
     @property
@@ -905,11 +902,9 @@ class Player(Entity):
                 base = int(base / (1.5 ** deficit))
             excess_str = max(0, self.get_effective_strength() - a.strength_requirement)
 
-        ea = self.subclass_info.talent_info.level(Talent.EVASIVE_ARMOR)
-        if ea > 0 and self.freerun_seconds > 0:
-            base += self.level // 2 + excess_str * ea
         from app.engine.entities.rings import evasion_multiplier
         base = int(base * evasion_multiplier(self))
+        base = int(fold_buffs(self, "armor_evasion", base, excess_str))
         # FerretTuft trinket: multiplies evasion
         from app.engine.entities.trinkets import FerretTuft as _FerretTuft
         from app.engine.entities.trinkets import trinket_level
@@ -950,6 +945,7 @@ class Player(Entity):
         ok = self.belongings.backpack.collect(item)
         if ok:
             self.quickslot.replace_placeholder(item)
+            self.talents.fire("on_item_collected", item)
         return ok
 
     def add_key(self, key_id: str, depth: int, name: str = "", quantity: int = 1) -> None:
@@ -1054,12 +1050,6 @@ class Player(Entity):
         for _p, _s, bt, buff in tuple(self.buffs.hooked("defense_proc")):
             raw_damage = bt.defense_proc(self, buff, raw_damage, attacker)
 
-        # Protective Shadows (rogue T1): DR while invisible
-        ps = self.subclass_info.talent_info.level("protective_shadows")
-        if ps > 0 and self.invisible > 0:
-            dr_pct = 0.08 * ps
-            raw_damage = max(0, raw_damage - int(raw_damage * dr_pct))
-
         # CapeOfThorns.Thorns.proc (Hero.defenseProc).
         from app.engine.game.cape_of_thorns import thorns_proc
         raw_damage, hit_back = thorns_proc(self, raw_damage, attacker)
@@ -1120,7 +1110,7 @@ class Player(Entity):
         for ring in self.belongings.equipped_slots():
             if not isinstance(ring, Ring) or ring.is_identified():
                 continue
-            ring.levels_to_id -= 1.0
+            ring.levels_to_id -= self.talents.fold("ring_id_speed", 1.0)
             if ring.levels_to_id <= 0:
                 ring.level_known = True
                 ring.cursed_known = True

@@ -206,9 +206,10 @@ class WandOfTransfusion(DamageWand):
         if defender is None or attacker is None:
             return
         if defender.has_buff("charm"):
+            from app.engine.game.charm import set_barrier
             lvl = max(0, self.level)
             shield_amt = round(2 * (5 + lvl) * Wand.proc_chance_multiplier(attacker))
-            attacker.add_shield("transfusion_shield", shield_amt, priority=1, decay=5)
+            set_barrier(attacker, shield_amt)
 
     def zap_deals_damage(self, target, hero) -> bool:
         """WandOfTransfusion.onZap: only an undead foe takes the damage roll."""
@@ -239,6 +240,6 @@ class WandOfTransfusion(DamageWand):
             ctx.add_event("HEAL", {"target": target.id, "amount": healing}, floor_id=ctx.floor_id)
             player.take_damage(self_dmg)
         else:
-            player.add_shield("transfusion_shield", 5 + lvl, priority=1, decay=5)
+            set_barrier(player, 5 + lvl)
             if "UNDEAD" not in (getattr(target, "properties", None) or []):
                 apply_charm(target, player.id, 5.0)

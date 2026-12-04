@@ -1,26 +1,26 @@
 import { useTranslation } from 'react-i18next';
 
 const PREP_TIERS = [
-  { min: 1.0, labelKey: 'Tier 0', dmg: '+10%' },
-  { min: 3.0, labelKey: 'Tier 1', dmg: '+20%' },
-  { min: 5.0, labelKey: 'Tier 2', dmg: '+35%' },
-  { min: 9.0, labelKey: 'Tier 3', dmg: '+50%' },
+  { min: 1, labelKey: 'Tier 0', dmg: '+10%' },
+  { min: 3, labelKey: 'Tier 1', dmg: '+20%' },
+  { min: 5, labelKey: 'Tier 2', dmg: '+35%' },
+  { min: 9, labelKey: 'Tier 3', dmg: '+50%' },
 ];
 
 export default function PrepStrikeButton({
   subclass,
   invisible,
-  prepSeconds,
+  prepTurns,
   onPrepStrike,
 }) {
   const { t } = useTranslation();
-  if (subclass !== 'assassin' || !invisible || !prepSeconds || prepSeconds < 1.0) {
+  if (subclass !== 'assassin' || !invisible || !prepTurns || prepTurns < 1) {
     return null;
   }
 
   let tier = -1;
   for (let i = PREP_TIERS.length - 1; i >= 0; i--) {
-    if (prepSeconds >= PREP_TIERS[i].min) { tier = i; break; }
+    if (prepTurns >= PREP_TIERS[i].min) { tier = i; break; }
   }
 
   const info = tier >= 0 ? PREP_TIERS[tier] : null;
@@ -31,7 +31,7 @@ export default function PrepStrikeButton({
         type="button"
         className="prep-btn"
         onClick={() => onPrepStrike?.()}
-        title={t('combat.prepTooltip', { tier: info?.labelKey || '?', dmg: info?.dmg || '?', secs: Math.round(prepSeconds) })}
+        title={t('combat.prepTooltip', { tier: info?.labelKey || '?', dmg: info?.dmg || '?', secs: prepTurns })}
       >
         <div className="prep-btn-label">
           {t('combat.prepStrike')}
@@ -39,7 +39,7 @@ export default function PrepStrikeButton({
         </div>
         <div className="prep-btn-bar">
           <div className="prep-btn-fill" style={{
-            width: `${Math.min(100, (prepSeconds / 9) * 100)}%`
+            width: `${Math.min(100, (prepTurns / 9) * 100)}%`
           }} />
         </div>
       </button>

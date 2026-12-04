@@ -21,10 +21,14 @@ from app.engine.dungeon.spd_levelgen.geom import _to_f32, build_distance_map_lim
 from app.engine.dungeon.spd_levelgen.level import Feeling, GenLevel, assign_feeling
 from app.engine.dungeon.spd_levelgen.mob_spawner import GenMob
 from app.engine.dungeon.spd_levelgen.room import Room
-from app.engine.dungeon.spd_levelgen.room_types import StandardRoom
+from app.engine.dungeon.spd_levelgen.room_types import SecretRoom, ShopRoom, SpecialRoom, StandardRoom
 from app.engine.dungeon.spd_levelgen.run_state import (
-    RunState, SPAWN_GOLDEN_KEY, SPAWN_GUIDE_PAGE_INTRO, GUIDE_PAGE_ORDER,
+    CachedRationsSlot, RunState, SPAWN_GOLDEN_KEY, SPAWN_GUIDE_PAGE_INTRO, SPAWN_SUPPLY_RATION, GUIDE_PAGE_ORDER,
     is_boss_level, region_for_depth,
+)
+from app.engine.game.constants import (
+    CACHED_RATIONS_BASE_COUNT, CACHED_RATIONS_COUNT_STEP, CACHED_RATIONS_FIRST_FLOOR,
+    CACHED_RATIONS_LATE_COUNT, CACHED_RATIONS_PER_POINT,
 )
 from app.engine.dungeon.spd_levelgen.caves_painter import CavesPainter
 from app.engine.dungeon.spd_levelgen.regular_painter import RegularPainter
@@ -416,6 +420,31 @@ def random_drop_cell(rng: SPDRandom, level: GenLevel, room_type=StandardRoom) ->
     return -1
 
 
+def _drop_cached_ration(rng: SPDRandom, level: GenLevel, depth: int, slot: CachedRationsSlot) -> None:
+    """The Cached Rations talent block of RegularLevel.createItems: a supply
+    ration chest in a special room, on floors 2/4/7 up to 2 + 2 per point."""
+    target_floor = CACHED_RATIONS_FIRST_FLOOR + slot.dropped
+    if slot.dropped > CACHED_RATIONS_LATE_COUNT:
+        target_floor += 1
+    if depth < target_floor or slot.dropped >= CACHED_RATIONS_BASE_COUNT + CACHED_RATIONS_PER_POINT * slot.points:
+        return
+    tries = 100
+    while True:
+        cell = random_drop_cell(rng, level, SpecialRoom)
+        room = level.room(cell) if cell != -1 else None
+        valid = (cell != -1
+                 and not isinstance(room, (SecretRoom, ShopRoom))
+                 and level.map[cell] not in (terrain.EMPTY_SP, terrain.WATER, terrain.PEDESTAL))
+        keep_going = tries > 0 and not valid
+        tries -= 1
+        if not keep_going:
+            break
+    if valid:
+        _ungrass(level, cell)
+        level.drop(SPAWN_SUPPLY_RATION, cell).type = "CHEST"
+        slot.dropped += CACHED_RATIONS_COUNT_STEP
+
+
 def _ungrass(level: GenLevel, cell: int) -> None:
     """The `if (map[cell] == HIGH_GRASS || FURROWED_GRASS) { ... }` snippet
     repeated at every drop site in createItems -- trampling clears tall grass."""
@@ -516,7 +545,9 @@ def create_items(rng: SPDRandom, level: GenLevel, run_state: RunState) -> None:
     rng.push_generator(rng.Long())  # DriedRose petals -- gated false (no item)
     rng.pop_generator()
 
-    rng.push_generator(rng.Long())  # CACHED_RATIONS talent -- gated false
+    rng.push_generator(rng.Long())  # CACHED_RATIONS talent
+    for slot in run_state.cached_rations:
+        _drop_cached_ration(rng, level, depth, slot)
     rng.pop_generator()
 
     # Guide pages (RegularLevel.java missingPages block): only drop a page

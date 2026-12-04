@@ -89,7 +89,7 @@ def test_transfusion_charms_living_enemy_without_damage(cls, monkeypatch):
     assert mob.hp == 100
     assert mob.has_buff("charm")
     assert hero.hp == hp
-    assert hero.get_shield("transfusion_shield").amount == 5 + wand.level
+    assert hero.get_shield("barrier").amount == 5 + wand.level
 
 
 @pytest.mark.parametrize("cls", ROOMS)
@@ -98,7 +98,7 @@ def test_transfusion_damages_undead_once(cls, monkeypatch):
     _zap(g, hero, wand)
     assert mob.hp == 93
     assert not mob.has_buff("charm")
-    assert hero.get_shield("transfusion_shield") is not None
+    assert hero.get_shield("barrier") is not None
 
 
 @pytest.mark.parametrize("cls", ROOMS)
@@ -111,7 +111,7 @@ def test_transfusion_heals_charmed_enemy_and_hurts_hero(cls, monkeypatch):
     self_dmg = 5
     assert hero.hp == 100 - self_dmg
     assert mob.hp == 50 + self_dmg + 3 * wand.buffed_lvl()
-    assert hero.get_shield("transfusion_shield") is None
+    assert hero.get_shield("barrier") is None
 
 
 @pytest.mark.parametrize("cls", ROOMS)

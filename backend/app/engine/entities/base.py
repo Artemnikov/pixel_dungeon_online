@@ -389,8 +389,13 @@ class Entity(BaseModel):
         self.hp -= amount
         if self.hp <= 0:
             self.hp = 0
-            self.is_alive = False
+            if not self.is_deathmarked():
+                self.is_alive = False
         return max(0, amount)
+
+    def is_deathmarked(self) -> bool:
+        """SPD `Char.deathMarked`: a marked character stays up at 0 HP."""
+        return any(bt.deathmarked(self, buff) for _p, _s, bt, buff in self.buffs.hooked("deathmarked"))
 
 # Sort order inside a bag (mirrors SPD's itemComparator grouping by item type).
 CATEGORY_ORDER = [

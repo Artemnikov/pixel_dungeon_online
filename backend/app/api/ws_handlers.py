@@ -282,6 +282,13 @@ def handle_trigger_berserk(
     game.trigger_berserk(player_id)
 
 
+@dispatcher.register(msg.TriggerMomentum)
+def handle_trigger_momentum(
+    game: GameInstance, player_id: str, message: msg.TriggerMomentum
+):
+    game.trigger_momentum(player_id)
+
+
 @dispatcher.register(msg.PreparationStrike)
 def handle_preparation_strike(
     game: GameInstance, player_id: str, message: msg.PreparationStrike
