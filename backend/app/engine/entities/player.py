@@ -15,7 +15,6 @@ from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent, Subclass
 from app.engine.entities.talent_list import ReplacementMap, TalentList, TalentPoints
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
-from app.engine.talents.registry import MODIFIERS
 
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.equip import *
@@ -1014,7 +1013,7 @@ class Player(Entity):
         self.heal_flat_per_tick = max(self.heal_flat_per_tick, flat_per_tick)
 
     def get_view_distance(self) -> int:
-        return MODIFIERS.apply("view_distance", self, self.view_distance)
+        return self.talents.fold("view_distance", self.view_distance)
 
     def ht_boost(self) -> int:
         """ElixirOfMight.HTBoost.boost(): `round(left * boost(15 + 5*lvl) / 5)`
@@ -1244,7 +1243,7 @@ class Player(Entity):
 
         from app.engine.entities.char_speed import buff_speed_multiplier, time_scale
         mult = buff_speed_multiplier(self)
-        mult = MODIFIERS.apply("movement_speed", self, mult)
+        mult = self.talents.fold("movement_speed", mult)
         mult *= time_scale(self)
 
         from app.engine.entities.rings import haste_multiplier

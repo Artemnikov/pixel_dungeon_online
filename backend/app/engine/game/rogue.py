@@ -23,7 +23,7 @@ from app.engine.entities.base import Position
 from app.engine.entities.player import Player
 from app.engine.entities.buffs import add_buff
 from app.engine.entities.items.artifacts import gain_artifact_exp
-from app.engine.talents.registry import registry
+from app.engine.game.constants import MOMENTUM_MAX
 from app.engine.systems.rogue_prep import prep_tier, prep_blink_range
 
 
@@ -36,7 +36,6 @@ CLOAK_EXP_PER_DRAIN = 10  # cloak self-levels as it spends charge
 
 
 # --- Momentum (Freerunner) -------------------------------------------------
-MOMENTUM_MAX = 10
 MOMENTUM_DECAY_INTERVAL = 1.0  # seconds to lose a stack while standing still
 
 
@@ -135,7 +134,7 @@ class RogueMixin:
             return
 
         # Speedy Stealth: gain 2 momentum/tick passively while invisible.
-        registry.dispatch("tick_rogue_momentum", player, self, payload={"dt": dt, "moved": moved})
+        player.talents.fire("tick_momentum")
 
         speedy_stealth = player.talent_info.level("speedy_stealth")
         # Speedy Stealth (2+): active dash duration doesn't tick down while stealthed.
@@ -165,12 +164,7 @@ class RogueMixin:
         if not isinstance(killer, PlayerCls):
             return
 
-        registry.dispatch(
-            "on_death_mark_kill",
-            killer,
-            self,
-            payload={"mob": mob, "floor": floor, "floor_id": floor_id},
-        )
+        killer.talents.fire("on_death_mark_kill", self, mob, floor, floor_id)
 
     # --- Assassin Preparation blink-strike --------------------------------
     def preparation_strike(self, player_id: str, target_x: int, target_y: int) -> bool:

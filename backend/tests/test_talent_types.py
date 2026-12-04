@@ -1,7 +1,7 @@
 import pytest
 from app.engine.manager import GameInstance
 from app.engine.entities.talent_enum import Talent
-from app.engine.talents.registry import TalentEffectRegistry, StatModifiers, registry, MODIFIERS
+from app.engine.entities.talent_type import _IMPLS, TalentType, register
 
 
 def _make_game(seed="1"):
@@ -12,44 +12,65 @@ def _make_player(game, class_name="warrior", pid="p1"):
     return game.add_player(pid, "Hero", class_name)
 
 
-def test_registry_dispatch_only_runs_for_owned_talents():
+def test_fire_only_runs_for_owned_talents():
     game = _make_game()
     player = _make_player(game)
-    test_reg = TalentEffectRegistry()
     calls = []
+    keys = ("talent_a", "talent_b")
+    saved = {k: dict(_IMPLS.get(k, {})) for k in keys}
 
-    @test_reg.on("test_trigger", "talent_a")
-    def handle_a(ctx, level):
-        calls.append(("a", level))
+    @register
+    class A(TalentType):
+        key = "talent_a"
 
-    @test_reg.on("test_trigger", "talent_b")
-    def handle_b(ctx, level):
-        calls.append(("b", level))
+        def on_kill(self, hero, pts, game, target, floor_id):
+            calls.append(("a", pts))
 
-    player.subclass_info.talent_info.talents["talent_a"] = 2
-    player.subclass_info.talent_info.talents["talent_b"] = 0
+    @register
+    class B(TalentType):
+        key = "talent_b"
 
-    test_reg.dispatch("test_trigger", player, game)
+        def on_kill(self, hero, pts, game, target, floor_id):
+            calls.append(("b", pts))
+
+    try:
+        player.subclass_info.talent_info.talents["talent_a"] = 2
+        player.subclass_info.talent_info.talents["talent_b"] = 0
+        player.talents.fire("on_kill", game, None, 1)
+    finally:
+        for k, v in saved.items():
+            _IMPLS[k] = v
     assert calls == [("a", 2)]
 
 
-def test_stat_modifiers_fold_active_modifiers():
+def test_fold_chains_active_talents():
     game = _make_game()
     player = _make_player(game)
-    test_mods = StatModifiers()
+    keys = ("talent_str1", "talent_str2")
+    saved = {k: dict(_IMPLS.get(k, {})) for k in keys}
 
-    @test_mods.register("str", "talent_str1")
-    def add_two(player, base, level):
-        return base + 2 * level
+    @register
+    class AddTwo(TalentType):
+        key = "talent_str1"
 
-    @test_mods.register("str", "talent_str2")
-    def mult_two(player, base, level):
-        return base * level
+        def strength(self, hero, pts, bonus, base):
+            return bonus + 2 * pts
 
-    player.subclass_info.talent_info.talents["talent_str1"] = 3
-    player.subclass_info.talent_info.talents["talent_str2"] = 2
+    @register
+    class MultTwo(TalentType):
+        key = "talent_str2"
+        priority = 1
 
-    res = test_mods.apply("str", player, 10)
+        def strength(self, hero, pts, bonus, base):
+            return bonus * pts
+
+    try:
+        player.subclass_info.talent_info.talents["talent_str1"] = 3
+        player.subclass_info.talent_info.talents["talent_str2"] = 2
+        res = player.talents.fold("strength", 10, 0)
+    finally:
+        for k, v in saved.items():
+            _IMPLS[k] = v
     assert res == 32
 
 
@@ -68,7 +89,7 @@ def test_passive_stats_farsight_modifier():
     player.view_distance = 6
     player.subclass_info.talent_info.talents[Talent.FARSIGHT] = 2
 
-    eff_vd = MODIFIERS.apply("view_distance", player, player.view_distance)
+    eff_vd = player.talents.fold("view_distance", player.view_distance)
     assert eff_vd == 10
 
 
@@ -78,11 +99,11 @@ def test_speedy_stealth_speed_modifier():
     player.subclass_info.talent_info.talents[Talent.SPEEDY_STEALTH] = 3
     player.invisible = 5
 
-    speed = MODIFIERS.apply("movement_speed", player, 1.0)
+    speed = player.talents.fold("movement_speed", 1.0)
     assert speed == 2.0
 
     player.invisible = 0
-    speed_normal = MODIFIERS.apply("movement_speed", player, 1.0)
+    speed_normal = player.talents.fold("movement_speed", 1.0)
     assert speed_normal == 1.0
 
 
@@ -93,7 +114,7 @@ def test_speedy_stealth_momentum_trigger():
     player.invisible = 5
     player.momentum_stacks = 0
 
-    registry.dispatch("tick_rogue_momentum", player, game)
+    player.talents.fire("tick_momentum")
     assert player.momentum_stacks == 2
 
 
@@ -104,7 +125,7 @@ def test_hearty_meal_eat_trigger():
     player.hp = 5
     player.subclass_info.talent_info.talents[Talent.HEARTY_MEAL] = 2
 
-    registry.dispatch("on_eat", player, game)
+    player.talents.fire("on_food_eaten", game, None)
     assert player.hp == 11
 
 
@@ -115,5 +136,5 @@ def test_liquid_willpower_potion_trigger():
     player.hp = 100
     player.subclass_info.talent_info.talents[Talent.LIQUID_WILLPOWER] = 2
 
-    registry.dispatch("on_potion", player, game)
+    player.talents.fire("on_potion_used", game, None)
     assert player.get_total_shield() == 10

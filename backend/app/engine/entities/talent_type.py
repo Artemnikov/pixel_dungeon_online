@@ -25,6 +25,16 @@ from typing import Any, Callable, ClassVar, Dict, FrozenSet, Tuple
 
 HOOKS: Tuple[str, ...] = (
     "strength",
+    "view_distance",
+    "movement_speed",
+    "weapon_id_speed",
+    "armor_id_speed",
+    "on_food_eaten",
+    "on_potion_used",
+    "on_kill",
+    "on_death_mark_kill",
+    "on_step",
+    "tick_momentum",
 )
 
 
@@ -48,6 +58,40 @@ class TalentType:
 
     def strength(self, hero: Any, pts: int, bonus: int, base: int) -> int:
         return bonus
+
+    def view_distance(self, hero: Any, pts: int, value: int) -> int:
+        """Fold: the hero's view distance, given the running value."""
+        return value
+
+    def movement_speed(self, hero: Any, pts: int, mult: float) -> float:
+        """Fold: the hero's movement speed multiplier."""
+        return mult
+
+    def weapon_id_speed(self, hero: Any, pts: int, mult: float) -> float:
+        """Fold: how many uses a hit counts toward identifying the weapon."""
+        return mult
+
+    def armor_id_speed(self, hero: Any, pts: int, mult: float) -> float:
+        """Fold: how many uses a hit counts toward identifying the armor."""
+        return mult
+
+    def on_food_eaten(self, hero: Any, pts: int, game: Any, food_item: Any) -> None:
+        """Fire: the hero ate `food_item` (SPD Talent.onFoodEaten)."""
+
+    def on_potion_used(self, hero: Any, pts: int, game: Any, potion_item: Any) -> None:
+        """Fire: the hero drank `potion_item` (SPD Talent.onPotionUsed)."""
+
+    def on_kill(self, hero: Any, pts: int, game: Any, target: Any, floor_id: int) -> None:
+        """Fire: the hero killed `target` on `floor_id`."""
+
+    def on_death_mark_kill(self, hero: Any, pts: int, game: Any, mob: Any, floor: Any, floor_id: int) -> None:
+        """Fire: the hero killed a Death-Marked `mob` (SPD DeathMark.processFearTheReaper)."""
+
+    def on_step(self, hero: Any, pts: int, game: Any, floor_id: int) -> None:
+        """Fire: the hero finished a step on `floor_id`."""
+
+    def tick_momentum(self, hero: Any, pts: int) -> None:
+        """Fire: each Freerunner momentum tick."""
 
 
 NULL_TALENT = TalentType()

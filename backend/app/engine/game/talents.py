@@ -17,7 +17,6 @@ from app.engine.entities.subclasses import (
 )
 from app.engine.entities.talent_data.tree import TIER_MAX_POINTS, TIER_THRESHOLDS
 from app.engine.game.constants import NOURISHED_DURATION_PER_ENERGY
-from app.engine.talents.registry import registry
 
 class TalentsMixin:
 
@@ -162,13 +161,6 @@ class TalentsMixin:
         info.talent_info.talents[talent_name] = current + 1
         self._recompute_talent_points(player)
         player.talents.impl(talent_name).on_upgraded(player, current + 1, self)
-
-        registry.dispatch(
-            "on_upgrade",
-            player,
-            self,
-            payload={"talent": talent_name, "level": current + 1},
-        )
 
         self.add_event("TALENT_UPGRADED", {"player": player.id, "talent": talent_name, "level": current + 1}, player_id=player.id)
         return True
@@ -606,16 +598,11 @@ class TalentsMixin:
             add_buff(player.buffs, "nourished", duration=duration, level=1, stack_mode="extend")
             player._nourished_duration = get_buff(player.buffs, "nourished").remaining
 
-        registry.dispatch("on_eat", player, self, payload={"food_item": food_item, "energy": energy})
+        player.talents.fire("on_food_eaten", self, food_item)
 
     def on_potion_drunk(self, player: Player, potion_item) -> None:
-        registry.dispatch("on_potion", player, self, payload={"potion_item": potion_item})
+        player.talents.fire("on_potion_used", self, potion_item)
 
     def on_kill(self, player: Player, target, floor_mobs: dict, floor_id: int) -> None:
         player.kills_count += 1
-        registry.dispatch(
-            "on_kill",
-            player,
-            self,
-            payload={"target": target, "floor_mobs": floor_mobs, "floor_id": floor_id},
-        )
+        player.talents.fire("on_kill", self, target, floor_id)

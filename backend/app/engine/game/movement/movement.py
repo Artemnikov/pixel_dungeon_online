@@ -22,7 +22,6 @@ from app.engine.game.amulet_flow import VICTORY_KIND_ASCENDED
 from app.engine.game.ai_dwarf_king import _dwarf_king_maybe_seal_arena
 from app.engine.game.yog_arena import maybe_seal as _yog_maybe_seal_arena
 from app.engine.game.terrain_effects import press_cell
-from app.engine.talents.registry import registry
 from typing import Optional
 
 
@@ -274,7 +273,7 @@ class MovementMixin:
                 self._player_step_effects(entity, entity_id, floor_id)
             else:
                 self.gain_momentum(entity)
-                registry.dispatch("on_step", entity, self, payload={"floor_id": floor_id})
+                entity.talents.fire("on_step", self, floor_id)
             self._auto_pickup_on_step(entity, floor)
             _dm300_maybe_seal_arena(self, entity, floor, floor_id)
             _dwarf_king_maybe_seal_arena(self, entity, floor, floor_id)
@@ -376,7 +375,7 @@ class MovementMixin:
         self.add_event("MOVE", {"entity": entity_id, "x": entity.pos.x, "y": entity.pos.y}, floor_id=floor_id)
         # Freerunner builds Momentum on each step.
         self.gain_momentum(entity)
-        registry.dispatch("on_step", entity, self, payload={"floor_id": floor_id})
+        entity.talents.fire("on_step", self, floor_id)
 
     def _auto_pickup_on_step(self, entity: Player, floor) -> None:
         """SPD-style auto-pickup: items under the hero's feet after a step
