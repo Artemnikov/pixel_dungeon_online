@@ -14,6 +14,8 @@ from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.wands import Wand
+from app.engine.entities.items.broken_seal import BrokenSeal
+from app.engine.game.constants import ARMOR_GLYPH_LOSS_START
 from app.engine.entities.base import _tiered_value, _charm_value
 
 
@@ -428,9 +430,73 @@ class Armor(EquipableItem):
     uses_to_id: int = Field(default=10, exclude=True)
     uses_left_to_id: float = Field(default=10.0, exclude=True)
     available_uses_to_id: float = Field(default=5.0, exclude=True)
+    glyph_hardened: bool = False
+    seal: Optional[BrokenSeal] = None
 
     def buffed_lvl(self) -> int:
         return max(0, self.level)
+
+    def actions(self, player: Optional["Player"] = None) -> List[str]:
+        base = super().actions(player)
+        return base + [Action.DETACH_SEAL] if self.seal is not None else base
+
+    def on_equip(self, player: "Player") -> None:
+        """SPD `Armor.activate`: a sealed armor brings the warrior shield along."""
+        if self.seal is not None:
+            from app.engine.game.buff_types.warrior import affect_warrior_shield
+            affect_warrior_shield(player)
+
+    def has_curse_glyph(self) -> bool:
+        from app.engine.entities.armors.armor_glyphs import CURSE_GLYPHS
+        return self.enchantment.type in CURSE_GLYPHS
+
+    def check_seal(self) -> Optional[BrokenSeal]:
+        return self.seal
+
+    def affix_seal(self, seal: BrokenSeal) -> None:
+        """SPD `Armor.affixSeal`: a seal's upgrade and glyph move onto the armor."""
+        self.seal = seal
+        if seal.level > 0:
+            self.level += 1
+        if seal.has_glyph():
+            self.enchantment = ArmorEnchantment(type=seal.glyph)
+
+    def detach_seal(self, hero) -> Optional[BrokenSeal]:
+        """SPD `Armor.detachSeal`: the seal takes its upgrade back, and its
+        glyph too when Runic Transference lets it carry one."""
+        seal = self.seal
+        if seal is None:
+            return None
+        self.seal = None
+        if seal.level > 0:
+            self.level -= 1
+        if seal.can_transfer_glyph(hero):
+            self.enchantment = ArmorEnchantment()
+        else:
+            seal.glyph = "none"
+        return seal
+
+    def upgrade(self, hero=None) -> "Armor":
+        """SPD `Armor.upgrade`: upgrading may cost the glyph (10/20/40/80/100%
+        from +4, +6 once hardened), or lift a curse glyph one time in three."""
+        if self.enchantment.type != "none":
+            if self.glyph_hardened:
+                if self.level >= 6 and _random.random() * 10 < 2 ** (self.level - 6):
+                    self.glyph_hardened = False
+            elif self.has_curse_glyph():
+                if _random.randint(0, 2) == 0:
+                    self.enchantment = ArmorEnchantment()
+            else:
+                loss_start = ARMOR_GLYPH_LOSS_START
+                if hero is not None:
+                    loss_start = hero.talents.fold("armor_glyph_loss_start", loss_start)
+                if self.level >= loss_start and _random.random() * 10 < 2 ** (self.level - 4):
+                    self.enchantment = ArmorEnchantment()
+        self.cursed = False
+        if self.seal is not None and self.seal.level == 0:
+            self.seal.upgrade()
+        self.level += 1
+        return self
 
     def dr_min(self, upgrade_level: int = 0) -> int:
         return upgrade_level

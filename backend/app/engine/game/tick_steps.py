@@ -188,8 +188,7 @@ def roll_hold_fast(player: Player) -> Tuple[float, bool]:
 
 
 def run_shield_decay_upkeep(player: Player, hf_tick: bool) -> None:
-    if hf_tick:
-        player.decay_shields()
+    player.decay_shields(hf_tick)
 
 
 def run_ascension_upkeep(game, player: Player, is_turn: bool) -> None:

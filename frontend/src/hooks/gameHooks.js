@@ -246,6 +246,8 @@ export default function useGameHooks(state) {
     onGhostQuestProcessed: () => setGhostQuestGiven(false),
     onGhostQuestComplete: () => setGhostQuestGiven(false),
     onImbueWandChoiceAvailable: modals.onImbueWand,
+    onSealAffixChoiceAvailable: modals.onSealAffixChoice,
+    onSealPrompt: modals.onSealPrompt,
     onScrollSelectTarget: modals.onScrollSelectTarget,
     onStoneSelectTarget: modals.onStoneSelectTarget,
     onStoneIntuitionPickItem: modals.onStoneIntuitionPickItem,

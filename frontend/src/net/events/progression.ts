@@ -76,6 +76,28 @@ export function createProgressionEventHandlers(): IGameEventHandler[] {
       },
     },
     {
+      eventType: 'SEAL_AFFIX_CHOICE_AVAILABLE',
+      handle(event: Extract<GameEvent, { type: 'SEAL_AFFIX_CHOICE_AVAILABLE' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) {
+          ctx.ui.sealAffixChoiceAvailable({ seal_id: event.data.seal_id, candidates: event.data.candidates });
+        }
+        return true;
+      },
+    },
+    {
+      eventType: 'SEAL_PROMPT',
+      handle(event: Extract<GameEvent, { type: 'SEAL_PROMPT' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) {
+          ctx.ui.sealPrompt({
+            prompt: event.data.prompt,
+            armor_glyph: event.data.armor_glyph,
+            seal_glyph: event.data.seal_glyph,
+          });
+        }
+        return true;
+      },
+    },
+    {
       eventType: 'IMBUE_WAND_DONE',
       handle(event: Extract<GameEvent, { type: 'IMBUE_WAND_DONE' }>, ctx: GameEventContext) {
         if (event.data.player === ctx.myPlayerId) {

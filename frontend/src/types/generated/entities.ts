@@ -87,12 +87,8 @@ export interface Player {
   prismatic_hp: number;
   wealth_tries_to_drop: number;
   wealth_drops_to_equip: number;
-  seal_cooldown: number;
-  seal_no_enemy_ticks: number;
-  seal_initial_shield: number;
   armor_charge: number;
   armor_ability: string;
-  seal_affixed: boolean;
   hunger: number;
   cloak_stealth_active: boolean;
   prep_seconds: number;
@@ -2665,10 +2661,31 @@ export interface Armor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface ArmorEnchantment {
   type: string;
   level: number;
+}
+export interface BrokenSeal {
+  kind: "broken_seal";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  glyph: string;
 }
 export interface ClothArmor {
   kind: "cloth_armor";
@@ -2691,6 +2708,8 @@ export interface ClothArmor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface LeatherArmor {
   kind: "leather_armor";
@@ -2713,6 +2732,8 @@ export interface LeatherArmor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface MailArmor {
   kind: "mail_armor";
@@ -2735,6 +2756,8 @@ export interface MailArmor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface ScaleArmor {
   kind: "scale_armor";
@@ -2757,6 +2780,8 @@ export interface ScaleArmor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface PlateArmor {
   kind: "plate_armor";
@@ -2779,6 +2804,8 @@ export interface PlateArmor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface Ring {
   kind: "ring";
@@ -3068,27 +3095,6 @@ export interface RingOfWealth {
 }
 export interface Artifact {
   kind: "artifact";
-  id: string;
-  name: string;
-  type: string;
-  pos: Position | null;
-  quantity: number;
-  level: number;
-  level_known: boolean;
-  cursed: boolean;
-  cursed_known: boolean;
-  unique: boolean;
-  kept_though_lost: boolean;
-  throw_behavior: string;
-  for_sale: boolean;
-  seen: boolean;
-  dropped_at: number | null;
-  strength_requirement: number;
-  charge: number;
-  charge_cap: number;
-}
-export interface BrokenSeal {
-  kind: "broken_seal";
   id: string;
   name: string;
   type: string;

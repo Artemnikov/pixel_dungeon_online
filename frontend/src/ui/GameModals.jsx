@@ -2,6 +2,7 @@ import { useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
 import WndBag from './WndBag';
+import WndOptions from './WndOptions';
 import WndUseItem from './WndUseItem';
 import WndInfoItem from './WndInfoItem';
 import WndJournal from './WndJournal';
@@ -35,6 +36,8 @@ const SCROLL_PICKER_KEYS = {
   scroll_of_remove_curse: 'modal.uncurse',
   scroll_of_transmutation: 'modal.transmute',
 };
+
+const glyphName = (key) => (key && key !== 'none' ? key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : '');
 
 function GameModals({
   modals, itemsById, toolbarItems,
@@ -75,6 +78,8 @@ function GameModals({
     augmentSelectData, setAugmentSelectData,
     enchantChoiceData, setEnchantChoiceData,
     imbueWandData, setImbueWandData,
+    sealAffixData, setSealAffixData,
+    sealPromptData, setSealPromptData,
     alchemyOpen, setAlchemyOpen,
     alchemyPreview, setAlchemyPreview,
     alchemyBrewed, setAlchemyBrewed,
@@ -397,6 +402,38 @@ function GameModals({
             setImbueWandData(null);
           }}
           onClose={() => setImbueWandData(null)}
+        />
+      )}
+
+      {sealAffixData && (
+        <WndBag
+          belongings={belongings}
+          gold={gold}
+          energy={energy}
+          strength={strength}
+          selectMode
+          onInspectItem={setInspectItem}
+          itemFilter={(item) => sealAffixData.candidates.includes(item.id)}
+          title={t('ui.chooseArmorForSeal')}
+          onSelectItem={(item) => {
+            send({ type: 'CHOOSE_SEAL_ARMOR', seal_id: sealAffixData.seal_id, armor_id: item.id });
+            setSealAffixData(null);
+          }}
+          onClose={() => setSealAffixData(null)}
+        />
+      )}
+
+      {sealPromptData && (
+        <WndOptions
+          title={sealPromptData.prompt === 'glyph' ? t('ui.sealGlyphTitle') : t('ui.sealTransferTitle')}
+          message={sealPromptData.prompt === 'glyph'
+            ? t('ui.sealGlyphDesc', { armor: glyphName(sealPromptData.armor_glyph), seal: glyphName(sealPromptData.seal_glyph) })
+            : t('ui.sealTransferDesc')}
+          options={sealPromptData.prompt === 'glyph'
+            ? [glyphName(sealPromptData.armor_glyph), glyphName(sealPromptData.seal_glyph)]
+            : [t('ui.yes'), t('ui.no')]}
+          onSelect={(index) => send({ type: 'ANSWER_SEAL_PROMPT', index })}
+          onClose={() => setSealPromptData(null)}
         />
       )}
 

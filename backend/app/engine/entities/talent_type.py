@@ -42,6 +42,8 @@ HOOKS: Tuple[str, ...] = (
     "on_item_thrown",
     "on_item_equipped",
     "seal_max_shield",
+    "seal_glyph_transfer",
+    "armor_glyph_loss_start",
     "on_shield_broken",
     "on_scroll_used",
     "wand_buffed_lvl",
@@ -137,6 +139,14 @@ class TalentType:
 
     def seal_max_shield(self, hero: Any, pts: int, value: int) -> int:
         """Fold: the Broken Seal's shield (SPD WarriorShield.maxShield)."""
+        return value
+
+    def seal_glyph_transfer(self, hero: Any, pts: int, value: bool, glyph: str) -> bool:
+        """Fold: whether the Broken Seal can carry `glyph` (SPD BrokenSeal.canTransferGlyph)."""
+        return value
+
+    def armor_glyph_loss_start(self, hero: Any, pts: int, value: int) -> int:
+        """Fold: the armor level an upgrade starts risking its glyph at (SPD Armor.upgrade)."""
         return value
 
     def on_scroll_used(self, hero: Any, pts: int, game: Any, factor: float) -> None:

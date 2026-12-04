@@ -26,10 +26,16 @@ from app.engine.game.constants import (
     BERSERK_SHIELD_PRIORITY,
     BERSERK_TURN_RECOVERY_START,
     BROKEN_SEAL_COOLDOWN_START,
+    BROKEN_SEAL_NO_ENEMY_TURNS,
+    SEAL_ACTIVATION_PRIORITY,
+    SEAL_SHIELD,
+    SEAL_SHIELD_PRIORITY,
     COMBO_KILL_TIME,
     COMBO_KILL_TIME_PER_CLEAVE,
     COMBO_MIN_TIME,
     COMBO_MOVE_COUNTS,
+    BERSERK_MULT_PRIORITY,
+    ENDURE_MULT_PRIORITY,
     ENDURE_TURNS,
     HOLD_FAST_DECAY_FACTOR,
     PERMANENT_BUFF_DURATION,
@@ -151,6 +157,7 @@ def _base_shield(entity) -> int:
 class Berserk(BuffType):
     key = "berserk"
     State = BerserkState
+    hook_priority = {"attack_mult": BERSERK_MULT_PRIORITY}
 
     def player_turn(self, game, player, buff):
         st = buff.state
@@ -341,10 +348,84 @@ class ComboParryTracker(BuffType):
             remove_buff(entity.buffs, Combo.key)
 
 
+# --- Broken Seal -------------------------------------------------------------
+
+@dataclass(slots=True)
+class WarriorShieldState:
+    cooldown: int = 0
+    turns_since_enemies: float = 0.0
+    initial_shield: int = 0
+
+
+@register
+class WarriorShield(BuffType):
+    """SPD `BrokenSeal.WarriorShield`: a hit that leaves the hero at half HP or
+    less raises the seal's shield, then the seal cools down. The shield rides
+    in `hero.shields` under `SEAL_SHIELD`."""
+
+    key = "warrior_shield"
+    State = WarriorShieldState
+    hook_priority = {"incoming_damage": SEAL_ACTIVATION_PRIORITY}
+
+    def incoming_damage(self, entity, buff, amount, split):
+        half = entity.get_total_max_hp() // 2
+        if (amount > 0 and buff.state.cooldown <= 0
+                and (entity.hp <= half or entity.hp + entity.get_total_shield() - amount <= half)):
+            self._activate(entity, buff)
+        return amount
+
+    def _activate(self, entity, buff) -> None:
+        st = buff.state
+        max_shield = entity.get_broken_seal_max_shield()
+        entity.add_shield(SEAL_SHIELD, max_shield, priority=SEAL_SHIELD_PRIORITY, decay=0)
+        st.cooldown = max(0, st.cooldown + BROKEN_SEAL_COOLDOWN_START)
+        st.turns_since_enemies = 0
+        st.initial_shield = max_shield
+
+    def player_turn(self, game, player, buff):
+        st = buff.state
+        if st.cooldown > 0 and regen_on(player):
+            st.cooldown -= 1
+        shield = player.get_shield(SEAL_SHIELD)
+        if shield is not None and shield.amount > 0:
+            if enemies_nearby(game, player) or combo_buff(player) is not None:
+                st.turns_since_enemies = 0
+            else:
+                st.turns_since_enemies += hold_fast_factor(player)
+                if st.turns_since_enemies >= BROKEN_SEAL_NO_ENEMY_TURNS:
+                    if st.cooldown > 0:
+                        left = shield.amount / max(1, st.initial_shield)
+                        st.cooldown = max(0, int(st.cooldown - BROKEN_SEAL_COOLDOWN_START * (left / 2.0)))
+                    player.shields.remove(shield)
+        if (player.get_shield(SEAL_SHIELD) is None and player.get_broken_seal_max_shield() <= 0
+                and st.cooldown == 0):
+            remove_buff(player.buffs, self.key)
+
+
+def enemies_nearby(game, player) -> bool:
+    """SPD `hero.visibleEnemies()`: a hostile within the hero's sight."""
+    floor = game._get_or_create_floor(player.floor_id)
+    view = player.get_view_distance()
+    return any(
+        m.is_alive and m.faction != player.faction
+        and chebyshev_distance(m.pos.x, m.pos.y, player.pos.x, player.pos.y) <= view
+        for m in floor.mobs.values()
+    )
+
+
+def warrior_shield_buff(entity):
+    return get_buff(entity.buffs, WarriorShield.key)
+
+
+def affect_warrior_shield(entity):
+    """`Buff.affect(hero, WarriorShield.class)`."""
+    return warrior_shield_buff(entity) or add_buff(entity.buffs, WarriorShield.key, PERMANENT_BUFF_DURATION)
+
+
 def reduce_seal_cooldown(player, percentage: float) -> None:
     """SPD `WarriorShield.reduceCooldown`."""
-    cooldown = player.seal_cooldown - java_round(BROKEN_SEAL_COOLDOWN_START * percentage)
-    player.seal_cooldown = max(cooldown, -BROKEN_SEAL_COOLDOWN_START)
+    st = affect_warrior_shield(player).state
+    st.cooldown = max(st.cooldown - java_round(BROKEN_SEAL_COOLDOWN_START * percentage), -BROKEN_SEAL_COOLDOWN_START)
 
 
 def lethal_defense(player) -> None:
@@ -380,17 +461,28 @@ class EndureTracker(BuffType):
 
     key = "endure_tracker"
     State = EndureState
+    hook_priority = {"attack_mult": ENDURE_MULT_PRIORITY}
 
     def on_attach(self, entity, buff):
         buff.state.turns_left = ENDURE_TURNS
 
-    def incoming_damage(self, entity, buff, amount, split):
+    def _adjust_damage_taken(self, entity, buff, amount):
+        """SPD `EndureTracker.adjustDamageTaken`."""
         st = buff.state
         if not st.enduring:
             return amount
         st.damage_bonus = int(st.damage_bonus + amount / 2)
         multi = 0.5 * 0.8 ** _pts(entity, Talent.SHRUG_IT_OFF)
         return java_round(amount * multi)
+
+    def attack_taken(self, defender, buff, dmg):
+        return self._adjust_damage_taken(defender, buff, dmg)
+
+    def incoming_damage(self, entity, buff, amount, split):
+        """`Hero.damage`: only damage that is no Char attack, which `Char.attack` already reduced."""
+        if entity._hit_by_attack:
+            return amount
+        return self._adjust_damage_taken(entity, buff, amount)
 
     def player_turn(self, game, player, buff):
         st = buff.state

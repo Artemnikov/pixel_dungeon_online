@@ -719,6 +719,16 @@ export interface ImbueWandChoiceAvailableEvent {
   data: { player: string; staff_id: string; candidates: string[] };
 }
 
+export interface SealAffixChoiceAvailableEvent {
+  type: 'SEAL_AFFIX_CHOICE_AVAILABLE';
+  data: { player: string; seal_id: string; candidates: string[] };
+}
+
+export interface SealPromptEvent {
+  type: 'SEAL_PROMPT';
+  data: { player: string; prompt: 'glyph' | 'transfer'; armor_glyph: string; seal_glyph: string };
+}
+
 export interface ImbueWandDoneEvent {
   type: 'IMBUE_WAND_DONE';
   data: { player: string; staff_id: string; old_wand_id: string };
@@ -1552,6 +1562,8 @@ export type GameEvent =
   | SubclassChoiceAvailableEvent
   | ArmorAbilityChoiceAvailableEvent
   | ImbueWandChoiceAvailableEvent
+  | SealAffixChoiceAvailableEvent
+  | SealPromptEvent
   | ImbueWandDoneEvent
   | MetamorphOpenEvent
   | MetamorphOptionsEvent
@@ -1863,6 +1875,8 @@ export type ClientMessage =
   | { type: 'TRIGGER_BERSERK' }
   | { type: 'PREPARATION_STRIKE'; target_x: number; target_y: number }
   | { type: 'CHOOSE_IMBUE_WAND'; staff_id: string; wand_id: string }
+  | { type: 'CHOOSE_SEAL_ARMOR'; seal_id: string; armor_id: string }
+  | { type: 'ANSWER_SEAL_PROMPT'; index: number }
   | { type: 'EQUIP_GHOST_ITEM'; rose_id: string; slot: 'weapon' | 'armor'; item_id?: string }
   | { type: 'METAMORPH_CHOOSE'; talent: string }
   | { type: 'METAMORPH_REPLACE'; old_talent: string; new_talent: string }

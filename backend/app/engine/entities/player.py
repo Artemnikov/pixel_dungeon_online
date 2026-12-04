@@ -13,11 +13,7 @@ from pydantic import BaseModel, Field, computed_field, model_validator, Serializ
 
 from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff, is_immobilized, fold_buffs
 from app.engine.game.constants import (
-    BROKEN_SEAL_BASE_SHIELD,
-    BROKEN_SEAL_COOLDOWN_START,
-    BROKEN_SEAL_SHIELD_PER_ARMOR_TIER,
     PERMANENT_BUFF_DURATION,
-    SEAL_SHIELD_PRIORITY,
 )
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent, Subclass
 from app.engine.entities.talent_list import ReplacementMap, TalentList, TalentPoints
@@ -523,17 +519,6 @@ class Player(Entity):
     wealth_tries_to_drop: float = 0.0
     wealth_drops_to_equip: int = 0
 
-    # Broken Seal (all Warriors): cooldown (in ticks) before the seal can
-    # trigger its shield again. 150 on trigger, can go negative via Lethal
-    # Defense (instant re-trigger once <= 0).
-    seal_cooldown: int = 0
-    # Turns since a hostile mob was last nearby, while the seal shield is up.
-    # Float to support Hold Fast's buffDecayFactor (0/0.25/0.5/1.0 per turn).
-    seal_no_enemy_ticks: float = 0.0
-    # maxShield() snapshot at activation time — used for the cooldown refund
-    # ratio when the shield decays with no enemies nearby (WarriorShield.act).
-    seal_initial_shield: int = 0
-
     # Armor ability charge (0–100, shared resource for Leap/Shockwave/Endure)
     armor_charge: float = 0.0
 
@@ -549,8 +534,7 @@ class Player(Entity):
     _talent_list: Optional[TalentList] = None
     _talent_key: Tuple[Any, ...] = ()
 
-    # Broken Seal was affixed to armor (permanently consumed)
-    seal_affixed: bool = False
+    _pending_seal: Optional[Dict[str, Any]] = None
 
     # --- Rogue ----------------------------------------------------------------
     # Cloak of Shadows sustained stealth: while active the hero is invisible and
@@ -761,23 +745,6 @@ class Player(Entity):
         if amount is None:
             return 0
 
-        # Broken Seal (WarriorShield): a hit that drops HP to <=50% (or
-        # HP is already at <=50%) grants instant shielding, then starts a
-        # 150-turn cooldown (Char.java:937-946 / WarriorShield.activate).
-        # The freshly-activated shield absorbs part of the incoming hit.
-        half_hp = self.get_total_max_hp() // 2
-        seal_max = self.get_broken_seal_max_shield()
-        if (
-            seal_max > 0
-            and self.seal_cooldown <= 0
-            and amount > 0
-            and (self.hp <= half_hp or self.hp + self.get_total_shield() - amount <= half_hp)
-        ):
-            self.add_shield("broken_seal", seal_max, priority=SEAL_SHIELD_PRIORITY, decay=0)
-            self.seal_cooldown = max(0, self.seal_cooldown + BROKEN_SEAL_COOLDOWN_START)
-            self.seal_no_enemy_ticks = 0
-            self.seal_initial_shield = seal_max
-
         # Shield absorption (SPD ShieldBuff.processDamage): shields absorb
         # damage before it reaches HP, by priority (highest first).
         amount, broken = self.process_shields(amount)
@@ -889,8 +856,8 @@ class Player(Entity):
         equipped armor (3 + 2 per armor tier), as Iron Will changes it."""
         shield = 0
         armor = self.belongings.armor
-        if self.seal_affixed and isinstance(armor, Armor):
-            shield = BROKEN_SEAL_BASE_SHIELD + BROKEN_SEAL_SHIELD_PER_ARMOR_TIER * armor.tier
+        if isinstance(armor, Armor) and armor.seal is not None:
+            shield = armor.seal.max_shield(armor.tier)
         return self.talents.fold("seal_max_shield", shield)
 
     def _weapon_dr_bonus(self) -> int:
@@ -1068,11 +1035,10 @@ class Player(Entity):
             add_buff(self.buffs, "aggressive_barrier_cooldown", duration=50.0, level=1)
 
     def defense_proc(self, raw_damage: int, attacker, floor_mobs: dict, tile_x: int, tile_y: int, **kwargs) -> int:
-        incoming = kwargs.get("incoming", raw_damage)
-        if incoming > 0 and self.subclass_info.subclass == Subclass.BERSERKER and self.buffs.get("berserk") is None:
+        if raw_damage > 0 and self.subclass_info.subclass == Subclass.BERSERKER and self.buffs.get("berserk") is None:
             add_buff(self.buffs, "berserk", PERMANENT_BUFF_DURATION)
         for _p, _s, bt, buff in tuple(self.buffs.hooked("hit_taken")):
-            bt.hit_taken(self, buff, incoming)
+            bt.hit_taken(self, buff, raw_damage)
 
         for _p, _s, bt, buff in tuple(self.buffs.hooked("defense_proc")):
             raw_damage = bt.defense_proc(self, buff, raw_damage, attacker)

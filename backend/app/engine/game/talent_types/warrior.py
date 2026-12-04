@@ -4,10 +4,11 @@ import math
 import random
 
 from app.engine.entities.buffs import add_buff, remove_buff
+from app.engine.entities.items.broken_seal import COMMON_GLYPHS, UNCOMMON_GLYPHS
 from app.engine.entities.items.equip import Armor, MissileWeapon
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import TalentType, register, register_for
-from app.engine.game.buff_types.warrior import java_round
+from app.engine.game.buff_types.warrior import affect_warrior_shield, java_round
 from app.engine.game.charm import set_barrier
 from app.engine.game.constants import (
     HEARTY_MEAL_BASE_HEAL,
@@ -93,6 +94,31 @@ class MetamorphedIronWill(TalentType):
 
     def seal_max_shield(self, hero, pts, value):
         return pts
+
+    def on_upgraded(self, hero, pts, game):
+        affect_warrior_shield(hero)
+
+
+class RunicTransference(TalentType):
+    """The seal carries glyphs: common and uncommon ones at one point, any at two."""
+
+    key = Talent.RUNIC_TRANSFERENCE
+
+    def seal_glyph_transfer(self, hero, pts, value, glyph):
+        return pts == 2 or (pts == 1 and glyph in COMMON_GLYPHS + UNCOMMON_GLYPHS)
+
+
+@register_for("warrior")
+class WarriorRunicTransference(RunicTransference):
+    pass
+
+
+@register
+class MetamorphedRunicTransference(RunicTransference):
+    """Metamorphosis: armor keeps its glyph through the first upgrades."""
+
+    def armor_glyph_loss_start(self, hero, pts, value):
+        return value + 1 + pts
 
 
 @register

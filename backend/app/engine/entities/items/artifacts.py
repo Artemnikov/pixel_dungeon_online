@@ -30,24 +30,6 @@ def gain_artifact_exp(item, amount: int) -> None:
         item.on_upgrade()
 
 
-class BrokenSeal(Artifact):
-    kind: Literal["broken_seal"] = "broken_seal"
-    name: str = "Broken Seal"
-    charge: int = 0
-    charge_cap: int = 100
-    DESC: ClassVar[str] = "A broken seal from the warrior's armor. It can be affixed to armor to provide shielding as you fight."
-
-    def actions(self, player: Optional["Player"] = None) -> List[str]:
-        base = super().actions(player)
-        equipped = bool(player and player.belongings.is_equipped(self.id))
-        if not equipped:
-            return base
-        has_armor = bool(player and player.belongings.armor is not None)
-        if has_armor:
-            return [Action.AFFIX, Action.UNEQUIP] + base
-        return [Action.UNEQUIP] + base
-
-
 class CloakOfShadows(Artifact):
     # The Rogue's signature artifact. Toggling STEALTH turns the hero invisible,
     # draining one charge every few seconds (see tick.py's cloak drain). It self-

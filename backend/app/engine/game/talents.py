@@ -15,6 +15,7 @@ from app.engine.entities.subclasses import (
 from app.engine.entities.talent_data.tree import TIER_MAX_POINTS, TIER_THRESHOLDS
 from app.engine.game.buff_types.warrior import (
     berserk_buff,
+    warrior_shield_buff,
     can_use_combo_move,
     combo_buff,
     combo_hit,
@@ -177,7 +178,7 @@ class TalentsMixin:
         buff = berserk_buff(player)
         if buff is None or buff.state.mode != "normal" or buff.state.power < 1.0:
             return False
-        if player.get_broken_seal_max_shield() <= 0:
+        if warrior_shield_buff(player) is None or player.get_broken_seal_max_shield() <= 0:
             return False
         start_berserking(player, buff)
         self.add_event("BERSERK_ACTIVATED", {"player": player.id}, floor_id=player.floor_id, source_player_id=player.id)

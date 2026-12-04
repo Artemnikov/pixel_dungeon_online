@@ -7,7 +7,7 @@ play, so the caller stops its upkeep."""
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import is_immune
 from app.engine.entities.buff_type import BuffType, Immobilizing, register
-from app.engine.game.constants import MAGICAL_SLEEP_DURATION
+from app.engine.game.constants import MAGICAL_SLEEP_DURATION, POWER_OF_MANY_MULT_PRIORITY
 
 
 def _kill(game, mob, floor, floor_id) -> bool:
@@ -87,6 +87,7 @@ class SheepTimer(BuffType):
 @register
 class PowerOfMany(BuffType):
     key = "power_of_many"
+    hook_priority = {"attack_mult": POWER_OF_MANY_MULT_PRIORITY}
 
     def expire_mob(self, game, mob, buff, floor, floor_id):
         """PowerOfMany.LightAlly.act: without its PowerBuff the ally dies."""

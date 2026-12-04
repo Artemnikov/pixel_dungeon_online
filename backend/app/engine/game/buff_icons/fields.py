@@ -12,12 +12,11 @@ from app.engine.game.buff_icons.core import max_hp, talent
 from app.engine.game.buff_icons.registry import register_field
 from app.engine.game.buff_icons.spec import (
     BI, NEUTRAL, POSITIVE, IconSpec, brightness, gate, hardlight,
-    invert, turns,
+    turns,
 )
 
 HUNGRY = 300.0
 STARVING = 450.0
-SEAL_COOLDOWN_START = 150
 PREP_LEVELS = ((1, 0.10, 1), (3, 0.20, 1), (5, 0.35, 2), (9, 0.50, 3))
 CLOAK_TURNS_TO_COST = 4.0
 
@@ -90,62 +89,6 @@ register_field(lambda e: _src() if getattr(e, "has_fury", False) else None, Icon
 
 register_field(lambda e: _src() if getattr(e, "locked_floor_left", None) is not None else None, IconSpec(
     "locked_floor", "floor is locked", BI.LOCKED_FLOOR, NEUTRAL, msg="actors.buffs.lockedfloor"))
-
-
-# --- BrokenSeal.WarriorShield ---------------------------------------------
-
-def _seal(e):
-    if not getattr(e, "seal_affixed", False):
-        return None
-    shield = e.get_shield("broken_seal") if hasattr(e, "get_shield") else None
-    return _src(shielding=int(shield.amount) if shield else 0,
-                cooldown=int(getattr(e, "seal_cooldown", 0) or 0),
-                initial=int(getattr(e, "seal_initial_shield", 0) or 0))
-
-
-def _seal_icon(e, s) -> int:
-    if s.cooldown > 0 or s.shielding > 0 or s.cooldown < 0:
-        return BI.SEAL_SHIELD
-    return BI.NONE
-
-
-def _seal_tint(e, s):
-    if s.cooldown > 0 and s.shielding == 0:
-        return brightness(0.3)
-    if s.cooldown < 0:
-        return invert()
-    return None
-
-
-def _seal_fade(e, s) -> float:
-    if s.shielding > 0:
-        return gate(1.0 - s.shielding / float(max(1, s.initial)))
-    if s.cooldown > 0:
-        return gate(s.cooldown / float(SEAL_COOLDOWN_START))
-    if s.cooldown < 0:
-        return gate((SEAL_COOLDOWN_START + s.cooldown) / float(SEAL_COOLDOWN_START))
-    return 0.0
-
-
-def _seal_text(e, s) -> str:
-    if s.shielding > 0:
-        return str(s.shielding)
-    if s.cooldown != 0:
-        return str(s.cooldown)
-    return ""
-
-
-def _seal_desc(e, s):
-    if s.shielding > 0:
-        return [("desc_active", [s.shielding, s.cooldown], "")]
-    if s.cooldown < 0:
-        return [("desc_negative_cooldown", [s.cooldown], "")]
-    return [("desc_cooldown", [s.cooldown], "")]
-
-
-register_field(_seal, IconSpec(
-    "seal_shield", "Warrior Shield", _seal_icon, POSITIVE, _seal_tint, fade=_seal_fade,
-    text=_seal_text, desc=_seal_desc, msg="items.brokenseal$warriorshield"))
 
 
 # --- Momentum (Freerunner) ---------------------------------------------------

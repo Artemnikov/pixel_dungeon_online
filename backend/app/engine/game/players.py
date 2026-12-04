@@ -14,6 +14,8 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Faction, Position
 from app.engine.entities.items.union import Bag, VelvetPouch
 from app.engine.entities.items.artifacts import CloakOfShadows, HolyTome
+from app.engine.entities.items.broken_seal import BrokenSeal
+from app.engine.game.buff_types.warrior import affect_warrior_shield
 from app.engine.entities.items.consumables import Ankh, Dewdrop, Gold, LostBackpack, Ration, Stone, ThrowableDagger, Waterskin
 from app.engine.entities.items.equip import Bow, ClothArmor, Dagger, SpiritBow, Staff, WornShortsword, MissileWeapon, make_named_melee_weapon
 from app.engine.entities.items.potions import ELIXIR_BREW_KINDS, PotionOfLiquidFlame, PotionOfStrength
@@ -43,7 +45,9 @@ HARMFUL_BUFFS = frozenset({
 
 
 def _init_warrior(player: Player) -> None:
-    player.seal_affixed = True
+    """SPD `HeroClass.initWarrior`: the starting armor wears a seal."""
+    player.belongings.armor.affix_seal(BrokenSeal(id=str(uuid.uuid4())))
+    affect_warrior_shield(player)
 
 
 def _init_duelist(player: Player) -> None:

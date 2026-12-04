@@ -9,6 +9,7 @@ import random
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position, consume_backpack_item as _consume_item
 from app.engine.entities.items.union import Bag
+from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.entities.items.equip import Armor, ArmorEnchantment, KindOfWeapon
 from app.engine.entities.wands import Wand
 from app.engine.entities.player import Mob
@@ -17,7 +18,6 @@ from app.engine.entities.scroll_predicates import PREDICATE, player_inventory_it
 from app.engine.game.ai_mirror_image import _spawn_mirror_images
 from app.engine.game.constants import SCROLL_TALENT_FACTOR_DOUBLE
 from app.engine.entities.weapons.weapon_enchants import CURSES
-from app.engine.entities.armors.armor_glyphs import CURSE_GLYPHS
 from app.engine.entities.buffs import remove_roots
 
 _SCROLL_SOUNDS: dict[str, str] = {
@@ -421,17 +421,15 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
 
 
 def _apply_upgrade_target(game, player, target_item) -> None:
-    from app.engine.entities.items.equip import Staff, KindOfWeapon, Armor as ArmorCls, ArmorEnchantment, Ring as RingCls
+    from app.engine.entities.items.equip import Staff, KindOfWeapon, Armor as ArmorCls, Ring as RingCls
     # Pre-upgrade state tracking (SPD: curse enchant vs plain curse distinction)
     had_cursed_enchant = False
     if isinstance(target_item, KindOfWeapon) and target_item.enchantment:
         had_cursed_enchant = target_item.enchantment in CURSES
-    if isinstance(target_item, ArmorCls):
-        had_cursed_enchant = target_item.enchantment.type in CURSE_GLYPHS
 
-    if isinstance(target_item, Staff):
-        target_item.upgrade()
-    elif isinstance(target_item, RingCls):
+    if isinstance(target_item, ArmorCls):
+        target_item.upgrade(player)
+    elif isinstance(target_item, (Staff, RingCls, BrokenSeal)):
         target_item.upgrade()
     else:
         from app.engine.entities.wands import Wand as WandCls
@@ -447,8 +445,6 @@ def _apply_upgrade_target(game, player, target_item) -> None:
     if had_cursed_enchant and random.random() < 1 / 3:
         if isinstance(target_item, KindOfWeapon):
             target_item.enchantment = None
-        elif isinstance(target_item, ArmorCls):
-            target_item.enchantment = ArmorEnchantment()
 
     # SPD: Degrade.detach(curUser, Degrade.class)
     player.remove_buff("degrade")

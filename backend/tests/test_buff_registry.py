@@ -15,6 +15,7 @@ from tests.conftest import make_open_game
 def _game_with_rat():
     g = make_open_game()
     p = g.add_player("p1", "Hero")
+    remove_buff(p.buffs, "warrior_shield")
     rat = g._spawn_mob_at(Rat, 3, 3)
     rat.hp = rat.max_hp = 100
     g.floors[1].mobs[rat.id] = rat

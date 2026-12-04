@@ -17,6 +17,8 @@ export default function useModalState() {
   const [augmentSelectData, setAugmentSelectData] = useState(null);
   const [enchantChoiceData, setEnchantChoiceData] = useState(null);
   const [imbueWandData, setImbueWandData] = useState(null);
+  const [sealAffixData, setSealAffixData] = useState(null);
+  const [sealPromptData, setSealPromptData] = useState(null);
   const [showItemBrowser, setShowItemBrowser] = useState(false);
   const [itemCatalog, setItemCatalog] = useState([]);
   const [showQuickBag, setShowQuickBag] = useState(false);
@@ -51,6 +53,8 @@ export default function useModalState() {
   const onWandmakerDialogue = ({ npc, text, can_claim, wand1, wand2 }) =>
     setWandmakerWindow({ npc, text, canClaim: can_claim, wand1, wand2 });
   const onImbueWand = (data) => setImbueWandData(data);
+  const onSealAffixChoice = (data) => setSealAffixData(data);
+  const onSealPrompt = (data) => setSealPromptData(data);
   const onScrollSelectTarget = (data) => setScrollPickerData(data);
   const onStoneSelectTarget = (data) => setStonePickerData(data);
   const onStoneIntuitionPickItem = (data) => setIntuitionData(data);
@@ -146,6 +150,8 @@ export default function useModalState() {
     augmentSelectData, setAugmentSelectData,
     enchantChoiceData, setEnchantChoiceData,
     imbueWandData, setImbueWandData,
+    sealAffixData, setSealAffixData,
+    sealPromptData, setSealPromptData,
     showItemBrowser, setShowItemBrowser,
     itemCatalog,
     showQuickBag, setShowQuickBag,
@@ -163,6 +169,8 @@ export default function useModalState() {
     onGhostDialogue,
     onWandmakerDialogue,
     onImbueWand,
+    onSealAffixChoice,
+    onSealPrompt,
     onScrollSelectTarget,
     onStoneSelectTarget,
     onStoneIntuitionPickItem,

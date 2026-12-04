@@ -53,6 +53,8 @@ export function handleEvent(event: GameEvent, ctx: HandlerCtx): void {
     onSubclassChoiceAvailable: ctx.onSubclassChoiceAvailable,
     onArmorAbilityChoiceAvailable: ctx.onArmorAbilityChoiceAvailable,
     onImbueWandChoiceAvailable: ctx.onImbueWandChoiceAvailable,
+    onSealAffixChoiceAvailable: ctx.onSealAffixChoiceAvailable,
+    onSealPrompt: ctx.onSealPrompt,
     onMetamorphOpen: ctx.onMetamorphOpen,
     onMetamorphOptions: ctx.onMetamorphOptions,
     onGooFightStarted: ctx.onGooFightStarted,

@@ -134,6 +134,8 @@ _ITEM_ACTION_COSTS: Dict[str, float] = {
     "EQUIP": TIME_TO_EQUIP,
     "UNEQUIP": TIME_TO_EQUIP,
     "DROP": TIME_TO_DROP,
+    "AFFIX": 0.0,
+    "DETACH_SEAL": 0.0,
     "END": 0.0,
 }
 
@@ -499,6 +501,14 @@ _FREE_MENUS: Dict[str, tuple] = {
     _msg_type(msg.MetamorphReplace): (
         lambda g, p, m: g.metamorph_replace(p.id, m.old_talent, m.new_talent),
         "METAMORPH",
+    ),
+    _msg_type(msg.ChooseSealArmor): (
+        lambda g, p, m: g.choose_seal_armor(p.id, m.seal_id, m.armor_id),
+        "AFFIX",
+    ),
+    _msg_type(msg.AnswerSealPrompt): (
+        lambda g, p, m: g.answer_seal_prompt(p.id, m.index),
+        "AFFIX",
     ),
     _msg_type(msg.ChooseImbueWand): (
         lambda g, p, m: g.imbue_wand(p.id, m.staff_id, m.wand_id),

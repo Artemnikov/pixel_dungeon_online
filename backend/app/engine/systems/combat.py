@@ -9,7 +9,7 @@ from app.engine.systems.rogue_prep import (
 )
 from app.engine.entities.talent_enum import Subclass
 from app.engine.game.ascension import asc_mod
-from app.engine.game.constants import STAFF_MELEE_WAND_CHARGE
+from app.engine.game.constants import FURY_MULT_PRIORITY, STAFF_MELEE_WAND_CHARGE
 
 if TYPE_CHECKING:
     from app.engine.entities.base import Entity, Position
@@ -257,11 +257,6 @@ def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Ent
     return effective
 
 
-def _incoming(defender: "Entity", dmg_roll: int) -> dict:
-    """The attack's damage before armor, for the heroes' `hit_taken` buffs."""
-    return {"incoming": dmg_roll} if hasattr(defender, "subclass_info") else {}
-
-
 def _mob_defense_procs(defender: "Entity", attacker: "Entity", damage: int, game) -> None:
     """SPD `Mob.defenseProc`: the buffs a mob carries react to an attack (heroes
     run theirs in `Player.defense_proc`)."""
@@ -269,6 +264,88 @@ def _mob_defense_procs(defender: "Entity", attacker: "Entity", damage: int, game
         return
     for _p, _s, bt, buff in tuple(buff_hooks(defender, "mob_defense_proc")):
         bt.mob_defense_proc(defender, buff, game, attacker, damage)
+
+
+def _aura_of_protection_level(defender: "Entity", game) -> int:
+    level = 0
+    if defender.has_buff("aura_of_protection"):
+        buff = defender.get_buff("aura_of_protection")
+        level = buff.level if buff else 1
+    elif game is not None and hasattr(game, "_players_on_floor"):
+        for p in game._players_on_floor(getattr(defender, "floor_id", None)):
+            if getattr(p, "is_alive", False) and p.has_buff("aura_of_protection") and (p.faction == getattr(defender, "faction", None) or getattr(defender, "faction", None) == "player"):
+                if abs(p.pos.x - defender.pos.x) <= 2 and abs(p.pos.y - defender.pos.y) <= 2:
+                    buff = p.get_buff("aura_of_protection")
+                    level = max(level, buff.level if buff else 1)
+    return level
+
+
+def attack_multipliers(attacker: "Entity", defender: "Entity", dmg: int, game) -> int:
+    """SPD `Char.attack`: the multipliers between the damage roll and
+    `enemy.defenseProc`, in its order (Berserk, Fury, PowerOfMany, the
+    attacker's Endure bonus, the defender's Endure reduction, Aura of
+    Protection)."""
+    fury_pending = attacker.has_fury
+    for priority, _s, bt, buff in tuple(buff_hooks(attacker, "attack_mult")):
+        if fury_pending and priority >= FURY_MULT_PRIORITY:
+            dmg = int(dmg * FURY_DAMAGE_MULTIPLIER)
+            fury_pending = False
+        dmg = bt.attack_mult(attacker, buff, dmg, defender)
+    if fury_pending:
+        dmg = int(dmg * FURY_DAMAGE_MULTIPLIER)
+    for _p, _s, bt, buff in tuple(buff_hooks(defender, "attack_taken")):
+        dmg = bt.attack_taken(defender, buff, dmg)
+    aop_level = _aura_of_protection_level(defender, game)
+    if aop_level > 0:
+        dmg = max(0, int(dmg * (0.90 - 0.10 * aop_level)))
+    return dmg
+
+
+def defense_proc_stage(defender: "Entity", attacker: "Entity", dmg: int, floor_mobs: dict, tile_x: int, tile_y: int,
+                       floor=None, add_event=None, game=None) -> int:
+    """SPD `enemy.defenseProc(attacker, damage)`: runs on the damage before armor
+    (Hero: Berserker rage, armor glyphs, Earthroot, Shield of Light). Returns
+    the damage left; 0 when a proc negated the hit."""
+    _mob_defense_procs(defender, attacker, dmg, game)
+    if hasattr(defender, "defense_proc") and dmg > 0:
+        dmg = defender.defense_proc(dmg, attacker, floor_mobs, tile_x, tile_y, floor=floor, game=game)
+        if dmg <= 0:
+            return 0
+
+    armor = getattr(getattr(defender, "belongings", None), "armor", None)
+    if armor is not None:
+        g = armor.enchantment
+        if g is not None and g.type not in ("none", None):
+            from app.engine.entities.armors.armor_glyphs import apply_glyph_proc
+            dmg = apply_glyph_proc(
+                g.type, defender, attacker, armor,
+                dmg, floor_mobs, tile_x, tile_y, floor,
+                add_event=add_event, game=game,
+            )
+            if dmg <= 0:
+                return 0
+
+        if hasattr(defender, "subclass_info") and not armor.level_known and dmg > 0:
+            base_use = defender.talents.fold("armor_id_speed", 1.0)
+            uses = min(armor.available_uses_to_id, float(base_use))
+            armor.available_uses_to_id -= uses
+            armor.uses_left_to_id -= uses
+            if armor.uses_left_to_id <= 0:
+                armor.level_known = True
+                armor.cursed_known = True
+
+    floor_depth = getattr(floor, "floor_id", 1)
+    dmg = _apply_earthroot_armor(
+        defender, max(0, dmg),
+        game.scaling_depth(floor_depth) if game is not None else floor_depth,
+    )
+
+    if defender.has_buff("shield_of_light_tracker"):
+        sol_buff = defender.get_buff("shield_of_light_tracker")
+        source_id = getattr(sol_buff, "source_id", None)
+        if sol_buff and sol_buff.level > 0 and (source_id is None or source_id == attacker.id):
+            dmg = max(0, dmg - random.randint(sol_buff.level, sol_buff.level * 2))
+    return dmg
 
 
 def _parry(defender: "Entity") -> Optional[str]:
@@ -285,26 +362,32 @@ def _sure_hit(attacker: "Entity") -> bool:
 
 def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False,
                                zap: bool = False) -> int:
-    """Apply post-DR multipliers: crit bonus, Fury, Vulnerable, Berserk."""
+    """The damage after armor: crit bonus, Vulnerable (`Char.attack`), then the
+    attacker's `attackProc` talents and the rest."""
     effective = raw_damage
 
     if result.get("surprise") and attacker.crit_damage_bonus > 0:
         effective = int(effective * (1 + attacker.crit_damage_bonus))
 
-    if attacker.has_fury:
-        effective = int(effective * FURY_DAMAGE_MULTIPLIER)
-
-    effective = fold_buffs(attacker, "attack_mult", effective, defender)
-
-    effective = _apply_talent_multipliers(effective, attacker, defender, result, is_ranged, zap)
-
     vuln = getattr(defender, "vulnerable", 0)
     if vuln > 0:
         effective = int(effective * VULNERABLE_DAMAGE_MULTIPLIER)
 
+    effective = _apply_talent_multipliers(effective, attacker, defender, result, is_ranged, zap)
+
     # Rogue Death Mark: marked foes take 25% more damage.
     effective = fold_buffs(defender, "damage_taken_mult", effective)
     return fold_buffs(attacker, "damage_dealt_mult", effective)
+
+
+def deal_attack_damage(defender: "Entity", damage: int) -> int:
+    """`Char.damage` for a Char's attack, whose pre-armor buff reductions
+    `Char.attack` already ran."""
+    defender._hit_by_attack = True
+    try:
+        return defender.take_damage(max(0, damage))
+    finally:
+        defender._hit_by_attack = False
 
 
 def _check_grim(attacker: "Entity", defender: "Entity", result: dict):
@@ -491,28 +574,17 @@ def resolve_melee_attack(
     for _p, _s, bt, buff in buff_hooks(defender, "dr_bonus"):
         dr_roll += bt.dr_bonus(defender, buff)
 
+    # Char.attack: multipliers, enemy.defenseProc, then armor.
+    dmg_roll = attack_multipliers(attacker, defender, dmg_roll, game)
+
+    # Invisibility dispel on attack
+    _dispel_stealth(attacker)
+
+    dmg_roll = defense_proc_stage(defender, attacker, dmg_roll, floor_mobs, tile_x, tile_y,
+                                  floor=floor, add_event=add_event, game=game)
+    if dmg_roll <= 0:
+        return result
     raw_damage = max(0, dmg_roll - dr_roll)
-
-    if defender.has_buff("shield_of_light_tracker"):
-        sol_buff = defender.get_buff("shield_of_light_tracker")
-        source_id = getattr(sol_buff, "source_id", None)
-        if sol_buff and sol_buff.level > 0 and (source_id is None or source_id == attacker.id):
-            sol_absorb = random.randint(sol_buff.level, sol_buff.level * 2)
-            raw_damage = max(0, raw_damage - sol_absorb)
-
-    aop_level = 0
-    if defender.has_buff("aura_of_protection"):
-        aop_buff = defender.get_buff("aura_of_protection")
-        aop_level = aop_buff.level if aop_buff else 1
-    elif game is not None and hasattr(game, "_players_on_floor"):
-        for p in game._players_on_floor(getattr(defender, "floor_id", None)):
-            if getattr(p, "is_alive", False) and p.has_buff("aura_of_protection") and (p.faction == getattr(defender, "faction", None) or getattr(defender, "faction", None) == "player"):
-                if abs(p.pos.x - defender.pos.x) <= 2 and abs(p.pos.y - defender.pos.y) <= 2:
-                    aop_b = p.get_buff("aura_of_protection")
-                    aop_level = max(aop_level, aop_b.level if aop_b else 1)
-    if aop_level > 0:
-        mult = 0.90 - 0.10 * aop_level
-        raw_damage = max(0, int(raw_damage * mult))
 
     if defender.has_buff("illuminated"):
         defender.remove_buff("illuminated")
@@ -520,40 +592,6 @@ def resolve_melee_attack(
         if subclass == "priest":
             explosion_dmg = getattr(attacker, "level", 1) + 5
             raw_damage += explosion_dmg
-
-    # Invisibility dispel on attack
-    _dispel_stealth(attacker)
-
-    # Defense proc (abilities + glyphs)
-    _mob_defense_procs(defender, attacker, dmg_roll, game)
-    if hasattr(defender, "defense_proc") and raw_damage > 0:
-        raw_damage = defender.defense_proc(raw_damage, attacker, floor_mobs, tile_x, tile_y, floor=floor, game=game, **_incoming(defender, dmg_roll))
-        if raw_damage <= 0:
-            return result
-
-    # Armor glyph proc
-    armor = getattr(getattr(defender, "belongings", None), "armor", None)
-    if armor is not None:
-        g = armor.enchantment
-        if g is not None and g.type not in ("none", None):
-            from app.engine.entities.armors.armor_glyphs import apply_glyph_proc
-            raw_damage = apply_glyph_proc(
-                g.type, defender, attacker, armor,
-                raw_damage, floor_mobs, tile_x, tile_y, floor,
-                add_event=add_event, game=game,
-            )
-            if raw_damage <= 0:
-                return result
-
-    # Armor hit-to-ID (SPD Armor.proc usesLeftToID)
-    if armor is not None and hasattr(defender, "subclass_info") and not armor.level_known and raw_damage > 0:
-        base_use = defender.talents.fold("armor_id_speed", 1.0)
-        uses = min(armor.available_uses_to_id, float(base_use))
-        armor.available_uses_to_id -= uses
-        armor.uses_left_to_id -= uses
-        if armor.uses_left_to_id <= 0:
-            armor.level_known = True
-            armor.cursed_known = True
 
     weapon = getattr(getattr(attacker, "belongings", None), "weapon", None)
 
@@ -574,15 +612,8 @@ def resolve_melee_attack(
         from app.engine.entities.rings import tenacity_multiplier
         effective_damage = int(effective_damage * tenacity_multiplier(defender))
 
-    # Earthroot armor: absorbs a flat chunk from the hit, depleting the pool.
-    floor_depth = getattr(floor, "floor_id", 1)
-    effective_damage = _apply_earthroot_armor(
-        defender, max(0, effective_damage),
-        game.scaling_depth(floor_depth) if game is not None else floor_depth,
-    )
-
     hp_before = defender.hp
-    actual_damage = defender.take_damage(max(0, effective_damage))
+    actual_damage = deal_attack_damage(defender, effective_damage)
     result["damage"] = actual_damage
     _alert_defender(defender)
 
@@ -754,7 +785,8 @@ def resolve_ranged_attack(
     if (sub == "sniper" and isinstance(item, MissileWeapon)
             and max(abs(attacker.pos.x - defender.pos.x), abs(attacker.pos.y - defender.pos.y)) > 1):
         dr_roll = 0
-    raw_damage = max(0, dmg_roll - dr_roll)
+
+    dmg_roll = attack_multipliers(attacker, defender, dmg_roll, game)
 
     # Invisibility dispel on attack
     _dispel_stealth(attacker)
@@ -762,28 +794,25 @@ def resolve_ranged_attack(
     from app.engine.entities.wands import Wand
     zap = isinstance(item, (Wand, Staff))
 
-    # Pre-DR defense proc (a wand zap is no attack, so mobs' buffs skip it)
-    if not zap:
-        _mob_defense_procs(defender, attacker, dmg_roll, game)
-    if hasattr(defender, "defense_proc") and raw_damage > 0:
-        raw_damage = defender.defense_proc(raw_damage, attacker, floor_mobs, tile_x, tile_y, floor=floor, game=game, **_incoming(defender, dmg_roll))
-        if raw_damage <= 0:
-            return result
+    # enemy.defenseProc on the damage before armor (a wand zap is no attack,
+    # so mobs' buffs skip it)
+    if zap:
+        if hasattr(defender, "defense_proc") and dmg_roll > 0:
+            dmg_roll = defender.defense_proc(dmg_roll, attacker, floor_mobs, tile_x, tile_y, floor=floor, game=game)
+    else:
+        dmg_roll = defense_proc_stage(defender, attacker, dmg_roll, floor_mobs, tile_x, tile_y,
+                                      floor=floor, add_event=add_event, game=game)
+    if dmg_roll <= 0:
+        return result
+    raw_damage = max(0, dmg_roll - dr_roll)
 
     # Post-DR multipliers (ranged)
     effective_damage = _apply_post_dr_multipliers(raw_damage, attacker, defender, result, is_ranged=True, zap=zap)
     if getattr(attacker, "is_admin", False):
         effective_damage *= 4
 
-    # Earthroot armor: absorbs a flat chunk from the hit, depleting the pool.
-    floor_depth = getattr(floor, "floor_id", 1)
-    effective_damage = _apply_earthroot_armor(
-        defender, max(0, effective_damage),
-        game.scaling_depth(floor_depth) if game is not None else floor_depth,
-    )
-
     hp_before = defender.hp
-    actual_damage = defender.take_damage(max(0, effective_damage))
+    actual_damage = deal_attack_damage(defender, effective_damage)
     result["damage"] = actual_damage
     _alert_defender(defender)
 

@@ -10,6 +10,7 @@ from app.engine.entities.buffs import Buff, BuffList, canonical_buff, has_buff
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent
 from app.engine.entities.talent_list import NO_TALENTS, TalentList
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
+from app.engine.game.constants import HOLD_FAST_DECAY_SHIELDS
 
 
 class EntityType:
@@ -175,6 +176,8 @@ class Entity(BaseModel):
     conserved_damage: int = 0
     # Fury buff: flat 1.5x damage multiplier
     has_fury: bool = False
+    # Set while a Char's attack deals damage: `Char.attack` already ran the pre-armor buff reductions
+    _hit_by_attack: bool = False
     fury_turns_remaining: int = 0
 
     # Stealth / invisibility
@@ -343,16 +346,16 @@ class Entity(BaseModel):
         self.shields.append(s)
         return s
 
-    def decay_shields(self):
+    def decay_shields(self, hold_fast_tick: bool = True):
+        """Wear the decaying shields down. Only `HOLD_FAST_DECAY_SHIELDS`
+        (SPD Blocking) wait for `hold_fast_tick`; the rest ignore Hold Fast."""
         active = []
         for s in self.shields:
-            if s.decay == 0:
-                # SPD Barrier: undecaying shields only shrink by absorbing damage.
+            if not hold_fast_tick and s.name in HOLD_FAST_DECAY_SHIELDS:
                 active.append(s)
                 continue
-            if s.name == "broken_seal":
-                # Doesn't decay over time; removed explicitly when no enemies
-                # are nearby (see TickMixin).
+            if s.decay == 0:
+                # SPD Barrier: undecaying shields only shrink by absorbing damage.
                 active.append(s)
                 continue
             s.amount -= max(1, s.amount // max(1, s.decay))
@@ -411,6 +414,7 @@ class Action:
     EAT = "EAT"
     OPEN = "OPEN"
     AFFIX = "AFFIX"
+    DETACH_SEAL = "DETACH_SEAL"  # Armor: take the broken seal off
     INFO = "INFO"
     STEALTH = "STEALTH"  # Cloak of Shadows: toggle invisibility
     WEAR = "WEAR"        # TengusMask: choose subclass

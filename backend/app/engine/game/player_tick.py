@@ -7,15 +7,8 @@ combo/shield/berserk decay, and trinket procs. Extracted from TickMixin.update_t
 import time
 from typing import Optional
 
-from app.engine.entities.base import Faction, chebyshev_distance
-from app.engine.entities.player import CharacterClass, Player
-from app.engine.game.buff_types.warrior import combo_buff
-from app.engine.game.constants import (
-    BROKEN_SEAL_COOLDOWN_START,
-    BROKEN_SEAL_NO_ENEMY_TURNS,
-    PATH_BLOCKED_GIVE_UP_TICKS,
-)
-from app.engine.game.locked_floor import regen_on
+from app.engine.entities.player import Player
+from app.engine.game.constants import PATH_BLOCKED_GIVE_UP_TICKS
 from app.engine.game.tick_steps import (
     advance_turn_accumulator,
     roll_hold_fast,
@@ -128,9 +121,7 @@ class PlayerTickMixin:
     # growing if/else ladder. Only classes with per-turn abilities register a
     # ticker; the rest fall through with no additional work.
     # -----------------------------------------------------------------------
-    _PLAYER_CLASS_TICKERS = {
-        CharacterClass.WARRIOR: "_tick_warrior",
-    }
+    _PLAYER_CLASS_TICKERS: dict = {}
 
     def _tick_player_by_class_type(self, player: Player, dt: float, is_turn: bool, hf_factor: float) -> None:
         """Route this player's per-turn abilities by class_type to their
@@ -139,34 +130,3 @@ class PlayerTickMixin:
         ticker = self._PLAYER_CLASS_TICKERS.get(player.class_type)
         if ticker is not None:
             getattr(self, ticker)(player, dt, is_turn, hf_factor)
-
-    def _tick_warrior(self, player: Player, dt: float, is_turn: bool, hf_factor: float) -> None:
-        self._tick_warrior_broken_seal(player, is_turn, hf_factor)
-
-    def _tick_warrior_broken_seal(self, player: Player, is_turn: bool, hf_factor: float) -> None:
-        """SPD `WarriorShield.act`: the cooldown ticks down while regeneration
-        is on; the shield holds until no enemies are nearby (and no combo runs)
-        for 5 turns, then the unused part refunds up to half the cooldown."""
-        if not player.seal_affixed:
-            return
-        if is_turn and player.seal_cooldown > 0 and regen_on(player):
-            player.seal_cooldown -= 1
-        seal_shield = player.get_shield("broken_seal")
-        if seal_shield is None:
-            return
-        floor = self._get_or_create_floor(player.floor_id)
-        nearby = any(
-            m.is_alive and m.faction != player.faction
-            and chebyshev_distance(m.pos.x, m.pos.y, player.pos.x, player.pos.y) <= player.get_view_distance()
-            for m in floor.mobs.values()
-        )
-        if nearby or combo_buff(player) is not None:
-            player.seal_no_enemy_ticks = 0
-            return
-        player.seal_no_enemy_ticks += hf_factor
-        if player.seal_no_enemy_ticks >= BROKEN_SEAL_NO_ENEMY_TURNS:
-            if player.seal_cooldown > 0:
-                unused = seal_shield.amount / max(1, player.seal_initial_shield)
-                player.seal_cooldown = max(0, int(player.seal_cooldown - BROKEN_SEAL_COOLDOWN_START * (unused / 2.0)))
-            player.shields = [x for x in player.shields if x.name != "broken_seal"]
-            player.seal_no_enemy_ticks = 0

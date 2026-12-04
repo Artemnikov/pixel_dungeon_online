@@ -42,6 +42,7 @@ HOOKS: Tuple[str, ...] = (
     "damage_roll",
     "dr_bonus",
     "attack_mult",
+    "attack_taken",
     "damage_taken_mult",
     "damage_dealt_mult",
     "hit_taken",
@@ -157,6 +158,10 @@ class BuffType:
         return 0
 
     def attack_mult(self, attacker: Any, buff: Any, dmg: int, defender: Any) -> int:
+        return dmg
+
+    def attack_taken(self, defender: Any, buff: Any, dmg: int) -> int:
+        """Fold: a Char's attack on `defender`, before defense procs and armor (SPD `Char.attack`)."""
         return dmg
 
     def damage_taken_mult(self, defender: Any, buff: Any, dmg: int) -> int:

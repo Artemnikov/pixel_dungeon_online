@@ -233,6 +233,17 @@ class RatKingCrownChoice(_ClientMessageBase):
     accept: bool
 
 
+class ChooseSealArmor(_ClientMessageBase):
+    type: Literal["CHOOSE_SEAL_ARMOR"]
+    seal_id: str
+    armor_id: str
+
+
+class AnswerSealPrompt(_ClientMessageBase):
+    type: Literal["ANSWER_SEAL_PROMPT"]
+    index: int
+
+
 class ChooseImbueWand(_ClientMessageBase):
     type: Literal["CHOOSE_IMBUE_WAND"]
     staff_id: str
@@ -475,6 +486,8 @@ ClientMessage = Annotated[
         StoneIntuitionGuess,
         StoneAugmentChoose,
         ChooseImbueWand,
+        ChooseSealArmor,
+        AnswerSealPrompt,
         EquipGhostItem,
         ChooseEnchant,
         Resume,

@@ -766,6 +766,21 @@
             }
           ],
           "default": null
+        },
+        "glyph_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BrokenSeal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "type": "object",
@@ -789,7 +804,9 @@
         "strength_requirement",
         "tier",
         "enchantment",
-        "augment"
+        "augment",
+        "glyph_hardened",
+        "seal"
       ]
     },
     "ArmorEnchantment": {
@@ -7811,7 +7828,7 @@
           "type": "string"
         },
         "type": {
-          "default": "artifact",
+          "default": "misc",
           "type": "string"
         },
         "pos": {
@@ -7834,7 +7851,7 @@
           "type": "integer"
         },
         "level_known": {
-          "default": false,
+          "default": true,
           "type": "boolean"
         },
         "cursed": {
@@ -7842,11 +7859,11 @@
           "type": "boolean"
         },
         "cursed_known": {
-          "default": false,
+          "default": true,
           "type": "boolean"
         },
         "unique": {
-          "default": false,
+          "default": true,
           "type": "boolean"
         },
         "kept_though_lost": {
@@ -7876,17 +7893,9 @@
           ],
           "default": null
         },
-        "strength_requirement": {
-          "default": 10,
-          "type": "integer"
-        },
-        "charge": {
-          "default": 0,
-          "type": "integer"
-        },
-        "charge_cap": {
-          "default": 100,
-          "type": "integer"
+        "glyph": {
+          "default": "none",
+          "type": "string"
         }
       },
       "type": "object",
@@ -7907,9 +7916,7 @@
         "for_sale",
         "seen",
         "dropped_at",
-        "strength_requirement",
-        "charge",
-        "charge_cap"
+        "glyph"
       ]
     },
     "Buff": {
@@ -9843,6 +9850,21 @@
             }
           ],
           "default": null
+        },
+        "glyph_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BrokenSeal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "type": "object",
@@ -9866,7 +9888,9 @@
         "strength_requirement",
         "tier",
         "enchantment",
-        "augment"
+        "augment",
+        "glyph_hardened",
+        "seal"
       ]
     },
     "CorpseDust": {
@@ -14648,6 +14672,21 @@
             }
           ],
           "default": null
+        },
+        "glyph_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BrokenSeal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "type": "object",
@@ -14671,7 +14710,9 @@
         "strength_requirement",
         "tier",
         "enchantment",
-        "augment"
+        "augment",
+        "glyph_hardened",
+        "seal"
       ]
     },
     "LloydsBeacon": {
@@ -16963,6 +17004,21 @@
             }
           ],
           "default": null
+        },
+        "glyph_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BrokenSeal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "type": "object",
@@ -16986,7 +17042,9 @@
         "strength_requirement",
         "tier",
         "enchantment",
-        "augment"
+        "augment",
+        "glyph_hardened",
+        "seal"
       ]
     },
     "MasterThievesArmband": {
@@ -18936,6 +18994,21 @@
             }
           ],
           "default": null
+        },
+        "glyph_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BrokenSeal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "type": "object",
@@ -18959,7 +19032,9 @@
         "strength_requirement",
         "tier",
         "enchantment",
-        "augment"
+        "augment",
+        "glyph_hardened",
+        "seal"
       ]
     },
     "Player": {
@@ -19293,18 +19368,6 @@
           "default": 0,
           "type": "integer"
         },
-        "seal_cooldown": {
-          "default": 0,
-          "type": "integer"
-        },
-        "seal_no_enemy_ticks": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "seal_initial_shield": {
-          "default": 0,
-          "type": "integer"
-        },
         "armor_charge": {
           "default": 0.0,
           "type": "number"
@@ -19312,10 +19375,6 @@
         "armor_ability": {
           "default": "",
           "type": "string"
-        },
-        "seal_affixed": {
-          "default": false,
-          "type": "boolean"
         },
         "hunger": {
           "default": 0.0,
@@ -22206,12 +22265,8 @@
         "prismatic_hp",
         "wealth_tries_to_drop",
         "wealth_drops_to_equip",
-        "seal_cooldown",
-        "seal_no_enemy_ticks",
-        "seal_initial_shield",
         "armor_charge",
         "armor_ability",
-        "seal_affixed",
         "hunger",
         "cloak_stealth_active",
         "prep_seconds",
@@ -28320,6 +28375,21 @@
             }
           ],
           "default": null
+        },
+        "glyph_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BrokenSeal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "type": "object",
@@ -28343,7 +28413,9 @@
         "strength_requirement",
         "tier",
         "enchantment",
-        "augment"
+        "augment",
+        "glyph_hardened",
+        "seal"
       ]
     },
     "Scroll": {

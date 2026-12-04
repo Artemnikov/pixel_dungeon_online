@@ -191,6 +191,7 @@ export const ITEM_SPRITES = {
   "Waterskin":        [0, 30],  // WATERSKIN = BAGS+0 = xy(1,31) -> idx 480 -> col0,row30
   "Golden Key":       [8, 3],   // GOLDEN_KEY (MISC_CONSUMABLE+8 = idx 56)
   "Crystal Key":      [9, 3],   // CRYSTAL_KEY (MISC_CONSUMABLE+9 = idx 57)
+  "Broken Seal":      [2, 3],   // SEAL (MISC_CONSUMABLE+2 = idx 50)
   "Rusty Key":        [7, 3],   // IRON_KEY (MISC_CONSUMABLE+7 = idx 55)
   "Key":              [7, 3],
   "Amulet of Yendor": [13, 3],  // AMULET = MISC_CONSUMABLE+13 = xy(1,4)+13 = idx 61 -> col13,row3

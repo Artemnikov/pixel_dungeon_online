@@ -8,6 +8,7 @@ identification of potion/scroll kinds.
 from typing import Optional
 
 from app.engine.entities import scroll_actions
+from app.engine.game import broken_seal
 from app.engine.entities.items import actions as item_actions
 from app.engine.entities.base import Position, consume_backpack_item
 from app.engine.entities.runestones import Runestone
@@ -144,6 +145,16 @@ class ItemsMixin:
         if not player:
             return
         apply_stone_augment(self, player, stone_id, item_id, augment_type)
+
+    def choose_seal_armor(self, player_id: str, seal_id: str, armor_id: str):
+        player = self.players.get(player_id)
+        if player and player.is_alive:
+            broken_seal.choose_affix_target(self, player, seal_id, armor_id)
+
+    def answer_seal_prompt(self, player_id: str, index: int):
+        player = self.players.get(player_id)
+        if player and player.is_alive:
+            broken_seal.answer_prompt(self, player, index)
 
     def imbue_wand(self, player_id: str, staff_id: str, wand_id: str):
         """Handle imbue wand choice from IMBUE_WAND_CHOICE_AVAILABLE dialog."""

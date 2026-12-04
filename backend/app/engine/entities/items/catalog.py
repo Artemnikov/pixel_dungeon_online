@@ -11,7 +11,8 @@ from typing import Callable, List, Optional, TypedDict
 from app.engine.entities.base import ItemBase
 from app.engine.entities.rings import RingOfAccuracy, RingOfEvasion, RingOfHaste, RingOfFuror, RingOfMight, RingOfTenacity, RingOfEnergy, RingOfArcana, RingOfSharpshooting
 from app.engine.entities.items.union import Bag, MagicalHolster, PotionBandolier, ScrollHolder, VelvetPouch
-from app.engine.entities.items.artifacts import BrokenSeal, CloakOfShadows, DriedRose, Petal, SkeletonKey
+from app.engine.entities.items.broken_seal import BrokenSeal
+from app.engine.entities.items.artifacts import CloakOfShadows, DriedRose, Petal, SkeletonKey
 from app.engine.entities.items.consumables import Amulet, Ankh, Berry, Blandfruit, Boomerang, ChargrilledMeat, CorpseDust, Dewdrop, DwarfToken, EnergyCrystal, Food, FrozenCarpaccio, GooBlob, Gold, Key, KingsCrown, LostBackpack, MeatPie, MysteryMeat, Pasty, PhantomMeat, Ration, Seed, SmallRation, Stone, StewedMeat, SupplyRation, Throwable, ThrowableDagger, TenguMask, Waterskin, ArcaneStylus, MagicalInfusion
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle, Embers, RotberrySeed
 from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Artifact, Bow, SpiritBow, Dagger, MeleeWeapon, MissileWeapon, Ring, Shuriken, Staff, WornShortsword
@@ -111,7 +112,7 @@ _CATALOG: List[tuple] = [
     ("ring_elements", "Ring of Elements", "ring", lambda: RingOfElements()),
     ("ring_wealth", "Ring of Wealth", "ring", lambda: RingOfWealth()),
     ("artifact", "Artifact", "artifact", lambda: Artifact(name="Artifact")),
-    ("broken_seal", "Broken Seal", "artifact", lambda: BrokenSeal()),
+    ("broken_seal", "Broken Seal", "misc", lambda: BrokenSeal()),
     ("cloak_of_shadows", "Cloak of Shadows", "artifact", lambda: CloakOfShadows()),
     ("dried_rose", "Dried Rose", "artifact", lambda: DriedRose()),
     ("skeleton_key", "Skeleton Key", "artifact", lambda: SkeletonKey()),

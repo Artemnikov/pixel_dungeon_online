@@ -17,6 +17,8 @@ export interface GameCallbacksConfig {
   onSubclassChoiceAvailable?: (data: { options: string[] }) => void;
   onArmorAbilityChoiceAvailable?: (data: { options: string[] }) => void;
   onImbueWandChoiceAvailable?: (data: { staff_id: string; candidates: string[] }) => void;
+  onSealAffixChoiceAvailable?: (data: { seal_id: string; candidates: string[] }) => void;
+  onSealPrompt?: (data: { prompt: string; armor_glyph: string; seal_glyph: string }) => void;
   onMetamorphOpen?: () => void;
   onMetamorphOptions?: (data: { old_talent: string; options: string[] }) => void;
   onGooFightStarted?: (data: { mob: string }) => void;
@@ -103,6 +105,14 @@ export class GameCallbacks {
 
   public imbueWandChoiceAvailable(data: { staff_id: string; candidates: string[] }): void {
     this.config.onImbueWandChoiceAvailable?.(data);
+  }
+
+  public sealAffixChoiceAvailable(data: { seal_id: string; candidates: string[] }): void {
+    this.config.onSealAffixChoiceAvailable?.(data);
+  }
+
+  public sealPrompt(data: { prompt: string; armor_glyph: string; seal_glyph: string }): void {
+    this.config.onSealPrompt?.(data);
   }
 
   public metamorphOpen(): void {

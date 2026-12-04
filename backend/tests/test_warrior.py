@@ -6,7 +6,9 @@ import random
 from app.engine.manager import GameInstance
 from app.engine.entities.base import Position, Action
 from app.engine.entities.items.consumables import KingsCrown, TenguMask
+from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.entities.items.equip import Armor
+from app.engine.game.buff_types.warrior import warrior_shield_buff
 from app.engine.entities.player import Mob as MobEntity
 from app.engine.entities.subclasses import Subclass, Talent, ArmorAbilityType, CLASS_ABILITIES
 from app.engine.systems.loot import _make_item
@@ -14,6 +16,16 @@ from app.engine.systems.loot import _make_item
 
 def _warrior(game, pid="w"):
     return game.add_player(pid, "Warrior", "warrior")
+
+
+def _sealed_armor(name="Cloth Armor", tier=1):
+    armor = Armor(name=name, tier=tier, strength_requirement=10)
+    armor.affix_seal(BrokenSeal(id="seal"))
+    return armor
+
+
+def _seal_state(p):
+    return warrior_shield_buff(p).state
 
 
 def _mob(hp=20, max_hp=20, x=2, y=1, **kw):
@@ -459,7 +471,7 @@ def test_veterans_intuition_speeds_armor_id_and_identifies_at_two():
 def test_iron_will_adds_to_the_seal_shield_and_needs_no_points():
     g = GameInstance("t")
     p = _warrior(g)
-    p.belongings.armor = Armor(name="Leather", tier=2, strength_requirement=10)
+    p.belongings.armor = _sealed_armor("Leather", 2)
     assert p.get_broken_seal_max_shield() == 3 + 2 * 2
     p.subclass_info.talent_info.talents[Talent.IRON_WILL] = 2
     assert p.get_broken_seal_max_shield() == 3 + 2 * 2 + 2
@@ -478,14 +490,14 @@ def test_broken_seal_cooldown_floors_at_minus_150_and_reactivates_additively():
     from app.engine.game.buff_types.warrior import reduce_seal_cooldown
     g = GameInstance("t")
     p = _warrior(g)
-    p.belongings.armor = Armor(name="Cloth Armor", tier=1, strength_requirement=10)
-    p.seal_cooldown = -100
+    p.belongings.armor = _sealed_armor()
+    _seal_state(p).cooldown = -100
     reduce_seal_cooldown(p, 1.0)
-    assert p.seal_cooldown == -150
+    assert _seal_state(p).cooldown == -150
     p.hp = p.max_hp = 20
     p.hp = 5
     p.take_damage(1)
-    assert p.seal_cooldown == 0
+    assert _seal_state(p).cooldown == 0
 
 
 # --- Berserk -----------------------------------------------------------------
@@ -499,7 +511,7 @@ def _berserker(g, pid="w"):
 
 
 def _hit_taken(p, dmg):
-    p.defense_proc(dmg, _mob(), {}, p.pos.x, p.pos.y, incoming=dmg)
+    p.defense_proc(dmg, _mob(), {}, p.pos.x, p.pos.y)
 
 
 def test_rage_comes_from_damage_taken():
@@ -549,7 +561,7 @@ def test_rage_decays_after_the_buffer_and_buff_detaches_at_zero():
 def test_berserking_needs_full_rage_and_a_seal_and_shields_by_missing_hp():
     g = GameInstance("t")
     p = _berserker(g)
-    p.belongings.armor = Armor(name="Cloth Armor", tier=1, strength_requirement=10)
+    p.belongings.armor = _sealed_armor()
     p.max_hp = p.hp = 100
     _hit_taken(p, 1)
     assert g.trigger_berserk(p.id) is False
@@ -564,7 +576,7 @@ def test_berserk_shield_scales_with_missing_hp_and_decays():
     from app.engine.game.tick_steps import run_buff_turn_upkeep
     g = GameInstance("t")
     p = _berserker(g)
-    p.belongings.armor = Armor(name="Cloth Armor", tier=1, strength_requirement=10)
+    p.belongings.armor = _sealed_armor()
     p.max_hp = 100
     p.hp = 0 + 1
     _hit_taken(p, 1)
@@ -803,12 +815,12 @@ def test_lethal_defense_refunds_the_seal_on_a_combo_kill():
     g = GameInstance("t")
     p = _gladiator(g)
     p.subclass_info.talent_info.talents[Talent.LETHAL_DEFENSE] = 2
-    p.seal_cooldown = 120
+    _seal_state(p).cooldown = 120
     target = _mob(hp=1, max_hp=1, x=p.pos.x + 1, y=p.pos.y)
     _arena(g, p, target)
     _set_combo(p, 4)
     g.use_combo_move(p.id, "slam", target.pos.x, target.pos.y)
-    assert p.seal_cooldown == 20
+    assert _seal_state(p).cooldown == 20
 
 
 def test_enhanced_combo_extends_move_reach(open_game_factory):

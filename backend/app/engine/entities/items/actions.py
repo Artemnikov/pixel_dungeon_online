@@ -58,8 +58,13 @@ def _floor_drop(game, player, item, x: Optional[int] = None, y: Optional[int] = 
 
 
 def action_equip(game, player, item, tx=None, ty=None) -> None:
+    from app.engine.entities.items.equip import Armor
+    old_armor = player.belongings.armor
     if not player.equip_item(item.id):
         return
+    if isinstance(item, Armor):
+        from app.engine.game.broken_seal import offer_transfer
+        offer_transfer(game, player, old_armor, item)
     from app.engine.entities.items.equip import KindOfWeapon
     is_weapon = isinstance(item, KindOfWeapon)
     swift_used = False
@@ -165,19 +170,13 @@ def action_imbue(game, player, item, tx=None, ty=None) -> None:
 
 
 def action_affix(game, player, item, tx=None, ty=None) -> None:
-    armor = player.belongings.armor
-    if armor is None:
-        return
-    if item.cursed and item.cursed_known:
-        return
-    armor.level += max(1, item.level + 1)
-    armor.level_known = True
-    player.belongings.artifact = None
-    player.quickslot.clear_item(item.id)
-    player.seal_affixed = True
-    game.add_event("AFFIX_SEAL", {"player": player.id, "armor": armor.id}, floor_id=player.floor_id, source_player_id=player.id)
+    from app.engine.game.broken_seal import request_affix
+    request_affix(game, player, item)
 
 
+def action_detach_seal(game, player, item, tx=None, ty=None) -> None:
+    from app.engine.game.broken_seal import detach_seal
+    detach_seal(game, player, item)
 
 
 def _drop_item_down_chasm(game, player, item, x: int, y: int) -> None:
@@ -914,6 +913,7 @@ ITEM_ACTION_DISPATCH = {
     Action.ZAP: action_zap,
     Action.SHOOT: action_shoot,
     Action.AFFIX: action_affix,
+    Action.DETACH_SEAL: action_detach_seal,
     Action.STEALTH: action_stealth,
     Action.SUMMON: action_summon,
     Action.DIRECT: action_direct,

@@ -302,6 +302,8 @@ export interface HookProps {
   onSubclassChoiceAvailable?: (data: { options: string[] }) => void;
   onArmorAbilityChoiceAvailable?: (data: { options: string[] }) => void;
   onImbueWandChoiceAvailable?: (data: { staff_id: string; candidates: string[] }) => void;
+  onSealAffixChoiceAvailable?: (data: { seal_id: string; candidates: string[] }) => void;
+  onSealPrompt?: (data: { prompt: string; armor_glyph: string; seal_glyph: string }) => void;
   onMetamorphOpen?: () => void;
   onMetamorphOptions?: (data: { old_talent: string; options: string[] }) => void;
   onGooFightStarted?: (data: { mob: string }) => void;
@@ -390,6 +392,8 @@ export type HandlerCtx = Pick<
   onSubclassChoiceAvailable?: HookProps['onSubclassChoiceAvailable'];
   onArmorAbilityChoiceAvailable?: HookProps['onArmorAbilityChoiceAvailable'];
   onImbueWandChoiceAvailable?: HookProps['onImbueWandChoiceAvailable'];
+  onSealAffixChoiceAvailable?: HookProps['onSealAffixChoiceAvailable'];
+  onSealPrompt?: HookProps['onSealPrompt'];
   onMetamorphOpen?: HookProps['onMetamorphOpen'];
   onMetamorphOptions?: HookProps['onMetamorphOptions'];
   onGooFightStarted?: HookProps['onGooFightStarted'];

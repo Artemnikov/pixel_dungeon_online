@@ -14,10 +14,11 @@ from app.engine.game.buff_types.warrior import (
 )
 from app.engine.game.constants import (
     BERSERK_LEVEL_RECOVER_START, BERSERK_MAX_POWER_PER_ENDLESS_RAGE, BERSERK_TURN_RECOVERY_START,
+    BROKEN_SEAL_COOLDOWN_START, SEAL_SHIELD,
 )
 from app.engine.game.buff_icons.registry import register_buff
 from app.engine.game.buff_icons.spec import (
-    BI, NEUTRAL, POSITIVE, IconSpec, flavour, gate, hardlight, hardlight_rgb, turns, vc,
+    BI, NEUTRAL, POSITIVE, IconSpec, brightness, flavour, gate, hardlight, hardlight_rgb, invert, turns, vc,
 )
 
 
@@ -232,6 +233,56 @@ SPECS += [
               desc_args=lambda e, b: [talent(e, "hold_fast"), 2 * talent(e, "hold_fast"),
                                       25 + 25 * talent(e, "hold_fast")],
               msg="actors.buffs.holdfast"),),
+]
+
+def _seal_shielding(e) -> int:
+    shield = e.get_shield(SEAL_SHIELD)
+    return int(shield.amount) if shield else 0
+
+
+def _seal_icon(e, b) -> int:
+    if b.state.cooldown != 0 or _seal_shielding(e) > 0:
+        return BI.SEAL_SHIELD
+    return BI.NONE
+
+
+def _seal_tint(e, b):
+    if b.state.cooldown > 0 and _seal_shielding(e) == 0:
+        return brightness(0.3)
+    if b.state.cooldown < 0:
+        return invert()
+    return None
+
+
+def _seal_fade(e, b) -> float:
+    cooldown = b.state.cooldown
+    if _seal_shielding(e) > 0:
+        return gate(1.0 - _seal_shielding(e) / float(max(1, b.state.initial_shield)))
+    if cooldown > 0:
+        return gate(cooldown / float(BROKEN_SEAL_COOLDOWN_START))
+    if cooldown < 0:
+        return gate((BROKEN_SEAL_COOLDOWN_START + cooldown) / float(BROKEN_SEAL_COOLDOWN_START))
+    return 0.0
+
+
+def _seal_text(e, b) -> str:
+    if _seal_shielding(e) > 0:
+        return str(_seal_shielding(e))
+    return str(b.state.cooldown) if b.state.cooldown != 0 else ""
+
+
+def _seal_desc(e, b):
+    cooldown = b.state.cooldown
+    if _seal_shielding(e) > 0:
+        return [("desc_active", [_seal_shielding(e), cooldown], "")]
+    if cooldown < 0:
+        return [("desc_negative_cooldown", [cooldown], "")]
+    return [("desc_cooldown", [cooldown], "")]
+
+
+SPECS += [
+    (IconSpec("seal_shield", "Warrior Shield", _seal_icon, POSITIVE, _seal_tint, fade=_seal_fade,
+              text=_seal_text, desc=_seal_desc, msg="items.brokenseal$warriorshield"), "warrior_shield"),
 ]
 
 for entry in SPECS:

@@ -413,6 +413,19 @@ class AffixSealData(_EventData):
     armor: str
 
 
+class SealAffixChoiceAvailableData(_EventData):
+    player: str
+    seal_id: str
+    candidates: List[str]
+
+
+class SealPromptData(_EventData):
+    player: str
+    prompt: str
+    armor_glyph: str
+    seal_glyph: str
+
+
 class MetamorphOpenData(_EventData):
     player: str
 
@@ -940,6 +953,8 @@ EVENT_MODELS = {
     "BERSERK_ACTIVATED": BerserkActivatedData,
     "RAGE_CHANGED": RageChangedData,
     "AFFIX_SEAL": AffixSealData,
+    "SEAL_AFFIX_CHOICE_AVAILABLE": SealAffixChoiceAvailableData,
+    "SEAL_PROMPT": SealPromptData,
     "METAMORPH_OPEN": MetamorphOpenData,
     "METAMORPH_OPTIONS": MetamorphOptionsData,
     "TALENT_METAMORPHED": TalentMetamorphData,

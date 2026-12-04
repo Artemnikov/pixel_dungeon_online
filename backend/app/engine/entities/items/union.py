@@ -20,6 +20,7 @@ from app.engine.entities.items.potions import *
 from app.engine.entities.items.scrolls import *
 from app.engine.entities.items.consumables import *
 from app.engine.entities.items.artifacts import *
+from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle, Embers, RotberrySeed
 
 class Scenery(ItemBase):

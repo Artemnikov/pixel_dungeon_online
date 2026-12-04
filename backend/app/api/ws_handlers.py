@@ -121,6 +121,20 @@ def handle_choose_imbue_wand(
     game.imbue_wand(player_id, message.staff_id, message.wand_id)
 
 
+@dispatcher.register(msg.ChooseSealArmor)
+def handle_choose_seal_armor(
+    game: GameInstance, player_id: str, message: msg.ChooseSealArmor
+):
+    game.choose_seal_armor(player_id, message.seal_id, message.armor_id)
+
+
+@dispatcher.register(msg.AnswerSealPrompt)
+def handle_answer_seal_prompt(
+    game: GameInstance, player_id: str, message: msg.AnswerSealPrompt
+):
+    game.answer_seal_prompt(player_id, message.index)
+
+
 @dispatcher.register(msg.EquipGhostItem)
 def handle_equip_ghost_item(
     game: GameInstance, player_id: str, message: msg.EquipGhostItem

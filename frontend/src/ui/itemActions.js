@@ -11,6 +11,7 @@ export const ACTION_KEYS = {
   EAT: 'action.eat',
   OPEN: 'action.open',
   AFFIX: 'action.affix',
+  DETACH_SEAL: 'action.detachSeal',
   STEALTH: 'action.stealth',
   GHOST_GEAR: 'action.ghostGear',
   SUMMON: 'action.summon',
