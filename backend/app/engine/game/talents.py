@@ -2,21 +2,30 @@ import random
 from typing import List, Optional
 
 from app.engine.game.barkskin import apply_barkskin
-from app.engine.entities.base import chebyshev_distance
 from app.engine.entities.player import Player
 from app.engine.entities.buffs import add_buff, get_buff, remove_buff
 from app.engine.entities.items.consumables import KingsCrown
 from app.engine.entities.subclasses import (
-    Subclass,
     Talent,
     TALENT_DEFS,
     TALENT_CLASS_REQ,
     CLASS_SUBCLASSES,
     CLASS_TALENT_BASE,
-    COMBO_MOVES,
 )
 from app.engine.entities.talent_data.tree import TIER_MAX_POINTS, TIER_THRESHOLDS
-from app.engine.game.constants import NOURISHED_DURATION_PER_ENERGY
+from app.engine.game.buff_types.warrior import (
+    berserk_buff,
+    can_use_combo_move,
+    combo_buff,
+    combo_hit,
+    combo_reach,
+    distance_to,
+    java_round,
+    lethal_defense,
+    start_berserking,
+)
+from app.engine.game.constants import COMBO_MIN_TIME, COMBO_MOVE_COUNTS, NOURISHED_DURATION_PER_ENERGY, TIME_TO_ABILITY
+from app.engine.systems.combat import _dispel_stealth
 
 class TalentsMixin:
 
@@ -94,11 +103,6 @@ class TalentsMixin:
         if mask is not None:
             from app.engine.entities.base import consume_backpack_item
             consume_backpack_item(player, mask)
-        if subclass == Subclass.BERSERKER:
-            add_buff(player.buffs, "berserk_ready", duration=0, level=1)
-        elif subclass == Subclass.GLADIATOR:
-            player.combo_count = 0
-            player.combo_timer = 0.0
         self._recompute_talent_points(player)
         self.add_event("SUBCLASS_CHOSEN", {"player": player.id, "subclass": subclass}, floor_id=player.floor_id)
         return True
@@ -166,178 +170,111 @@ class TalentsMixin:
         return True
 
     def trigger_berserk(self, player_id: str) -> bool:
-        player = self.players.get(player_id)
-        if not player:
-            return False
-        if player.subclass_info.subclass != Subclass.BERSERKER:
-            return False
-        if player.berserk_active:
-            return False
-        if player.berserk_cooldown > 0:
-            return False
-
-        player.berserk_active = True
-        player.berserk_power = max(player.berserk_power, 0.2)
-        player.berserk_trigger_power = player.berserk_power
-        add_buff(player.buffs, "berserk", duration=10.0, level=1)
-        remove_buff(player.buffs, "berserk_ready")
-        player.add_shield("berserk", player.get_berserk_shield_amount(), priority=2, decay=40)
-        self.add_event("BERSERK_ACTIVATED", {"player": player.id}, floor_id=player.floor_id, source_player_id=player.id)
-        return True
-
-    def end_berserk(self, player: Player) -> None:
-        """Berserk ends when its shield is depleted (or the buff expires).
-        Power resets to 0 (RECOVERING); the post-Berserk cooldown is reduced
-        by Deathless Fury and, if rage was >100% (Endless Rage), scaled down
-        further (each 1% over 100 trims ~1% off the cooldown)."""
-        player.berserk_active = False
-        player.berserk_power = 0.0
-        df = player.subclass_info.talent_info.level(Talent.DEATHLESS_FURY)
-        cooldown = 200 - 50 * df
-        if player.berserk_trigger_power > 1.0:
-            cooldown = round(cooldown * (2.0 - player.berserk_trigger_power))
-        player.berserk_cooldown = max(0, cooldown)
-        player.berserk_trigger_power = 0.0
-        remove_buff(player.buffs, "berserk")
-        existing = player.get_shield("berserk")
-        if existing is not None:
-            player.shields = [s for s in player.shields if s.name != "berserk"]
-
-    def update_berserk(self, player: Player) -> None:
-        if player.subclass_info.subclass != Subclass.BERSERKER:
-            return
-        if not player.berserk_active:
-            return
-        berserk_buff = get_buff(player.buffs, "berserk")
-        if berserk_buff is None or player.get_shield("berserk") is None:
-            self.end_berserk(player)
-
-    def update_combo(self, player: Player, dt: float) -> None:
-        if player.subclass_info.subclass != Subclass.GLADIATOR:
-            return
-        if player.combo_count <= 0:
-            return
-        player.combo_timer -= dt * player.get_hold_fast_decay_factor()
-        if player.combo_timer <= 0:
-            player.combo_count = 0
-            player.combo_timer = 0.0
-            player.clobber_used = False
-            player.parry_used = False
-
-    def use_combo_move(self, player_id: str, move: str, target_x: Optional[int] = None, target_y: Optional[int] = None) -> bool:
+        """SPD `Berserk.doAction`: full rage and a seal shield start berserking."""
         player = self.players.get(player_id)
         if not player or not player.is_alive:
             return False
-        if player.subclass_info.subclass != Subclass.GLADIATOR:
+        buff = berserk_buff(player)
+        if buff is None or buff.state.mode != "normal" or buff.state.power < 1.0:
             return False
-        move_def = COMBO_MOVES.get(move)
-        if move_def is None or player.combo_count < move_def["count"]:
+        if player.get_broken_seal_max_shield() <= 0:
             return False
+        start_berserking(player, buff)
+        self.add_event("BERSERK_ACTIVATED", {"player": player.id}, floor_id=player.floor_id, source_player_id=player.id)
+        return True
 
-        from app.engine.entities.base import Faction
-        from app.engine.systems.combat import resolve_melee_attack
-
+    def use_combo_move(self, player_id: str, move: str, target_x: Optional[int] = None, target_y: Optional[int] = None) -> bool:
+        """SPD `Combo.useMove` / `doAttack`."""
+        player = self.players.get(player_id)
+        if not player or not player.is_alive:
+            return False
+        buff = combo_buff(player)
+        if buff is None or move not in COMBO_MOVE_COUNTS or not can_use_combo_move(buff, move):
+            return False
+        st = buff.state
         floor_id = player.floor_id
         floor = self._get_or_create_floor(floor_id)
-        ti = player.subclass_info.talent_info
-        enhanced = ti.level(Talent.ENHANCED_COMBO)
-        count = player.combo_count
 
-        target = None
-        if target_x is not None and target_y is not None:
-            target = self._entity_at(floor, floor_id, target_x, target_y, exclude_id=player.id, active_players_only=True)
-            if target is not None and getattr(target, "faction", None) == player.faction:
-                target = None
+        if move == "parry":
+            st.parry_used = True
+            st.combo_time = COMBO_MIN_TIME
+            _dispel_stealth(player)
+            add_buff(player.buffs, "combo_parry_tracker", duration=TIME_TO_ABILITY, level=1)
+            self.add_event("COMBO_MOVE_USED", {"player": player.id, "move": move}, floor_id=floor_id, source_player_id=player.id)
+            return True
+
+        if target_x is None or target_y is None:
+            return False
+        target = self._entity_at(floor, floor_id, target_x, target_y, exclude_id=player.id, active_players_only=True)
+        if target is None or target.faction == player.faction:
+            return False
+        if distance_to(player, target) > 1:
+            if distance_to(player, target) > combo_reach(player, st.count):
+                return False
+            self._combo_leap_to_target(player, target, floor)
+            if distance_to(player, target) > 1:
+                return False
 
         is_in_los = lambda a, b: self._is_in_los(a, b, floor_id=floor_id)
-
+        count = st.count
         if move == "clobber":
-            if player.clobber_used or target is None:
-                return False
-            player.clobber_used = True
-            knock = 3 if (enhanced > 0 and count >= 7) else 2
-            dx = target.pos.x - player.pos.x
-            dy = target.pos.y - player.pos.y
-            for _ in range(knock):
-                nx, ny = target.pos.x + (1 if dx > 0 else -1 if dx < 0 else 0), target.pos.y + (1 if dy > 0 else -1 if dy < 0 else 0)
-                if not (0 <= nx < floor.width and 0 <= ny < floor.height):
-                    break
-                if floor.flags and not floor.flags.passable[ny][nx]:
-                    break
-                if any(m.is_alive and m.pos.x == nx and m.pos.y == ny for m in floor.mobs.values()):
-                    break
-                target.pos.x, target.pos.y = nx, ny
-            if enhanced > 0 and count >= 7:
-                add_buff(target.buffs, "vertigo", duration=5.0, level=1)
-            self.add_event("COMBO_MOVE_USED", {"player": player.id, "move": move, "target": target.id}, floor_id=floor_id, source_player_id=player.id)
-
+            st.clobber_used = True
+            self._combo_strike(player, target, floor, floor_id, move, dmg_multi=0.0, is_in_los=is_in_los)
+            combo_hit(self, player, target)
+            self._combo_knockback(player, target, floor, count)
         elif move == "slam":
-            if target is None:
-                return False
-            if enhanced >= 3:
-                self._combo_leap_to_target(player, target, floor)
-            dr_roll = player.dr_roll()
-            dmg_bonus = round(dr_roll * count / 5)
-            self._combo_strike(player, target, floor, floor_id, move, dmg_bonus=dmg_bonus, is_in_los=is_in_los)
-
-        elif move == "parry":
-            if player.parry_used:
-                return False
-            player.parry_used = True
-            player.combo_timer = max(player.combo_timer, 5.0)
-            if target is not None:
-                target.invisible = 0
-                remove_buff(target.buffs, "invisibility")
-                remove_buff(target.buffs, "shadows")
-            add_buff(player.buffs, "riposte_tracker", duration=5.0, level=1)
-            self.add_event("COMBO_MOVE_USED", {"player": player.id, "move": move}, floor_id=floor_id, source_player_id=player.id)
-
+            self._combo_strike(player, target, floor, floor_id, move, dmg_bonus=java_round(player.dr_roll() * count / 5.0), is_in_los=is_in_los)
+            remove_buff(player.buffs, "combo")
         elif move == "crush":
-            if target is None:
-                return False
-            if enhanced >= 3:
-                self._combo_leap_to_target(player, target, floor)
             self._combo_strike(player, target, floor, floor_id, move, dmg_multi=0.25 * count, is_in_los=is_in_los)
-            for mob in list(floor.mobs.values()):
-                if not mob.is_alive or mob.faction == player.faction or mob.id == target.id:
-                    continue
-                if chebyshev_distance(mob.pos.x, mob.pos.y, target.pos.x, target.pos.y) > 3:
-                    continue
-                dmg_roll = random.randint(player.get_damage_min(), player.get_damage_max())
-                dr_roll = mob.dr_roll()
-                dmg = round(dmg_roll * 0.25 * count) // 2 - dr_roll
-                if getattr(mob, "vulnerable", 0) > 0:
-                    dmg = int(dmg * 1.33)
-                dmg = max(0, dmg)
-                if dmg <= 0:
-                    continue
-                hp_before = mob.hp
-                mob.take_damage(dmg)
-                self.add_event("DAMAGE", {"target": mob.id, "amount": dmg}, floor_id=floor_id)
-                if not mob.is_alive:
-                    self.on_kill(player, mob, floor.mobs, floor_id)
-                    self._apply_lethal_defense(player)
-                    self.add_event("DEATH", {"target": mob.id}, floor_id=floor_id)
-                    self.handle_mob_death(mob, floor, floor_id)
-                elif hp_before > 0:
-                    self.add_berserk_power(player, dmg)
-
+            self._combo_crush_aoe(player, target, floor, floor_id, count)
+            remove_buff(player.buffs, "combo")
         elif move == "fury":
-            if target is None:
-                return False
-            if enhanced >= 3:
-                self._combo_leap_to_target(player, target, floor)
+            remove_buff(player.buffs, "combo")
             for _ in range(count):
                 if not target.is_alive or not player.is_alive:
                     break
                 self._combo_strike(player, target, floor, floor_id, move, dmg_multi=0.6, is_in_los=is_in_los)
-
-        else:
-            return False
-
-        player.combo_count = 0
-        player.combo_timer = 0.0
+        if not target.is_alive or target.faction == player.faction:
+            lethal_defense(player)
         return True
+
+    def _combo_knockback(self, player: Player, target, floor, count: int) -> None:
+        """Clobber's throw: 2 tiles (3 and Vertigo with Enhanced Combo)."""
+        enhanced = player.talents.points(Talent.ENHANCED_COMBO) >= 1 and count >= 7
+        dx = (target.pos.x > player.pos.x) - (target.pos.x < player.pos.x)
+        dy = (target.pos.y > player.pos.y) - (target.pos.y < player.pos.y)
+        for _ in range(3 if enhanced else 2):
+            nx, ny = target.pos.x + dx, target.pos.y + dy
+            if not (0 <= nx < floor.width and 0 <= ny < floor.height):
+                break
+            if floor.flags and not floor.flags.passable[ny][nx]:
+                break
+            if any(m.is_alive and m.pos.x == nx and m.pos.y == ny for m in floor.mobs.values()):
+                break
+            target.pos.x, target.pos.y = nx, ny
+        if enhanced and target.is_alive:
+            add_buff(target.buffs, "vertigo", duration=3.0, level=1)
+
+    def _combo_crush_aoe(self, player: Player, target, floor, floor_id: int, count: int) -> None:
+        """Crush: every other enemy within 3 tiles of the hero takes half a hit."""
+        for mob in list(floor.mobs.values()):
+            if not mob.is_alive or mob.faction == player.faction or mob.id == target.id:
+                continue
+            if distance_to(player, mob) > 3:
+                continue
+            dmg = random.randint(player.get_damage_min(), player.get_damage_max())
+            dmg = java_round(dmg * 0.25 * count) // 2 - mob.dr_roll()
+            if getattr(mob, "vulnerable", 0) > 0:
+                dmg = int(dmg * 1.33)
+            dmg = max(0, dmg)
+            mob.take_damage(dmg)
+            self.add_event("DAMAGE", {"target": mob.id, "amount": dmg}, floor_id=floor_id)
+            if not mob.is_alive:
+                self.on_kill(player, mob, floor.mobs, floor_id)
+                lethal_defense(player)
+                self.add_event("DEATH", {"target": mob.id}, floor_id=floor_id)
+                self.handle_mob_death(mob, floor, floor_id)
 
     def _combo_strike(self, player: Player, target, floor, floor_id: int, move: str,
                        dmg_multi: float = 1.0, dmg_bonus: int = 0, is_in_los=None) -> None:
@@ -359,33 +296,20 @@ class TalentsMixin:
         self.add_event("COMBO_MOVE_USED", {"player": player.id, "move": move, "target": target.id}, floor_id=floor_id, source_player_id=player.id)
         if dmg > 0:
             self.add_event("DAMAGE", {"target": target.id, "amount": dmg, "grim_proc": result.get("grim_proc", False)}, floor_id=floor_id)
-            self.add_berserk_power(player, dmg)
         if not target.is_alive:
-            self.on_kill(player, target, floor.mobs, floor_id)
-            self._apply_lethal_defense(player)
-            self.add_event("DEATH", {"target": target.id}, floor_id=floor_id)
-            self.handle_mob_death(target, floor, floor_id)
+            self._finish_kill(player, target, floor, floor_id)
 
     def _combo_leap_to_target(self, player: Player, target, floor) -> None:
-        """Enhanced Combo +3 (warrior T3 gladiator): Slam/Crush/Fury can leap
-        the player up to combo_count // 3 tiles toward a target that's out of
-        melee range, mirroring Heroic Leap's tile-validity checks."""
-        dist = chebyshev_distance(target.pos.x, target.pos.y, player.pos.x, player.pos.y)
-        if dist <= 1:
-            return
-        max_tiles = player.combo_count // 3
-        if max_tiles <= 0:
-            return
-        dx = target.pos.x - player.pos.x
-        dy = target.pos.y - player.pos.y
-        step_x = (dx > 0) - (dx < 0)
-        step_y = (dy > 0) - (dy < 0)
+        """Enhanced Combo +3: the move leaps to a target out of reach, landing
+        beside it."""
+        dx = (target.pos.x > player.pos.x) - (target.pos.x < player.pos.x)
+        dy = (target.pos.y > player.pos.y) - (target.pos.y < player.pos.y)
         x, y = player.pos.x, player.pos.y
-        for _ in range(min(max_tiles, dist - 1)):
-            nx, ny = x + step_x, y + step_y
+        for _ in range(distance_to(player, target) - 1):
+            nx, ny = x + dx, y + dy
             if not (0 <= nx < floor.width and 0 <= ny < floor.height):
                 break
-            if not floor.flags or not floor.flags.passable[ny][nx] or floor.flags.solid[ny][nx]:
+            if not floor.flags or not floor.flags.passable[ny][nx]:
                 break
             if any(m.is_alive and m.pos.x == nx and m.pos.y == ny for m in floor.mobs.values()):
                 break
@@ -393,40 +317,12 @@ class TalentsMixin:
         player.pos.x, player.pos.y = x, y
 
     def _riposte_counter(self, player: Player, attacker, floor, floor_id: int) -> None:
-        """Parry's counter-attack (warrior combo move, T3 Enhanced Combo +2):
-        while riposte_tracker is active, an incoming attack is met with a free
-        counter-strike. At Enhanced Combo +2 (combo was >=9 when Parry was
-        used), riposte_tracker isn't consumed and can counter multiple
-        attacks until its duration runs out."""
-        if not attacker.is_alive or not player.is_alive:
+        """A parried attack is answered with a free hit that extends the combo."""
+        if not attacker.is_alive or not player.is_alive or combo_buff(player) is None:
             return
         is_in_los = lambda a, b: self._is_in_los(a, b, floor_id=floor_id)
         self._combo_strike(player, attacker, floor, floor_id, "parry", is_in_los=is_in_los)
-        enhanced = player.subclass_info.talent_info.level(Talent.ENHANCED_COMBO)
-        if enhanced < 2:
-            remove_buff(player.buffs, "riposte_tracker")
-
-    def _apply_lethal_defense(self, player: Player) -> None:
-        """Lethal Defense (warrior T3 gladiator): a combo-move kill reduces
-        the Broken Seal's cooldown by 50/100/150 turns, down to -150 (instant
-        re-trigger)."""
-        if player.subclass_info.subclass != Subclass.GLADIATOR:
-            return
-        ld = player.subclass_info.talent_info.level(Talent.LETHAL_DEFENSE)
-        if ld <= 0:
-            return
-        player.seal_cooldown = max(-150, player.seal_cooldown - 50 * ld)
-
-    def add_berserk_power(self, player: Player, damage: int) -> None:
-        if player.subclass_info.subclass != Subclass.BERSERKER:
-            return
-        # Recovery period (after Berserk ends): no rage gain until it expires.
-        if player.berserk_cooldown > 0:
-            return
-        endless_level = player.subclass_info.talent_info.level(Talent.ENDLESS_RAGE)
-        max_power = 1.0 + 0.1667 * endless_level
-        power_gain = damage / max(player.get_total_max_hp() * 4, 1)
-        player.berserk_power = min(max_power, player.berserk_power + power_gain)
+        combo_hit(self, player, attacker)
 
     # ------------------------------------------------------------------
     # Metamorphosis (Scroll of Metamorphosis)

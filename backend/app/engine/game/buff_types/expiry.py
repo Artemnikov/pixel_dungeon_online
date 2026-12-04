@@ -45,22 +45,6 @@ class Frost(Immobilizing):
 
 
 @register
-class EndureTracker(BuffType):
-    key = "endure_tracker"
-
-    def defense_proc(self, entity, buff, damage, attacker):
-        """Endure: bank half of incoming damage and reduce the rest by
-        damageMulti (lowered further by Shrug It Off)."""
-        entity.endure_banked += damage * 0.5
-        shrug = entity.subclass_info.talent_info.level("shrug_it_off")
-        return int(damage * (0.5 * (0.8 ** shrug)))
-
-    def expire_player(self, game, entity, buff, floor, floor_id):
-        game._finalize_endure(entity)
-        return False
-
-
-@register
 class Drowsy(BuffType):
     key = "drowsy"
 

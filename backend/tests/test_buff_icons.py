@@ -110,9 +110,8 @@ def test_seal_icon_hidden_until_used():
 def test_endure_hidden_while_enduring():
     _, p = _player()
     p.add_buff("endure_tracker", duration=12.0, level=1)
-    p.endure_hits_left = 2
     assert "endure" not in _by_key(collect_effects(p))
-    p.remove_buff("endure_tracker")
+    p.get_buff("endure_tracker").state.enduring = False
     assert _by_key(collect_effects(p))["endure"].icon == BI.ARMOR
 
 

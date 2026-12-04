@@ -88,7 +88,6 @@ SUCKER_PUNCH_STAGGER_SECONDS = 1.0          # rogue T1: stagger duration per tal
 SUCKER_PUNCH_TRACKER = "sucker_punch_tracker"
 POINT_BLANK_BONUS_PER_LEVEL = 0.25          # huntress T3: ranged dmg bonus at close range
 FURY_DAMAGE_MULTIPLIER = 1.5
-BERSERK_POWER_DAMAGE_SCALE = 0.5
 VULNERABLE_DAMAGE_MULTIPLIER = 1.33
 DEATH_MARK_DAMAGE_MULTIPLIER = 1.25
 DEGRADE_DAMAGE_MULTIPLIER = 0.85
@@ -200,10 +199,6 @@ def _roll_damage(attacker: "Entity", result: dict, prep: Optional[dict] = None, 
         if ti is not None and ti.level("searing_light") > 0:
             dmg_roll += 3 if ti.level("searing_light") == 1 else 5
 
-    # Talent flat damage bonus (rampage stacks, etc.)
-    talent_bonus = getattr(attacker, "get_talent_damage_bonus", lambda: 0)()
-    dmg_roll += talent_bonus
-
     # Kinetic conserved damage
     if attacker.conserved_damage > 0:
         dmg_roll += attacker.conserved_damage
@@ -236,6 +231,8 @@ def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Ent
     if ti is None:
         return effective
 
+    effective = attacker.talents.fold("on_attack_proc", effective, defender)
+
     # Followup Strike (Talent.onAttackProc): a thrown/ranged hit marks the
     # enemy for 5 turns; the next melee hit on it deals +1+points.
     fs = ti.level("followup_strike")
@@ -255,6 +252,11 @@ def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Ent
             effective = int(effective * (1.0 + pb * POINT_BLANK_BONUS_PER_LEVEL))
 
     return effective
+
+
+def _incoming(defender: "Entity", dmg_roll: int) -> dict:
+    """The attack's damage before armor, for the heroes' `hit_taken` buffs."""
+    return {"incoming": dmg_roll} if hasattr(defender, "subclass_info") else {}
 
 
 def _parry(defender: "Entity") -> Optional[str]:
@@ -281,24 +283,7 @@ def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "E
 
     effective = fold_buffs(attacker, "attack_mult", effective, defender)
 
-    berserk_power = getattr(attacker, "berserk_power", 0.0)
-    berserk_active = getattr(attacker, "berserk_active", False)
-    if berserk_active and berserk_power > 0:
-        effective = int(effective * (1.0 + berserk_power * BERSERK_POWER_DAMAGE_SCALE))
-
     effective = _apply_talent_multipliers(effective, attacker, defender, result, is_ranged)
-
-    # Endure (warrior armor ability): release banked damage over the next
-    # few outgoing hits.
-    endure_hits = getattr(attacker, "endure_hits_left", 0)
-    endure_bonus = getattr(attacker, "endure_damage_bonus", 0.0)
-    if endure_hits > 0 and endure_bonus > 0:
-        per_hit = endure_bonus / endure_hits
-        effective += int(per_hit)
-        attacker.endure_damage_bonus -= per_hit
-        attacker.endure_hits_left -= 1
-        if attacker.endure_hits_left <= 0:
-            attacker.endure_damage_bonus = 0.0
 
     vuln = getattr(defender, "vulnerable", 0)
     if vuln > 0:
@@ -311,11 +296,7 @@ def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "E
 
 def _check_grim(attacker: "Entity", defender: "Entity", result: dict):
     """Grim enchantment: % max-HP execute scaling with missing HP."""
-    from app.engine.entities.weapons.weapon_enchants import enraged_catalyst_bonus
-
-    # Enraged Catalyst (warrior T3 berserker): while raging, boost any
-    # enchantment proc chance (here: Grim) scaled by current Berserk power.
-    grim_chance = attacker.grim_max_chance + enraged_catalyst_bonus(attacker)
+    grim_chance = attacker.grim_max_chance * fold_buffs(attacker, "enchant_factor", 1.0)
 
     if grim_chance <= 0 or not defender.is_alive:
         return 0
@@ -532,7 +513,7 @@ def resolve_melee_attack(
 
     # Defense proc (abilities + glyphs)
     if hasattr(defender, "defense_proc") and raw_damage > 0:
-        raw_damage = defender.defense_proc(raw_damage, attacker, floor_mobs, tile_x, tile_y, floor=floor, game=game)
+        raw_damage = defender.defense_proc(raw_damage, attacker, floor_mobs, tile_x, tile_y, floor=floor, game=game, **_incoming(defender, dmg_roll))
         if raw_damage <= 0:
             return result
 
@@ -798,7 +779,7 @@ def resolve_ranged_attack(
 
     # Pre-DR defense proc
     if hasattr(defender, "defense_proc") and raw_damage > 0:
-        raw_damage = defender.defense_proc(raw_damage, attacker, floor_mobs, tile_x, tile_y, floor=floor, game=game)
+        raw_damage = defender.defense_proc(raw_damage, attacker, floor_mobs, tile_x, tile_y, floor=floor, game=game, **_incoming(defender, dmg_roll))
         if raw_damage <= 0:
             return result
 

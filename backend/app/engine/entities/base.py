@@ -261,6 +261,8 @@ class Entity(BaseModel):
         bark = barkskin_level(self)
         if bark > 0:
             dr += normal_int_range(0, bark)
+        for _p, _s, bt, buff in tuple(self.buffs.hooked("dr_roll_bonus")):
+            dr += bt.dr_roll_bonus(self, buff)
         return dr
 
     def get_damage_min(self) -> int:

@@ -13,12 +13,20 @@ import random
 from typing import Any, ClassVar, Dict, Optional, Tuple
 
 from app.engine.dungeon.constants import TileType
-from app.engine.entities.base import Faction, chebyshev_distance
-from app.engine.entities.buffs import add_buff
+from app.engine.entities.base import chebyshev_distance
+from app.engine.entities.buffs import add_buff, is_rooted, remove_buff
+from app.engine.entities.subclasses import Subclass
+from app.engine.entities.wands.base import knockback_char
+from app.engine.game.buff_types.warrior import combo_add_time, combo_hit, java_round
+from app.engine.game.constants import ENDURE_DURATION, ENDURE_TURNS
 from app.engine.entities.player import CharacterClass, Player
-from app.engine.entities.subclasses import COST_ARMOR_ABILITY, COST_ENDURE, Subclass
+from app.engine.entities.subclasses import COST_ARMOR_ABILITY, COST_ENDURE
 from app.engine.entities.talent_enum import ArmorAbilityType, Talent
 from app.engine.game.armor_ability_base import ArmorAbilityBase
+
+
+def _pts(player: Player, talent: str) -> int:
+    return player.talents.points(talent)
 
 
 class WarriorArmorAbility(ArmorAbilityBase):
@@ -28,19 +36,21 @@ class WarriorArmorAbility(ArmorAbilityBase):
     required_class: ClassVar[str] = CharacterClass.WARRIOR
     heroic_scaled: bool = True
 
+    def get_cost(self, player: Player) -> float:
+        return self.base_cost * player.talents.fold("charge_use", 1.0)
+
 
 class HeroicLeapArmorAbility(WarriorArmorAbility):
     """35% Charge: Leap up to 4 tiles, slamming and knocking back enemies.
 
-    Double Jump talent: every other leap is free; a paid leap arms the next
-    one. Body Slam / Impact Wave add landing damage and knockback.
+    Double Jump: a leap within 3 turns of the last one costs less. Body Slam /
+    Impact Wave add landing damage and knockback.
     """
 
-    def get_cost(self, player: Player) -> int:
+    def get_cost(self, player: Player) -> float:
         cost = super().get_cost(player)
-        double_jump = player.talent_info.level(Talent.DOUBLE_JUMP)
-        if double_jump > 0:
-            cost = int(cost * (0.84 ** double_jump))
+        if player.has_buff("double_jump_tracker"):
+            cost *= 0.84 ** _pts(player, Talent.DOUBLE_JUMP)
         return cost
 
     def can_use(
@@ -51,6 +61,8 @@ class HeroicLeapArmorAbility(WarriorArmorAbility):
             return False, guard
         if tx is None or ty is None:
             return False, "Target position required"
+        if is_rooted(player):
+            return False, "Cannot leap while rooted"
         floor = game._get_or_create_floor(player.floor_id)
         if not (0 <= tx < floor.width and 0 <= ty < floor.height):
             return False, "Target out of bounds"
@@ -59,116 +71,69 @@ class HeroicLeapArmorAbility(WarriorArmorAbility):
         dist = chebyshev_distance(player.pos.x, player.pos.y, tx, ty)
         if dist < 1 or dist > 4:
             return False, "Leap targets must be 1-4 tiles away"
-        double_jump = player.talent_info.level(Talent.DOUBLE_JUMP)
-        free_jump = double_jump > 0 and player.double_jump_ready
-        if not free_jump:
-            charge_error = self._check_charge(player)
-            if charge_error is not None:
-                return False, charge_error
+        charge_error = self._check_charge(player)
+        if charge_error is not None:
+            return False, charge_error
         return True, None
-
-    def _spend(self, player: Player) -> bool:
-        double_jump = player.talent_info.level(Talent.DOUBLE_JUMP)
-        free_jump = double_jump > 0 and player.double_jump_ready
-        if free_jump:
-            player.double_jump_ready = False
-            return True
-        cost = self.get_cost(player)
-        if player.armor_charge < cost:
-            return False
-        player.armor_charge -= cost
-        if double_jump > 0:
-            player.double_jump_ready = True
-        return True
 
     def perform(
         self, game: Any, player: Player, tx: Optional[int], ty: Optional[int]
     ) -> None:
         if tx is None or ty is None:
-            return  # can_use already requires a target; guard for typing/safety
+            return
         floor = game._get_or_create_floor(player.floor_id)
+        while any(m.is_alive and (m.pos.x, m.pos.y) == (tx, ty) for m in floor.mobs.values()) and (tx, ty) != (player.pos.x, player.pos.y):
+            tx -= (tx > player.pos.x) - (tx < player.pos.x)
+            ty -= (ty > player.pos.y) - (ty < player.pos.y)
         player.pos.x, player.pos.y = tx, ty
         game._invalidate_fov_cache()
-        game.add_event(
-            "MOVE", {"entity": player.id, "x": tx, "y": ty}, floor_id=player.floor_id
-        )
-        game.add_event(
-            "PLAY_SOUND", {"sound": "HIT_STRONG"}, floor_id=player.floor_id, source_player_id=player.id
-        )
+        game.add_event("MOVE", {"entity": player.id, "x": tx, "y": ty}, floor_id=player.floor_id)
+        game.add_event("PLAY_SOUND", {"sound": "HIT_STRONG"}, floor_id=player.floor_id, source_player_id=player.id)
 
-        ti = player.talent_info
-        body_slam = ti.level(Talent.BODY_SLAM)
-        impact_wave = ti.level(Talent.IMPACT_WAVE)
+        body_slam = _pts(player, Talent.BODY_SLAM)
+        impact_wave = _pts(player, Talent.IMPACT_WAVE)
+        for mob in list(floor.mobs.values()):
+            if not mob.is_alive or mob.faction == player.faction or chebyshev_distance(mob.pos.x, mob.pos.y, tx, ty) != 1:
+                continue
+            origin = (mob.pos.x, mob.pos.y)
+            if body_slam > 0:
+                dmg = random.randint(body_slam, 4 * body_slam)
+                dmg += round(player.dr_roll() * 0.25 * body_slam)
+                dmg = max(0, dmg - mob.dr_roll())
+                mob.take_damage(dmg)
+                game.add_event("DAMAGE", {"target": mob.id, "amount": dmg}, floor_id=player.floor_id)
+                if not mob.is_alive:
+                    game._finish_kill(player, mob, floor, player.floor_id)
+            if mob.is_alive and impact_wave > 0 and (mob.pos.x, mob.pos.y) == origin:
+                knockback_char(floor, mob, mob.pos.x - tx, mob.pos.y - ty, 1 + impact_wave,
+                               add_event=game.add_event, floor_id=player.floor_id)
+                if random.randint(0, 3) < impact_wave:
+                    add_buff(mob.buffs, "vulnerable", duration=5.0, level=1)
 
-        slammed = set()
-        for dy_off in (-1, 0, 1):
-            for dx_off in (-1, 0, 1):
-                if dx_off == 0 and dy_off == 0:
-                    continue
-                cx, cy = tx + dx_off, ty + dy_off
-                if not (0 <= cx < floor.width and 0 <= cy < floor.height):
-                    continue
-                for mob in list(floor.mobs.values()):
-                    if not (mob.is_alive and mob.pos.x == cx and mob.pos.y == cy):
-                        continue
-                    if body_slam > 0:
-                        dmg = random.randint(body_slam, 4 * body_slam)
-                        dmg += round(player.dr_roll() * 0.25 * body_slam)
-                        dmg -= mob.dr_roll()
-                        dmg = max(0, dmg)
-                        mob.hp -= dmg
-                        slammed.add(mob.id)
-                        game.add_event("DAMAGE", {"target": mob.id, "amount": dmg}, floor_id=player.floor_id)
-                        if not mob.is_alive:
-                            game.add_event("DEATH", {"target": mob.id}, floor_id=player.floor_id)
-
-        if impact_wave > 0:
-            for dy_off in (-1, 0, 1):
-                for dx_off in (-1, 0, 1):
-                    if dx_off == 0 and dy_off == 0:
-                        continue
-                    cx, cy = tx + dx_off, ty + dy_off
-                    if not (0 <= cx < floor.width and 0 <= cy < floor.height):
-                        continue
-                    for mob in list(floor.mobs.values()):
-                        if not (mob.is_alive and mob.pos.x == cx and mob.pos.y == cy):
-                            continue
-                        if mob.id in slammed:
-                            continue
-                        knock = 1 + impact_wave
-                        knock_x = cx + (cx - tx) * knock
-                        knock_y = cy + (cy - ty) * knock
-                        if 0 <= knock_x < floor.width and 0 <= knock_y < floor.height and floor.grid[knock_y][knock_x] != TileType.WALL:
-                            mob.pos.x = knock_x
-                            mob.pos.y = knock_y
-                        if random.randint(0, 3) < impact_wave:
-                            add_buff(mob.buffs, "vulnerable", duration=5.0, level=1)
+        if remove_buff(player.buffs, "double_jump_tracker") is None and _pts(player, Talent.DOUBLE_JUMP) > 0:
+            add_buff(player.buffs, "double_jump_tracker", duration=3.0, level=1)
 
 
 class ShockwaveArmorAbility(WarriorArmorAbility):
-    """35% Charge: cone shockwave damaging and knocking back enemies.
+    """35% Charge: cone shockwave damaging and crippling (or paralysing) enemies.
 
-    Expanding Wave widens the cone, Striking Wave adds combo synergy, and
-    Shock Force amps damage and stuns.
+    Expanding Wave widens the cone, Striking Wave adds weapon procs and combo
+    hits, Shock Force amps damage and paralyses.
     """
 
     def perform(
         self, game: Any, player: Player, tx: Optional[int], ty: Optional[int]
     ) -> None:
         floor = game._get_or_create_floor(player.floor_id)
-        game.add_event(
-            "PLAY_SOUND", {"sound": "HIT_STRONG"}, floor_id=player.floor_id, source_player_id=player.id
-        )
+        game.add_event("PLAY_SOUND", {"sound": "HIT_STRONG"}, floor_id=player.floor_id, source_player_id=player.id)
 
-        ti = player.talent_info
-        expanding = ti.level(Talent.EXPANDING_WAVE)
-        striking = ti.level(Talent.STRIKING_WAVE)
-        shock_force = ti.level(Talent.SHOCK_FORCE)
+        expanding = _pts(player, Talent.EXPANDING_WAVE)
+        striking = _pts(player, Talent.STRIKING_WAVE)
+        shock_force = _pts(player, Talent.SHOCK_FORCE)
 
         scaling_str = player.get_effective_strength() - 10
         max_dist = 5 + expanding
-        cone_deg = 60 + 15 * expanding
-        half_cone = math.radians(cone_deg / 2)
+        half_cone = math.radians((60 + 15 * expanding) / 2)
 
         aim_x = tx if tx is not None else player.pos.x
         aim_y = ty if ty is not None else player.pos.y
@@ -178,65 +143,46 @@ class ShockwaveArmorAbility(WarriorArmorAbility):
         dir_angle = math.atan2(dir_y, dir_x)
 
         targets: list[Any] = [m for m in floor.mobs.values() if m.is_alive and m.faction != player.faction]
-        if hasattr(game, "_players_on_floor"):
-            targets.extend([
-                p for p in game._players_on_floor(player.floor_id)
-                if p.id != player.id and p.is_alive and not p.is_downed and not p.is_afk and p.faction != player.faction
-            ])
+        targets.extend([
+            p for p in game._players_on_floor(player.floor_id)
+            if p.id != player.id and p.is_alive and not p.is_downed and not p.is_afk and p.faction != player.faction
+        ])
 
-        hit_any = False
         for mob in targets:
-            if not mob.is_alive or mob.faction == player.faction:
+            if not mob.is_alive:
                 continue
-            mx, my = mob.pos.x - player.pos.x, mob.pos.y - player.pos.y
             dist = chebyshev_distance(player.pos.x, player.pos.y, mob.pos.x, mob.pos.y)
             if dist < 1 or dist > max_dist:
                 continue
-            angle = math.atan2(my, mx)
-            diff = abs(math.atan2(math.sin(angle - dir_angle), math.cos(angle - dir_angle)))
-            if diff > half_cone:
+            angle = math.atan2(mob.pos.y - player.pos.y, mob.pos.x - player.pos.x)
+            if abs(math.atan2(math.sin(angle - dir_angle), math.cos(angle - dir_angle))) > half_cone:
                 continue
 
             dmg = random.randint(5 + scaling_str, 10 + 2 * scaling_str)
-            dmg -= mob.dr_roll()
-            if shock_force > 0:
-                dmg = int(dmg * (1 + 0.2 * shock_force))
-            dmg = max(0, dmg)
-            mob.hp -= dmg
-            hit_any = True
+            dmg = java_round(dmg * (1 + 0.2 * shock_force))
+            dmg = max(0, dmg - mob.dr_roll())
+            if striking == 4:
+                add_buff(player.buffs, "striking_wave_tracker", duration=1.0, level=1)
+            mob.take_damage(dmg)
             game.add_event("DAMAGE", {"target": mob.id, "amount": dmg}, floor_id=player.floor_id)
+            if random.randint(0, 9) < 3 * striking:
+                game.add_event("PLAY_SOUND", {"sound": "HIT"}, floor_id=player.floor_id, source_player_id=player.id)
+                if player.subclass_info.subclass == Subclass.GLADIATOR and mob.faction != player.faction:
+                    combo_hit(game, player, mob)
             if not mob.is_alive:
-                game.add_event("DEATH", {"target": mob.id}, floor_id=player.floor_id)
+                game._finish_kill(player, mob, floor, player.floor_id)
                 continue
-
-            if shock_force > 0 and random.randint(0, 3) < shock_force:
+            if random.randint(0, 3) < shock_force:
                 add_buff(mob.buffs, "paralysis", duration=5.0, level=1)
             else:
-                knock_x = mob.pos.x + (mob.pos.x - player.pos.x)
-                knock_y = mob.pos.y + (mob.pos.y - player.pos.y)
-                if 0 <= knock_x < floor.width and 0 <= knock_y < floor.height and floor.grid[knock_y][knock_x] != TileType.WALL:
-                    mob.pos.x = knock_x
-                    mob.pos.y = knock_y
                 add_buff(mob.buffs, "cripple", duration=5.0, level=1)
-
-            if striking > 0 and random.randint(0, 9) < 3 * striking:
-                game.add_event("PLAY_SOUND", {"sound": "HIT"}, floor_id=player.floor_id, source_player_id=player.id)
-                if player.subclass_info.subclass == Subclass.GLADIATOR:
-                    player.combo_count += 1
-                    player.combo_timer = max(player.combo_timer, 5.0)
-                    player.combo_initial_time = player.combo_timer
-                if striking >= 4:
-                    add_buff(player.buffs, "striking_wave_tracker", duration=5.0, level=1)
-
-        if hit_any:
-            game._invalidate_fov_cache()
+        game._invalidate_fov_cache()
 
 
 class EndureArmorAbility(WarriorArmorAbility):
-    """50% Charge: temporarily absorb damage, converting it to bonus damage.
+    """50% Charge: for 3 turns, absorb damage and bank it as bonus damage.
 
-    Sustained Retribution / Even the Odds scale the payout (see
-    ArmorAbilitiesMixin._finalize_endure at tick time).
+    Sustained Retribution / Even the Odds scale the payout (see EndureTracker).
     """
 
     base_cost = COST_ENDURE
@@ -244,15 +190,11 @@ class EndureArmorAbility(WarriorArmorAbility):
     def perform(
         self, game: Any, player: Player, tx: Optional[int], ty: Optional[int]
     ) -> None:
-        player.endure_banked = 0.0
-        add_buff(player.buffs, "endure_tracker", duration=12.0, level=1)
-        # Endure + Combo (Gladiator): activating Endure while Combo is
-        # active adds 3 turns to the combo timer.
-        if player.subclass_info.subclass == Subclass.GLADIATOR and player.combo_count > 0:
-            player.combo_timer += 3.0
-        game.add_event(
-            "PLAY_SOUND", {"sound": "HIT_STRONG"}, floor_id=player.floor_id, source_player_id=player.id
-        )
+        remove_buff(player.buffs, "endure_tracker")
+        add_buff(player.buffs, "endure_tracker", duration=ENDURE_DURATION, level=1)
+        combo_add_time(player, 3.0)
+        game.spend_hero(player, ENDURE_TURNS)
+        game.add_event("PLAY_SOUND", {"sound": "HIT_STRONG"}, floor_id=player.floor_id, source_player_id=player.id)
 
 
 WARRIOR_ARMOR_ABILITY_MAP: Dict[str, WarriorArmorAbility] = {

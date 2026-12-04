@@ -19,7 +19,7 @@ from app.engine.entities.talent_type import (
 @pytest.fixture
 def probes():
     """Register throwaway `strength` folds for two real talent ids."""
-    keys = (Talent.HEARTY_MEAL, Talent.IRON_WILL, Talent.CLEAVE)
+    keys = (Talent.HEARTY_MEAL, Talent.ENDLESS_RAGE, Talent.CLEAVE)
     saved = {k: dict(_IMPLS.get(k, {})) for k in keys}
 
     def add(tid, step, classes=None, priority=0):
@@ -84,10 +84,10 @@ def test_tree_follows_subclass_ability_class_and_metamorph(game):
 
 def test_fold_order_is_priority_then_spd_order(game, probes):
     probes(Talent.HEARTY_MEAL, 1)
-    probes(Talent.IRON_WILL, 2)
+    probes(Talent.ENDLESS_RAGE, 2)
     hero = _hero(game)
     hero.talent_info.talents[Talent.HEARTY_MEAL] = 1
-    hero.talent_info.talents[Talent.IRON_WILL] = 1
+    hero.talent_info.talents[Talent.ENDLESS_RAGE] = 1
     assert hero.talents.fold("strength", 0, 0) == 12
     probes(Talent.HEARTY_MEAL, 1, priority=1)
     hero.talent_info.talents[Talent.HEARTY_MEAL] = 1

@@ -279,7 +279,7 @@ def test_throw_potion_triggers_liquid_willpower_shield():
 
     action_throw(game, player, pot, 7, 5)
 
-    assert any(s.name == "liquid_willpower" for s in player.shields)
+    assert any(s.name == "barrier" for s in player.shields)
 
 
 def test_throw_potion_into_chasm_or_well_drops_intact():

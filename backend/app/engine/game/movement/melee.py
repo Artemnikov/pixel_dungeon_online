@@ -10,14 +10,13 @@ import random
 import time
 
 from app.engine.entities.base import Faction, Position
-from app.engine.entities.buffs import get_buff, remove_buff
+from app.engine.entities.buffs import get_buff
 from app.engine.entities.items.consumables import Gold
 from app.engine.entities.items.potions import RevivingPotion
 from app.engine.entities.mobs import DM300, Goo, Shopkeeper
 from app.engine.entities.player import CharacterClass, Mob as MobEntity, Player, hurt_warning_sound
 from app.engine.entities.quest_bosses import Ghost
 from app.engine.entities.rings import furor_multiplier
-from app.engine.entities.talent_enum import Subclass
 from app.engine.game.ai_goo import _goo_add_locked_floor_time
 from app.engine.game.ai_spd_common import mob_attack_cooldown
 from app.engine.game.ai_pylon import _activate_pylon
@@ -104,7 +103,7 @@ class MeleeCombatMixin:
 
             # Parry (warrior combo move): a riposte-primed defender
             # counter-strikes the attacker before damage resolves.
-            if isinstance(target_entity, Player) and target_entity.has_buff("riposte_tracker"):
+            if isinstance(target_entity, Player) and target_entity.has_buff("combo_parry_tracker"):
                 self._riposte_counter(target_entity, entity, floor, floor_id)
 
             if isinstance(entity, Player):
@@ -172,16 +171,11 @@ class MeleeCombatMixin:
             if isinstance(entity, Player) and dmg > 0:
                 if entity.class_type == CharacterClass.DUELIST:
                     self.on_duelist_hit(entity)
-                if entity.subclass_info.subclass == Subclass.GLADIATOR:
-                    self.add_event("COMBO_UPDATE", {"player": entity.id, "count": entity.combo_count}, floor_id=floor_id, source_player_id=entity.id)
-                    if entity.combo_count in (2, 4, 6, 8, 10):
-                        moves = {2: "clobber", 4: "slam", 6: "parry", 8: "crush", 10: "fury"}
-                        self.add_event("COMBO_MOVE_UNLOCKED", {"player": entity.id, "move": moves[entity.combo_count]}, floor_id=floor_id, source_player_id=entity.id)
-                if entity.subclass_info.subclass == Subclass.BERSERKER:
-                    self.add_event("RAGE_CHANGED", {"player": entity.id, "power": entity.berserk_power}, floor_id=floor_id, source_player_id=entity.id)
 
             if not target_entity.is_alive:
                 self._finish_kill(entity, target_entity, floor, floor_id)
+            if isinstance(entity, Player):
+                self.hero_attack_done(entity, target_entity, True)
         return False
 
     def _emit_player_melee_hit_sound(self, player: Player, result: dict, floor_id: int) -> None:
@@ -206,7 +200,7 @@ class MeleeCombatMixin:
         """Shared post-death handling for a combat kill (melee bump or
         ranged/thrown attack), once the killing blow has already brought
         target_entity.is_alive to False: boss/quest death hooks, mob.die(),
-        warrior kill procs (Lethal Momentum), and loot/gold drops."""
+        kill talents, and loot/gold drops."""
         target_is_mob = isinstance(target_entity, MobEntity)
         attacker_is_player = isinstance(attacker, Player)
         if target_is_mob:
@@ -215,11 +209,6 @@ class MeleeCombatMixin:
             self.on_kill(attacker, target_entity, floor.mobs, floor_id)
             if hasattr(self, "on_duelist_kill"):
                 self.on_duelist_kill(attacker, target_entity)
-            # Lethal Momentum (warrior T2): a killing blow that procced the
-            # free follow-up doesn't consume the attack's cooldown, allowing
-            # an immediate re-attack.
-            if remove_buff(attacker.buffs, "lethal_momentum_tracker"):
-                attacker.last_attack_time = 0.0
         self.add_event("DEATH", {"target": target_entity.id}, floor_id=floor_id)
         if target_is_mob:
             # die() must run before handle_mob_death(): some death hooks

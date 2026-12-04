@@ -304,22 +304,8 @@ def _detach_item_for_throw(player, item):
     return _consume_item(player, item)
 
 
-def _proc_improvised_projectiles(game, player, target_entity, floor_id: int) -> None:
-    if target_entity is None or not getattr(target_entity, "is_alive", True):
-        return
-    if getattr(player, "faction", None) == getattr(target_entity, "faction", None):
-        return
-    talent_info = getattr(player, "talent_info", None)
-    if talent_info is None:
-        subclass_info = getattr(player, "subclass_info", None)
-        talent_info = getattr(subclass_info, "talent_info", None)
-    if talent_info is None:
-        return
-    ip = talent_info.level("improvised_projectiles") if hasattr(talent_info, "level") else talent_info.talents.get("improvised_projectiles", 0)
-    if ip > 0 and not player.has_buff("improvised_projectile_cooldown"):
-        target_entity.add_buff("blindness", duration=1.0 + ip, level=1)
-        player.add_buff("improvised_projectile_cooldown", duration=50.0, level=1)
-        game.add_event("PLAY_SOUND", {"sound": "HIT"}, floor_id=floor_id)
+def _proc_improvised_projectiles(game, player, item, target_entity) -> None:
+    player.talents.fire("on_item_thrown", game, item, target_entity)
 
 
 def _trace_throw(game, player, floor, tx: int, ty: int) -> tuple[int, int]:
@@ -358,7 +344,7 @@ def _action_throw_seed(game, player, item, tx: int, ty: int) -> None:
     }, floor_id=player.floor_id)
 
     target_entity = game._entity_at(floor, player.floor_id, lx, ly, exclude_id=player.id)
-    _proc_improvised_projectiles(game, player, target_entity, player.floor_id)
+    _proc_improvised_projectiles(game, player, single_seed, target_entity)
     _resolve_seed_placement(game, player, single_seed, lx, ly, play_sound=False)
     player.last_attack_time = time.time()
     player.action_until = time.time() + 1.0
@@ -401,6 +387,7 @@ def _action_throw_potion(game, player, item, tx: int, ty: int) -> None:
         player.action_until = time.time() + 1.0
         return
 
+    _proc_improvised_projectiles(game, player, single_potion, game._entity_at(floor, player.floor_id, lx, ly, exclude_id=player.id))
     game.on_potion_drunk(player, single_potion)
     game.identify_kind(single_potion, player)
     game.trigger_trap_at(floor, lx, ly, player.floor_id)
@@ -439,7 +426,7 @@ def _action_throw_regular_item(game, player, item, tx: int, ty: int) -> None:
     }, floor_id=player.floor_id)
 
     target_entity = game._entity_at(floor, player.floor_id, lx, ly, exclude_id=player.id)
-    _proc_improvised_projectiles(game, player, target_entity, player.floor_id)
+    _proc_improvised_projectiles(game, player, single_item, target_entity)
 
     tile = floor.grid[ly][lx] if (0 <= lx < floor.width and 0 <= ly < floor.height) else TileType.FLOOR
     if tile == TileType.CHASM:
@@ -480,6 +467,7 @@ def _action_throw_bomb(game, player, item, tx: int, ty: int) -> None:
         return
     game.add_event("THROW", {"player": player.id, "item": removed.id, "sound": "THROW"},
                    floor_id=player.floor_id)
+    _proc_improvised_projectiles(game, player, removed, game._entity_at(floor, player.floor_id, lx, ly, exclude_id=player.id))
     game.light_bomb(player, floor, player.floor_id, removed, lx, ly)
     player.last_attack_time = time.time()
     player.action_until = time.time() + 1.0
@@ -766,6 +754,7 @@ def action_eat_handler(game, player, item, tx=None, ty=None) -> None:
         # Cooked blandfruit gives food energy AND potion effect
         removed = _consume_item(player, item)
         if removed is not None:
+            game.spend_hero(player, game.eating_time(player, item))
             game.on_food_eaten(player, item)
 
         # Apply imbued potion effect
@@ -799,6 +788,7 @@ def action_eat_handler(game, player, item, tx=None, ty=None) -> None:
 
     removed = _consume_item(player, item)
     if removed is not None:
+        game.spend_hero(player, game.eating_time(player, item))
         game.on_food_eaten(player, item)
     game.add_event("EAT", {"player": player.id, "item": item.id}, floor_id=player.floor_id)
     game.add_event("MESSAGE", {"text": f"You eat the {item.name}."},

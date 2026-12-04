@@ -3,18 +3,25 @@
 import math
 import random
 
-from app.engine.entities.buffs import add_buff
-from app.engine.entities.subclasses import Subclass
+from app.engine.entities.buffs import add_buff, remove_buff
+from app.engine.entities.items.equip import Armor, MissileWeapon
 from app.engine.entities.talent_enum import Talent
-from app.engine.entities.talent_type import TalentType, register
+from app.engine.entities.talent_type import TalentType, register, register_for
+from app.engine.game.buff_types.warrior import java_round
+from app.engine.game.charm import set_barrier
 from app.engine.game.constants import (
     HEARTY_MEAL_BASE_HEAL,
     HEARTY_MEAL_HEAL_PER_LEVEL,
     HEARTY_MEAL_THRESHOLD,
-    IRON_STOMACH_IMMUNITY_DURATION_PER_LEVEL,
+    HEROIC_ENERGY_CHARGE_MULT,
+    IMPROVISED_PROJECTILES_COOLDOWN,
+    LETHAL_MOMENTUM_BASE_CHANCE,
+    LETHAL_MOMENTUM_CHANCE_PER_POINT,
     LIQUID_WILLPOWER_BASE_RATIO,
     LIQUID_WILLPOWER_RATIO_PER_LEVEL,
-    LIQUID_WILLPOWER_SHIELD_DECAY,
+    MEAL_TALENT_EATING_TIME_REDUCTION,
+    PERMANENT_BUFF_DURATION,
+    PROVOKED_ANGER_DURATION,
     STRONGMAN_BASE_BONUS,
     STRONGMAN_BONUS_PER_POINT,
 )
@@ -32,17 +39,74 @@ class HeartyMeal(TalentType):
 
 
 @register
+class VeteransIntuition(TalentType):
+    """Armor (and melee weapons) identify faster; two points identify worn armor."""
+
+    key = Talent.VETERANS_INTUITION
+
+    def weapon_id_speed(self, hero, pts, mult):
+        return mult * (1.0 + 0.75 * pts)
+
+    def armor_id_speed(self, hero, pts, mult):
+        return mult * (1.0 + pts)
+
+    def on_item_equipped(self, hero, pts, item):
+        if pts == 2 and isinstance(item, Armor):
+            item.level_known = True
+            item.cursed_known = True
+
+    def on_upgraded(self, hero, pts, game):
+        armor = hero.belongings.armor
+        if pts == 2 and armor is not None:
+            armor.level_known = True
+            armor.cursed_known = True
+
+
+@register
+class ProvokedAnger(TalentType):
+    key = Talent.PROVOKED_ANGER
+
+    def on_shield_broken(self, hero, pts):
+        add_buff(hero.buffs, "provoked_anger_tracker", duration=PROVOKED_ANGER_DURATION, level=1)
+
+    def on_attack_proc(self, hero, pts, dmg, enemy):
+        if remove_buff(hero.buffs, "provoked_anger_tracker") is not None:
+            return dmg + 1 + 2 * pts
+        return dmg
+
+
+@register_for("warrior")
+class IronWill(TalentType):
+    """The seal's shield grows by a point per rank."""
+
+    key = Talent.IRON_WILL
+
+    def seal_max_shield(self, hero, pts, value):
+        return value + pts if value > 0 else value
+
+
+@register
+class MetamorphedIronWill(TalentType):
+    """Metamorphosis: no seal needed, the shield is the talent's rank."""
+
+    key = Talent.IRON_WILL
+
+    def seal_max_shield(self, hero, pts, value):
+        return pts
+
+
+@register
 class IronStomach(TalentType):
     key = Talent.IRON_STOMACH
     hook_priority = {"on_food_eaten": 1}
 
+    def eating_time(self, hero, pts, value, food_item):
+        return max(0.0, value - MEAL_TALENT_EATING_TIME_REDUCTION)
+
     def on_food_eaten(self, hero, pts, game, food_item):
-        add_buff(
-            hero.buffs,
-            "iron_stomach_immunity",
-            duration=IRON_STOMACH_IMMUNITY_DURATION_PER_LEVEL * pts,
-            level=1,
-        )
+        eating = game.eating_time(hero, food_item)
+        if eating > 0:
+            add_buff(hero.buffs, "warrior_food_immunity", duration=eating, level=1)
 
 
 @register
@@ -51,39 +115,49 @@ class LiquidWillpower(TalentType):
     hook_priority = {"on_potion_used": 0}
 
     def on_potion_used(self, hero, pts, game, potion_item):
-        shield_amt = round(
+        shield = java_round(
             hero.get_total_max_hp() * (LIQUID_WILLPOWER_BASE_RATIO + LIQUID_WILLPOWER_RATIO_PER_LEVEL * pts)
         )
-        if shield_amt > 0:
-            hero.add_shield("liquid_willpower", shield_amt, priority=1, decay=LIQUID_WILLPOWER_SHIELD_DECAY)
+        if shield > 0:
+            set_barrier(hero, shield)
 
 
 @register
 class LethalMomentum(TalentType):
+    """A kill may make the attack that landed it free."""
+
     key = Talent.LETHAL_MOMENTUM
     hook_priority = {"on_kill": 1}
 
     def on_kill(self, hero, pts, game, target, floor_id):
-        if random.random() < 0.34 + 0.33 * pts:
-            add_buff(hero.buffs, "lethal_momentum_tracker", duration=5.0, level=1)
-            if hasattr(game, "add_event"):
-                game.add_event(
-                    "LETHAL_MOMENTUM",
-                    {"player": hero.id},
-                    floor_id=floor_id,
-                    source_player_id=hero.id,
-                )
+        if random.random() < LETHAL_MOMENTUM_BASE_CHANCE + LETHAL_MOMENTUM_CHANCE_PER_POINT * pts:
+            add_buff(hero.buffs, "lethal_momentum_tracker", duration=1.0, level=1)
 
 
 @register
-class Cleave(TalentType):
-    key = Talent.CLEAVE
-    hook_priority = {"on_kill": 0}
+class ImprovisedProjectiles(TalentType):
+    key = Talent.IMPROVISED_PROJECTILES
 
-    def on_kill(self, hero, pts, game, target, floor_id):
-        if hero.subclass_info.subclass == Subclass.GLADIATOR and hero.combo_count > 0:
-            hero.combo_timer = 15.0 + 15.0 * pts
-            hero.combo_initial_time = hero.combo_timer
+    def on_item_thrown(self, hero, pts, game, item, target):
+        if isinstance(item, MissileWeapon) or hero.has_buff("improvised_projectile_cooldown"):
+            return
+        if target is None or target.faction == hero.faction:
+            return
+        game.add_event("PLAY_SOUND", {"sound": "HIT"}, floor_id=hero.floor_id)
+        add_buff(target.buffs, "blindness", duration=1.0 + pts, level=1)
+        add_buff(hero.buffs, "improvised_projectile_cooldown",
+                 duration=IMPROVISED_PROJECTILES_COOLDOWN, level=1)
+
+
+@register
+class HoldFast(TalentType):
+    """Resting plants the hero: armor, and slower decay of shields and combos."""
+
+    key = Talent.HOLD_FAST
+
+    def on_rest(self, hero, pts, game):
+        buff = hero.buffs.get("hold_fast") or add_buff(hero.buffs, "hold_fast", PERMANENT_BUFF_DURATION)
+        buff.state.pos = (hero.pos.x, hero.pos.y)
 
 
 @register
@@ -94,3 +168,13 @@ class Strongman(TalentType):
 
     def strength(self, hero, pts, bonus, base):
         return bonus + math.floor(base * (STRONGMAN_BASE_BONUS + STRONGMAN_BONUS_PER_POINT * pts))
+
+
+@register
+class HeroicEnergy(TalentType):
+    """Every class's armor abilities cost less charge."""
+
+    key = Talent.HEROIC_ENERGY
+
+    def charge_use(self, hero, pts, value):
+        return value * HEROIC_ENERGY_CHARGE_MULT[min(pts, 4)]

@@ -2106,6 +2106,10 @@
     "stagger": {
       "name": "staggered",
       "desc": "Staggered by a heavy blow, unable to act for a moment."
+    },
+    "hold_fast": {
+      "desc": "The Warrior is holding his position, increasing his armor by %1$d-%2$d and slowing the decay rate of some buffs by %3$d%%. This will last until he moves.",
+      "name": "hold fast"
     }
   }
 }

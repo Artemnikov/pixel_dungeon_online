@@ -44,6 +44,12 @@ HOOKS: Tuple[str, ...] = (
     "attack_mult",
     "damage_taken_mult",
     "damage_dealt_mult",
+    "hit_taken",
+    "berserking",
+    "exp_gained",
+    "enchant_factor",
+    "attack_delay",
+    "dr_roll_bonus",
 )
 
 
@@ -157,6 +163,28 @@ class BuffType:
 
     def damage_dealt_mult(self, attacker: Any, buff: Any, dmg: int) -> int:
         return dmg
+
+    def hit_taken(self, entity: Any, buff: Any, damage: int) -> None:
+        """An attack of `damage` (before armor) landed on `entity` (SPD Hero.defenseProc)."""
+
+    def berserking(self, entity: Any, buff: Any) -> bool:
+        """Whether `entity` stays alive at 0 HP (SPD Hero.isAlive)."""
+        return False
+
+    def exp_gained(self, entity: Any, buff: Any, percent: float) -> None:
+        """The hero gained `percent` of a level (SPD Hero.earnExp)."""
+
+    def enchant_factor(self, attacker: Any, buff: Any, chance: float) -> float:
+        """Fold: the weapon enchantment proc chance multiplier."""
+        return chance
+
+    def attack_delay(self, entity: Any, buff: Any, delay: float) -> float:
+        """Fold: the hero's attack delay (SPD Hero.attackDelay)."""
+        return delay
+
+    def dr_roll_bonus(self, entity: Any, buff: Any) -> int:
+        """Extra armor rolled on top of the DR range (SPD Hero.drRoll)."""
+        return 0
 
 
 class Immobilizing(BuffType):

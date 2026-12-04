@@ -415,14 +415,13 @@ _BUILDERS: Dict[str, Builder] = {
         lambda g, p, m: g.use_armor_ability(p.id, m.ability, m.target_x, m.target_y),
         "ABILITY",
     ),
-    _msg_type(msg.UseComboMove): _action(
-        TIME_TO_ABILITY,
-        lambda g, p, m: g.use_combo_move(p.id, m.move, m.target_x, m.target_y),
+    _msg_type(msg.UseComboMove): lambda g, p, m: TurnAction(
+        TIME_TO_ABILITY if m.move == "parry" else _attack_cost(g, p),
+        lambda gg, pp, mm: gg.use_combo_move(pp.id, mm.move, mm.target_x, mm.target_y),
         "COMBO",
+        m,
     ),
-    _msg_type(msg.TriggerBerserk): _action(
-        TIME_TO_ABILITY, lambda g, p, m: g.trigger_berserk(p.id), "BERSERK"
-    ),
+    _msg_type(msg.TriggerBerserk): _free(lambda g, p, m: g.trigger_berserk(p.id), "BERSERK"),
     _msg_type(msg.PreparationStrike): lambda g, p, m: TurnAction(
         _attack_cost(g, p),
         lambda gg, pp, mm: gg.preparation_strike(pp.id, mm.target_x, mm.target_y),

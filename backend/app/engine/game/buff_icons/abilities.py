@@ -5,10 +5,19 @@ that live in a port `Buff`."""
 
 from __future__ import annotations
 
+import math
+from types import SimpleNamespace
+
 from app.engine.game.buff_icons.core import _applied_fade, talent
+from app.engine.game.buff_types.warrior import (
+    BERSERKING, NORMAL, RECOVERING, BerserkState, current_shield_boost, highest_combo_move, max_shield_boost,
+)
+from app.engine.game.constants import (
+    BERSERK_LEVEL_RECOVER_START, BERSERK_MAX_POWER_PER_ENDLESS_RAGE, BERSERK_TURN_RECOVERY_START,
+)
 from app.engine.game.buff_icons.registry import register_buff
 from app.engine.game.buff_icons.spec import (
-    BI, NEUTRAL, POSITIVE, IconSpec, flavour, gate, hardlight, turns, vc,
+    BI, NEUTRAL, POSITIVE, IconSpec, flavour, gate, hardlight, hardlight_rgb, turns, vc,
 )
 
 
@@ -148,6 +157,81 @@ SPECS = [
              "items.weapon.missiles.shuriken$shurikeninstanttracker"),),
     (IconSpec("charged_shot", "charged", BI.DUEL_XBOW, POSITIVE,
               msg="items.weapon.melee.crossbow$chargedshot"),),
+]
+
+def _berserk_max_power(e) -> float:
+    return 1.0 + BERSERK_MAX_POWER_PER_ENDLESS_RAGE * talent(e, "endless_rage")
+
+
+def _berserk_tint(e, b):
+    st = b.state
+    if st.mode == RECOVERING:
+        return hardlight(0, 0, 1)
+    if st.mode == NORMAL and st.power < 1:
+        return hardlight(1, 0.5, 0)
+    return hardlight(1, 0, 0)
+
+
+def _berserk_fade(e, b) -> float:
+    st = b.state
+    if st.mode == NORMAL:
+        mx = _berserk_max_power(e)
+        return (mx - st.power) / mx
+    if st.mode == BERSERKING:
+        return 1.0 - e.get_total_shield() / float(max_shield_boost(e))
+    if st.level_recovery > 0:
+        return st.level_recovery / (BERSERK_LEVEL_RECOVER_START - talent(e, "deathless_fury"))
+    return st.turn_recovery / float(BERSERK_TURN_RECOVERY_START)
+
+
+def _berserk_text(e, b) -> str:
+    st = b.state
+    if st.mode == NORMAL:
+        return f"{int(st.power * 100)}%"
+    if st.mode == BERSERKING:
+        return str(e.get_total_shield())
+    return str(int(st.level_recovery) if st.level_recovery > 0 else st.turn_recovery)
+
+
+def _berserk_desc(e, b):
+    st = b.state
+    if st.mode == NORMAL:
+        dmg = int(10000 * min(1.5, 1.0 + st.power / 2.0)) / 100.0 - 100.0
+        boost = current_shield_boost(e, _preview(b))
+        return [("angered_desc", [math.floor(st.power * 100.0), dmg, boost], "")]
+    if st.mode == BERSERKING:
+        return [("berserk_desc", [e.get_total_shield()], "")]
+    turns_left = int(st.level_recovery) if st.level_recovery > 0 else st.turn_recovery
+    return [("recovering_desc", [], ""), ("recovering_desc_turns", [turns_left], "\n\n")]
+
+
+def _preview(b):
+    return SimpleNamespace(state=BerserkState(power=b.state.power))
+
+
+def _combo_tint(e, b):
+    best = highest_combo_move(b.state.count)
+    return hardlight_rgb(COMBO_TINTS[best]) if best is not None else None
+
+
+COMBO_TINTS = {"clobber": 0x00FF00, "slam": 0xCCFF00, "parry": 0xFFFF00, "crush": 0xFFCC00, "fury": 0xFF0000}
+
+SPECS += [
+    (IconSpec("berserk", "angered", BI.BERSERK, POSITIVE, _berserk_tint, fade=_berserk_fade,
+              text=_berserk_text, desc=_berserk_desc, msg="actors.buffs.berserk",
+              name_key=lambda e, b: {NORMAL: "angered", BERSERKING: "berserk"}.get(b.state.mode, "recovering")),),
+    (IconSpec("combo", "combo", BI.COMBO, POSITIVE, _combo_tint,
+              fade=lambda e, b: max(0.0, (b.state.initial_combo_time - b.state.combo_time) / b.state.initial_combo_time),
+              text=lambda e, b: str(int(b.state.combo_time)),
+              desc_args=lambda e, b: [b.state.count, round(b.state.combo_time, 2)], msg="actors.buffs.combo"),),
+    (IconSpec("endure", "endurance", lambda e, b: BI.NONE if b.state.enduring else BI.ARMOR, POSITIVE,
+              hardlight(1, 0, 0), fade=lambda e, b: max(0.0, (10.0 - vc(b)) / 10.0),
+              desc_args=lambda e, b: [b.state.damage_bonus, b.state.hits_left],
+              msg="actors.hero.abilities.warrior.endure$enduretracker"), "endure_tracker"),
+    (IconSpec("hold_fast", "hold fast", BI.ARMOR, POSITIVE, hardlight(1.9, 2.4, 3.25),
+              desc_args=lambda e, b: [talent(e, "hold_fast"), 2 * talent(e, "hold_fast"),
+                                      25 + 25 * talent(e, "hold_fast")],
+              msg="actors.buffs.holdfast"),),
 ]
 
 for entry in SPECS:

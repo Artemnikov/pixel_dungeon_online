@@ -1280,7 +1280,7 @@ def test_weapon_attack_delays_match_spd(turn_game):
     assert action.cost == pytest.approx(1.5 / (1.09051 ** 3))
 
     # Lethal Momentum buff reduces attack delay to 0
-    hero.add_buff("lethal_momentum", duration=5)
+    hero.add_buff("lethal_momentum_tracker", duration=5)
     action = build_turn_action(turn_game, hero, msg.Attack(type="ATTACK", target_id="mob1"))
     assert action is not None
     assert action.cost == 0.0

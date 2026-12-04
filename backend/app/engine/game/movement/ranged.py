@@ -19,7 +19,6 @@ from app.engine.entities.wands import Wand, ZapContext
 from app.engine.entities.mobs import Goo
 from app.engine.entities.player import Player, Weapon, hurt_warning_sound
 from app.engine.entities.rings import furor_multiplier
-from app.engine.entities.subclasses import Talent
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle
 from app.engine.game.ai_goo import _goo_add_locked_floor_time
 from app.engine.systems.ballistica import ballistica_trace
@@ -404,21 +403,15 @@ class RangedAttackMixin:
                     from app.engine.game.huntress_armor_abilities import natures_power_bow_proc
                     natures_power_bow_proc(self, player, target_entity, floor)
 
-                # Improvised Projectiles (warrior T2): non-launcher thrown
-                # items blind the target on hit (50-turn cooldown).
-                ip = player.subclass_info.talent_info.level(Talent.IMPROVISED_PROJECTILES)
-                if (
-                    ip > 0 and is_throwable and not isinstance(item, MissileWeapon)
-                    and target_entity.is_alive
-                    and not player.has_buff("improvised_projectile_cooldown")
-                ):
-                    add_buff(target_entity.buffs, "blindness", duration=1.0 + ip, level=1)
-                    add_buff(player.buffs, "improvised_projectile_cooldown", duration=50.0, level=1)
-
             self._maybe_trigger_dm300_supercharge(target_entity, floor, floor_id, player.pos)
+
+            if is_throwable and not isinstance(item, MissileWeapon):
+                player.talents.fire("on_item_thrown", self, item, target_entity)
 
             if not target_entity.is_alive:
                 self._finish_kill(player, target_entity, floor, floor_id)
+            if result and not (is_wand or is_staff):
+                self.hero_attack_done(player, target_entity, not result["missed"])
 
         if crab_blocked:
             self.add_event("MISS", {"source": player_id, "target": target_entity.id, "defense_verb": "blocks"}, floor_id=floor_id)

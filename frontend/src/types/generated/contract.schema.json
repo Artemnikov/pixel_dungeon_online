@@ -19281,45 +19281,9 @@
         "subclass_info": {
           "$ref": "#/$defs/SubclassInfo"
         },
-        "berserk_power": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "berserk_active": {
-          "default": false,
-          "type": "boolean"
-        },
-        "berserk_cooldown": {
-          "default": 0,
-          "type": "integer"
-        },
-        "berserk_trigger_power": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "combo_count": {
-          "default": 0,
-          "type": "integer"
-        },
-        "combo_timer": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "combo_initial_time": {
-          "default": 5.0,
-          "type": "number"
-        },
         "prismatic_hp": {
           "default": 0.0,
           "type": "number"
-        },
-        "clobber_used": {
-          "default": false,
-          "type": "boolean"
-        },
-        "parry_used": {
-          "default": false,
-          "type": "boolean"
         },
         "wealth_tries_to_drop": {
           "default": 0.0,
@@ -19340,22 +19304,6 @@
         "seal_initial_shield": {
           "default": 0,
           "type": "integer"
-        },
-        "endure_damage_bonus": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "endure_hits_left": {
-          "default": 0,
-          "type": "integer"
-        },
-        "endure_banked": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "double_jump_ready": {
-          "default": false,
-          "type": "boolean"
         },
         "armor_charge": {
           "default": 0.0,
@@ -19608,6 +19556,16 @@
             }
           ],
           "default": null
+        },
+        "berserk_power": {
+          "description": "The Berserker's rage while it can still be spent (SPD `Berserk.power`).",
+          "readOnly": true,
+          "type": "number"
+        },
+        "combo_count": {
+          "description": "The Gladiator's running combo (SPD `Combo.getComboCount`).",
+          "readOnly": true,
+          "type": "integer"
         },
         "inventory": {
           "items": {
@@ -22245,25 +22203,12 @@
         "stationary_ticks",
         "is_admin",
         "subclass_info",
-        "berserk_power",
-        "berserk_active",
-        "berserk_cooldown",
-        "berserk_trigger_power",
-        "combo_count",
-        "combo_timer",
-        "combo_initial_time",
         "prismatic_hp",
-        "clobber_used",
-        "parry_used",
         "wealth_tries_to_drop",
         "wealth_drops_to_equip",
         "seal_cooldown",
         "seal_no_enemy_ticks",
         "seal_initial_shield",
-        "endure_damage_bonus",
-        "endure_hits_left",
-        "endure_banked",
-        "double_jump_ready",
         "armor_charge",
         "armor_ability",
         "seal_affixed",
@@ -22305,6 +22250,8 @@
         "divine_intervention_used",
         "powered_ally_id",
         "last_used_inscription",
+        "berserk_power",
+        "combo_count",
         "inventory",
         "equipped_weapon",
         "equipped_wearable"

@@ -7,7 +7,7 @@ from collections import deque
 from typing import TYPE_CHECKING, Callable, Dict, Optional, Tuple
 
 from app.engine.dungeon.constants import TileType
-from app.engine.entities.talent_enum import Subclass
+from app.engine.entities.buffs import fold_buffs
 from app.engine.game.terrain_primitives import plant_grass
 
 if TYPE_CHECKING:
@@ -139,16 +139,6 @@ def roll_extra_curse_effect(attacker: "Entity") -> Optional[str]:
     return random.choice(list(ENCHANT_RARITY.keys()))
 
 
-def enraged_catalyst_bonus(attacker: "Entity") -> float:
-    info = getattr(attacker, "subclass_info", None)
-    if info is None or info.subclass != Subclass.BERSERKER or not getattr(attacker, "berserk_active", False):
-        return 0.0
-    ec = info.talent_info.level("enraged_catalyst")
-    if ec <= 0:
-        return 0.0
-    return min(1.0, getattr(attacker, "berserk_power", 0.0)) * 0.15 * ec
-
-
 # ---------------------------------------------------------------------------
 # Random generation
 # ---------------------------------------------------------------------------
@@ -221,12 +211,8 @@ def _arcana_mult(attacker: "Entity") -> float:
     return 1.0
 
 
-def _enrage_bonus(attacker: "Entity") -> float:
-    return enraged_catalyst_bonus(attacker)
-
-
 def _final_chance(base: float, attacker: "Entity", arcana_mult: float) -> float:
-    return (base + _enrage_bonus(attacker)) * arcana_mult
+    return base * fold_buffs(attacker, "enchant_factor", arcana_mult)
 
 
 def _plants_at(floor, x: int, y: int) -> bool:

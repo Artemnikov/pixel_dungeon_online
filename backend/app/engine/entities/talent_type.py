@@ -35,6 +35,14 @@ HOOKS: Tuple[str, ...] = (
     "on_death_mark_kill",
     "on_step",
     "tick_momentum",
+    "eating_time",
+    "on_rest",
+    "charge_use",
+    "on_attack_proc",
+    "on_item_thrown",
+    "on_item_equipped",
+    "seal_max_shield",
+    "on_shield_broken",
 )
 
 
@@ -92,6 +100,34 @@ class TalentType:
 
     def tick_momentum(self, hero: Any, pts: int) -> None:
         """Fire: each Freerunner momentum tick."""
+
+    def eating_time(self, hero: Any, pts: int, value: float, food_item: Any) -> float:
+        """Fold: SPD Food.eatingTime, in turns."""
+        return value
+
+    def on_rest(self, hero: Any, pts: int, game: Any) -> None:
+        """Fire: the hero rested or waited (SPD Hero.rest)."""
+
+    def charge_use(self, hero: Any, pts: int, value: float) -> float:
+        """Fold: the armor charge an ability costs (SPD ArmorAbility.chargeUse)."""
+        return value
+
+    def on_attack_proc(self, hero: Any, pts: int, dmg: int, enemy: Any) -> int:
+        """Fold: the damage of a hero attack after armor (SPD Talent.onAttackProc)."""
+        return dmg
+
+    def on_item_thrown(self, hero: Any, pts: int, game: Any, item: Any, target: Any) -> None:
+        """Fire: the hero threw `item`, which landed on `target` (SPD Item.cast)."""
+
+    def on_item_equipped(self, hero: Any, pts: int, item: Any) -> None:
+        """Fire: the hero equipped `item` (SPD Talent.onItemEquipped)."""
+
+    def on_shield_broken(self, hero: Any, pts: int) -> None:
+        """Fire: damage used up one of the hero's shields (SPD ShieldBuff.processDamage)."""
+
+    def seal_max_shield(self, hero: Any, pts: int, value: int) -> int:
+        """Fold: the Broken Seal's shield (SPD WarriorShield.maxShield)."""
+        return value
 
 
 NULL_TALENT = TalentType()

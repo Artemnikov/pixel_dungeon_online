@@ -18,6 +18,7 @@ from app.engine.entities.buffs import get_buff
 from app.engine.entities.items.consumables import Gold
 from app.engine.entities.player import CharacterClass, Player
 from app.engine.entities.talent_enum import Talent
+from app.engine.game.buff_types.warrior import hold_fast_factor
 from app.engine.game.bleeding import tick_bleeding
 from app.engine.game.blobs import tick_blob_areas
 from app.engine.game.deferred_damage import tick_deferred_damage
@@ -38,7 +39,7 @@ def tick_barrier(entity, dt: float) -> None:
     if shield.amount <= 0:
         entity.shields.remove(shield)
         return
-    factor = entity.get_hold_fast_decay_factor() if hasattr(entity, "get_hold_fast_decay_factor") else 1.0
+    factor = hold_fast_factor(entity)
     shield.partial += min(1.0, shield.amount / 20.0) * factor * dt
     if shield.partial >= 1.0:
         shield.amount -= 1
@@ -182,7 +183,7 @@ def run_stationary_upkeep(player: Player, moved: bool, ticks: int = 1) -> None:
 
 
 def roll_hold_fast(player: Player) -> Tuple[float, bool]:
-    hf_factor = player.get_hold_fast_decay_factor()
+    hf_factor = hold_fast_factor(player)
     return hf_factor, hf_factor >= 1.0 or random.random() < hf_factor
 
 

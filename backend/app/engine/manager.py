@@ -233,7 +233,9 @@ class GameInstance(
         return None
 
     def wait(self, player_id: str) -> None:
-        return None
+        player = self.players.get(player_id)
+        if player is not None:
+            self.rest(player)
 
     def submit_turn_action(self, player_id: str, message) -> bool:
         """Turn-room action intake; real-time rooms have no scheduler.

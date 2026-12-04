@@ -9,7 +9,13 @@ from typing import Optional
 
 from app.engine.entities.base import Faction, chebyshev_distance
 from app.engine.entities.player import CharacterClass, Player
-from app.engine.game.constants import PATH_BLOCKED_GIVE_UP_TICKS
+from app.engine.game.buff_types.warrior import combo_buff
+from app.engine.game.constants import (
+    BROKEN_SEAL_COOLDOWN_START,
+    BROKEN_SEAL_NO_ENEMY_TURNS,
+    PATH_BLOCKED_GIVE_UP_TICKS,
+)
+from app.engine.game.locked_floor import regen_on
 from app.engine.game.tick_steps import (
     advance_turn_accumulator,
     roll_hold_fast,
@@ -136,55 +142,31 @@ class PlayerTickMixin:
 
     def _tick_warrior(self, player: Player, dt: float, is_turn: bool, hf_factor: float) -> None:
         self._tick_warrior_broken_seal(player, is_turn, hf_factor)
-        self._tick_warrior_berserk_fury_combo(player, dt, is_turn)
 
     def _tick_warrior_broken_seal(self, player: Player, is_turn: bool, hf_factor: float) -> None:
-        """Broken Seal: once triggered (see Player.take_damage), the shield
-        holds until no enemies are nearby for 5 turns; unused shield then
-        reduces the remaining cooldown by up to 50%. The cooldown itself
-        ticks down toward 0 regardless of Hold Fast (only the no-enemy
-        counter is slowed). Combo keeps the shield from decaying (treated
-        as enemies nearby)."""
+        """SPD `WarriorShield.act`: the cooldown ticks down while regeneration
+        is on; the shield holds until no enemies are nearby (and no combo runs)
+        for 5 turns, then the unused part refunds up to half the cooldown."""
         if not player.seal_affixed:
             return
-        seal_shield = player.get_shield("broken_seal")
-        if seal_shield is not None:
-            floor = self._get_or_create_floor(player.floor_id)
-            nearby = any(
-                m.is_alive and m.faction != player.faction
-                and chebyshev_distance(m.pos.x, m.pos.y, player.pos.x, player.pos.y) <= player.get_view_distance()
-                for m in floor.mobs.values()
-            )
-            if nearby or player.combo_count > 0:
-                player.seal_no_enemy_ticks = 0
-            else:
-                player.seal_no_enemy_ticks += hf_factor
-                if player.seal_no_enemy_ticks >= 5:
-                    initial = max(1, player.seal_initial_shield)
-                    unused_frac = seal_shield.amount / initial
-                    player.seal_cooldown = max(0, player.seal_cooldown - round(150 * unused_frac * 0.5))
-                    player.shields = [s for s in player.shields if s.name != "broken_seal"]
-                    player.seal_no_enemy_ticks = 0
-        if is_turn and player.seal_cooldown > 0:
+        if is_turn and player.seal_cooldown > 0 and regen_on(player):
             player.seal_cooldown -= 1
-
-    def _tick_warrior_berserk_fury_combo(self, player: Player, dt: float, is_turn: bool) -> None:
-        """Warrior-subclass per-turn mechanics: Berserk power drain, Gladiator
-        combo timer decay, and berserker Fury turn countdown."""
-        if player.berserk_active:
-            self.update_berserk(player)
-
-        # Combo decay lives in TalentsMixin.update_combo; reuse it rather than
-        # duplicating the timer logic here. Its GLADIATOR subclass guard never
-        # trips for a combo-carrying warrior (combo is only granted by
-        # Gladiator-gated moves), so the behavior matches the old inline block.
-        self.update_combo(player, dt)
-
-        if is_turn and player.berserk_cooldown > 0:
-            player.berserk_cooldown -= 1
-
-        if is_turn and player.has_fury:
-            player.fury_turns_remaining -= 1
-            if player.fury_turns_remaining <= 0:
-                player.has_fury = False
-                player.fury_turns_remaining = 0
+        seal_shield = player.get_shield("broken_seal")
+        if seal_shield is None:
+            return
+        floor = self._get_or_create_floor(player.floor_id)
+        nearby = any(
+            m.is_alive and m.faction != player.faction
+            and chebyshev_distance(m.pos.x, m.pos.y, player.pos.x, player.pos.y) <= player.get_view_distance()
+            for m in floor.mobs.values()
+        )
+        if nearby or combo_buff(player) is not None:
+            player.seal_no_enemy_ticks = 0
+            return
+        player.seal_no_enemy_ticks += hf_factor
+        if player.seal_no_enemy_ticks >= BROKEN_SEAL_NO_ENEMY_TURNS:
+            if player.seal_cooldown > 0:
+                unused = seal_shield.amount / max(1, player.seal_initial_shield)
+                player.seal_cooldown = max(0, int(player.seal_cooldown - BROKEN_SEAL_COOLDOWN_START * (unused / 2.0)))
+            player.shields = [x for x in player.shields if x.name != "broken_seal"]
+            player.seal_no_enemy_ticks = 0

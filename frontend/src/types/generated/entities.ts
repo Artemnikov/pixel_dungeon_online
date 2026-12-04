@@ -84,25 +84,12 @@ export interface Player {
   stationary_ticks: number;
   is_admin: boolean;
   subclass_info: SubclassInfo;
-  berserk_power: number;
-  berserk_active: boolean;
-  berserk_cooldown: number;
-  berserk_trigger_power: number;
-  combo_count: number;
-  combo_timer: number;
-  combo_initial_time: number;
   prismatic_hp: number;
-  clobber_used: boolean;
-  parry_used: boolean;
   wealth_tries_to_drop: number;
   wealth_drops_to_equip: number;
   seal_cooldown: number;
   seal_no_enemy_ticks: number;
   seal_initial_shield: number;
-  endure_damage_bonus: number;
-  endure_hits_left: number;
-  endure_banked: number;
-  double_jump_ready: boolean;
   armor_charge: number;
   armor_ability: string;
   seal_affixed: boolean;
@@ -148,6 +135,14 @@ export interface Player {
   last_used_inscription: {
     [k: string]: unknown;
   } | null;
+  /**
+   * The Berserker's rage while it can still be spent (SPD `Berserk.power`).
+   */
+  berserk_power: number;
+  /**
+   * The Gladiator's running combo (SPD `Combo.getComboCount`).
+   */
+  combo_count: number;
   inventory: (
     | MeleeWeapon
     | Dagger
