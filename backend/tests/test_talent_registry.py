@@ -59,8 +59,7 @@ def test_passive_stats_strongman_modifier():
     player.strength = 10
     player.subclass_info.talent_info.talents[Talent.STRONGMAN] = 2
 
-    eff_str = MODIFIERS.apply("strength", player, player.strength)
-    assert eff_str == 11
+    assert player.get_effective_strength() == 11
 
 
 def test_passive_stats_farsight_modifier():

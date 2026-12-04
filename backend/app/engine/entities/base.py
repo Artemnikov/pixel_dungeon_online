@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, computed_field, model_validator, Serializ
 
 from app.engine.entities.buffs import Buff, BuffList, canonical_buff, has_buff
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent
+from app.engine.entities.talent_list import NO_TALENTS, TalentList
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 
 
@@ -221,6 +222,10 @@ class Entity(BaseModel):
 
     def has_buff(self, buff_type: str) -> bool:
         return self.buffs.get(buff_type) is not None
+
+    @property
+    def talents(self) -> TalentList:
+        return NO_TALENTS
 
     def get_buff(self, buff_type: str) -> Optional[Buff]:
         return self.buffs.get(buff_type)

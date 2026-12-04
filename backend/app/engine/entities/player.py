@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field, computed_field, model_validator, Serializ
 
 from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff, is_immobilized
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent, Subclass
+from app.engine.entities.talent_list import ReplacementMap, TalentList, TalentPoints
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 from app.engine.talents.registry import MODIFIERS
 
@@ -570,6 +571,9 @@ class Player(Entity):
     _tengu_mask_worn: bool = False
     _kings_crown_worn: bool = False
 
+    _talent_list: Optional[TalentList] = None
+    _talent_key: Tuple[Any, ...] = ()
+
     # Broken Seal was affixed to armor (permanently consumed)
     seal_affixed: bool = False
 
@@ -709,6 +713,33 @@ class Player(Entity):
     @property
     def talent_info(self):
         return self.subclass_info.talent_info
+
+    @property
+    def talents(self) -> TalentList:
+        """SPD `Hero.talents`: the hero's tree and points, indexed by hook.
+        Rebuilt whenever the class, subclass, armor ability, metamorphosis
+        replacements or any talent's points change."""
+        info = self.subclass_info
+        ti = info.talent_info
+        points = ti.talents
+        if type(points) is not TalentPoints:
+            points = TalentPoints(points)
+            object.__setattr__(ti, "talents", points)
+        repl = info.metamorphed_talents
+        if type(repl) is not ReplacementMap:
+            repl = ReplacementMap(repl)
+            object.__setattr__(info, "metamorphed_talents", repl)
+        key = (points, points.version, repl, repl.version,
+               info.subclass, self.armor_ability, self.class_type)
+        cached = self._talent_key
+        tl = self._talent_list
+        if (tl is None or tl.hero is not self or cached[0] is not points
+                or cached[1] != key[1] or cached[2] is not repl or cached[3:] != key[3:]):
+            tl = TalentList.for_hero(self, self.class_type, info.subclass,
+                                     self.armor_ability, repl, points)
+            self._talent_list = tl
+            self._talent_key = key
+        return tl
 
     # Backward-compat views over Belongings so existing engine/UI code and the
     # current front-end snapshot keep working until the SPD-style UI lands.
@@ -875,7 +906,7 @@ class Player(Entity):
     def get_effective_strength(self) -> int:
         """Strongman (warrior T3): effective STR = STR * (1 + 0.03 + 0.05*pts).
         Ring of Might: +ring_bonus (unbuffed)."""
-        base = MODIFIERS.apply("strength", self, self.strength)
+        base = self.strength + self.talents.fold("strength", 0, self.strength)
         from app.engine.entities.rings import might_str_bonus
         base += might_str_bonus(self)
         # SPD Hero.STR: + AdrenalineSurge.boost (one point lost per interval).

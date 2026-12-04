@@ -3,16 +3,13 @@ from typing import Any, Dict, Optional, Set
 from pydantic import BaseModel, Field
 
 from app.engine.entities.talent_enum import Subclass, ArmorAbilityType, Talent
-
-# Which subclasses each hero class may choose (granted by Tengu's Mask).
-CLASS_SUBCLASSES: Dict[str, tuple[str, ...]] = {
-    "warrior": (Subclass.BERSERKER, Subclass.GLADIATOR),
-    "rogue": (Subclass.ASSASSIN, Subclass.FREERUNNER),
-    "mage": (Subclass.BATTLEMAGE, Subclass.WARLOCK),
-    "huntress": (Subclass.SNIPER, Subclass.WARDEN),
-    "duelist": (Subclass.CHAMPION, Subclass.MONK),
-    "cleric": (Subclass.PRIEST, Subclass.PALADIN),
-}
+from app.engine.entities.talent_data.tree import (  # noqa: F401
+    CLASS_SUBCLASSES,
+    CLASS_TALENT_BASE,
+    TIER_MAX_POINTS,
+    max_points,
+)
+from app.engine.entities.talent_list import ReplacementMap, TalentPoints
 
 # Per-class talent data lives in talent_data/ (one module per hero class).
 # The TALENT_* tables below merge them so external consumers keep importing
@@ -174,29 +171,12 @@ CLASS_ARMOR_ABILITIES: Dict[str, tuple[str, ...]] = {
     "cleric": (ArmorAbilityType.ASCENDED_FORM, ArmorAbilityType.TRINITY, ArmorAbilityType.POWER_OF_MANY),
 }
 
-CLASS_TALENT_BASE: Dict[str, str] = {
-    "gnoll": "warrior",
-    "skeleton": "warrior",
-    "thief": "rogue",
-    "rat": "rogue",
-    "necromancer": "mage",
-}
-
-
 # Level thresholds where talent tiers unlock
 TIER_UNLOCK_LEVELS: Dict[int, int] = {
     1: 2,
     2: 7,
     3: 13,
     4: 21,
-}
-
-# Tier → max points per talent
-TIER_MAX_POINTS: Dict[int, int] = {
-    1: 2,
-    2: 2,
-    3: 3,
-    4: 4,
 }
 
 # Combo moves (Gladiator) unlocked by combo count threshold, with UI tint.
@@ -244,7 +224,7 @@ TALENT_DESCRIPTIONS: Dict[str, str] = {
 
 
 class TalentInfo(BaseModel):
-    talents: Dict[str, int] = Field(default_factory=dict)
+    talents: TalentPoints = Field(default_factory=TalentPoints)
 
     def get(self, name: str) -> int:
         return self.talents.get(name, 0)
@@ -256,7 +236,7 @@ class TalentInfo(BaseModel):
         return self.talents.get(name, 0)
 
     def max_level(self, name: str) -> int:
-        return TALENT_DEFS.get(name, (0, 0, None))[0]
+        return max_points(name)
 
 
 class SubclassInfo(BaseModel):
@@ -272,4 +252,4 @@ class SubclassInfo(BaseModel):
     # when a multi-level jump skips the exact milestone level.
     emitted_milestones: Set[int] = Field(default_factory=set, exclude=True)
     # Talents replaced via Scroll of Metamorphosis: {original_talent: replacement_talent}
-    metamorphed_talents: Dict[str, str] = Field(default_factory=dict)
+    metamorphed_talents: ReplacementMap = Field(default_factory=ReplacementMap)

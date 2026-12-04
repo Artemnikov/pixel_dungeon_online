@@ -320,3 +320,7 @@ BADGE_IMAGES = {
     "victory": 82, "happy_end": 99, "champion_1": 111,
     "pacifist_ascent": 120, "champion_2": 126, "champion_3": 127,
 }
+
+# --- Talents (actors/hero/Talent.java and its call sites) -------------------
+STRONGMAN_BASE_BONUS = 0.03
+STRONGMAN_BONUS_PER_POINT = 0.05

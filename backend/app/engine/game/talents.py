@@ -12,49 +12,34 @@ from app.engine.entities.subclasses import (
     TALENT_DEFS,
     TALENT_CLASS_REQ,
     ABILITY_TALENTS,
-    T4_ABILITY_TALENTS,
     CLASS_SUBCLASSES,
     CLASS_ARMOR_ABILITIES,
     CLASS_TALENT_BASE,
     COMBO_MOVES,
 )
+from app.engine.entities.talent_data.tree import TIER_MAX_POINTS, TIER_THRESHOLDS
 from app.engine.game.constants import NOURISHED_DURATION_PER_ENERGY
 from app.engine.talents.registry import registry
-
-# Tier unlock thresholds: tier N unlocks at TIER_THRESHOLDS[N] (SPD Hero.java).
-TIER_THRESHOLDS: List[int] = [0, 2, 7, 13, 21, 31]
-
 
 class TalentsMixin:
 
     MILESTONE_LEVELS: List[int] = [2, 7, 13, 21]
 
     def talent_points_available(self, player: Player, tier: int) -> int:
+        """SPD Hero.talentPointsAvailable: one point per level inside the
+        tier's level range (5/6/8/10 once the next tier begins)."""
         lvl = player.level
         info = player.subclass_info
-        if lvl < TIER_THRESHOLDS[tier] - 1:
+        if (lvl < TIER_THRESHOLDS[tier] - 1
+                or (tier == 3 and info.subclass is None)
+                or (tier == 4 and not player.armor_ability)):
             return 0
-        if tier == 3 and info.subclass is None:
-            return 0
-        if tier == 4 and not player.armor_ability:
-            return 0
-
-        # Max earnable points per tier (SPD grants exactly 5 per tier).
-        max_for_tier = min(TIER_THRESHOLDS[tier + 1] - TIER_THRESHOLDS[tier], 5)
-
-        # SPD grants 1 point per level-up within the tier's range, capped
-        # at max_for_tier once the next tier unlocks (Hero.talentPointsAvailable).
         if lvl >= TIER_THRESHOLDS[tier + 1]:
-            earned = max_for_tier
+            earned = TIER_THRESHOLDS[tier + 1] - TIER_THRESHOLDS[tier]
         else:
             earned = 1 + lvl - TIER_THRESHOLDS[tier]
-
         bonus = info.bonus_talent_points.get(tier, 0)
-        spent = sum(
-            pts for tid, pts in info.talent_info.talents.items()
-            if TALENT_DEFS.get(tid, (0, 0, None))[1] == tier
-        )
-        return earned - spent + bonus
+        return earned - player.talents.points_spent(tier) + bonus
 
     def _recompute_talent_points(self, player: Player) -> None:
         info = player.subclass_info
@@ -166,51 +151,20 @@ class TalentsMixin:
         if not player:
             return False
         info = player.subclass_info
-        if info is None:
+        # SPD Hero.upgradeTalent / TalentButton: only a talent in the hero's
+        # tree, below its max, with a point free in that tier.
+        tier = player.talents.tier_of(talent_name)
+        if tier == 0:
             return False
-        tal = TALENT_DEFS.get(talent_name)
-        if tal is None:
-            return False
-        max_pts, tier, subclass_req = tal
-
-        # Class check (talents not in the map are class-agnostic)
-        class_req = TALENT_CLASS_REQ.get(talent_name)
-        base_class = CLASS_TALENT_BASE.get(player.class_type, player.class_type)
-        if class_req is not None and base_class != class_req:
-            return False
-
-        # Subclass / tier-3 gate check
-        if tier == 3 and info.subclass is None:
-            return False
-        if subclass_req is not None and info.subclass != subclass_req:
-            return False
-
-        # Tier-4 gate: requires a chosen armor ability, and (if listed)
-        # the talent must belong to the chosen ability's tree.
-        if tier == 4:
-            if not player.armor_ability:
-                return False
-            req_ability = T4_ABILITY_TALENTS.get(talent_name)
-            if req_ability is not None and player.armor_ability != req_ability:
-                return False
-
-        # Already maxed
         current = info.talent_info.get(talent_name)
-        if current >= max_pts:
+        if current >= TIER_MAX_POINTS[tier]:
             return False
-
-        # Available talent points check
-        avail = self.talent_points_available(player, tier)
-        if avail <= 0:
+        if self.talent_points_available(player, tier) <= 0:
             return False
 
         info.talent_info.talents[talent_name] = current + 1
-
-        # Armor ability selection (first point in any selector locks the choice)
-        if talent_name in ABILITY_TALENTS:
-            player.armor_ability = ABILITY_TALENTS[talent_name]
-
         self._recompute_talent_points(player)
+        player.talents.impl(talent_name).on_upgraded(player, current + 1, self)
 
         registry.dispatch(
             "on_upgrade",
