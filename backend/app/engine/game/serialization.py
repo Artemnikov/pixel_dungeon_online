@@ -405,6 +405,13 @@ class SerializationMixin:
                     for dx in (-1, 0, 1):
                         for dy in (-1, 0, 1):
                             mind_vision_set.add((rx + dx, ry + dy))
+            from app.engine.game.buff_types.mage import aware_char_ids
+            for char_id in aware_char_ids(player):
+                aware = floor.mobs.get(char_id)
+                if aware is not None and aware.is_alive:
+                    for dx in (-1, 0, 1):
+                        for dy in (-1, 0, 1):
+                            mind_vision_set.add((aware.pos.x + dx, aware.pos.y + dy))
             if player.has_buff("divine_sense"):
                 ds = player.talent_info.level("divine_sense")
                 ds_range = 4 + 4 * ds if player.class_type == "cleric" else 1 + 2 * ds

@@ -38,7 +38,7 @@ class WandOfMagicMissile(DamageWand):
             return
         for item in belongings.all_items():
             if isinstance(item, Wand) and item.id != self.id and item.charges < item.max_charges:
-                item.gain_charge(0.5)
+                item.gain_charge(0.5 * Wand.proc_chance_multiplier(attacker))
 
     def handle_zap(self, ctx):
         if ctx.hit and ctx.damage_dealt > 0:
@@ -63,7 +63,7 @@ class WandOfPrismaticLight(DamageWand):
         if defender is None:
             return
         lvl = max(0, self.level)
-        duration = round((1 + lvl))
+        duration = round((1 + lvl) * Wand.proc_chance_multiplier(attacker))
         defender.add_buff("cripple", duration=float(duration), level=1)
 
     def handle_zap(self, ctx):
@@ -115,7 +115,7 @@ class WandOfBlastWave(DamageWand):
                 and not defender.has_buff("blast_on_hit_tracker")):
             defender.remove_buff("paralysis")
             lvl = max(0, self.level)
-            dmg = _random.randint(8 + 2 * lvl, 12 + 3 * lvl)
+            dmg = round(_random.randint(8 + 2 * lvl, 12 + 3 * lvl) * Wand.proc_chance_multiplier(attacker))
             defender.take_damage(dmg)
             defender.add_buff("blast_on_hit_tracker", duration=3.0, level=1)
             if add_event:
@@ -205,7 +205,7 @@ class WandOfTransfusion(DamageWand):
             return
         if defender.has_buff("charm"):
             lvl = max(0, self.level)
-            shield_amt = int(2 * (5 + lvl))
+            shield_amt = round(2 * (5 + lvl) * Wand.proc_chance_multiplier(attacker))
             attacker.add_shield("transfusion_shield", shield_amt, priority=1, decay=5)
 
     def handle_zap(self, ctx):

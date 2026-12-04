@@ -8,7 +8,7 @@ from typing import ClassVar, Literal
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import *  # noqa: F401,F403
-from app.engine.entities.buffs import has_buff, remove_buff
+from app.engine.entities.buffs import has_buff
 from app.engine.entities.wands.base import Wand, DamageWand, ZapContext
 
 
@@ -57,7 +57,7 @@ class WandOfFireblast(DamageWand):
                             if blob.get("type") == "fire" and (cx, cy) in blob.get("cells", set()):
                                 proc_chance += 0.05
                                 break
-        proc_chance = min(1.0, proc_chance)
+        proc_chance = min(1.0, proc_chance) * Wand.proc_chance_multiplier(attacker)
         if _random.random() < proc_chance:
             power_mult = max(1.0, proc_chance)
             lvl = max(0, self.level)
@@ -175,7 +175,7 @@ class WandOfFrost(DamageWand):
         chill_buff = defender.get_buff("chill")
         if chill_buff:
             chill_turns = int(chill_buff.remaining)
-            proc_chance = (chill_turns - 1) / 9.0
+            proc_chance = (chill_turns - 1) / 9.0 * Wand.proc_chance_multiplier(attacker)
             if _random.random() < proc_chance:
                 power_mult = max(1.0, proc_chance)
                 duration = round(3.0 * power_mult)
@@ -213,10 +213,7 @@ class WandOfLightning(DamageWand):
         if attacker is None:
             return
         lvl = max(0, self.level)
-        proc_chance = (lvl + 1) / (lvl + 4)
-        if has_buff(attacker.buffs, "empowered_strike_tracker"):
-            proc_chance *= 2.0
-            remove_buff(attacker.buffs, "empowered_strike_tracker")
+        proc_chance = (lvl + 1) / (lvl + 4) * Wand.proc_chance_multiplier(attacker)
         if _random.random() < proc_chance:
             attacker.add_buff("lightning_charge", duration=10.0, level=1)
             if add_event:

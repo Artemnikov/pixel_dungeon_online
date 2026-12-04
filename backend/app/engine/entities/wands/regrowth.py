@@ -90,7 +90,7 @@ class WandOfRegrowth(Wand):
         if on_grass:
             from app.engine.entities.buffs import get_buff
             lvl = max(0, self.level)
-            healing = round(damage * (lvl + 2) / (lvl + 6) / 2)
+            healing = round(damage * (lvl + 2) / (lvl + 6) / 2 * Wand.proc_chance_multiplier(attacker))
             if healing <= 0:
                 return
             max_hp = attacker.get_total_max_hp() if hasattr(attacker, "get_total_max_hp") else getattr(attacker, "max_hp", 20)

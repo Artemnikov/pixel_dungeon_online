@@ -12,6 +12,7 @@ import uuid
 
 from app.engine.entities.base import Faction, Position, chebyshev_distance
 from app.engine.entities.items.consumables import Key
+from app.engine.game.buff_types.mage import soul_mark_died
 from app.engine.game.floor_state import FloorState
 from app.engine.game.run_score import QUEST_GHOST, QUEST_WANDMAKER
 from app.engine.game.ai_goo import _goo_unseal_entrance
@@ -117,6 +118,7 @@ class MobDeathMixin:
 
         self._process_sacrifice_fire_death(mob, floor, floor_id)
         self.process_ascension_enemy_kill(mob, floor_id)
+        soul_mark_died(self, mob, floor, floor_id)
 
         # PinCushion.detach: weapons stuck in the mob drop where it died.
         if mob.pin_cushion:

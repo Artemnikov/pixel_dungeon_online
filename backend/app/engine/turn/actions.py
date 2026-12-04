@@ -562,6 +562,7 @@ _FREE_MENUS: Dict[str, tuple] = {
         "YOG_PROMPT",
     ),
     _msg_type(msg.NpcInteract): (lambda g, p, m: g.npc_interact(p.id, m.npc_id), "NPC"),
+    _msg_type(msg.AllyInteract): (lambda g, p, m: g.ally_interact(p.id, m.ally_id), "ALLY"),
     _msg_type(msg.ShopBuy): (lambda g, p, m: g.shop_buy(p.id, m.npc_id, m.item_id), "SHOP"),
     _msg_type(msg.ShopSell): (lambda g, p, m: g.shop_sell(p.id, m.item_id), "SHOP"),
     _msg_type(msg.ImpClaimReward): (lambda g, p, m: g.imp_claim_reward(p.id, m.npc_id), "REWARD"),

@@ -54,6 +54,10 @@ class MeleeCombatMixin:
         ):
             if "IMMOVABLE" in getattr(target_entity, "properties", []):
                 return False
+            if entity.talents.fold("ally_interact_range", 1) > 1:
+                self.ally_interact(entity.id, target_entity.id)
+                self.refund_hero_turn(entity)
+                return False
             entity.pos, target_entity.pos = target_entity.pos, entity.pos
             self.add_event("MOVE", {"entity": entity.id, "x": entity.pos.x, "y": entity.pos.y}, floor_id=floor_id)
             self.add_event("MOVE", {"entity": target_entity.id, "x": target_entity.pos.x, "y": target_entity.pos.y}, floor_id=floor_id)

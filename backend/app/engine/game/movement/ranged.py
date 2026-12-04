@@ -6,7 +6,6 @@ Auto-aim, ballistica line-of-fire resolution, damage roll, per-wand post-zap
 effects and thrown-item consumption.
 """
 
-import random
 import time
 from typing import Optional
 
@@ -21,6 +20,9 @@ from app.engine.entities.player import Player, Weapon, hurt_warning_sound
 from app.engine.entities.rings import furor_multiplier
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle
 from app.engine.game.ai_goo import _goo_add_locked_floor_time
+from app.engine.game.buff_types.mage import use_scroll_empower, wand_empower_roll
+from app.engine.game.constants import SCROLL_EMPOWER_LEVEL_BONUS
+from app.engine.game.wand_proc import wand_proc
 from app.engine.systems.ballistica import ballistica_trace
 from app.engine.systems.combat import _dispel_stealth, resolve_ranged_attack
 
@@ -35,18 +37,6 @@ def _shard_held(player) -> bool:
     """ShardOfOblivion.passiveIDDisabled()."""
     from app.engine.entities.trinkets import trinket_level
     return trinket_level(player, "shard_of_oblivion") >= 0
-
-
-def _apply_backup_barrier(player, wand_item) -> None:
-    """Back Up Barrier (mage T1): shield when the staff/wand runs out of charge.
-
-    SPD Wand.java:722-750 grants 1+2*points (3/5). The SPD Barrier buff has no
-    decay — it only shrinks by absorbing damage (decay=0 in decay_shields).
-    """
-    lvl = player.talent_info.level("backup_barrier")
-    if lvl <= 0:
-        return
-    player.add_shield("backup_barrier", 1 + 2 * lvl, priority=1, decay=0)
 
 
 _MAGIC_PROJECTILE_TYPES = {
@@ -146,17 +136,24 @@ class RangedAttackMixin:
         if not self.attack_ready(player, cooldown):
             return None
 
-        # ScrollEmpower (Inscribed Power): +2 effective wand level while active
-        # (SPD Wand.java:400-402). Set transiently so buffed_lvl() reports the
-        # boosted level for damage rolls AND utility-wand effects, cleared after
-        # the zap resolves.
+        if effective_wand is not None and (target_x, target_y) == (player.pos.x, player.pos.y):
+            player.last_attack_time = current_time
+            if player.talents.fold("wand_self_target", False, self, effective_wand):
+                return 0
+
+        wand_item = staff_wand if is_staff else item
+
+        # SPD Wand.buffedLvl: ScrollEmpower and talents raise the level the
+        # zap resolves at. Set transiently so buffed_lvl() reports it for
+        # damage rolls and utility-wand effects, cleared after the zap.
         scroll_empower_buff = None
         if (is_wand or is_staff) and effective_wand is not None:
             scroll_empower_buff = get_buff(player.buffs, "scroll_empower")
-            if scroll_empower_buff is not None:
-                effective_wand._empower_bonus = 2
-
-        wand_item = staff_wand if is_staff else item
+            base_lvl = effective_wand.buffed_lvl()
+            talent_lvl = player.talents.fold("wand_buffed_lvl", base_lvl, effective_wand)
+            effective_wand._empower_bonus = (
+                (SCROLL_EMPOWER_LEVEL_BONUS if scroll_empower_buff is not None else 0) + talent_lvl - base_lvl
+            )
 
         # Locked-target auto-aim (SPD QuickSlotButton.autoAim): when the client
         # sends the mob/player it is aiming at, resolve the firing cell here so
@@ -237,22 +234,17 @@ class RangedAttackMixin:
             fire_cursed_wand(self, player, effective_wand, target_x, target_y,
                              consume_charge=False)
             _dispel_stealth(player)
-            # SPD Wand.java:722-750: Back Up Barrier triggers before the curse
-            # branch, so a cursed zap that empties the wand still shields.
-            charges_per_cast = getattr(effective_wand, "charges_per_cast", lambda: 1)()
-            if effective_wand.charges == charges_per_cast:
-                _apply_backup_barrier(player, effective_wand)
+            # SPD Wand.zapper: before-zap talents run before the curse branch,
+            # so a cursed zap that empties the wand still shields.
+            player.talents.fire("before_wand_zap", self, effective_wand, is_staff)
+            player.talents.fire("on_wand_used", self, effective_wand, is_staff)
             # SPD wandUsed(): cursed zaps always consume exactly 1 charge
             effective_wand.charges = max(0, effective_wand.charges - 1)
-            if scroll_empower_buff is not None:
-                effective_wand._empower_bonus = 0
+            effective_wand._empower_bonus = 0
             return 0
 
-        # Back Up Barrier (mage T1): shield when this zap will empty the wand
-        # (SPD Wand.java:722-750 — triggers before the zap fully resolves).
-        charges_per_cast = getattr(effective_wand, "charges_per_cast", lambda: 1)()
-        if (is_wand or is_staff) and wand_item.charges == charges_per_cast:
-            _apply_backup_barrier(player, wand_item)
+        if is_wand or is_staff:
+            player.talents.fire("before_wand_zap", self, wand_item, is_staff)
 
         # GreatCrab: negates wand/spell damage while awake & not paralyzed
         crab_blocked = (
@@ -310,16 +302,11 @@ class RangedAttackMixin:
                     remove_buff(player.buffs, "magic_charge")
                     magic_charge_consumed = True
                 atk_min = atk_max = _effective_wand_damage(effective_wand, lvl_bonus=magic_charge_lvl)
-                # SPD WandEmpower (Empowering Meal): flat +1/+2 damage on damage
-                # wands, next 3 zaps (DamageWand.damageRoll:51-63).
+                # SPD WandEmpower (Empowering Meal): flat bonus damage on damage
+                # wands for the next zaps (DamageWand.damageRoll).
                 if hasattr(effective_wand, "damage_roll_buffed"):
-                    wand_empower = get_buff(player.buffs, "wand_empower")
-                    if wand_empower is not None:
-                        atk_min += 1 + player.talent_info.level("empowering_meal")
-                        atk_max = atk_min
-                        wand_empower.level -= 1
-                        if wand_empower.level <= 0:
-                            remove_buff(player.buffs, "wand_empower")
+                    atk_min += wand_empower_roll(player)
+                    atk_max = atk_min
                 # SPD WandOfPrismaticLight: +33% vs demonic/undead
                 if effective_wand.kind == "wand_prismatic_light" and target_entity:
                     tprops = getattr(target_entity, "properties", None) or []
@@ -335,6 +322,8 @@ class RangedAttackMixin:
             else:
                 dmg = item.damage + (player.strength // 2)
                 atk_min = atk_max = dmg
+            if effective_wand is not None:
+                wand_proc(self, player, effective_wand, target_entity)
             old_min, old_max = player.damage_min, player.damage_max
             player.damage_min, player.damage_max = atk_min, atk_max
             result = resolve_ranged_attack(
@@ -439,11 +428,8 @@ class RangedAttackMixin:
             # one aimed at empty ground (entity hits already dispel in the
             # ranged resolver).
             _dispel_stealth(player)
-            # Wand Preservation (mage T2): chance to not consume charge
-            wp = player.talent_info.level("wand_preservation")
-            charges_used = getattr(effective_wand, "charges_per_cast", lambda: 1)()
-            if wp <= 0 or random.random() >= wp * 0.17:
-                wand_item.charges = max(0, wand_item.charges - charges_used)
+            player.talents.fire("on_wand_used", self, wand_item, is_staff)
+            wand_item.charges = max(0, wand_item.charges - effective_wand.charges_per_cast())
             # ShardOfOblivion.WandUseTracker (Wand.wandUsed): passive ID is off
             # while a shard is held, so using an unidentified wand is tracked.
             if _shard_held(player) and not wand_item.is_identified():
@@ -451,16 +437,6 @@ class RangedAttackMixin:
             # Magic Charge: buff that boosts next non-Magic-Missile wand by +1 level
             if wand_item.kind == "wand_magic_missile" and damage_dealt > 0:
                 player.add_buff("magic_charge", duration=4.0, level=wand_item.buffed_lvl(), stack_mode="extend")
-            # Shield Battery (mage T2): gain shield on wand zap
-            sb = player.talent_info.level("shield_battery")
-            if sb > 0:
-                shield_amt = 1 + sb
-                player.add_shield("shield_battery", shield_amt, priority=1, decay=600)
-            # Apply Empowered Strike tracker after zap if applicable
-            if is_staff and damage_dealt > 0:
-                es_talent = player.talent_info.level("empowered_strike")
-                if es_talent > 0:
-                    player.add_buff("empowered_strike_tracker", duration=10.0, level=es_talent)
             # Searing Light (metamorphed onto a non-Cleric, Wand.wandUsed):
             # the target is illuminated, then a 20-turn cooldown.
             if (target_entity is not None and getattr(target_entity, "faction", None) != player.faction
@@ -469,20 +445,10 @@ class RangedAttackMixin:
                     and not player.has_buff("searing_light_cooldown")):
                 target_entity.add_buff("illuminated", duration=1.0e9, level=1)
                 player.add_buff("searing_light_cooldown", duration=20.0, level=1)
-            # Lingering Magic (mage T1): this zap lingers — the next melee
-            # attack deals bonus magic damage (SPD Wand.java:513-517).
-            lingering = player.talent_info.level("lingering_magic")
-            if lingering > 0:
-                player.add_buff("lingering_magic_tracker", duration=5.0, level=lingering)
-            # ScrollEmpower (Inscribed Power): consume one empowered zap. SPD
-            # skips consumption when MagicCharge was used this zap
-            # (Wand.java:490-503).
+            # SPD Wand.wandUsed: ScrollEmpower is spent unless MagicCharge was.
             if scroll_empower_buff is not None and not magic_charge_consumed:
-                scroll_empower_buff.level -= 1
-                if scroll_empower_buff.level <= 0:
-                    remove_buff(player.buffs, "scroll_empower")
-            if scroll_empower_buff is not None:
-                effective_wand._empower_bonus = 0
+                use_scroll_empower(player)
+            effective_wand._empower_bonus = 0
         elif not is_bow:
             removed = consume_backpack_item(player, item)
             # MissileWeapon.rangedHit: a weapon that hits sticks in the enemy

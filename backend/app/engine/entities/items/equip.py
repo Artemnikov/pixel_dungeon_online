@@ -328,15 +328,9 @@ class Staff(MeleeWeapon):
             self.cursed_known = True
 
         if old_wand is not None and owner is not None:
-            preservation_talent = getattr(getattr(owner, 'talent_info', None), 'level', lambda x: 0)('wand_preservation')
-            if preservation_talent > 0:
-                counter_buff = next((b for b in getattr(owner, 'buffs', []) if getattr(b, 'name', None) == 'wand_preservation_counter'), None)
-                if counter_buff is None:
-                    old_wand.level = 0
-                    from app.engine.entities.buffs import add_buff
-                    add_buff(owner.buffs, "wand_preservation_counter", duration=999999, level=1)
-                    if not (hasattr(owner, 'belongings') and owner.belongings.backpack.collect(old_wand)):
-                        displaced_wand = old_wand
+            if owner.talents.fold("staff_wand_preserved", False, old_wand):
+                if not owner.belongings.backpack.collect(old_wand):
+                    displaced_wand = old_wand
 
         return displaced_wand
 

@@ -33,7 +33,7 @@ class WandOfCorrosion(Wand):
         if defender is None or floor is None:
             return
         lvl = max(0, self.level)
-        proc_chance = (lvl + 1) / (lvl + 3)
+        proc_chance = (lvl + 1) / (lvl + 3) * Wand.proc_chance_multiplier(attacker)
         if _random.random() < proc_chance:
             power_mult = max(1.0, proc_chance)
             cx, cy = defender.pos.x, defender.pos.y
@@ -129,7 +129,7 @@ class WandOfCorruption(Wand):
         if defender is None:
             return
         lvl = max(0, self.level)
-        proc_chance = (lvl + 1) / (lvl + 6)
+        proc_chance = (lvl + 1) / (lvl + 6) * Wand.proc_chance_multiplier(attacker)
         if _random.random() < proc_chance:
             power_mult = max(1.0, proc_chance)
             defender.add_buff("amok", duration=float(round((4 + lvl * 2) * power_mult)), level=1)

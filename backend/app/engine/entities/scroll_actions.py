@@ -15,6 +15,7 @@ from app.engine.entities.player import Mob
 from app.engine.entities.items.catalog import TRANSMUTE_GROUPS, make_catalog_item
 from app.engine.entities.scroll_predicates import PREDICATE, player_inventory_items, transmute_group
 from app.engine.game.ai_mirror_image import _spawn_mirror_images
+from app.engine.game.constants import SCROLL_TALENT_FACTOR_DOUBLE
 from app.engine.entities.weapons.weapon_enchants import CURSES
 from app.engine.entities.armors.armor_glyphs import CURSE_GLYPHS
 from app.engine.entities.buffs import remove_roots
@@ -49,22 +50,6 @@ def _maybe_proc_inscribed_stealth(game, player) -> None:
     if inscribed_stealth > 0:
         player.add_buff("invisibility", duration=1.0 * (1 + 2 * inscribed_stealth), level=1)
         game.add_event("PLAY_SOUND", {"sound": "MELD"}, floor_id=player.floor_id, player_id=player.id)
-
-
-def _maybe_proc_inscribed_power(game, player) -> None:
-    """Inscribed Power talent: reading any scroll empowers the next 2/3 wand zaps.
-
-    SPD Talent.java:759-762 grants ScrollEmpower (1+points zaps, +2 effective
-    level each — Wand.java:400-402). reset() merges via max.
-    """
-    inscribed = player.subclass_info.talent_info.level("inscribed_power")
-    if inscribed > 0:
-        existing = player.get_buff("scroll_empower")
-        new_level = 1 + inscribed
-        if existing is not None:
-            existing.level = max(existing.level, new_level)
-        else:
-            player.add_buff("scroll_empower", duration=999999.0, level=new_level)
 
 
 def _teleport_player(game, player) -> None:
@@ -172,7 +157,7 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         return
 
     # SPD onScrollUsed: every successful scroll read procs talent effects.
-    _maybe_proc_inscribed_power(game, player)
+    player.talents.fire("on_scroll_used", game, 2.0 if effect in SCROLL_TALENT_FACTOR_DOUBLE else 1.0)
     if effect != "scroll_of_upgrade":
         ti = getattr(player, "talent_info", None)
         pts = ti.level("recall_inscription") if ti else 0

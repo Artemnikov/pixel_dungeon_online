@@ -169,6 +169,12 @@ class Wand(ItemBase):
     def get_reach(self) -> int:
         return self.range
 
+    @staticmethod
+    def proc_chance_multiplier(attacker) -> float:
+        """SPD `Wand.procChanceMultiplier`: an empowered staff hit procs more."""
+        from app.engine.game.buff_types.mage import proc_chance_multiplier
+        return proc_chance_multiplier(attacker)
+
     def gain_charge(self, amt: float, overcharge: bool = False):
         self.partial_charge += amt
         while self.partial_charge >= 1.0:

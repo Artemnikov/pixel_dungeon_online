@@ -194,6 +194,11 @@ class NpcInteract(_ClientMessageBase):
     npc_id: str
 
 
+class AllyInteract(_ClientMessageBase):
+    type: Literal["ALLY_INTERACT"]
+    ally_id: str
+
+
 class ShopBuy(_ClientMessageBase):
     type: Literal["SHOP_BUY"]
     npc_id: str
@@ -457,6 +462,7 @@ ClientMessage = Annotated[
         AdminGiveItem,
         AdminSetHp,
         NpcInteract,
+        AllyInteract,
         ShopBuy,
         ShopSell,
         ImpClaimReward,

@@ -388,6 +388,13 @@ def handle_npc_interact(
     game.npc_interact(player_id, message.npc_id)
 
 
+@dispatcher.register(msg.AllyInteract)
+def handle_ally_interact(
+    game: GameInstance, player_id: str, message: msg.AllyInteract
+):
+    game.ally_interact(player_id, message.ally_id)
+
+
 @dispatcher.register(msg.ShopBuy)
 def handle_shop_buy(game: GameInstance, player_id: str, message: msg.ShopBuy):
     game.shop_buy(player_id, message.npc_id, message.item_id)

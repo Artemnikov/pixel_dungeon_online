@@ -33,6 +33,7 @@ from app.engine.game.constants import (
 )
 from app.engine.game.floor_state import FloorState
 from app.engine.game.alchemy import AlchemyMixin
+from app.engine.game.ally_warp import AllyWarpMixin
 from app.engine.game.bombs import BombsMixin
 from app.engine.game.armor_abilities import ArmorAbilitiesMixin
 from app.engine.game.chat import ChatMixin
@@ -80,6 +81,7 @@ class GameInstance(
     PendingUnlocksMixin,
     MobDeathMixin,
     NpcEconomyMixin,
+    AllyWarpMixin,
     MovementCombatMixin,
     ItemsMixin,
     AlchemyMixin,

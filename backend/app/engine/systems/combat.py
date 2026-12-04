@@ -3,12 +3,13 @@ import time
 from typing import Callable, Optional, TYPE_CHECKING
 
 from app.engine.entities.buffs import buff_hooks, fold_buffs
-from app.engine.entities.items.equip import MissileWeapon
+from app.engine.entities.items.equip import MissileWeapon, Staff
 from app.engine.systems.rogue_prep import (
     prep_tier, prep_damage_bonus, prep_damage_rolls, prep_ko_threshold,
 )
 from app.engine.entities.talent_enum import Subclass
 from app.engine.game.ascension import asc_mod
+from app.engine.game.constants import STAFF_MELEE_WAND_CHARGE
 
 if TYPE_CHECKING:
     from app.engine.entities.base import Entity, Position
@@ -97,7 +98,6 @@ DAZE_ACCURACY_MULTIPLIER = 0.5
 HEX_DEFENSE_MULTIPLIER = 0.75
 WEAKNESS_DAMAGE_MULTIPLIER = 0.67
 BLESS_DAMAGE_MULTIPLIER = 1.2
-EMPOWERED_STRIKE_SCALE_PER_LEVEL = 1.0 / 6.0
 PROJECTILE_MOMENTUM_ACCURACY_SCALE = 0.5
 PROJECTILE_MOMENTUM_DAMAGE_PER_LEVEL = 0.15
 
@@ -225,13 +225,16 @@ def _apply_sucker_punch_stagger(attacker: "Entity", defender: "Entity") -> None:
     defender.add_buff(SUCKER_PUNCH_TRACKER, duration=999999.0, level=1)
 
 
-def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False) -> int:
-    """Apply talent-based post-DR damage modifiers."""
+def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False,
+                              zap: bool = False) -> int:
+    """Apply talent-based post-DR damage modifiers (a wand zap is no attack, so
+    SPD's `Hero.attackProc` talents skip it)."""
     ti = getattr(attacker, "talent_info", None)
     if ti is None:
         return effective
 
-    effective = attacker.talents.fold("on_attack_proc", effective, defender)
+    if not zap:
+        effective = attacker.talents.fold("on_attack_proc", effective, defender)
 
     # Followup Strike (Talent.onAttackProc): a thrown/ranged hit marks the
     # enemy for 5 turns; the next melee hit on it deals +1+points.
@@ -259,6 +262,15 @@ def _incoming(defender: "Entity", dmg_roll: int) -> dict:
     return {"incoming": dmg_roll} if hasattr(defender, "subclass_info") else {}
 
 
+def _mob_defense_procs(defender: "Entity", attacker: "Entity", damage: int, game) -> None:
+    """SPD `Mob.defenseProc`: the buffs a mob carries react to an attack (heroes
+    run theirs in `Player.defense_proc`)."""
+    if hasattr(defender, "subclass_info"):
+        return
+    for _p, _s, bt, buff in tuple(buff_hooks(defender, "mob_defense_proc")):
+        bt.mob_defense_proc(defender, buff, game, attacker, damage)
+
+
 def _parry(defender: "Entity") -> Optional[str]:
     for _p, _s, bt, buff in tuple(buff_hooks(defender, "parry")):
         verb = bt.parry(defender, buff)
@@ -271,7 +283,8 @@ def _sure_hit(attacker: "Entity") -> bool:
     return any(bt.sure_hit(attacker, buff) for _p, _s, bt, buff in buff_hooks(attacker, "sure_hit"))
 
 
-def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False) -> int:
+def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False,
+                               zap: bool = False) -> int:
     """Apply post-DR multipliers: crit bonus, Fury, Vulnerable, Berserk."""
     effective = raw_damage
 
@@ -283,7 +296,7 @@ def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "E
 
     effective = fold_buffs(attacker, "attack_mult", effective, defender)
 
-    effective = _apply_talent_multipliers(effective, attacker, defender, result, is_ranged)
+    effective = _apply_talent_multipliers(effective, attacker, defender, result, is_ranged, zap)
 
     vuln = getattr(defender, "vulnerable", 0)
     if vuln > 0:
@@ -512,6 +525,7 @@ def resolve_melee_attack(
     _dispel_stealth(attacker)
 
     # Defense proc (abilities + glyphs)
+    _mob_defense_procs(defender, attacker, dmg_roll, game)
     if hasattr(defender, "defense_proc") and raw_damage > 0:
         raw_damage = defender.defense_proc(raw_damage, attacker, floor_mobs, tile_x, tile_y, floor=floor, game=game, **_incoming(defender, dmg_roll))
         if raw_damage <= 0:
@@ -550,6 +564,8 @@ def resolve_melee_attack(
 
     # Post-DR multipliers (melee = not ranged)
     effective_damage = _apply_post_dr_multipliers(raw_damage, attacker, defender, result, is_ranged=False)
+    if isinstance(weapon, Staff):
+        effective_damage = attacker.talents.fold("staff_proc", effective_damage, defender, game)
     if prep is not None:
         effective_damage = int(effective_damage * prep["dmg_mult"])
     if getattr(attacker, "is_admin", False):
@@ -642,56 +658,22 @@ def resolve_melee_attack(
             add_event=add_event,
         )
 
-    # Empowered Strike (battlemage T3): after the imbued wand gains a charge
-    # (from a prior melee hit), the next staff melee deals bonus damage and
-    # plays HIT_STRONG at 0.75 vol / 1.2 pitch (SPD MagesStaff.proc).
-    if actual_damage > 0:
-        es_buff = attacker.remove_buff("empowered_strike_tracker")
-        if es_buff is not None:
-            es_level = getattr(es_buff, "level", 1)
-            mult = 1.0 + es_level * EMPOWERED_STRIKE_SCALE_PER_LEVEL
-            bonus = int(actual_damage * (mult - 1.0))
-            if bonus > 0:
-                actual_damage += defender.take_damage(bonus)
-                result["damage"] = actual_damage
+    # SPD MagesStaff.proc: a Battlemage's staff hit charges the imbued wand
+    # and triggers its onHit; an Empowered Strike is then spent.
+    if isinstance(weapon, Staff) and actual_damage > 0:
+        wand = weapon.imbued_wand
+        if wand is not None and attacker.subclass_info.subclass == Subclass.BATTLEMAGE:
+            if wand.charges < wand.max_charges:
+                wand.gain_charge(STAFF_MELEE_WAND_CHARGE)
+            wand.on_hit(
+                attacker, defender, actual_damage,
+                floor_mobs=floor_mobs, tile_x=tile_x, tile_y=tile_y,
+                floor=floor, add_event=add_event,
+            )
+        if attacker.remove_buff("empowered_strike_tracker") is not None:
             surprised = getattr(defender, "surprised", False) or result.get("surprise", False)
             if not surprised and add_event:
                 add_event("PLAY_SOUND", {"sound": "HIT_STRONG", "rate": 1.2}, floor_id=getattr(attacker, "floor_id", 0))
-
-    # Lingering Magic (mage T1): a recent wand zap lingers — this melee attack
-    # deals 1..2 bonus magic damage (SPD Talent.onAttackProc:873-877).
-    if actual_damage > 0 and attacker.remove_buff("lingering_magic_tracker") is not None:
-        ti = getattr(attacker, "talent_info", None)
-        if ti is not None:
-            lingering_level = ti.level("lingering_magic")
-            bonus = random.randint(lingering_level, 2)
-            if bonus > 0:
-                actual_damage += defender.take_damage(bonus)
-                result["damage"] = actual_damage
-
-    # Battlemage staff proc: melee hits with the Mage's Staff trigger the
-    # imbued wand's onHit effect (SPD MagesStaff.proc), AND restore one
-    # charge (up to max). If a charge was restored, also apply Empowered
-    # Strike tracker so the next staff hit gets the bonus.
-    if actual_damage > 0:
-        subclass_info = getattr(attacker, "subclass_info", None)
-        if subclass_info is not None and subclass_info.subclass == "battlemage":
-            from app.engine.entities.items.equip import Staff
-            from app.engine.entities.wands import Wand
-            w = getattr(getattr(attacker, "belongings", None), "weapon", None)
-            if isinstance(w, Staff) and w.imbued_wand is not None:
-                wand = w.imbued_wand
-                charged = wand.charges < wand.max_charges
-                if charged:
-                    wand.gain_charge(0.5)
-                    es_talent = getattr(attacker, "talent_info", None)
-                    if es_talent is not None and es_talent.level("empowered_strike") > 0:
-                        attacker.add_buff("empowered_strike_tracker", duration=10.0, level=es_talent.level("empowered_strike"))
-                wand.on_hit(
-                    attacker, defender, actual_damage,
-                    floor_mobs=floor_mobs, tile_x=tile_x, tile_y=tile_y,
-                    floor=floor, add_event=add_event,
-                )
 
     add_event_fn = add_event or (getattr(game, "add_event", None) if game is not None else None)
 
@@ -777,14 +759,19 @@ def resolve_ranged_attack(
     # Invisibility dispel on attack
     _dispel_stealth(attacker)
 
-    # Pre-DR defense proc
+    from app.engine.entities.wands import Wand
+    zap = isinstance(item, (Wand, Staff))
+
+    # Pre-DR defense proc (a wand zap is no attack, so mobs' buffs skip it)
+    if not zap:
+        _mob_defense_procs(defender, attacker, dmg_roll, game)
     if hasattr(defender, "defense_proc") and raw_damage > 0:
         raw_damage = defender.defense_proc(raw_damage, attacker, floor_mobs, tile_x, tile_y, floor=floor, game=game, **_incoming(defender, dmg_roll))
         if raw_damage <= 0:
             return result
 
     # Post-DR multipliers (ranged)
-    effective_damage = _apply_post_dr_multipliers(raw_damage, attacker, defender, result, is_ranged=True)
+    effective_damage = _apply_post_dr_multipliers(raw_damage, attacker, defender, result, is_ranged=True, zap=zap)
     if getattr(attacker, "is_admin", False):
         effective_damage *= 4
 

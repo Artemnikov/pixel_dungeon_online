@@ -50,6 +50,7 @@ HOOKS: Tuple[str, ...] = (
     "enchant_factor",
     "attack_delay",
     "dr_roll_bonus",
+    "mob_defense_proc",
 )
 
 
@@ -185,6 +186,9 @@ class BuffType:
     def dr_roll_bonus(self, entity: Any, buff: Any) -> int:
         """Extra armor rolled on top of the DR range (SPD Hero.drRoll)."""
         return 0
+
+    def mob_defense_proc(self, entity: Any, buff: Any, game: Any, attacker: Any, damage: int) -> None:
+        """An attack of `damage` (before armor) is about to land on the mob `entity` (SPD Mob.defenseProc)."""
 
 
 class Immobilizing(BuffType):

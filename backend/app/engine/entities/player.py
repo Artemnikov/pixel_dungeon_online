@@ -1117,6 +1117,7 @@ class Player(Entity):
         leveled_up = False
         while self.experience >= self.max_exp() and self.level < self.MAX_LEVEL:
             self.experience -= self.max_exp()
+            self.talents.fire("on_level_gained")
             self.level += 1
             boost = get_buff(self.buffs, "ht_boost")
             if boost is not None:

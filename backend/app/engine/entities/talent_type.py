@@ -43,6 +43,16 @@ HOOKS: Tuple[str, ...] = (
     "on_item_equipped",
     "seal_max_shield",
     "on_shield_broken",
+    "on_scroll_used",
+    "wand_buffed_lvl",
+    "before_wand_zap",
+    "wand_self_target",
+    "on_wand_used",
+    "on_wand_proc",
+    "staff_proc",
+    "staff_wand_preserved",
+    "on_level_gained",
+    "ally_interact_range",
 )
 
 
@@ -127,6 +137,41 @@ class TalentType:
 
     def seal_max_shield(self, hero: Any, pts: int, value: int) -> int:
         """Fold: the Broken Seal's shield (SPD WarriorShield.maxShield)."""
+        return value
+
+    def on_scroll_used(self, hero: Any, pts: int, game: Any, factor: float) -> None:
+        """Fire: the hero used a scroll or spell (SPD Talent.onScrollUsed)."""
+
+    def wand_buffed_lvl(self, hero: Any, pts: int, lvl: int, wand: Any) -> int:
+        """Fold: the level the hero's `wand` zaps at (SPD Wand.buffedLvl)."""
+        return lvl
+
+    def before_wand_zap(self, hero: Any, pts: int, game: Any, wand: Any, in_staff: bool) -> None:
+        """Fire: the hero is about to zap `wand` (SPD Wand.zapper, after tryToZap)."""
+
+    def wand_self_target(self, hero: Any, pts: int, handled: bool, game: Any, wand: Any) -> bool:
+        """Fold: the hero aimed `wand` at their own cell (SPD Wand.zapper)."""
+        return handled
+
+    def on_wand_used(self, hero: Any, pts: int, game: Any, wand: Any, in_staff: bool) -> None:
+        """Fire: a zap of `wand` resolved, before its charge is spent (SPD Wand.wandUsed)."""
+
+    def on_wand_proc(self, hero: Any, pts: int, game: Any, target: Any, wand_level: int, charges_used: int) -> None:
+        """Fire: a wand zap reached `target` (SPD Wand.wandProc)."""
+
+    def staff_proc(self, hero: Any, pts: int, damage: int, enemy: Any, game: Any) -> int:
+        """Fold: the damage of a hero's melee hit with the Mage's Staff (SPD MagesStaff.proc)."""
+        return damage
+
+    def staff_wand_preserved(self, hero: Any, pts: int, preserved: bool, old_wand: Any) -> bool:
+        """Fold: whether the wand a staff is imbued over is kept (SPD MagesStaff.imbueWand)."""
+        return preserved
+
+    def on_level_gained(self, hero: Any, pts: int) -> None:
+        """Fire: the hero used up a level's experience (SPD Hero.earnExp)."""
+
+    def ally_interact_range(self, hero: Any, pts: int, value: int) -> int:
+        """Fold: how far an ally can be interacted with (SPD Char.canInteract)."""
         return value
 
 

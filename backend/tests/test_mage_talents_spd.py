@@ -30,16 +30,15 @@ def _zap_staff(game, player, target_x=20, target_y=4):
 
 
 # --- Back Up Barrier --------------------------------------------------------
-def test_backup_barrier_grants_undecaying_shield_when_staff_empties():
+def test_backup_barrier_grants_barrier_when_staff_empties():
     game, player, mob = _mage_game()
     player.talent_info.talents[Talent.BACKUP_BARRIER] = 1
     wand = player.belongings.weapon.imbued_wand
     wand.charges = 1
     _zap_staff(game, player)
-    shield = player.get_shield("backup_barrier")
+    shield = player.get_shield("barrier")
     assert shield is not None
     assert shield.amount == 3
-    assert shield.decay == 0
     assert wand.charges == 0
 
 
@@ -48,14 +47,14 @@ def test_backup_barrier_amount_scales_with_level():
     player.talent_info.talents[Talent.BACKUP_BARRIER] = 2
     player.belongings.weapon.imbued_wand.charges = 1
     _zap_staff(game, player)
-    assert player.get_shield("backup_barrier").amount == 5
+    assert player.get_shield("barrier").amount == 5
 
 
 def test_backup_barrier_not_granted_by_potions():
     game, player, mob = _mage_game()
     player.talent_info.talents[Talent.BACKUP_BARRIER] = 1
     game.on_potion_drunk(player, HealthPotion(id="hp"))
-    assert player.get_shield("backup_barrier") is None
+    assert player.get_shield("barrier") is None
 
 
 def test_backup_barrier_requires_wand_about_to_empty():
@@ -63,7 +62,7 @@ def test_backup_barrier_requires_wand_about_to_empty():
     player.talent_info.talents[Talent.BACKUP_BARRIER] = 1
     player.belongings.weapon.imbued_wand.charges = 2
     _zap_staff(game, player)
-    assert player.get_shield("backup_barrier") is None
+    assert player.get_shield("barrier") is None
 
 
 # --- Empowering Meal --------------------------------------------------------

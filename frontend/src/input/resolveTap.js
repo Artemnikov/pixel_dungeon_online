@@ -1,7 +1,7 @@
 import { getTileDescriptor } from '../constants.js';
 import { bfsPath } from '../pathfinding/bfs';
 
-export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid, playerFaction }) {
+export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid, playerFaction, talentLevels }) {
   if (!playerTile) {
     return { type: 'PATH_STEPS', steps: [] };
   }
@@ -27,6 +27,17 @@ export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid
     const tileBlocker = getTileDescriptor(tile).onInteract(tile);
     if (tileBlocker?.action === 'open-alchemy') {
       return { type: 'OPEN_ALCHEMY' };
+    }
+  }
+
+  const allyWarpRange = 2 * (talentLevels?.ally_warp || 0);
+  if (chebyshev > 1 && chebyshev <= allyWarpRange && mobs) {
+    const ally = Object.values(mobs).find(
+      m => m.is_alive !== false && m.type !== 'npc' && m.faction === playerFaction
+        && Math.round(m.pos.x) === tileX && Math.round(m.pos.y) === tileY
+    );
+    if (ally) {
+      return { type: 'ALLY_INTERACT', ally_id: ally.id };
     }
   }
 

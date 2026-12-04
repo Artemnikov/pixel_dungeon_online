@@ -34,7 +34,7 @@ export function sendTurnRoomTap(socket: WebSocket, action: TapAction): void {
     socket.send(JSON.stringify({ type: 'MOVE', direction: action.direction }));
     return;
   }
-  if (action.type === 'WAIT' || action.type === 'NPC_INTERACT') {
+  if (action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT') {
     socket.send(JSON.stringify(action));
     return;
   }
