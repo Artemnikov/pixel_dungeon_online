@@ -7,6 +7,7 @@ from app.engine.entities.talent_data.tree import CLASS_ABILITIES, base_class
 from app.engine.game.cleric_armor_abilities import CLERIC_ARMOR_ABILITY_MAP
 from app.engine.game.duelist_armor_abilities import DUELIST_ARMOR_ABILITY_MAP
 from app.engine.game.huntress_armor_abilities import HUNTRESS_ARMOR_ABILITY_MAP
+from app.engine.game.mage_armor_abilities import MAGE_ARMOR_ABILITY_MAP
 from app.engine.game.ratmogrify import RATMOGRIFY_ARMOR_ABILITY_MAP
 from app.engine.game.rogue_armor_abilities import ROGUE_ARMOR_ABILITY_MAP
 from app.engine.game.warrior_armor_abilities import WARRIOR_ARMOR_ABILITY_MAP
@@ -25,6 +26,7 @@ class ArmorAbilitiesMixin:
         **CLERIC_ARMOR_ABILITY_MAP,
         **DUELIST_ARMOR_ABILITY_MAP,
         **HUNTRESS_ARMOR_ABILITY_MAP,
+        **MAGE_ARMOR_ABILITY_MAP,
         **RATMOGRIFY_ARMOR_ABILITY_MAP,
     }
 
@@ -33,11 +35,16 @@ class ArmorAbilitiesMixin:
         return [a for a in CLASS_ABILITIES.get(base_class(player.class_type), ())
                 if a in self.ARMOR_ABILITY_MAP]
 
-    def use_armor_ability(self, player_id: str, ability: str, target_x: Optional[int] = None, target_y: Optional[int] = None) -> None:
+    def use_armor_ability(self, player_id: str, ability: str, target_x: Optional[int] = None,
+                          target_y: Optional[int] = None, option: Optional[str] = None) -> None:
         player = self.players.get(player_id)
         if not player or player.is_downed or not player.is_alive:
             return
 
         ability_obj = self.ARMOR_ABILITY_MAP.get(ability)
-        if ability_obj is not None:
+        if ability_obj is None:
+            return
+        if option is not None and hasattr(ability_obj, "use_with_option"):
+            ability_obj.use_with_option(self, player, target_x, target_y, option)
+        else:
             ability_obj.use(self, player, target_x, target_y)

@@ -91,7 +91,10 @@ class RangedAttackMixin:
         return best if best is not None else (target.pos.x, target.pos.y)
 
     def perform_ranged_attack(self, player_id: str, item_id: str, target_x: int, target_y: int,
-                              target_entity_id: Optional[str] = None) -> Optional[int]:
+                              target_entity_id: Optional[str] = None, wild_magic: bool = False) -> Optional[int]:
+        """`wild_magic`: a Wild Magic zap (SPD `WildMagic.zapWand`): the wand is
+        assumed charged and only its own effect resolves -- no cooldown, charge
+        spend, identification or zap talents (the ability pays and times it)."""
         player = self.players.get(player_id)
         if not player or player.is_downed:
             return None
@@ -119,7 +122,7 @@ class RangedAttackMixin:
         staff_wand = item.imbued_wand if is_staff else None
         effective_wand = staff_wand if is_staff else (item if is_wand else None)
 
-        if is_wand and item.charges <= 0:
+        if is_wand and item.charges <= 0 and not wild_magic:
             return None
 
         if is_staff and staff_wand is None:
@@ -143,7 +146,7 @@ class RangedAttackMixin:
         if shuriken_instant:
             cooldown = 0.0
 
-        if not self.attack_ready(player, cooldown):
+        if not wild_magic and not self.attack_ready(player, cooldown):
             return None
 
         if effective_wand is not None and (target_x, target_y) == (player.pos.x, player.pos.y):
@@ -164,6 +167,10 @@ class RangedAttackMixin:
             effective_wand._empower_bonus = (
                 (SCROLL_EMPOWER_LEVEL_BONUS if scroll_empower_buff is not None else 0) + talent_lvl - base_lvl
             )
+            if wild_magic:
+                from app.engine.game.wild_magic import wild_power_level
+                total_lvl = base_lvl + effective_wand._empower_bonus
+                effective_wand._empower_bonus += wild_power_level(player, total_lvl) - total_lvl
 
         # Locked-target auto-aim (SPD QuickSlotButton.autoAim): when the client
         # sends the mob/player it is aiming at, resolve the firing cell here so
@@ -243,6 +250,9 @@ class RangedAttackMixin:
             }, floor_id=floor_id)
             fire_cursed_wand(self, player, effective_wand, target_x, target_y,
                              consume_charge=False)
+            if wild_magic:
+                effective_wand._empower_bonus = 0
+                return 0
             _dispel_stealth(player)
             # SPD Wand.zapper: before-zap talents run before the curse branch,
             # so a cursed zap that empties the wand still shields.
@@ -254,7 +264,7 @@ class RangedAttackMixin:
             effective_wand._empower_bonus = 0
             return 0
 
-        if is_wand or is_staff:
+        if (is_wand or is_staff) and not wild_magic:
             player.talents.fire("before_wand_zap", self, wand_item, is_staff)
 
         procced = set()
@@ -324,8 +334,9 @@ class RangedAttackMixin:
                 mc = get_buff(player.buffs, "magic_charge")
                 if effective_wand.kind != "wand_magic_missile" and mc:
                     magic_charge_lvl = mc.level - effective_wand.buffed_lvl()
-                    remove_buff(player.buffs, "magic_charge")
-                    magic_charge_consumed = True
+                    if not wild_magic:
+                        remove_buff(player.buffs, "magic_charge")
+                        magic_charge_consumed = True
                 atk_min = atk_max = _effective_wand_damage(effective_wand, lvl_bonus=magic_charge_lvl)
                 # SPD WandEmpower (Empowering Meal): flat bonus damage on damage
                 # wands for the next zaps (DamageWand.damageRoll).
@@ -451,7 +462,9 @@ class RangedAttackMixin:
             )
             effective_wand.handle_zap(ctx)
 
-        if is_wand or is_staff:
+        if wild_magic:
+            effective_wand._empower_bonus = 0
+        elif is_wand or is_staff:
             # SPD Invisibility.dispel(): every zap breaks invisibility, even
             # one aimed at empty ground (entity hits already dispel in the
             # ranged resolver).

@@ -36,6 +36,8 @@ class WandOfFireblast(DamageWand):
             return 3 * (6 + 2 * lvl)
 
     def charges_per_cast(self) -> int:
+        if getattr(self, "_wild_magic", False):
+            return 1
         consumed = (self.charges * 3 + 9) // 10
         return max(1, min(3, consumed))
 

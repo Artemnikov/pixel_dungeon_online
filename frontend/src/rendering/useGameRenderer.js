@@ -43,6 +43,7 @@ import { drawCharHealth } from './draw/charHealth';
 import { drawTargetHealthIndicator } from './draw/targetHealthIndicator';
 import { drawTargetedCell } from './draw/targetedCell';
 import { drawLastTargetCrosshair } from './draw/lastTargetCrosshair';
+import { drawWarpBeacon } from './draw/warpBeacon';
 
 export default function useGameRenderer({
   canvasRef,
@@ -244,6 +245,7 @@ export default function useGameRenderer({
       advanceAndDrawAlchemyBubbles(ctx, { grid, visionRef, assetImages });
       drawGridCaps(ctx, { grid, depth, assetImages, visionRef, openDoorsRef });
       drawTargetedCell(ctx, { hoveredCellRef, assetImages });
+      drawWarpBeacon(ctx, { entitiesRef, myPlayerId, depth });
       drawLastTargetCrosshair(ctx, { targetingModeRef, selectedEnemyIdRef, entitiesRef, visionRef, assetImages });
       advanceAndDrawCheckedCells(ctx, { ref: searchEffectsRef });
       advanceDwarfKingSummons({ entitiesRef, particlesRef, visionRef });

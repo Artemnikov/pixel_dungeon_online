@@ -391,6 +391,11 @@ export interface EatEvent {
   data: { player: string; item: string };
 }
 
+export interface ElementalBlastEvent {
+  type: 'ELEMENTAL_BLAST';
+  data: { player: string; x: number; y: number; projectile: string; rays: Array<[number, number]> };
+}
+
 export interface EnergyBurstEvent {
   type: 'ENERGY_BURST';
   data: { player: string };
@@ -1515,6 +1520,7 @@ export type GameEvent =
   | DrinkEvent
   | EatEvent
   | EnergyBurstEvent
+  | ElementalBlastEvent
   | ReadEvent
   | MapPatchEvent
   | ChasmPromptEvent
@@ -1862,7 +1868,7 @@ export type ClientMessage =
   | { type: 'WAIT' }
   | { type: 'CHOOSE_SUBCLASS'; subclass: string }
   | { type: 'UPGRADE_TALENT'; talent: string }
-  | { type: 'USE_ARMOR_ABILITY'; ability: string; target_x?: number; target_y?: number }
+  | { type: 'USE_ARMOR_ABILITY'; ability: string; target_x?: number; target_y?: number; option?: string }
   | { type: 'CHOOSE_ARMOR_ABILITY'; ability: string }
   | { type: 'USE_WEAPON_ABILITY'; target_x?: number; target_y?: number; use_secondary?: boolean }
   | { type: 'USE_COMBO_MOVE'; move: string; target_x?: number; target_y?: number }

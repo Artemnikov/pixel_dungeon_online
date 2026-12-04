@@ -271,7 +271,7 @@ def handle_use_armor_ability(
     game: GameInstance, player_id: str, message: msg.UseArmorAbility
 ):
     game.use_armor_ability(
-        player_id, message.ability, message.target_x, message.target_y
+        player_id, message.ability, message.target_x, message.target_y, message.option
     )
 
 

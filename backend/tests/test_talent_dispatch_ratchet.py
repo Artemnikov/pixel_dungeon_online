@@ -30,6 +30,7 @@ ALLOWED = {
     "engine/game/duelist_monk.py": 1,
     "engine/game/duelist_weapon_skills.py": 6,
     "engine/game/huntress_armor_abilities.py": 4,
+    "engine/game/mage_ability_base.py": 1,
     "engine/game/mob_ai_movement.py": 2,
     "engine/game/movement/chest.py": 1,
     "engine/game/movement/ranged.py": 4,

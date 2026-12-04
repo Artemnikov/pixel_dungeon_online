@@ -12,6 +12,7 @@ const TARGETED_ABILITIES = [
   'elemental_strike',
   'power_of_many',
   'ratmogrify',
+  'wild_magic',
 ];
 
 export default function useTargetingExamine({
@@ -22,6 +23,7 @@ export default function useTargetingExamine({
   const [targetingMode, setTargetingMode] = useState(false);
   const [examineMode, setExamineMode] = useState(false);
   const [inspectInfo, setInspectInfo] = useState(null);
+  const [beaconWindow, setBeaconWindow] = useState(null);
 
   const targetingModeRef = useRef(false);
   const examineModeRef = useRef(false);
@@ -96,11 +98,27 @@ export default function useTargetingExamine({
   }, [inspectInfo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sendUseAbility = (ability) => {
+    if (ability === 'warp_beacon') {
+      const me = entitiesRef.current.players?.[myPlayerIdRef.current];
+      if (me?.warp_beacon) {
+        setBeaconWindow({ depth: me.warp_beacon.floor_id });
+        return;
+      }
+      if ((me?.subclass_info?.talent_info?.talents?.remote_beacon || 0) > 0) {
+        setTargetingMode({ ability });
+        return;
+      }
+    }
     if (TARGETED_ABILITIES.includes(ability)) {
       setTargetingMode({ ability });
       return;
     }
     send({ type: 'USE_ARMOR_ABILITY', ability });
+  };
+
+  const sendBeaconOption = (option) => {
+    setBeaconWindow(null);
+    if (option) send({ type: 'USE_ARMOR_ABILITY', ability: 'warp_beacon', option });
   };
 
   const sendUseComboMove = (move) => {
@@ -131,6 +149,7 @@ export default function useTargetingExamine({
 
   return {
     targetingMode, setTargetingMode,
+    beaconWindow, sendBeaconOption,
     examineMode, setExamineMode,
     inspectInfo,
     targetingModeRef,

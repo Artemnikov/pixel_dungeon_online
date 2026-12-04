@@ -85,6 +85,14 @@ class QuickSlot(BaseModel):
 
 
 # --- belongings ------------------------------------------------------------
+class WarpBeaconPlacement(BaseModel):
+    """SPD `WarpBeacon.WarpBeaconTracker`: where a Mage's beacon stands."""
+
+    x: int
+    y: int
+    floor_id: int
+
+
 class Belongings(BaseModel):
     backpack: Bag = Field(default_factory=lambda: Bag(id="backpack", name="Backpack"))
     weapon: Optional[AnyItem] = None
@@ -524,6 +532,9 @@ class Player(Entity):
 
     # Armor ability selected by player (Leap/Shockwave/Endure), set via talent
     armor_ability: str = ""
+
+    # Mage Warp Beacon: each Mage owns at most one beacon (SPD WarpBeaconTracker).
+    warp_beacon: Optional[WarpBeaconPlacement] = None
 
     # Unlock gates (SPD: Tengu's Mask / Kings Crown grant the choice, not level).
     # Worn = the item was consumed and the choice window is open; cleared once

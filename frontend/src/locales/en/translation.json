@@ -1014,15 +1014,19 @@
     },
     "elemental_blast": {
       "name": "Elemental Blast",
-      "desc": "Unleash elemental energy around you"
+      "desc": "The Mage emits an Elemental Blast from his staff, covering a large area around him in an effect that varies based on the wand in his staff."
     },
     "wild_magic": {
       "name": "Wild Magic",
-      "desc": "Channel unpredictable magic"
+      "desc": "The Mage unleashes the Wild Magic contained in his wands, randomly firing them multiple times at a chosen target over a single turn."
     },
     "warp_beacon": {
       "name": "Warp Beacon",
-      "desc": "Place and recall to a beacon"
+      "desc": "The Mage places a Warping Beacon at his current location, which he can instantly teleport back to.",
+      "window_desc": "Your beacon is currently placed on floor {{depth}}.",
+      "window_tele": "teleport to beacon",
+      "window_clear": "clear beacon",
+      "window_cancel": "cancel"
     },
     "spectral_blades": {
       "name": "Spectral Blades",

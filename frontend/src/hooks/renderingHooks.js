@@ -42,6 +42,7 @@ export default function useRenderingHooks({
     handleExamineOrReveal,
     sendUseAbility, sendUseComboMove, sendPrepStrike,
     sendDuelistFinisher, sendCastSpell, sendSetClericQuickSpell,
+    beaconWindow, sendBeaconOption,
   } = targeting;
 
   // Drive the inspect popup every frame
@@ -108,6 +109,7 @@ export default function useRenderingHooks({
     handleExamineOrReveal,
     sendUseAbility, sendUseComboMove, sendPrepStrike,
     sendDuelistFinisher, sendCastSpell, sendSetClericQuickSpell,
+    beaconWindow, sendBeaconOption,
     toolbarItems,
   };
 }

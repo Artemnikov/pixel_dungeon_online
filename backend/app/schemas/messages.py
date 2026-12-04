@@ -143,6 +143,7 @@ class UseArmorAbility(_ClientMessageBase):
     ability: str
     target_x: Optional[int] = None
     target_y: Optional[int] = None
+    option: Optional[str] = None
 
 
 class TriggerBerserk(_ClientMessageBase):

@@ -89,6 +89,7 @@ export interface Player {
   wealth_drops_to_equip: number;
   armor_charge: number;
   armor_ability: string;
+  warp_beacon: WarpBeaconPlacement | null;
   hunger: number;
   cloak_stealth_active: boolean;
   prep_seconds: number;
@@ -8018,6 +8019,14 @@ export interface TalentInfo {
   talents: {
     [k: string]: number;
   };
+}
+/**
+ * SPD `WarpBeacon.WarpBeaconTracker`: where a Mage's beacon stands.
+ */
+export interface WarpBeaconPlacement {
+  x: number;
+  y: number;
+  floor_id: number;
 }
 export interface Mob {
   id: string;

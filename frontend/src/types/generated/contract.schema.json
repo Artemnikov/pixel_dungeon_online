@@ -19386,6 +19386,17 @@
           "default": "",
           "type": "string"
         },
+        "warp_beacon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WarpBeaconPlacement"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "hunger": {
           "default": 0.0,
           "type": "number"
@@ -22277,6 +22288,7 @@
         "wealth_drops_to_equip",
         "armor_charge",
         "armor_ability",
+        "warp_beacon",
         "hunger",
         "cloak_stealth_active",
         "prep_seconds",
@@ -39353,6 +39365,26 @@
         "staff_name",
         "recharge_scale"
       ]
+    },
+    "WarpBeaconPlacement": {
+      "description": "SPD `WarpBeacon.WarpBeaconTracker`: where a Mage's beacon stands.",
+      "properties": {
+        "x": {
+          "type": "integer"
+        },
+        "y": {
+          "type": "integer"
+        },
+        "floor_id": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "floor_id"
+      ],
+      "type": "object"
     },
     "Waterskin": {
       "properties": {

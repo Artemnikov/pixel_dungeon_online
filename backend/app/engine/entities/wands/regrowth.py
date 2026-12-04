@@ -71,6 +71,8 @@ class WandOfRegrowth(Wand):
         return round(20 + hero_lvl * (2 + wand_lvl) * (1.0 + wand_lvl / (50.0 - 5.0 * wand_lvl)))
 
     def charges_per_cast(self) -> int:
+        if getattr(self, "_wild_magic", False):
+            return 1
         consumed = (self.charges * 3 + 9) // 10
         return max(1, min(3, consumed))
 

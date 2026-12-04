@@ -42,10 +42,10 @@ def _pick_effect(positive_only: bool = False) -> str:
 
 
 def fire_cursed_wand(game, player, item, tx: int, ty: int,
-                     consume_charge: bool = True) -> None:
+                     consume_charge: bool = True, force_positive: bool = False) -> None:
     from app.engine.entities.trinkets import WondrousResin
     floor = game._get_or_create_floor(player.floor_id)
-    positive_only = any(isinstance(it, WondrousResin) for it in player.belongings.all_items())
+    positive_only = force_positive or any(isinstance(it, WondrousResin) for it in player.belongings.all_items())
     effect = _pick_effect(positive_only)
     if consume_charge:
         item.charges = max(0, item.charges - 1)

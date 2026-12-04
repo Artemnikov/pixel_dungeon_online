@@ -414,7 +414,7 @@ _BUILDERS: Dict[str, Builder] = {
     ),
     _msg_type(msg.UseArmorAbility): _action(
         TIME_TO_ABILITY,
-        lambda g, p, m: g.use_armor_ability(p.id, m.ability, m.target_x, m.target_y),
+        lambda g, p, m: g.use_armor_ability(p.id, m.ability, m.target_x, m.target_y, m.option),
         "ABILITY",
     ),
     _msg_type(msg.UseComboMove): lambda g, p, m: TurnAction(

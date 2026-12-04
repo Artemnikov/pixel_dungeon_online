@@ -14,6 +14,9 @@ const ABILITY_COSTS = {
   trinity: 33,
   power_of_many: 50,
   ratmogrify: 50,
+  elemental_blast: 35,
+  wild_magic: 25,
+  warp_beacon: 35,
 };
 
 export default function AbilityButton({
