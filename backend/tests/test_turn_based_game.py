@@ -1585,10 +1585,10 @@ def test_turn_based_flail_cannot_surprise_attack(turn_game):
     assert result["crit"] is False
 
 
-def test_turn_based_wand_surprise_attack_on_los_break(turn_game):
-    """Wand zap on a mob that lost LOS lands as a surprise crit in turn-based mode."""
-    from app.engine.entities.items.wands import WandOfMagicMissile
-    from app.engine.systems.combat import resolve_ranged_attack
+def test_turn_based_thrown_surprise_attack_on_los_break(turn_game):
+    """A thrown weapon at a mob that lost LOS lands as a surprise crit in turn-based mode."""
+    from app.engine.entities.items.equip import Shuriken
+    from app.engine.systems.combat import resolve_ranged_attack, resolve_zap
     hero = _add_hero(turn_game, 2, 5)
     mob = _add_mob(turn_game, 5, 5)
     mob.ai_state = "hunting"
@@ -1596,15 +1596,19 @@ def test_turn_based_wand_surprise_attack_on_los_break(turn_game):
     mob.hp = 50
     mob.max_hp = 50
 
-    wand = WandOfMagicMissile(id="w1", charges=3)
     result = resolve_ranged_attack(
-        hero, mob, wand, {}, hero.pos.x, hero.pos.y,
+        hero, mob, Shuriken(id="s1", quantity=3), {}, hero.pos.x, hero.pos.y,
         is_in_los=lambda a, b: True,
         game=turn_game,
     )
     assert result["hit"] is True
     assert result["surprise"] is True
     assert result["crit"] is True
+
+    zap = resolve_zap(hero, mob, 5, game=turn_game)
+    assert zap["hit"] is True
+    assert zap["surprise"] is False
+    assert zap["crit"] is False
 
 
 def test_turn_based_multiplayer_per_player_surprise_isolation(turn_game):

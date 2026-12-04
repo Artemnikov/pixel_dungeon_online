@@ -24,7 +24,7 @@ from app.engine.game.buff_types.mage import use_scroll_empower, wand_empower_rol
 from app.engine.game.constants import SCROLL_EMPOWER_LEVEL_BONUS
 from app.engine.game.wand_proc import wand_proc
 from app.engine.systems.ballistica import ballistica_trace
-from app.engine.systems.combat import _dispel_stealth, resolve_ranged_attack
+from app.engine.systems.combat import _dispel_stealth, resolve_ranged_attack, resolve_zap
 
 
 def _effective_wand_damage(w, lvl_bonus: int = 0) -> int:
@@ -122,13 +122,11 @@ class RangedAttackMixin:
         staff_wand = item.imbued_wand if is_staff else None
         effective_wand = staff_wand if is_staff else (item if is_wand else None)
 
-        if is_wand and item.charges <= 0 and not wild_magic:
-            return None
-
         if is_staff and staff_wand is None:
             return None
 
-        if is_staff and staff_wand.charges <= 0:
+        if effective_wand is not None and effective_wand.charges <= 0 and not wild_magic:
+            self.refund_hero_turn(player)
             return None
 
         current_time = time.time()
@@ -283,7 +281,8 @@ class RangedAttackMixin:
         )
         wand_ignored = (
             target_entity is not None and effective_wand is not None
-            and effective_wand.ignores_target(target_entity)
+            and (effective_wand.ignores_target(target_entity)
+                 or not effective_wand.zap_deals_damage(target_entity, player))
         )
 
         beam_type = getattr(item, "beam_type", None)
@@ -348,7 +347,7 @@ class RangedAttackMixin:
                     tprops = getattr(target_entity, "properties", None) or []
                     if "DEMONIC" in tprops or "UNDEAD" in tprops:
                         atk_min = atk_max = int(atk_min * 1.333)
-                zap_damage = atk_min
+                zap_damage = effective_wand.adjust_zap_damage(target_entity, atk_min)
             elif is_weapon:
                 if player.belongings.weapon and item.id == player.belongings.weapon.id:
                     atk_min = player.get_damage_min()
@@ -361,17 +360,19 @@ class RangedAttackMixin:
                 atk_min = atk_max = dmg
             if effective_wand is not None:
                 proc_target(target_entity)
-            old_min, old_max = player.damage_min, player.damage_max
-            player.damage_min, player.damage_max = atk_min, atk_max
-            result = resolve_ranged_attack(
-                player, target_entity, item,
-                floor.mobs, target_x, target_y,
-                is_in_los=lambda a, b: self._is_in_los(a, b, floor_id=floor_id),
-                floor=floor,
-                game=self,
-                damage_roll=zap_damage,
-            )
-            player.damage_min, player.damage_max = old_min, old_max
+            if effective_wand is not None:
+                result = resolve_zap(player, target_entity, zap_damage, game=self)
+            else:
+                old_min, old_max = player.damage_min, player.damage_max
+                player.damage_min, player.damage_max = atk_min, atk_max
+                result = resolve_ranged_attack(
+                    player, target_entity, item,
+                    floor.mobs, target_x, target_y,
+                    is_in_los=lambda a, b: self._is_in_los(a, b, floor_id=floor_id),
+                    floor=floor,
+                    game=self,
+                )
+                player.damage_min, player.damage_max = old_min, old_max
             if result["missed"]:
                 self.add_event("MISS", {"source": player.id, "target": target_entity.id, "defense_verb": result.get("defense_verb", "dodged")}, floor_id=floor_id)
             damage_dealt = result["damage"]

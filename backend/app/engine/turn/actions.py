@@ -96,9 +96,12 @@ class TurnAction:
     run: Runner
     label: str = "action"
     message: Any = None
+    refund_on_refusal: bool = False
 
     def execute(self, game, player) -> float:
-        self.run(game, player, self.message)
+        result = self.run(game, player, self.message)
+        if self.refund_on_refusal and result is False:
+            game.refund_hero_turn(player)
         return self.cost
 
 
@@ -195,6 +198,11 @@ def _action(cost: float, run: Runner, label: str) -> Builder:
     return lambda game, player, message: TurnAction(cost, run, label, message)
 
 
+def _refusable(cost: float, run: Runner, label: str) -> Builder:
+    """An ability: when `run` refuses (returns False) no time is spent."""
+    return lambda game, player, message: TurnAction(cost, run, label, message, True)
+
+
 def _free(run: Runner, label: str) -> Builder:
     """A zero-cost call: the hero may do it between actions without a turn."""
     return lambda game, player, message: TurnAction(0.0, run, label, message)
@@ -272,6 +280,7 @@ def _build_use_weapon_ability(game, player, message):
         ),
         "ABILITY",
         message,
+        True,
     )
 
 
@@ -400,19 +409,19 @@ _BUILDERS: Dict[str, Builder] = {
     _msg_type(msg.ExecuteItemAction): _build_execute_item_action,
     _msg_type(msg.UseQuickslot): _build_use_quickslot,
     _msg_type(msg.UseWeaponAbility): _build_use_weapon_ability,
-    _msg_type(msg.UseMonkAbility): _action(
+    _msg_type(msg.UseMonkAbility): _refusable(
         TIME_TO_ABILITY,
         lambda g, p, m: g.use_monk_ability(
             p.id, ability_id=m.ability, target_x=m.target_x, target_y=m.target_y
         ),
         "ABILITY",
     ),
-    _msg_type(msg.CastClericSpell): _action(
+    _msg_type(msg.CastClericSpell): _refusable(
         TIME_TO_ABILITY,
         lambda g, p, m: g.cast_spell(p, m.spell, m.target_x, m.target_y),
         "SPELL",
     ),
-    _msg_type(msg.UseArmorAbility): _action(
+    _msg_type(msg.UseArmorAbility): _refusable(
         TIME_TO_ABILITY,
         lambda g, p, m: g.use_armor_ability(p.id, m.ability, m.target_x, m.target_y, m.option),
         "ABILITY",
@@ -422,6 +431,7 @@ _BUILDERS: Dict[str, Builder] = {
         lambda gg, pp, mm: gg.use_combo_move(pp.id, mm.move, mm.target_x, mm.target_y),
         "COMBO",
         m,
+        True,
     ),
     _msg_type(msg.TriggerBerserk): _free(lambda g, p, m: g.trigger_berserk(p.id), "BERSERK"),
     _msg_type(msg.PreparationStrike): lambda g, p, m: TurnAction(
@@ -435,6 +445,7 @@ _BUILDERS: Dict[str, Builder] = {
         lambda gg, pp, mm: gg.action_duelist_finisher(pp, mm.target_x, mm.target_y),
         "FINISHER",
         m,
+        True,
     ),
     _msg_type(msg.AlchemyBrew): _action(
         TIME_TO_ABILITY,

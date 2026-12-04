@@ -92,6 +92,7 @@ function App() {
     subclass: null,
     armorAbility: null,
     armorCharge: 0,
+    armorAbilityCost: null,
     berserkPower: 0,
     invisible: 0,
     prepSeconds: 0,

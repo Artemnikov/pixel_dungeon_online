@@ -225,16 +225,13 @@ def _apply_sucker_punch_stagger(attacker: "Entity", defender: "Entity") -> None:
     defender.add_buff(SUCKER_PUNCH_TRACKER, duration=999999.0, level=1)
 
 
-def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False,
-                              zap: bool = False) -> int:
-    """Apply talent-based post-DR damage modifiers (a wand zap is no attack, so
-    SPD's `Hero.attackProc` talents skip it)."""
+def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False) -> int:
+    """Apply talent-based post-DR damage modifiers."""
     ti = getattr(attacker, "talent_info", None)
     if ti is None:
         return effective
 
-    if not zap:
-        effective = attacker.talents.fold("on_attack_proc", effective, defender)
+    effective = attacker.talents.fold("on_attack_proc", effective, defender)
 
     # Followup Strike (Talent.onAttackProc): a thrown/ranged hit marks the
     # enemy for 5 turns; the next melee hit on it deals +1+points.
@@ -360,8 +357,7 @@ def _sure_hit(attacker: "Entity") -> bool:
     return any(bt.sure_hit(attacker, buff) for _p, _s, bt, buff in buff_hooks(attacker, "sure_hit"))
 
 
-def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False,
-                               zap: bool = False) -> int:
+def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False) -> int:
     """The damage after armor: crit bonus, Vulnerable (`Char.attack`), then the
     attacker's `attackProc` talents and the rest."""
     effective = raw_damage
@@ -369,10 +365,9 @@ def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "E
     if result.get("surprise") and attacker.crit_damage_bonus > 0:
         effective = int(effective * (1 + attacker.crit_damage_bonus))
 
-    if not zap:
-        effective = fold_buffs(defender, "post_armor_mult", effective)
+    effective = fold_buffs(defender, "post_armor_mult", effective)
 
-    effective = _apply_talent_multipliers(effective, attacker, defender, result, is_ranged, zap)
+    effective = _apply_talent_multipliers(effective, attacker, defender, result, is_ranged)
 
     # Rogue Death Mark: marked foes take 25% more damage.
     effective = fold_buffs(defender, "damage_taken_mult", effective)
@@ -723,6 +718,52 @@ def resolve_melee_attack(
     return result
 
 
+def resolve_zap(
+    attacker: "Entity",
+    defender: "Entity",
+    damage_roll: int,
+    add_event=None,
+    game=None,
+) -> dict:
+    """A wand zap: `Wand.onZap` calls `Char.damage` directly, so there is no
+    accuracy roll, surprise or crit, armor, `defenseProc`/`attackProc` or
+    attack talent. Only the damage-time effects of `Char.damage` apply."""
+    result = {
+        "hit": False,
+        "damage": 0,
+        "rolled": False,
+        "missed": False,
+        "surprise": False,
+        "crit": False,
+        "grim_proc": False,
+    }
+    if not attacker.is_alive or not defender.is_alive:
+        return result
+    if game is not None:
+        game.quest_penalty_on_attack(attacker, defender)
+
+    result["hit"] = True
+    result["rolled"] = True
+    dmg = int(damage_roll * asc_mod(attacker))
+    if dmg <= 0:
+        return result
+    aop_level = _aura_of_protection_level(defender, game)
+    if aop_level > 0:
+        dmg = max(0, int(dmg * (0.90 - 0.10 * aop_level)))
+    dmg = fold_buffs(defender, "damage_taken_mult", dmg)
+    if getattr(attacker, "is_admin", False):
+        dmg *= 4
+
+    _dispel_stealth(attacker)
+    result["damage"] = deal_zap_damage(defender, dmg)
+    _alert_defender(defender)
+
+    if getattr(defender, "name", "") == "Dwarf King" and game is not None:
+        if getattr(attacker, "is_player", False) or hasattr(attacker, "belongings"):
+            game.qualified_for_boss_challenge = False
+    return result
+
+
 def resolve_ranged_attack(
     attacker: "Entity",
     defender: "Entity",
@@ -736,9 +777,7 @@ def resolve_ranged_attack(
     game=None,
     damage_roll: Optional[int] = None,
 ) -> dict:
-    """`damage_roll` replaces the attacker's own damage roll (a wand zap
-    deals its wand's damage, not the equipped weapon's). A zap always hits and
-    skips armor: `Wand.onZap` calls `Char.damage` directly."""
+    """`damage_roll` replaces the attacker's own damage roll."""
     result = {
         "hit": False,
         "damage": 0,
@@ -754,16 +793,13 @@ def resolve_ranged_attack(
     if game is not None:
         game.quest_penalty_on_attack(attacker, defender)
 
-    from app.engine.entities.wands import Wand
-    zap = isinstance(item, (Wand, Staff))
-
     if getattr(attacker, "invisible", 0) > 0 and _can_surprise_attack(attacker, weapon=item):
         result["surprise"] = True
         result["hit"] = True
     elif _is_surprise_attack(attacker, defender, is_in_los, weapon=item):
         result["surprise"] = True
         result["hit"] = True
-    elif zap or getattr(attacker, "is_admin", False):
+    elif getattr(attacker, "is_admin", False):
         result["hit"] = True
     else:
         attack_skill = fold_buffs(attacker, "accuracy", attacker.attack_skill, True)
@@ -791,43 +827,31 @@ def resolve_ranged_attack(
         from app.engine.entities.rings import sharpshooting_damage_bonus
         dmg_roll += sharpshooting_damage_bonus(attacker)
     dmg_roll = int(dmg_roll * asc_mod(attacker))
-    dr_roll = 0 if zap else round(defender.dr_roll() * asc_mod(defender))
+    dr_roll = round(defender.dr_roll() * asc_mod(defender))
     # Char.attack: a Sniper's missile weapons ignore armor beyond melee range.
     sub = getattr(getattr(attacker, "subclass_info", None), "subclass", None)
     if (sub == "sniper" and isinstance(item, MissileWeapon)
             and max(abs(attacker.pos.x - defender.pos.x), abs(attacker.pos.y - defender.pos.y)) > 1):
         dr_roll = 0
 
-    if zap:
-        aop_level = _aura_of_protection_level(defender, game)
-        if aop_level > 0:
-            dmg_roll = max(0, int(dmg_roll * (0.90 - 0.10 * aop_level)))
-    else:
-        dmg_roll = attack_multipliers(attacker, defender, dmg_roll, game)
+    dmg_roll = attack_multipliers(attacker, defender, dmg_roll, game)
 
     # Invisibility dispel on attack
     _dispel_stealth(attacker)
 
-    # enemy.defenseProc on the damage before armor (a wand zap is no attack,
-    # so mobs' buffs skip it)
-    if zap:
-        if hasattr(defender, "defense_proc") and dmg_roll > 0:
-            dmg_roll = defender.defense_proc(dmg_roll, attacker, floor_mobs, tile_x, tile_y, floor=floor, game=game)
-    else:
-        dmg_roll = defense_proc_stage(defender, attacker, dmg_roll, floor_mobs, tile_x, tile_y,
-                                      floor=floor, add_event=add_event, game=game)
+    dmg_roll = defense_proc_stage(defender, attacker, dmg_roll, floor_mobs, tile_x, tile_y,
+                                  floor=floor, add_event=add_event, game=game)
     if dmg_roll <= 0:
         return result
     raw_damage = max(0, dmg_roll - dr_roll)
 
     # Post-DR multipliers (ranged)
-    effective_damage = _apply_post_dr_multipliers(raw_damage, attacker, defender, result, is_ranged=True, zap=zap)
+    effective_damage = _apply_post_dr_multipliers(raw_damage, attacker, defender, result, is_ranged=True)
     if getattr(attacker, "is_admin", False):
         effective_damage *= 4
 
     hp_before = defender.hp
-    deal = deal_zap_damage if zap else deal_attack_damage
-    actual_damage = deal(defender, effective_damage)
+    actual_damage = deal_attack_damage(defender, effective_damage)
     result["damage"] = actual_damage
     _alert_defender(defender)
 

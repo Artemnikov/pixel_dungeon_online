@@ -284,9 +284,9 @@ class DuelistMixin:
         )
         return True
 
-    def action_duelist_finisher(self, player: Player, tx: Optional[int] = None, ty: Optional[int] = None) -> None:
+    def action_duelist_finisher(self, player: Player, tx: Optional[int] = None, ty: Optional[int] = None) -> bool:
         """Legacy adapter routing DUELIST_FINISHER messages to equipped weapon skill."""
-        self.use_weapon_ability(player.id, target_x=tx, target_y=ty, use_secondary=False)
+        return self.use_weapon_ability(player.id, target_x=tx, target_y=ty, use_secondary=False)
 
     def swap_weapons(self, player_id: str) -> bool:
         """Champion: Instantaneous 0-delay weapon swap between primary and secondary."""

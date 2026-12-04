@@ -210,38 +210,35 @@ class WandOfTransfusion(DamageWand):
             shield_amt = round(2 * (5 + lvl) * Wand.proc_chance_multiplier(attacker))
             attacker.add_shield("transfusion_shield", shield_amt, priority=1, decay=5)
 
+    def zap_deals_damage(self, target, hero) -> bool:
+        """WandOfTransfusion.onZap: only an undead foe takes the damage roll."""
+        from app.engine.entities.player import Mob as MobEntity
+        if not isinstance(target, MobEntity) or target.faction == hero.faction or target.has_buff("charm"):
+            return False
+        return "UNDEAD" in (getattr(target, "properties", None) or [])
+
     def handle_zap(self, ctx):
+        from app.engine.entities.player import Mob as MobEntity
+        from app.engine.game.buff_types.warrior import java_round
+        from app.engine.game.charm import apply_charm, set_barrier
         lvl = self.buffed_lvl()
         target = ctx.target_entity
         player = ctx.attacker
-        if target is None:
-            return
-        from app.engine.entities.player import Mob as MobEntity
         if not isinstance(target, MobEntity):
             return
         ctx.proc(target)
-        is_undead = "UNDEAD" in (getattr(target, "properties", None) or [])
         is_enemy = target.faction != player.faction
-        if is_undead and is_enemy:
-            # SPD: undead take damageRoll + shield
-            dmg = ctx.damage_dealt if ctx.damage_dealt > 0 else 0
-            if dmg > 0:
-                target.take_damage(dmg)
-                ctx.add_event("DAMAGE", {
-                    "target": target.id, "amount": dmg,
-                    "projectile": "beacon", "beam_type": "health_ray",
-                    "source_x": player.pos.x, "source_y": player.pos.y,
-                }, floor_id=ctx.floor_id)
-            player.add_shield("transfusion_shield", 5 + lvl, priority=1, decay=5)
-        elif not is_enemy or target.has_buff("charm"):
-            # Ally or charmed: self-damage to heal
-            self_dmg = max(1, player.get_total_max_hp() // 20)  # 5% max HP
+        if not is_enemy or target.has_buff("charm"):
+            self_dmg = java_round(player.get_total_max_hp() * 0.05)
             healing = self_dmg + 3 * lvl
-            target.hp = min(target.get_total_max_hp(), target.hp + healing)
-            player.add_shield("transfusion_shield", 5 + lvl, priority=1, decay=5)
+            shielding = target.hp + healing - target.max_hp
+            if shielding > 0:
+                healing -= shielding
+                set_barrier(target, shielding)
+            target.hp += healing
+            ctx.add_event("HEAL", {"target": target.id, "amount": healing}, floor_id=ctx.floor_id)
             player.take_damage(self_dmg)
-            ctx.add_event("PLAY_SOUND", {"sound": "HEAL"}, floor_id=ctx.floor_id)
         else:
-            # Living enemy: shield self, charm (SPD: DURATION/2 = 5 turns)
             player.add_shield("transfusion_shield", 5 + lvl, priority=1, decay=5)
-            target.add_buff("charm", duration=5.0, level=1)
+            if "UNDEAD" not in (getattr(target, "properties", None) or []):
+                apply_charm(target, player.id, 5.0)

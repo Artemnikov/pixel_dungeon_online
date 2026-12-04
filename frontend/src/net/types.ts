@@ -201,6 +201,7 @@ export interface MyStats {
   subclass?: string | null;
   armorAbility?: string | null;
   armorCharge?: number;
+  armorAbilityCost?: number | null;
   berserkPower?: number;
   invisible?: number;
   prepSeconds?: number;

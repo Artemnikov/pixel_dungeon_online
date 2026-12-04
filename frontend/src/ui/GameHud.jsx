@@ -49,6 +49,7 @@ function GameHud({
       <AbilityButton
         armorAbility={myStats.armorAbility || null}
         armorCharge={myStats.armorCharge || 0}
+        armorCost={myStats.armorAbilityCost}
         onUseAbility={onUseAbility}
       />
       <BerserkButton

@@ -78,6 +78,7 @@ export class HeroStateSync {
       subclass: sp.subclass_info?.subclass || null,
       armorAbility: sp.armor_ability || null,
       armorCharge: sp.armor_charge || 0,
+      armorAbilityCost: (sp as { armor_ability_cost?: number | null }).armor_ability_cost ?? null,
       berserkPower: sp.berserk_power || 0,
       invisible: sp.invisible || 0,
       prepSeconds: sp.prep_seconds || 0,

@@ -247,6 +247,8 @@ class SerializationMixin:
         d["step_duration_ms"] = step_dur_ms
         d["last_processed_seq"] = p.last_processed_seq
         d["max_weapon_charges"] = p.get_max_weapon_charges()
+        ability = self.ARMOR_ABILITY_MAP.get(p.armor_ability)
+        d["armor_ability_cost"] = ability.get_cost(p) if ability is not None else None
         d["talent_tree"] = [list(tier) for tier in p.talents.tiers()]
         return d
 

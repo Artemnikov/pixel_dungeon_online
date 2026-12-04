@@ -10,6 +10,7 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.buffs import has_buff
 from app.engine.entities.wands.base import Wand, DamageWand, ZapContext
+from app.engine.game.constants import WAND_FROST_CHILL_DAMAGE_FACTOR, WAND_FROST_CHILL_MAX_TURNS
 
 
 class WandOfFireblast(DamageWand):
@@ -175,6 +176,15 @@ class WandOfFrost(DamageWand):
     def ignores_target(self, target) -> bool:
         """WandOfFrost.onZap: a frozen target cannot be affected."""
         return target.has_buff("frost")
+
+    def adjust_zap_damage(self, target, dmg: int) -> int:
+        """WandOfFrost.onZap: 6.67% less damage per turn of chill, up to 10."""
+        from app.engine.game.buff_types.warrior import java_round
+        chill = target.get_buff("chill")
+        if chill is None:
+            return dmg
+        turns = min(WAND_FROST_CHILL_MAX_TURNS, chill.remaining)
+        return java_round(dmg * WAND_FROST_CHILL_DAMAGE_FACTOR ** turns)
 
     def on_hit(self, attacker, defender, damage, floor_mobs=None, tile_x=None, tile_y=None, floor=None, add_event=None):
         if defender is None:

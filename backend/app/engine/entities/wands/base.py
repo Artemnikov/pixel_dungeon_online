@@ -178,7 +178,9 @@ class Wand(ItemBase):
                 self.identify()
 
     def actions(self, player: Optional["Player"] = None) -> List[str]:
-        return [Action.ZAP] + super().actions(player)
+        """SPD Wand.actions: a wand known to be empty offers no ZAP."""
+        zap = [Action.ZAP] if self.charges > 0 or not self.cur_charge_known else []
+        return zap + super().actions(player)
 
     def default_action(self) -> Optional[str]:
         return Action.ZAP
@@ -247,6 +249,15 @@ class Wand(ItemBase):
     def ignores_target(self, target) -> bool:
         """A zap that reaches `target` but does nothing to it: no proc, no damage."""
         return False
+
+    def zap_deals_damage(self, target, hero) -> bool:
+        """Whether the generic zap damage roll hits `target` (a wand's own
+        `onZap` may deal none, e.g. Transfusion on a living enemy)."""
+        return True
+
+    def adjust_zap_damage(self, target, dmg: int) -> int:
+        """The wand's own change to the damage roll against `target`."""
+        return dmg
 
     def handle_zap(self, ctx: ZapContext):
         """Post-damage effects after a ranged zap lands.

@@ -255,6 +255,7 @@ def test_warlock_bolt_ignores_armor(monkeypatch):
     warlock = Warlock(id="wl", pos=Position(x=5, y=5))
     floor.mobs[warlock.id] = warlock
     monkeypatch.setattr(ai_warlock, "ranged_accuracy_roll", lambda *a, **k: True)
+    monkeypatch.setattr(ai_warlock, "normal_int_range", lambda lo, hi: hi)
     ai_warlock._warlock_zap(g, warlock, hero, floor, 1)
     assert hero.hp == 500 - round(warlock.damage_max * warlock.asc_mod)
 
@@ -266,5 +267,6 @@ def test_shaman_bolt_ignores_armor(monkeypatch):
     shaman = RedShaman(id="sh", pos=Position(x=5, y=5))
     floor.mobs[shaman.id] = shaman
     monkeypatch.setattr(ai_shaman, "ranged_accuracy_roll", lambda *a, **k: True)
+    monkeypatch.setattr(ai_shaman, "normal_int_range", lambda lo, hi: hi)
     ai_shaman._shaman_zap(g, shaman, hero, floor, 1)
     assert hero.hp == 500 - round(15 * shaman.asc_mod)

@@ -36,15 +36,14 @@ class ArmorAbilitiesMixin:
                 if a in self.ARMOR_ABILITY_MAP]
 
     def use_armor_ability(self, player_id: str, ability: str, target_x: Optional[int] = None,
-                          target_y: Optional[int] = None, option: Optional[str] = None) -> None:
+                          target_y: Optional[int] = None, option: Optional[str] = None) -> bool:
         player = self.players.get(player_id)
         if not player or player.is_downed or not player.is_alive:
-            return
+            return False
 
         ability_obj = self.ARMOR_ABILITY_MAP.get(ability)
         if ability_obj is None:
-            return
+            return False
         if option is not None and hasattr(ability_obj, "use_with_option"):
-            ability_obj.use_with_option(self, player, target_x, target_y, option)
-        else:
-            ability_obj.use(self, player, target_x, target_y)
+            return ability_obj.use_with_option(self, player, target_x, target_y, option)
+        return ability_obj.use(self, player, target_x, target_y)
