@@ -39,6 +39,7 @@ from app.engine.game.chat import ChatMixin
 from app.engine.game.events import EventsMixin
 from app.engine.game.floors import FloorAccessMixin
 from app.engine.game.generation import GenerationMixin
+from app.engine.game.hero_time import HeroTimeMixin
 from app.engine.game.items import ItemsMixin
 from app.engine.game.movement import MovementCombatMixin
 from app.engine.game.players import PlayersMixin
@@ -92,6 +93,7 @@ class GameInstance(
     SpawnTickMixin,
     StatusEffectsTickMixin,
     PlayerRegenMixin,
+    HeroTimeMixin,
     TickMixin,
     ArmorAbilitiesMixin,
     TalentsMixin,

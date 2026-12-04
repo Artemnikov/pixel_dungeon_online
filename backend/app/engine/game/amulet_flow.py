@@ -58,7 +58,7 @@ class AmuletFlowMixin:
         if self.amulet_obtained:
             return
         self.amulet_obtained = True
-        player._turn_refund = True
+        self.refund_hero_turn(player)
         self.show_amulet_scene(player, show_text=True)
 
     def show_amulet_scene(self, player: Player, show_text: bool) -> None:

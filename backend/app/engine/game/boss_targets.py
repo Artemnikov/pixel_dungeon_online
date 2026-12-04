@@ -8,7 +8,6 @@ FOV, and effects SPD applies only to the hero apply to every player in the arena
 """
 
 import math
-import time
 from typing import List, Optional, Set, Tuple
 
 from app.engine.entities.base import Position
@@ -65,16 +64,12 @@ def nearest_player(game, pos: Position, floor_id: int):
 def hero_cooldown_turns(game, player) -> float:
     """SPD `hero.cooldown()`: SPD turns until the player's next action.
 
-    Turn rooms record the cost of the player's last action. Real-time rooms
-    read the remaining `action_until` lock, with a single step as the floor.
+    Delegates to the room, which knows its own clock: a turn room reads the
+    hero's scheduled time, a real-time room the remaining `action_until` lock.
     """
     if player is None:
         return 1.0
-    last = getattr(player, "_last_turn_cost", None)
-    if getattr(game, "game_mode", None) == "turnbased" and last is not None:
-        return float(last)
-    remaining = getattr(player, "action_until", 0.0) - time.time()
-    return max(1.0, remaining)
+    return game.hero_cooldown(player)
 
 
 def spend_gate(player_cooldown: float, lo: float, hi: float) -> float:

@@ -163,8 +163,8 @@ def test_time_bubble_stops_mobs_in_turn_rooms(monkeypatch):
     acted = []
     monkeypatch.setattr(g, "_tick_mob", lambda mob, fl, fid: acted.append(mob.id))
     p.add_buff("time_bubble", duration=6.0, level=1)
-    g._run_dungeon_mob_turns()
+    g._run_mobs_until(g.scheduler.now + 1.0)
     assert acted == []
     p.remove_buff("time_bubble")
-    g._run_dungeon_mob_turns()
+    g._run_mobs_until(g.scheduler.now + 1.0)
     assert acted == ["rat1"]

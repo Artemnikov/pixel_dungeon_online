@@ -916,7 +916,6 @@ def test_noop_wall_bump_spends_no_turn_but_rearms_the_client(turn_game):
     turn_game.should_broadcast()
 
     assert turn_game.submit_turn_action(hero.id, msg.Move(type="MOVE", direction=Direction.RIGHT)) is False
-    assert hero.id not in turn_game._players_acted
     assert turn_game.should_broadcast() is True
     assert turn_game.turn_state_for(hero.id)["is_my_turn"] is True
 
@@ -933,21 +932,20 @@ def test_out_of_turn_rejection_marks_the_room_dirty(turn_game):
 
 
 def test_dungeon_phase_failure_does_not_lock_the_round(turn_game, monkeypatch):
-    """A mob-AI crash mid-dungeon-phase must not strand the hero in
-    `_players_acted`: every later action would be rejected out of turn and
-    the room would never accept input again."""
+    """A mob-AI crash mid-advance must not strand the hero busy: the clock
+    still moves, so the hero is due again and the room accepts input."""
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
 
-    def _boom():
+    def _boom(end):
         raise RuntimeError("mob ai exploded")
 
-    monkeypatch.setattr(turn_game, "_run_dungeon_mob_turns", _boom)
+    monkeypatch.setattr(turn_game, "_run_mobs_until", _boom)
     assert turn_game.submit_turn_action(hero.id, msg.Wait(type="WAIT")) is True
     with pytest.raises(RuntimeError):
         turn_game.update_tick(TICK)
 
-    assert hero.id not in turn_game._players_acted
+    assert turn_game.turn_state_for(hero.id)["is_my_turn"] is True
     assert turn_game.should_broadcast() is True
 
     assert turn_game.submit_turn_action(hero.id, msg.Wait(type="WAIT")) is True

@@ -1694,7 +1694,8 @@ export type GameMode = 'realtime' | 'turnbased';
 
 /**
  * One entry of the room-global turn queue, as previewed by the server.
- * `needs_input` marks the actor the room is blocked on.
+ * `needs_input` marks the actor the room is blocked on. `due` is whether the
+ * hero acts now, and `ready_in` the SPD turns until it does.
  */
 export interface TurnOrderEntry {
   id: string;
@@ -1704,6 +1705,8 @@ export interface TurnOrderEntry {
   class_type?: string;
   appearance_class?: string;
   has_acted?: boolean;
+  due?: boolean;
+  ready_in?: number;
 }
 
 /**
@@ -1713,6 +1716,9 @@ export interface TurnOrderEntry {
  * `timer` is seconds left before the room auto-Waits, and is only sent to the
  * player the room is currently waiting on -- the client interpolates between
  * frames rather than expecting a countdown per frame.
+ *
+ * `time` is the world's SPD time, `my_time` the viewer's own time of next act
+ * (null without a hero) and `busy_turns` how long the viewer must wait for it.
  */
 export interface TurnState {
   game_mode?: string;
@@ -1720,6 +1726,9 @@ export interface TurnState {
   turn: number;
   order: TurnOrderEntry[];
   timer?: number | null;
+  time?: number;
+  my_time?: number | null;
+  busy_turns?: number;
 }
 
 /** Sent on connect and whenever the player changes floor (main.py:154). */

@@ -50,6 +50,8 @@ function TurnIndicator({ turn, myPlayerId }) {
     ? t('turn.yourTurn')
     : waitingPlayers.length > 0
     ? `${t('turn.waitingFor')}: ${waitingPlayers.map((p) => (p.id === myPlayerId ? t('turn.you') : p.name || t('turn.hero'))).join(', ')}`
+    : turn.busy_turns > 0
+    ? t('turn.busy', { count: Math.ceil(turn.busy_turns) })
     : t('turn.waitingForOthers');
 
   return (
@@ -76,7 +78,12 @@ function TurnIndicator({ turn, myPlayerId }) {
             const icon = CLASS_ICONS[classKey] || '☺';
             const rawName = p.name || t('turn.hero');
             const displayName = isMe ? `${rawName} (${t('turn.you')})` : rawName;
-            const statusText = isWaiting ? t('turn.acting') : t('turn.ready');
+            const busyTurns = !isWaiting && p.ready_in > 0 ? Math.ceil(p.ready_in) : 0;
+            const statusText = isWaiting
+              ? t('turn.acting')
+              : busyTurns > 0
+              ? t('turn.busy', { count: busyTurns })
+              : t('turn.ready');
 
             return (
               <div
@@ -86,7 +93,7 @@ function TurnIndicator({ turn, myPlayerId }) {
               >
                 <span className="turn-badge__icon">{icon}</span>
                 <span className="turn-badge__name">{displayName}</span>
-                <span className="turn-badge__status">{isWaiting ? '⏳' : '✓'}</span>
+                <span className="turn-badge__status">{isWaiting ? '⏳' : busyTurns > 0 ? `⌛${busyTurns}` : '✓'}</span>
               </div>
             );
           })}

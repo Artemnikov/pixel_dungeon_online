@@ -98,7 +98,7 @@ def test_turn_mode_first_pickup_refunds_the_turn():
     game.submit_turn_action(player.id, msg.PickupFloor(type="PICKUP_FLOOR"))
     game.update_tick()
     assert game.amulet_obtained
-    assert player.id not in game._players_acted
+    assert game.turn_state_for(player.id)["is_my_turn"]
 
 
 def test_turn_mode_scene_choice_is_free():

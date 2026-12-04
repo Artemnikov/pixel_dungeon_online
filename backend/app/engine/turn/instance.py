@@ -1,17 +1,16 @@
-"""Turn-based `GameInstance`: simultaneous player turn and dungeon faction turn.
+"""Turn-based `GameInstance`: every hero runs on its own SPD time.
 
 Real-time rooms run `TickMixin.update_tick` at GAME_LOOP_HZ and let every
-entity act continuously. A turn room instead runs in rounds:
+entity act continuously. A turn room keeps SPD time instead:
 
-1. **Player Phase (Players' Turn)**:
-   All active (alive, non-downed) players take their action at the same time.
-   Actions are queued as pending and executed during the pump.
-   Once every active player has taken their turn (or auto-waited via timer),
-   the player phase completes.
-
-2. **Dungeon Faction Phase (Dungeon's Turn)**:
-   All dungeon mobs take their turns, world upkeep runs for the elapsed
-   turn unit, and the game clock advances to the next player round.
+* Each hero has its own `scheduled_time`, the time of its next act. A hero is
+  *due* once the world clock reaches it, and then owes input (or an auto-walk
+  step). A costed action is queued as pending, executed by the pump, and
+  pushes the hero's `scheduled_time` by the time it spent (SPD `Hero.spend`).
+* The world clock advances only while no active hero is due, to the earlier of
+  the next hero's time and the next whole unit. Mobs act strictly before that
+  point, then whole-unit upkeep runs, then heroes due at that instant act.
+* The turn timer force-waits only the heroes that are due.
 
 Differences from the real-time path:
 * `clock()` returns the turn time, so the engine's existing `action_until` /
@@ -20,18 +19,19 @@ Differences from the real-time path:
 * Mob AI is driven per dungeon turn in `_mob_take_turn`.
 * World upkeep runs per whole SPD time unit in `turn/world.py`.
 * Continuous held-key movement is dropped; discrete actions are processed.
-* A far tap is a path request: `path_queue` is drained one tile per turn round.
+* A far tap is a path request: `path_queue` is drained one tile per step.
 """
 
 import math
 import time
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional
 
 from app.engine.entities.player import Player
 from app.engine.entities.buffs import has_buff
 from app.engine.game.constants import (
     GAME_MODE_TURNBASED,
     MAX_MOB_PASSES_PER_ROUND,
+    MAX_TURN_STEPS_PER_TICK,
     MIN_MOB_TURN_COST,
     TICKS_PER_TURN,
     TURN_TIME_EPSILON,
@@ -61,13 +61,10 @@ class TurnBasedGameInstance(GameInstance):
         self._player_actors: Dict[str, PlayerActor] = {}
         self._mob_actors: Dict[str, MobActor] = {}
 
-        # Set of player IDs who have acted in the current player phase round.
-        self._players_acted: Set[str] = set()
-
         # Whole SPD time units the world has been kept up to.
         self._upkeep_units: int = 0
 
-        # Set while any hero is owed input, so the turn timer knows when to start
+        # Set while any hero is due for input, so the turn timer knows when to start
         # counting, and None while no input is needed.
         self._turn_deadline: Optional[float] = None
         self._forced_wait_pending: bool = False
@@ -106,9 +103,8 @@ class TurnBasedGameInstance(GameInstance):
     def _active_players(self) -> Dict[str, Player]:
         return {pid: p for pid, p in self.players.items() if p.is_active}
 
-    def _all_players_have_acted(self) -> bool:
-        active = self._active_players()
-        return bool(active) and all(pid in self._players_acted for pid in active)
+    def _hero_due(self, actor: PlayerActor) -> bool:
+        return actor.scheduled_time <= self.scheduler.now + TURN_TIME_EPSILON
 
     # --- the 40Hz pump -----------------------------------------------------
 
@@ -117,72 +113,74 @@ class TurnBasedGameInstance(GameInstance):
         self._mob_effects.clear()
         self._reconcile_actors()
 
-        self._process_player_phase()
+        self._run_due_heroes()
 
         if self._turn_deadline is not None and time.monotonic() >= self._turn_deadline:
-            self._force_wait_unacted_players()
+            self._force_wait_due_heroes()
 
-        if self._all_players_have_acted():
-            self._resolve_dungeon_phase()
+        self._advance_world()
 
-        if pending_upkeep_units(self) > 0:
-            self._run_due_upkeep()
-
+        self._run_due_upkeep()
         self._update_turn_timer()
         self._emit_state_effects()
 
-    def _process_player_phase(self) -> None:
-        """Execute pending player actions and auto-walks for the current round."""
-        for pid, player in list(self._active_players().items()):
-            actor = self._player_actors.get(pid)
-            if actor is None:
+    def _run_due_heroes(self) -> None:
+        """Run the queued action or auto-walk step of every due hero."""
+        for pid, actor in list(self._player_actors.items()):
+            player = actor.player
+            if not player.is_active or not self._hero_due(actor):
                 continue
-
-            if actor.pending_action is not None:
-                player._last_turn_cost = actor.take_turn(self)
-                self._players_acted.add(pid)
-                self._broadcast_dirty = True
-            elif pid not in self._players_acted and actor.is_auto_walking():
+            if actor.pending_action is None:
+                if not actor.is_auto_walking():
+                    continue
                 if actor.walk_floor_id == player.floor_id and not player.movement.is_ready_for_step():
                     continue
-                player._last_turn_cost = actor.take_turn(self)
-                self._players_acted.add(pid)
-                self._broadcast_dirty = True
-            else:
-                continue
-            if player._turn_refund:
-                player._turn_refund = False
-                self._players_acted.discard(pid)
+            start = max(actor.scheduled_time, self.scheduler.now)
+            cost = actor.take_turn(self)
+            actor.scheduled_time = TurnScheduler._snap(start + max(0.0, float(cost)))
+            self._broadcast_dirty = True
 
-    def _resolve_dungeon_phase(self) -> None:
-        """Run dungeon faction turn: all mobs act, upkeep runs, next round begins.
+    def _advance_world(self) -> None:
+        """Move the world clock forward while no active hero is due."""
+        for _ in range(MAX_TURN_STEPS_PER_TICK):
+            heroes = [a for a in self._player_actors.values() if a.player.is_active]
+            if not heroes or any(self._hero_due(a) for a in heroes):
+                return
+            next_unit = math.floor(self.scheduler.now + TURN_TIME_EPSILON) + 1.0
+            target = min(min(a.scheduled_time for a in heroes), next_unit)
+            self._advance_world_to(target)
 
-        The round state is cleared in a `finally`: a mob-AI or upkeep failure
-        must not strand players in `_players_acted`, where `submit_turn_action`
-        would reject every following action and lock the room for good.
+    def _advance_world_to(self, target: float) -> None:
+        """Run the dungeon up to `target`, then move the clock there.
+
+        The clock moves in a `finally`: a mob-AI failure must not leave the
+        hero due forever, which would lock the room. Upkeep that did not run
+        is caught up from `pending_upkeep_units` on the next tick.
         """
         try:
             self._flush_boss_damage_effects()
-            self._run_dungeon_mob_turns()
-            self.scheduler.now += 1.0
-            self._run_due_upkeep()
+            self._run_mobs_until(target)
         finally:
-            self._players_acted.clear()
+            self.scheduler.now = max(self.scheduler.now, TurnScheduler._snap(target))
             self._turn_deadline = None
             self._broadcast_dirty = True
+        self._run_due_upkeep()
 
-    def _run_dungeon_mob_turns(self) -> None:
-        """Every mob acts as often as its SPD time allows inside this round.
+    def _resolve_dungeon_phase(self) -> None:
+        """Advance the world one SPD time unit regardless of the heroes (test seam)."""
+        self._advance_world_to(self.scheduler.now + 1.0)
 
-        A mob's `scheduled_time` is when it is next due. The round covers
-        `[now, now + 1)`: each pass runs the mobs due before the round ends, in
-        time order, and charges each the time its turn spent -- so a speed-2 mob
-        acts twice a round and one that spent two turns sits the next round out
-        (SPD `Actor.spend`). A mob is never due earlier than the round start,
+    def _run_mobs_until(self, end: float) -> None:
+        """Every mob acts as often as its SPD time allows before `end`.
+
+        A mob's `scheduled_time` is when it is next due. The window covers
+        `[now, end)`: each pass runs the mobs due before `end`, in time order,
+        and charges each the time its turn spent -- so a speed-2 mob acts
+        twice a unit and one that spent two turns sits the next unit out
+        (SPD `Actor.spend`). A mob is never due earlier than the window start,
         so time spent idle off-floor or asleep is never banked.
         """
         start = self.scheduler.now
-        end = start + 1.0
         for floor_id in list(self.active_floor_ids):
             if self._floor_time_bubbled(floor_id):
                 continue
@@ -259,9 +257,8 @@ class TurnBasedGameInstance(GameInstance):
 
     def _update_turn_timer(self) -> None:
         has_waiting_player = any(
-            actor.requires_input()
-            for pid, actor in self._player_actors.items()
-            if pid not in self._players_acted and actor.player.is_active
+            actor.player.is_active and self._hero_due(actor) and actor.requires_input()
+            for actor in self._player_actors.values()
         )
         if has_waiting_player:
             if self._turn_deadline is None:
@@ -269,18 +266,17 @@ class TurnBasedGameInstance(GameInstance):
         else:
             self._turn_deadline = None
 
-    def _force_wait_unacted_players(self) -> None:
-        """Auto-wait all active players who have not yet acted this round."""
+    def _force_wait_due_heroes(self) -> None:
+        """Auto-wait every active hero that is due; busy heroes are untouched."""
         self._turn_deadline = None
-        for pid in self._active_players():
-            if pid not in self._players_acted:
-                actor = self._player_actors.get(pid)
-                if actor is not None:
-                    actor.clear_walk()
-                    actor.pending_action = None
-                self.wait(pid)
-                self._players_acted.add(pid)
-                self._broadcast_dirty = True
+        for pid, actor in list(self._player_actors.items()):
+            if not actor.player.is_active or not self._hero_due(actor):
+                continue
+            actor.clear_walk()
+            actor.pending_action = None
+            self.wait(pid)
+            actor.scheduled_time = TurnScheduler._snap(self.scheduler.now + TIME_TO_WAIT)
+            self._broadcast_dirty = True
 
     def turn_timer_remaining(self) -> Optional[float]:
         if self._turn_deadline is None:
@@ -367,11 +363,11 @@ class TurnBasedGameInstance(GameInstance):
             if pid not in live_players:
                 actor.cancelled = True
                 del self._player_actors[pid]
-                self._players_acted.discard(pid)
         for pid, player in live_players.items():
             if pid not in self._player_actors:
                 player.movement.path_queue.clear()
                 actor = PlayerActor(player)
+                actor.scheduled_time = self.scheduler.now
                 self._player_actors[pid] = actor
                 self.scheduler.push_back(actor)
                 self._broadcast_dirty = True
@@ -405,15 +401,33 @@ class TurnBasedGameInstance(GameInstance):
     def on_broadcast_complete(self) -> None:
         return None
 
+    # --- hero time ----------------------------------------------------------
+
+    def spend_hero(self, player, turns: float) -> None:
+        actor = self._player_actors.get(player.id)
+        if actor is not None:
+            actor.spent = (actor.spent or 0.0) + turns
+
+    def refund_hero_turn(self, player) -> None:
+        actor = self._player_actors.get(player.id)
+        if actor is not None:
+            actor.spent = 0.0
+
+    def hero_cooldown(self, player) -> float:
+        actor = self._player_actors.get(player.id)
+        if actor is None:
+            return 1.0
+        return max(0.0, actor.scheduled_time - self.scheduler.now)
+
     # --- client action intake ---------------------------------------------
 
     def submit_turn_action(self, player_id: str, message) -> bool:
         """Apply `message` as the given player's action.
 
-        Free actions (0 cost) run immediately and do not consume the turn.
-        Costed actions queue as pending for this turn round and mark the
-        player as acted. When all active players have acted, the dungeon phase
-        resolves.
+        Free actions (0 cost) run immediately, at any time, and do not spend
+        hero time. Costed actions queue as pending and only a due hero may
+        submit one; the pump runs it and advances the hero's own time by what
+        it spent.
         """
         player = self.players.get(player_id)
         if player is None or not player.is_active:
@@ -431,12 +445,8 @@ class TurnBasedGameInstance(GameInstance):
             self._broadcast_dirty = True
             return True
 
-        if player_id in self._players_acted:
-            self._broadcast_dirty = True
-            return False
-
         actor = self._player_actors.get(player_id)
-        if actor is None or actor.pending_action is not None:
+        if actor is None or not self._hero_due(actor) or actor.pending_action is not None:
             self._broadcast_dirty = True
             return False
 
@@ -444,7 +454,6 @@ class TurnBasedGameInstance(GameInstance):
             actor.clear_walk()
 
         actor.pending_action = action
-        self._players_acted.add(player_id)
         self._broadcast_dirty = True
         return True
 
@@ -452,28 +461,33 @@ class TurnBasedGameInstance(GameInstance):
 
     def turn_state_for(self, player_id: str) -> Optional[dict]:
         """The `turn` block of this player's STATE_UPDATE view."""
+        now = self.scheduler.now
         player = self.players.get(player_id)
         if player is None or not player.is_active:
             return {
                 "game_mode": self.game_mode,
                 "is_my_turn": False,
-                "turn": int(self.scheduler.now),
+                "turn": int(now),
+                "time": now,
+                "my_time": None,
+                "busy_turns": 0.0,
                 "order": [],
                 "timer": None,
             }
 
-        has_acted = player_id in self._players_acted
         actor = self._player_actors.get(player_id)
+        due = actor is not None and self._hero_due(actor)
         is_walking = actor is not None and actor.is_auto_walking()
         has_pending = actor is not None and actor.pending_action is not None
 
-        is_my_turn = (not has_acted or is_walking) and not has_pending
+        is_my_turn = (due or is_walking) and not has_pending
 
         order: List[dict] = []
         for pid, p in self.players.items():
             if p.is_active:
                 p_actor = self._player_actors.get(pid)
-                needs_input = (pid not in self._players_acted) and p_actor is not None and p_actor.requires_input()
+                p_due = p_actor is not None and self._hero_due(p_actor)
+                needs_input = p_due and p_actor.requires_input()
                 order.append(
                     {
                         "id": pid,
@@ -481,7 +495,9 @@ class TurnBasedGameInstance(GameInstance):
                         "name": p.name,
                         "class_type": p.class_type,
                         "needs_input": bool(needs_input),
-                        "has_acted": bool(pid in self._players_acted),
+                        "has_acted": not p_due,
+                        "due": bool(p_due),
+                        "ready_in": round(max(0.0, p_actor.scheduled_time - now), 3) if p_actor is not None else 0.0,
                     }
                 )
 
@@ -504,18 +520,22 @@ class TurnBasedGameInstance(GameInstance):
             if len(order) >= TURN_ORDER_PREVIEW:
                 break
 
-        timer = self.turn_timer_remaining() if (actor is not None and actor.requires_input() and not has_acted) else None
+        timer = self.turn_timer_remaining() if (due and actor.requires_input()) else None
+        my_time = round(actor.scheduled_time, 3) if actor is not None else None
 
         return {
             "game_mode": self.game_mode,
             "is_my_turn": bool(is_my_turn),
-            "turn": int(self.scheduler.now),
+            "turn": int(now),
+            "time": round(now, 3),
+            "my_time": my_time,
+            "busy_turns": round(max(0.0, my_time - now), 3) if my_time is not None else 0.0,
             "order": order[:TURN_ORDER_PREVIEW],
             "timer": timer,
         }
 
     def active_actor(self) -> Optional[PlayerActor]:
-        for pid, actor in self._player_actors.items():
-            if pid not in self._players_acted and actor.requires_input():
+        for actor in self._player_actors.values():
+            if self._hero_due(actor) and actor.requires_input():
                 return actor
         return None

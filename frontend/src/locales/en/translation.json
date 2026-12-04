@@ -1396,6 +1396,7 @@
     "waitingFor": "Waiting for",
     "ready": "Ready",
     "acting": "Waiting to move",
+    "busy": "Busy: {{count}} turns",
     "you": "You",
     "hero": "Hero",
     "dungeon": "Dungeon"
