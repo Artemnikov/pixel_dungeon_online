@@ -223,7 +223,7 @@ class SwiftEquip(TalentType):
     key = Talent.SWIFT_EQUIP
 
     def equip_time(self, hero, pts, value, item):
-        if isinstance(item, KindOfWeapon) and swift_equip_ready(hero):
+        if isinstance(item, KindOfWeapon) and hero.belongings.backpack.find(item.id) is not None and swift_equip_ready(hero):
             return 0.0
         return value
 

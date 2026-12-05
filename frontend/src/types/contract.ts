@@ -1859,7 +1859,7 @@ export type ClientMessage =
     }
   | { type: 'SET_QUICKSLOT'; index: number; item_id: string }
   | { type: 'USE_QUICKSLOT'; index: number; target_x?: number; target_y?: number }
-  | { type: 'EQUIP_ITEM'; item_id: string }
+  | { type: 'EQUIP_ITEM'; item_id: string; slot?: 'primary' | 'secondary' }
   | { type: 'DROP_ITEM'; item_id: string }
   | { type: 'USE_ITEM'; item_id: string }
   | { type: 'RANGED_ATTACK'; item_id: string; target_x: number; target_y: number; target_entity_id?: string | null }
@@ -1870,7 +1870,7 @@ export type ClientMessage =
   | { type: 'UPGRADE_TALENT'; talent: string }
   | { type: 'USE_ARMOR_ABILITY'; ability: string; target_x?: number; target_y?: number; option?: string }
   | { type: 'CHOOSE_ARMOR_ABILITY'; ability: string }
-  | { type: 'USE_WEAPON_ABILITY'; target_x?: number; target_y?: number; use_secondary?: boolean }
+  | { type: 'USE_WEAPON_ABILITY'; target_x?: number; target_y?: number; use_secondary?: boolean; use_ring?: boolean }
   | { type: 'USE_COMBO_MOVE'; move: string; target_x?: number; target_y?: number }
   | { type: 'DUELIST_FINISHER'; target_x?: number; target_y?: number }
   | { type: 'CAST_CLERIC_SPELL'; spell: string; target_x?: number; target_y?: number }

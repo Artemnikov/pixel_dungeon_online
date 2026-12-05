@@ -31,7 +31,7 @@ class MobAIMovementMixin:
         move_interval = 2 * AUTO_MOVE_INTERVAL / max(0.1, mob_speed(mob)) / time_scale(mob)
         if mob.has_buff("paralysis") or mob.has_buff("spectator_freeze"):
             move_interval = 9999
-        if mob.has_buff("stagger") or mob.has_buff("spectator_freeze"):
+        if mob.has_buff("stagger") or mob.has_buff("spectator_freeze") or mob.has_buff("feint_confusion"):
             return
         # TimekeepersHourglass: frozen mobs skip AI entirely.
         if mob.has_buff("time_frozen"):

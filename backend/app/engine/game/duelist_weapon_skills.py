@@ -102,7 +102,7 @@ def can_attack(game, floor, player, weapon, enemy) -> bool:
         return False
     if dist == 1:
         return True
-    reach = weapon.get_reach() if weapon is not None else 1
+    reach = player.melee_reach() if player.fighting_unarmed() else (weapon.get_reach() if weapon is not None else 1)
     if dist > reach:
         return False
     flags = floor.flags

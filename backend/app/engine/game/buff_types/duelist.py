@@ -37,6 +37,7 @@ from app.engine.game.constants import (
     MONK_ENERGY_STANDARD,
     MONK_EMPOWER_BASE,
     MONK_EMPOWER_PER_POINT,
+    MONK_MEDITATE_RECHARGE,
     MONK_MEDITATE_RESISTANCE,
     PERMANENT_BUFF_DURATION,
     PRECISE_ASSAULT_ACCURACY,
@@ -63,6 +64,7 @@ AGGRESSIVE_BARRIER_COOLDOWN = "aggressive_barrier_cooldown"
 LETHAL_HASTE_COOLDOWN = "lethal_haste_cooldown"
 FOCUS = "focus_parry_buff"
 MEDITATE_RESISTANCE = "meditate_resistance"
+MEDITATE_RECHARGE_DELAY = "meditate_recharge_delay"
 UNARMED_ABILITY_TRACKER = "unarmed_ability_tracker"
 FLURRY_EMPOWER_TRACKER = "flurry_empower_tracker"
 FLURRY_COOLDOWN_TRACKER = "flurry_cooldown_tracker"
@@ -335,6 +337,18 @@ class MeditateResistance(BuffType):
         if entity._hit_by_attack:
             return amount
         return int(math.floor(amount * MONK_MEDITATE_RESISTANCE + 0.5))
+
+
+@register
+class MeditateRechargeDelay(BuffType):
+    """`Meditate`'s delayed actor (`hero.cooldown() - 1`): Recharging and Artifact Recharge begin on the last turn of the rest."""
+
+    key = MEDITATE_RECHARGE_DELAY
+
+    def expire_player(self, game, player, buff, floor, floor_id):
+        add_buff(player.buffs, "recharging", MONK_MEDITATE_RECHARGE, stack_mode="extend")
+        add_buff(player.buffs, "artifact_recharge", MONK_MEDITATE_RECHARGE, stack_mode="extend")
+        return False
 
 
 # --- Talent trackers --------------------------------------------------------

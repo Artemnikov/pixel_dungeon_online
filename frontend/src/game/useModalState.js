@@ -19,6 +19,7 @@ export default function useModalState() {
   const [imbueWandData, setImbueWandData] = useState(null);
   const [sealAffixData, setSealAffixData] = useState(null);
   const [sealPromptData, setSealPromptData] = useState(null);
+  const [equipSlotPrompt, setEquipSlotPrompt] = useState(null);
   const [showItemBrowser, setShowItemBrowser] = useState(false);
   const [itemCatalog, setItemCatalog] = useState([]);
   const [showQuickBag, setShowQuickBag] = useState(false);
@@ -152,6 +153,7 @@ export default function useModalState() {
     imbueWandData, setImbueWandData,
     sealAffixData, setSealAffixData,
     sealPromptData, setSealPromptData,
+    equipSlotPrompt, setEquipSlotPrompt,
     showItemBrowser, setShowItemBrowser,
     itemCatalog,
     showQuickBag, setShowQuickBag,

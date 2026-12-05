@@ -309,7 +309,7 @@ export default function useGameHooks(state) {
 
   // --- handler hooks ---
   const { equipItem, executeItemAction, assignQuickslot, handleToolbarClick } = useItemActions({
-    send, equippedItems, targetingMode: targeting.targetingMode,
+    send, setEquipSlotPrompt: modals.setEquipSlotPrompt, equippedItems, targetingMode: targeting.targetingMode,
     setTargetingMode: targeting.setTargetingMode, setShowInventory: modals.setShowInventory, quickslot,
     onOpenClericCastBar: modals.openClericCastBar, belongings,
     myStats,

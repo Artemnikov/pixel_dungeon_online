@@ -42,6 +42,17 @@ class ItemsMixin:
                 from app.engine.game.artifact_use import on_artifact_used
                 on_artifact_used(self, player)
 
+    def equip_item_in_slot(self, player_id: str, item_id: str, weapon_slot: Optional[str] = None):
+        """`KindOfWeapon.execute(AC_EQUIP)`: a Champion's choice of main or second weapon slot."""
+        player = self.players.get(player_id)
+        if player is None:
+            return
+        player._equip_weapon_slot = weapon_slot
+        try:
+            self.execute_item_action(player_id, item_id, "EQUIP")
+        finally:
+            player._equip_weapon_slot = None
+
     def set_quickslot(self, player_id: str, index: int, item_id: Optional[str]):
         player = self.players.get(player_id)
         if not player:
@@ -279,7 +290,10 @@ class ItemsMixin:
         if not player:
             return
         floor = self._get_or_create_floor(player.floor_id)
+        had_heap = any(it.pos.x == player.pos.x and it.pos.y == player.pos.y for it in floor.items.values())
         self._auto_pickup_on_step(player, floor)
+        if had_heap:
+            player.talents.fire("on_rest", self)
 
     def _next_missing_guide_page(self, player) -> Optional[str]:
         """Return the first undiscovered guide page, or None if all found

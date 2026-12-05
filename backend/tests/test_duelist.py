@@ -1147,6 +1147,11 @@ def test_meditate_cleanses_recharges_and_takes_five_turns(either):
     _clear_spent(g, p)
     assert g.use_monk_ability("d", "meditate")
     assert not has_buff(p.buffs, "poison")
+    assert not has_buff(p.buffs, "recharging")
+    delay = get_buff(p.buffs, "meditate_recharge_delay")
+    assert delay.remaining == pytest.approx(4.0)
+    from app.engine.game.buff_types.duelist import MeditateRechargeDelay
+    MeditateRechargeDelay().expire_player(g, p, delay, floor, p.floor_id)
     assert get_buff(p.buffs, "recharging").remaining == pytest.approx(8.0)
     assert get_buff(p.buffs, "artifact_recharge").remaining == pytest.approx(8.0)
     assert p.monk_energy == 0.0

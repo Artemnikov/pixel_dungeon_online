@@ -8,6 +8,7 @@ from app.engine.entities.base import chebyshev_distance
 from app.engine.entities.buff_type import BuffType, register
 from app.engine.entities.buffs import add_buff, get_buff, remove_buff
 from app.engine.entities.talent_enum import Talent
+from app.engine.game.buff_types.rogue import CounterState
 from app.engine.game.constants import (
     DUEL_DISTANCE,
     DUEL_DURATION,
@@ -21,6 +22,9 @@ SPECTATOR_FREEZE = "spectator_freeze"
 ELIMINATION_MATCH_TRACKER = "elimination_match_tracker"
 DIRECTED_POWER_TRACKER = "directed_power_tracker"
 AFTERIMAGE_FADE = "afterimage_fade"
+FEINT_CONFUSION = "feint_confusion"
+ES_FURROW_COUNTER = "elemental_strike_furrow_counter"
+ES_LUCKY_TRACKER = "elemental_strike_lucky_tracker"
 
 
 def _pts(entity, talent: str) -> int:
@@ -147,3 +151,25 @@ class AfterimageFade(BuffType):
             game.add_event("DEATH", {"target": mob.id}, floor_id=floor_id)
             return True
         return False
+
+
+@register
+class FeintConfusion(BuffType):
+    """`Feint.AfterImage.FeintConfusion`: the foe that struck the afterimage loses its next action."""
+
+    key = FEINT_CONFUSION
+
+
+@register
+class ElementalStrikeFurrowCounter(BuffType):
+    """`ElementalStrike.ElementalStrikeFurrowCounter`: how much grass Blooming strikes have grown."""
+
+    key = ES_FURROW_COUNTER
+    State = CounterState
+
+
+@register
+class ElementalStrikeLuckyTracker(BuffType):
+    """`ElementalStrike.ElementalStrikeLuckyTracker`: a foe that already dropped loot to a Lucky strike."""
+
+    key = ES_LUCKY_TRACKER

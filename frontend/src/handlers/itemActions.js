@@ -1,11 +1,30 @@
 import { useCallback } from 'react';
 import { defaultToolbarClickDispatcher, TARGETED_ACTIONS } from './toolbar/ToolbarClickDispatcher';
 
-export function useItemActions({ send, equippedItems, targetingMode, setTargetingMode, setShowInventory, quickslot, onOpenClericCastBar, belongings, myStats }) {
-  const equipItem = useCallback((itemId) => send({ type: 'EQUIP_ITEM', item_id: itemId }), [send]);
+export function useItemActions({ send, setEquipSlotPrompt, equippedItems, targetingMode, setTargetingMode, setShowInventory, quickslot, onOpenClericCastBar, belongings, myStats }) {
+  const equipItem = useCallback((itemId) => {
+    const allItems = [...(belongings?.backpack?.items || []), belongings?.weapon, belongings?.secondary_weapon];
+    const item = allItems.find((it) => it?.id === itemId);
+    const wielded = belongings?.weapon;
+    const isWeapon = item?.type === 'weapon' && item?.kind !== 'staff' && item?.kind !== 'missile_weapon';
+    if (myStats?.subclass === 'champion' && isWeapon && wielded && wielded.id !== itemId && belongings?.secondary_weapon?.id !== itemId) {
+      setEquipSlotPrompt?.({
+        itemId,
+        itemName: item.name,
+        primaryName: wielded.name,
+        secondaryName: belongings?.secondary_weapon?.name,
+      });
+      return;
+    }
+    send({ type: 'EQUIP_ITEM', item_id: itemId });
+  }, [send, setEquipSlotPrompt, belongings, myStats]);
 
   const executeItemAction = useCallback((itemId, action, opts = {}) => {
     const { tx, ty, fromQuickbar } = opts;
+    if (action === 'EQUIP') {
+      equipItem(itemId);
+      return;
+    }
     if (action === 'CAST') {
       const isTome = belongings?.artifact?.id === itemId && belongings?.artifact?.kind === 'holy_tome'
         || belongings?.misc?.id === itemId && belongings?.misc?.kind === 'holy_tome'
@@ -21,7 +40,7 @@ export function useItemActions({ send, equippedItems, targetingMode, setTargetin
       return;
     }
     send({ type: 'EXECUTE_ITEM_ACTION', item_id: itemId, action, target_x: tx, target_y: ty });
-  }, [send, setTargetingMode, setShowInventory, belongings, onOpenClericCastBar]);
+  }, [send, setTargetingMode, setShowInventory, belongings, onOpenClericCastBar, equipItem]);
 
   const assignQuickslot = useCallback((itemId) => {
     const slots = quickslot?.slots || [];

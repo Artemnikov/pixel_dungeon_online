@@ -15,6 +15,7 @@ from app.engine.game.buff_types.duelist import (
     FLURRY_COOLDOWN_TRACKER,
     FLURRY_EMPOWER_TRACKER,
     FOCUS,
+    MEDITATE_RECHARGE_DELAY,
     MEDITATE_RESISTANCE,
     UNARMED_ABILITY_TRACKER,
     abilities_empowered,
@@ -30,7 +31,6 @@ from app.engine.game.constants import (
     MONK_ENERGY_COSTS,
     MONK_FLURRY_DAMAGE,
     MONK_FLURRY_STRIKES,
-    MONK_MEDITATE_RECHARGE,
     MONK_MEDITATE_TURNS,
     PERMANENT_BUFF_DURATION,
 )
@@ -237,8 +237,7 @@ class MeditateAbility(MonkAbility):
             if healed > 0:
                 player.set_heal(float(healed), 0.0, 1.0)
             add_buff(player.buffs, MEDITATE_RESISTANCE, float(MONK_MEDITATE_TURNS), stack_mode="extend")
-        add_buff(player.buffs, "recharging", MONK_MEDITATE_RECHARGE, stack_mode="extend")
-        add_buff(player.buffs, "artifact_recharge", MONK_MEDITATE_RECHARGE, stack_mode="extend")
+        add_buff(player.buffs, MEDITATE_RECHARGE_DELAY, float(MONK_MEDITATE_TURNS - 1), stack_mode="extend")
         _spend(game, player, float(MONK_MEDITATE_TURNS))
         ability_used(player, self.energy_cost(player))
         game.add_event("MONK_MEDITATE", {"player": player.id, "healed": healed, "empowered": empowered},

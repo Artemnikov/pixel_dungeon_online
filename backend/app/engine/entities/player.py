@@ -352,6 +352,7 @@ class Player(Entity):
     type: str = EntityType.PLAYER
     faction: str = Faction.PLAYER
     class_type: str = CharacterClass.WARRIOR # Default
+    _equip_weapon_slot: Optional[str] = PrivateAttr(default=None)
     experience: int = 0
     level: int = 1
     active_effects: List[Effect] = []
@@ -792,48 +793,85 @@ class Player(Entity):
             return lvl
         return self.talents.fold("weapon_buffed_lvl", lvl, weapon, other)
 
+    def _brawler_stance(self):
+        buff = self.buffs.get("brawlers_stance")
+        return buff if buff is not None and buff.state.active else None
+
     def fighting_unarmed(self) -> bool:
-        """SPD `RingOfForce.fightingUnarmed`: bare hands, or a Monk's unarmed ability."""
-        return self.belongings.attacking_weapon() is None or self.has_buff("unarmed_ability_tracker")
+        """SPD `RingOfForce.fightingUnarmed`: bare hands, a Monk's unarmed ability, or
+        Brawler's Stance with a Ring of Force worn (the stance lapses without one)."""
+        if self.belongings.attacking_weapon() is None or self.has_buff("unarmed_ability_tracker"):
+            return True
+        if self.belongings._ability_weapon is not None:
+            return False
+        stance = self._brawler_stance()
+        if stance is None:
+            return False
+        from app.engine.entities.rings.ring_mechanics import using_force
+        if not using_force(self):
+            stance.state.active = False
+            return False
+        return True
+
+    def unarmed_gets_weapon_enchantment(self) -> bool:
+        """SPD `RingOfForce.unarmedGetsWeaponEnchantment`."""
+        if self.belongings.attacking_weapon() is None:
+            return False
+        if self.has_buff("unarmed_ability_tracker"):
+            return self.has_buff("flurry_empower_tracker")
+        return self._brawler_stance() is not None
+
+    def unarmed_gets_weapon_augment(self) -> bool:
+        """SPD `RingOfForce.unarmedGetsWeaponAugment`."""
+        if self.belongings.attacking_weapon() is None or self.has_buff("unarmed_ability_tracker"):
+            return False
+        return self._brawler_stance() is not None
+
+    def melee_reach(self) -> int:
+        """SPD `MeleeWeapon.reachFactor`: unarmed strikes reach 1, plus Projecting if the weapon's enchantment applies."""
+        weapon = self.belongings.attacking_weapon()
+        if weapon is None:
+            return 1
+        if self.fighting_unarmed():
+            if not self.unarmed_gets_weapon_enchantment():
+                return 1
+            return 1 + (1 if getattr(weapon, "enchantment", None) == "projecting" else 0)
+        return weapon.get_reach()
 
     def _unarmed_range(self) -> Tuple[int, int]:
-        """SPD `RingOfForce.damageRoll`: the ring's damage, or 1 to STR-8 without one."""
-        from app.engine.entities.rings.ring_mechanics import using_force, force_damage_range
-        if using_force(self):
-            return force_damage_range(self)
+        """SPD `RingOfForce.damageRoll`: the ring's damage (plus Brawler's Stance), or 1 to STR-8 without one."""
+        from app.engine.entities.rings.ring_mechanics import brawler_damage_bonus, force_damage_range, using_force
+        if using_force(self) and not self.has_buff("unarmed_ability_tracker"):
+            lo, hi = force_damage_range(self)
+            if self._brawler_stance() is not None:
+                bonus = brawler_damage_bonus(self)
+                return lo + bonus, hi + bonus
+            return lo, hi
         return 1, max(self.get_effective_strength() - 8, 1)
 
     def get_damage_min(self) -> int:
-        w = self.belongings.attacking_weapon()
-        if self.has_buff("unarmed_ability_tracker"):
+        if self.fighting_unarmed():
             return self._unarmed_range()[0]
+        w = self.belongings.attacking_weapon()
         if isinstance(w, MeleeWeapon):
-            lvl = self.get_effective_weapon_level(w)
-            return w.dmg_min(lvl)
+            return w.dmg_min(self.get_effective_weapon_level(w))
         elif isinstance(w, KindOfWeapon):
             return w.damage
-        from app.engine.entities.rings.ring_mechanics import using_force, force_damage_range
-        if using_force(self):
-            return force_damage_range(self)[0]
         return self.damage_min
 
     def get_damage_max(self) -> int:
-        w = self.belongings.attacking_weapon()
-        if self.has_buff("unarmed_ability_tracker"):
+        if self.fighting_unarmed():
             return self._unarmed_range()[1]
+        w = self.belongings.attacking_weapon()
         if isinstance(w, MeleeWeapon):
-            lvl = self.get_effective_weapon_level(w)
-            return w.dmg_max(lvl)
+            return w.dmg_max(self.get_effective_weapon_level(w))
         elif isinstance(w, KindOfWeapon):
             return w.damage
-        from app.engine.entities.rings.ring_mechanics import using_force, force_damage_range
-        if using_force(self):
-            return force_damage_range(self)[1]
         return self.damage_max
 
     def get_surprise_damage_floor(self) -> float:
         w = self.belongings.attacking_weapon()
-        if isinstance(w, KindOfWeapon):
+        if isinstance(w, KindOfWeapon) and not self.fighting_unarmed():
             return w.surprise_damage_floor
         return 0.0
 
@@ -869,7 +907,7 @@ class Player(Entity):
 
     def _weapon_dr_bonus(self) -> int:
         w = self.belongings.weapon
-        if isinstance(w, KindOfWeapon):
+        if isinstance(w, KindOfWeapon) and not self.fighting_unarmed():
             return w.dr_bonus_base + w.dr_bonus_per_lvl * w.level
         return 0
 
@@ -982,7 +1020,7 @@ class Player(Entity):
     def has_guide_page(self, page_id: str) -> bool:
         return page_id in self.guide_pages
 
-    def equip_item(self, item_id: str) -> bool:
+    def equip_item(self, item_id: str, weapon_slot: Optional[str] = None) -> bool:
         item = self.belongings.backpack.find(item_id)
         if item is None or not isinstance(item, EquipableItem):
             return False
@@ -990,7 +1028,9 @@ class Player(Entity):
         if slot is None:
             return False
         if slot == "weapon" and getattr(self.subclass_info, "subclass", None) == Subclass.CHAMPION:
-            if self.belongings.weapon is not None and self.belongings.secondary_weapon is None:
+            if weapon_slot == "secondary":
+                slot = "secondary_weapon"
+            elif weapon_slot is None and self.belongings.weapon is not None and self.belongings.secondary_weapon is None:
                 slot = "secondary_weapon"
         self.belongings.backpack.detach_all(item_id)
         prev = getattr(self.belongings, slot)
@@ -998,6 +1038,7 @@ class Player(Entity):
             prev.on_unequip(self)
             self.belongings.backpack.collect(prev)
         setattr(self.belongings, slot, item)
+        self._drop_charged_shot_without_crossbow()
         item.on_equip(self)
         item.cursed_known = True
         self.talents.fire("on_item_equipped", item)
@@ -1006,6 +1047,12 @@ class Player(Entity):
             if is_duelist(self):
                 ensure_charger(self)
         return True
+
+    def _drop_charged_shot_without_crossbow(self) -> None:
+        """SPD `Crossbow.doUnequip`: a charged shot lapses once no Crossbow is wielded."""
+        b = self.belongings
+        if not any(getattr(w, "name", "") == "Crossbow" for w in (b.weapon, b.secondary_weapon)):
+            remove_buff(self.buffs, "charged_shot")
 
     def count_worn_unidentified(self) -> int:
         count = 0
@@ -1029,6 +1076,7 @@ class Player(Entity):
         cur.on_unequip(self)
         setattr(self.belongings, slot, None)
         self.belongings.backpack.collect(cur)
+        self._drop_charged_shot_without_crossbow()
         return True
 
     def attack_proc(self, target) -> None:
@@ -1182,7 +1230,11 @@ class Player(Entity):
         """SPD Hero.attackDelay(): base 1.0, scaled by weapon delay factor,
         strength encumbrance, weapon augment, Ring of Furor, and buffs."""
         delay = 1.0
-        weapon = None if self.has_buff("unarmed_ability_tracker") else self.belongings.attacking_weapon()
+        unarmed = self.fighting_unarmed()
+        weapon = None if unarmed else self.belongings.attacking_weapon()
+        if unarmed and self.unarmed_gets_weapon_augment():
+            from app.engine.game.buff_types.weapon_abilities import augment_delay
+            delay = augment_delay(self.belongings.attacking_weapon(), delay)
         if weapon is not None:
             from app.engine.game.buff_types.weapon_abilities import augment_delay
             delay = augment_delay(weapon, getattr(weapon, "attack_cooldown", 1.0))

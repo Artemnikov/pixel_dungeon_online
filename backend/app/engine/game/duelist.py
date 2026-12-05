@@ -34,13 +34,18 @@ class DuelistMixin:
         if player.subclass_info.subclass == Subclass.MONK:
             gain_energy(player, mob)
 
+    def ally_converted(self, player: Player, mob: Any) -> None:
+        """`AllyBuff.affectAndLoot`: converting an enemy into an ally feeds a Monk's energy as a kill does."""
+        self.on_monk_kill(player, mob)
+
     def _refuse_ability(self, player: Player, reason: str) -> bool:
         self.add_event("ACTION_FAILED", {"player": player.id, "reason": reason},
                        floor_id=player.floor_id, player_id=player.id)
         return False
 
     def use_weapon_ability(self, player_id: str, target_x: Optional[int] = None,
-                           target_y: Optional[int] = None, use_secondary: bool = False) -> bool:
+                           target_y: Optional[int] = None, use_secondary: bool = False,
+                           use_ring: bool = False) -> bool:
         """`MeleeWeapon.execute(AC_ABILITY)`: a Duelist uses the ability of her
         main or second weapon (or toggles Brawler's Stance with a Ring of Force)."""
         player = self.players.get(player_id)
@@ -48,10 +53,11 @@ class DuelistMixin:
             return False
         b = player.belongings
         weapon = b.secondary_weapon if (use_secondary and b.secondary_weapon) else b.weapon
-        if weapon is None:
-            if any(getattr(r, "name", "") == _FORCE_RING for r in (b.ring, b.misc)):
+        if use_ring or weapon is None:
+            from app.engine.game.buff_types.duelist import BRAWLERS_STANCE
+            if player.has_buff(BRAWLERS_STANCE) or any(getattr(r, "name", "") == _FORCE_RING for r in (b.ring, b.misc)):
                 return BRAWLERS_STANCE_ABILITY.use(self, player, None, None, None)
-            return False
+            return self._refuse_ability(player, "ability_need_equip") if use_ring else False
         skill = get_weapon_skill_for_weapon(weapon)
         if skill is None:
             return False

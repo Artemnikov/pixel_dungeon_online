@@ -80,6 +80,7 @@ function GameModals({
     imbueWandData, setImbueWandData,
     sealAffixData, setSealAffixData,
     sealPromptData, setSealPromptData,
+    equipSlotPrompt, setEquipSlotPrompt,
     alchemyOpen, setAlchemyOpen,
     alchemyPreview, setAlchemyPreview,
     alchemyBrewed, setAlchemyBrewed,
@@ -420,6 +421,19 @@ function GameModals({
             setSealAffixData(null);
           }}
           onClose={() => setSealAffixData(null)}
+        />
+      )}
+
+      {equipSlotPrompt && (
+        <WndOptions
+          title={equipSlotPrompt.itemName}
+          message={t('ui.equipSlotMsg')}
+          options={[
+            t('ui.equipSlotPrimary', { name: equipSlotPrompt.primaryName || t('ui.equipSlotEmpty') }),
+            t('ui.equipSlotSecondary', { name: equipSlotPrompt.secondaryName || t('ui.equipSlotEmpty') }),
+          ]}
+          onSelect={(index) => send({ type: 'EQUIP_ITEM', item_id: equipSlotPrompt.itemId, slot: index === 0 ? 'primary' : 'secondary' })}
+          onClose={() => setEquipSlotPrompt(null)}
         />
       )}
 

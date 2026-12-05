@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import math
 import random
+import time
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
-from app.engine.entities.base import Position, chebyshev_distance
+from app.engine.entities.base import Position, chebyshev_distance, is_immune
 from app.engine.entities.buffs import add_buff, has_buff, remove_buff
 from app.engine.entities.player import CharacterClass, Mob
 from app.engine.entities.talent_enum import ArmorAbilityType, Talent
@@ -20,12 +21,16 @@ from app.engine.game.buff_types.duelist_armor import (
     AFTERIMAGE_FADE,
     DIRECTED_POWER_TRACKER,
     DUEL_PARTICIPANT,
+    ES_FURROW_COUNTER,
+    ES_LUCKY_TRACKER,
+    FEINT_CONFUSION,
     ELIMINATION_MATCH_TRACKER,
     SPECTATOR_FREEZE,
 )
 from app.engine.game.buff_types.warrior import java_round
 from app.engine.game.constants import (
     CHALLENGE_COST,
+    PERMANENT_BUFF_DURATION,
     DIRECTED_POWER_PER_TARGET_POINT,
     DUEL_DISTANCE,
     DUEL_DURATION,
@@ -34,6 +39,11 @@ from app.engine.game.constants import (
     ELEMENTAL_STRIKE_BASE_RANGE,
     ELEMENTAL_STRIKE_BLOB_VOLUME,
     ELEMENTAL_STRIKE_COST,
+    ELEMENTAL_STRIKE_FURROW_CAP,
+    ELEMENTAL_STRIKE_FURROW_IDLE_STEP,
+    ELEMENTAL_STRIKE_GRASS_CELLS,
+    ELEMENTAL_STRIKE_KINETIC_FACTOR,
+    ELEMENTAL_STRIKE_LUCKY_CHANCE,
     ELIMINATION_MATCH_COST_FACTOR,
     FEINT_COST,
     FEINT_HASTE_PER_POINT,
@@ -218,6 +228,7 @@ class ElementalStrikeArmorAbility(DuelistArmorAbility):
             tracker.state.ench_boost = DIRECTED_POWER_PER_TARGET_POINT * hit_count * directed
         self._before_attack(game, player, enchant, hit_count, power)
 
+        stored_kinetic = player.conserved_damage if enchant == "kinetic" else 0
         primary = game._entity_at(floor, player.floor_id, tx, ty, exclude_id=player.id, active_players_only=True)
         if primary is not None and (primary.faction == player.faction or not can_attack(game, floor, player, weapon, primary)):
             primary = None
@@ -228,9 +239,9 @@ class ElementalStrikeArmorAbility(DuelistArmorAbility):
                 game._finish_kill(player, primary, floor, player.floor_id)
         remove_buff(player.buffs, DIRECTED_POWER_TRACKER)
 
-        self._cells(game, floor, cone.cells, enchant, power)
+        self._cells(game, floor, player, cone.cells, enchant, power, hit_count)
         affected = self._enemies_in(game, floor, player, cone.cells)
-        self._chars(game, player, floor, affected, primary, old_pos, enchant, power)
+        self._chars(game, player, floor, affected, primary, old_pos, enchant, power, stored_kinetic)
 
         from app.engine.game.buff_types.rogue import dispel_invisibility
         dispel_invisibility(player)
@@ -259,7 +270,10 @@ class ElementalStrikeArmorAbility(DuelistArmorAbility):
             apply_bleeding(player, 10 * power)
 
     @staticmethod
-    def _cells(game, floor, cells, enchant: Optional[str], power: float) -> None:
+    def _cells(game, floor, player, cells, enchant: Optional[str], power: float, hit_count: int) -> None:
+        if enchant == "blooming":
+            ElementalStrikeArmorAbility._grow_grass(game, floor, player, cells, power, hit_count)
+            return
         blob = {"blazing": "fire", "chilling": "freezing", "shocking": "electricity"}.get(enchant or "")
         if blob is None:
             return
@@ -274,7 +288,42 @@ class ElementalStrikeArmorAbility(DuelistArmorAbility):
                 area["volume"][cell] = area["volume"].get(cell, 0) + volume
 
     @staticmethod
-    def _chars(game, player, floor, affected, primary, old_pos, enchant, power) -> None:
+    def _grow_grass(game, floor, player, cells, power: float, hit_count: int) -> None:
+        """Blooming: high grass on up to 8 open cells of the cone, plain grass on the rest; once a hero
+        has grown 40 uses' worth (4 per idle use) without gaining experience it is furrowed grass."""
+        from app.engine.dungeon.constants import TileType
+        from app.engine.game.buff_types.huntress import count_up, counter
+        from app.engine.game.locked_floor import regen_on
+        grass_type = TileType.HIGH_GRASS
+        if counter(player, ES_FURROW_COUNTER) >= ELEMENTAL_STRIKE_FURROW_CAP or not regen_on(player):
+            grass_type = TileType.FURROWED_GRASS
+        else:
+            idle = hit_count == 0 and not any(
+                m.is_alive and m.faction != player.faction and (m.pos.x, m.pos.y) in player_fov(game, player)
+                for m in floor.mobs.values())
+            count_up(player, ES_FURROW_COUNTER, ELEMENTAL_STRIKE_FURROW_IDLE_STEP if idle else 1)
+        to_place = java_round(ELEMENTAL_STRIKE_GRASS_CELLS * power)
+        open_tiles = (TileType.FLOOR, TileType.EMBERS, TileType.EMPTY_DECO, TileType.FLOOR_GRASS)
+        order = list(cells)
+        random.shuffle(order)
+        patches = []
+        for x, y in order:
+            if floor.grid[y][x] not in open_tiles:
+                continue
+            occupant = game._entity_at(floor, player.floor_id, x, y, exclude_id=None)
+            immovable = occupant is not None and "IMMOVABLE" in (getattr(occupant, "properties", None) or ())
+            if to_place > 0 and not immovable and (floor.plants is None or (x, y) not in floor.plants):
+                floor.grid[y][x] = grass_type
+                to_place -= 1
+            else:
+                floor.grid[y][x] = TileType.FLOOR_GRASS
+            patches.append({"x": x, "y": y, "tile": floor.grid[y][x]})
+        if patches:
+            game._invalidate_fov_cache()
+            game.add_event("MAP_PATCH", {"tiles": patches}, floor_id=player.floor_id)
+
+    @staticmethod
+    def _chars(game, player, floor, affected, primary, old_pos, enchant, power, stored_kinetic: int = 0) -> None:
         """`perCharEffect`: what the enchantment does to every character in the cone."""
         from app.engine.entities.wands.base import knockback_char
 
@@ -283,11 +332,55 @@ class ElementalStrikeArmorAbility(DuelistArmorAbility):
             if not ch.is_alive:
                 game._finish_kill(player, ch, floor, player.floor_id)
 
+        if enchant == "kinetic" and primary is None:
+            player.conserved_damage = 0
+        if enchant == "explosive" and affected and random.random() < 0.5 * power:
+            from app.engine.entities.items.bombs import Bomb
+            exploding = random.choice(affected)
+            game.explode_bomb(floor, player.floor_id, Bomb(pos=Position(x=exploding.pos.x, y=exploding.pos.y)))
         for ch in affected:
             if not ch.is_alive:
                 continue
             if enchant is None:
                 hurt(ch, java_round(power * random.randint(6, 12)))
+            elif enchant == "kinetic":
+                if stored_kinetic > 0 and ch is not primary:
+                    hurt(ch, java_round(stored_kinetic * ELEMENTAL_STRIKE_KINETIC_FACTOR * power))
+            elif enchant == "lucky":
+                if (random.random() < ELEMENTAL_STRIKE_LUCKY_CHANCE * power
+                        and not has_buff(ch.buffs, ES_LUCKY_TRACKER)):
+                    from app.engine.systems.loot import _random_wealth_consumable
+                    item = _random_wealth_consumable()
+                    if item is not None:
+                        item.id = str(uuid.uuid4())
+                        item.pos = Position(x=ch.pos.x, y=ch.pos.y)
+                        item.dropped_at = time.time()
+                        floor.items[item.id] = item
+                    add_buff(ch.buffs, ES_LUCKY_TRACKER, PERMANENT_BUFF_DURATION, stack_mode="extend")
+            elif enchant == "unstable":
+                weapon = player.belongings.weapon
+                if ch is not primary and weapon is not None:
+                    from app.engine.entities.weapons.weapon_enchants import apply_enchant_proc
+                    roll = random.randint(player.get_damage_min(), player.get_damage_max())
+                    apply_enchant_proc("unstable", player, ch, weapon, roll, roll, ch.hp, {}, floor.mobs,
+                                       ch.pos.x, ch.pos.y, floor, add_event=game.add_event)
+            elif enchant == "corrupting":
+                if (ch is not primary and isinstance(ch, Mob) and not has_buff(ch.buffs, "corruption")
+                        and not is_immune(ch, "corruption")):
+                    missing = 1.0 - ch.hp / max(ch.max_hp, 1)
+                    if random.random() < (0.05 + 0.2 * missing) * power:
+                        ch.faction = player.faction
+                        add_buff(ch.buffs, "corruption", PERMANENT_BUFF_DURATION, level=1)
+                        ch.hp = ch.max_hp
+                        game.ally_converted(player, ch)
+            elif enchant == "displacing":
+                if random.random() < 0.5 * power:
+                    from app.engine.game.world import _teleport_char_generic
+                    _teleport_char_generic(game, floor, player.floor_id, ch)
+            elif enchant == "friendly":
+                if random.random() < 0.5 * power:
+                    from app.engine.game.charm import apply_charm
+                    apply_charm(ch, player.id, 6.0)
             elif enchant == "blooming":
                 add_buff(ch.buffs, "roots", float(java_round(6.0 * power)), stack_mode="extend")
             elif enchant == "elastic":
@@ -366,7 +459,16 @@ class FeintArmorAbility(DuelistArmorAbility):
                        floor_id=player.floor_id, source_player_id=player.id)
 
     def on_afterimage_struck(self, game, player, attacker) -> None:
-        """`AfterImage.defenseSkill`: an enemy that swings at the afterimage pays for it."""
+        """`AfterImage.defenseSkill`: an enemy that swings at the afterimage loses track of
+        the hero, is confused for a turn and pays for it."""
+        if attacker is None or attacker.faction == player.faction:
+            return
+        if hasattr(attacker, "aggro_target_id"):
+            attacker.enemy_seen.clear()
+            attacker.aggro_target_id = None
+            if attacker.ai_state == "hunting":
+                attacker.ai_state = "wandering"
+        add_buff(attacker.buffs, FEINT_CONFUSION, 1.0, stack_mode="extend")
         points = _pts(player, Talent.FEIGNED_RETREAT)
         if points > 0:
             add_buff(player.buffs, "haste", FEINT_HASTE_PER_POINT * points, level=1, stack_mode="extend")

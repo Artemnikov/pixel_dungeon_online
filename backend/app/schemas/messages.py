@@ -83,6 +83,7 @@ class UseQuickslot(_ClientMessageBase):
 class EquipItem(_ClientMessageBase):
     type: Literal["EQUIP_ITEM"]
     item_id: str
+    slot: Optional[Literal["primary", "secondary"]] = None
 
 
 class DropItem(_ClientMessageBase):
@@ -372,6 +373,7 @@ class UseWeaponAbility(_ClientMessageBase):
     target_x: Optional[int] = None
     target_y: Optional[int] = None
     use_secondary: bool = False
+    use_ring: bool = False
 
 
 class SwapWeapons(_ClientMessageBase):

@@ -94,7 +94,7 @@ def handle_use_quickslot(game: GameInstance, player_id: str, message: msg.UseQui
 
 @dispatcher.register(msg.EquipItem)
 def handle_equip_item(game: GameInstance, player_id: str, message: msg.EquipItem):
-    game.execute_item_action(player_id, message.item_id, "EQUIP")
+    game.equip_item_in_slot(player_id, message.item_id, message.slot)
 
 
 @dispatcher.register(msg.DropItem)
@@ -321,6 +321,7 @@ def handle_use_weapon_ability(
         target_x=message.target_x,
         target_y=message.target_y,
         use_secondary=message.use_secondary,
+        use_ring=message.use_ring,
     )
 
 

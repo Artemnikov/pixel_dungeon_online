@@ -61,7 +61,7 @@ def action_equip(game, player, item, tx=None, ty=None) -> None:
     from app.engine.game.constants import TIME_TO_EQUIP
     old_armor = player.belongings.armor
     swift = player.talents.fold("equip_time", TIME_TO_EQUIP, item) == 0
-    if not player.equip_item(item.id):
+    if not player.equip_item(item.id, player._equip_weapon_slot):
         return
     if isinstance(item, Armor):
         from app.engine.game.broken_seal import offer_transfer
@@ -93,6 +93,7 @@ def action_drop(game, player, item, tx=None, ty=None) -> None:
         if slot is not None:
             detached = getattr(player.belongings, slot)
             setattr(player.belongings, slot, None)
+            player._drop_charged_shot_without_crossbow()
     if detached is None:
         return
     player.quickslot.clear_item(detached.id)
@@ -261,6 +262,7 @@ def _detach_item_for_throw(player, item):
                 cur.on_unequip(player)
             setattr(player.belongings, slot, None)
             player.quickslot.clear_item(cur.id)
+            player._drop_charged_shot_without_crossbow()
             return cur
     return _consume_item(player, item)
 

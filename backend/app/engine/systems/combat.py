@@ -75,6 +75,8 @@ def _can_surprise_attack(attacker: "Entity", weapon=None) -> bool:
     if not hasattr(attacker, "belongings"):
         return True
     if weapon is None:
+        if attacker.fighting_unarmed():
+            return True
         weapon = attacker.belongings.attacking_weapon()
     if weapon is None:
         return True
@@ -135,6 +137,19 @@ def _wielded_melee_weapon(attacker: "Entity"):
         return None
     weapon = belongings.attacking_weapon()
     return weapon if isinstance(weapon, MeleeWeapon) else None
+
+
+def weapon_accuracy_factor(attacker: "Entity") -> float:
+    """`Weapon.accuracyFactor`: the wielded weapon's ACC, cut 1.5x per point of
+    strength shortfall (and to a fifth under a Wayward curse's effect); none unarmed."""
+    if attacker.fighting_unarmed():
+        return 1.0
+    weapon = attacker.belongings.attacking_weapon()
+    acc = getattr(weapon, "acc_factor", 1.0)
+    if attacker.has_buff("wayward_buff") and getattr(weapon, "enchantment", None) == "wayward":
+        acc /= 5
+    encumbrance = getattr(weapon, "strength_requirement", 0) - attacker.get_effective_strength()
+    return acc / 1.5 ** encumbrance if encumbrance > 0 else acc
 
 
 def _roll_damage(attacker: "Entity", result: dict, defender: Optional["Entity"] = None, item=None) -> int:
@@ -468,8 +483,7 @@ def _resolve_melee_attack(
         if hasattr(attacker, "belongings"):
             from app.engine.entities.rings import accuracy_multiplier
             atk_acc = int(atk_acc * accuracy_multiplier(attacker))
-        if attacker.has_buff("wayward_buff"):
-            atk_acc //= 2
+            atk_acc = max(1, math.floor(atk_acc * weapon_accuracy_factor(attacker) + 0.5))
         atk_acc *= acc_multi
         acu_roll = random.random() * atk_acc * asc_mod(attacker)
         def_roll = random.random() * def_ev * asc_mod(defender)
@@ -536,7 +550,7 @@ def _resolve_melee_attack(
 
     belongings = getattr(attacker, "belongings", None)
     weapon = belongings.attacking_weapon() if belongings is not None else None
-    if unarmed_ability and not attacker.has_buff("flurry_empower_tracker"):
+    if hasattr(attacker, "fighting_unarmed") and attacker.fighting_unarmed() and not attacker.unarmed_gets_weapon_enchantment():
         weapon = None
 
     # Polarized curse: replaces the hit with either 1.5x or 0x damage.
@@ -567,7 +581,7 @@ def _resolve_melee_attack(
         if getattr(attacker, "is_player", False) or hasattr(attacker, "belongings"):
             from app.engine.entities.rings.ring_mechanics import using_force
             weapon = getattr(getattr(attacker, "belongings", None), "weapon", None)
-            if weapon is not None or using_force(attacker) or attacker.has_buff("ring_of_force_brawler"):
+            if (weapon is not None and not attacker.fighting_unarmed()) or using_force(attacker):
                 game.qualified_for_boss_challenge = False
 
     # SPD MirrorImage.attackProc: when an ally (mirror image / ghost hero)

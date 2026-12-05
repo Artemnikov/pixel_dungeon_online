@@ -37,6 +37,7 @@ export interface ToolbarClickContext {
   equippedItems?: { weapon?: ToolbarItem | null };
   belongings?: {
     secondary_weapon?: ToolbarItem | null;
+    ring?: ToolbarItem | null;
     artifact?: ToolbarItem | null;
     misc?: ToolbarItem | null;
     backpack?: { items?: ToolbarItem[] };
@@ -123,6 +124,18 @@ export class DuelistWeaponClickHandler implements IToolbarClickHandler {
         ctx.send({ type: 'DUELIST_FINISHER' });
       }
     }
+    return true;
+  }
+}
+
+export class RingOfForceClickHandler implements IToolbarClickHandler {
+  public canHandle(item: ToolbarItem, ctx: ToolbarClickContext): boolean {
+    const worn = ctx.belongings?.ring?.id === item.id || ctx.belongings?.misc?.id === item.id;
+    return item.name === 'Ring of Force' && worn && ctx.myStats?.classType === 'duelist';
+  }
+
+  public handle(_item: ToolbarItem, ctx: ToolbarClickContext): boolean {
+    ctx.send({ type: 'USE_WEAPON_ABILITY', use_ring: true });
     return true;
   }
 }
@@ -226,6 +239,7 @@ export class ToolbarClickDispatcher {
       new PotionClickHandler(),
       new StaffClickHandler(),
       new DuelistWeaponClickHandler(),
+      new RingOfForceClickHandler(),
       new TargetedWeaponClickHandler(),
       new EquippableWeaponClickHandler(),
       new WearableClickHandler(),

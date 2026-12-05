@@ -174,6 +174,8 @@ class WandOfCorruption(Wand):
                 target.add_buff("corruption", duration=999.0, level=1)
                 if hasattr(target, "heal"):
                     target.hp = target.get_total_max_hp()
+                if ctx.game is not None and hasattr(ctx.game, "ally_converted"):
+                    ctx.game.ally_converted(player, target)
                 ctx.add_event("PLAY_SOUND", {"sound": "CURSE"}, floor_id=ctx.floor_id)
         else:
             debuff_chance = corrupting_power / enemy_resist

@@ -268,6 +268,8 @@ def _build_use_weapon_ability(game, player, message):
         if weapon is not None and getattr(weapon, "type", "") != "shield"
         else TIME_TO_ABILITY
     )
+    if message.use_ring:
+        cost = 0.0
     return TurnAction(
         cost,
         lambda g, p, m: g.use_weapon_ability(
@@ -275,6 +277,7 @@ def _build_use_weapon_ability(game, player, message):
             target_x=m.target_x,
             target_y=m.target_y,
             use_secondary=m.use_secondary,
+            use_ring=m.use_ring,
         ),
         "ABILITY",
         message,
@@ -315,7 +318,7 @@ def _build_equip(game, player, message):
     cost = _equip_cost(player, item)
     return TurnAction(
         cost,
-        lambda g, p, m: g.execute_item_action(p.id, m.item_id, "EQUIP"),
+        lambda g, p, m: g.equip_item_in_slot(p.id, m.item_id, m.slot),
         "EQUIP",
         message,
     )
