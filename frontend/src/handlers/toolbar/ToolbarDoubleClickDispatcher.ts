@@ -1,6 +1,6 @@
 import { WeaponSkillRegistry } from '../../data/weaponSkills';
 import { pickAutoAimTarget } from '../../game/autoAim';
-import { canAutoAim } from '../../game/targetingModeInfo';
+import { canAutoAim, isBow } from '../../game/targetingModeInfo';
 import { isAttackReady, consumeAttackCooldown } from '../../net/events/combat';
 import {
   buildWeaponSkillContext,
@@ -142,7 +142,7 @@ export class RangedAttackDoubleClickHandler implements IToolbarDoubleClickHandle
       candidateTargets,
       ctx.visionRef.current.visible,
       { x: myPlayer.renderPos?.x ?? 0, y: myPlayer.renderPos?.y ?? 0 },
-      item.throw_behavior === 'missile' ? Infinity : item.range,
+      item.throw_behavior === 'missile' || isBow(item) ? Infinity : item.range,
       myFaction,
     );
     if (pick) {

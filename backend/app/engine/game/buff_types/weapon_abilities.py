@@ -12,6 +12,7 @@ from app.engine.game.constants import (
     FLAIL_SPIN_BOOST,
     FLAIL_SPIN_BOOST_PER_LEVEL,
     WEAPON_AUGMENT_DAMAGE_FACTOR,
+    WEAPON_AUGMENT_DELAY_FACTOR,
 )
 
 CLEAVE_TRACKER = "cleave_tracker"
@@ -29,6 +30,11 @@ def augment_damage(weapon, dmg: int) -> int:
     """`Weapon.Augment.damageFactor`."""
     factor = WEAPON_AUGMENT_DAMAGE_FACTOR.get(getattr(weapon, "augment", None), 1.0)
     return int(dmg * factor + 0.5) if dmg >= 0 else -int(-dmg * factor + 0.5)
+
+
+def augment_delay(weapon, delay: float) -> float:
+    """`Weapon.Augment.delayFactor`."""
+    return delay * WEAPON_AUGMENT_DELAY_FACTOR.get(getattr(weapon, "augment", None), 1.0)
 
 
 def is_ranged_or_not_melee(attacker, kwargs) -> bool:

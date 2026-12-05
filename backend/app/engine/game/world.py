@@ -308,7 +308,7 @@ def _trap_pitfall(game, floor, player, floor_id, is_player, patches):
                     game.handle_mob_death(mob, floor, floor_id)
 
     # Hero falls last (SPD: "process hero falling last").
-    if is_player and not player.has_buff("levitation"):
+    if is_player and not player.flying:
         # Emit TRAP_TRIGGERED before the fall moves the player to
         # the next floor (after which floor_id is stale).
         if patches:
@@ -320,7 +320,7 @@ def _trap_pitfall(game, floor, player, floor_id, is_player, patches):
         game._perform_chasm_fall(player, floor_id, player.pos.x, player.pos.y)
         return None
     # Non-player entity falls to death in the pit.
-    elif not is_player and not player.has_buff("levitation"):
+    elif not is_player and not player.flying:
         player.is_alive = False
         game.add_event("MOB_CHASM_FALL",
             {"mob": player.id, "x": player.pos.x, "y": player.pos.y},
@@ -527,7 +527,7 @@ def _trap_disarming(game, floor, player, floor_id, is_player, patches):
         game.handle_mob_death(player, floor, floor_id)
         return 0, 0
 
-    if is_player and not player.has_buff("levitation"):
+    if is_player and not player.flying:
         weapon = player.belongings.weapon
         if weapon is not None and not weapon.cursed:
             occupied = {(m.pos.x, m.pos.y) for m in floor.mobs.values() if m.is_alive}
@@ -585,7 +585,7 @@ def _trap_cursing(game, floor, player, floor_id, is_player, patches):
     """CursingTrap.activate(): curses the hero's weapon/armor. (Cursing item
     heaps already on the trap cell is skipped -- see
     _trap_teleportation's docstring.)"""
-    if is_player and not player.has_buff("levitation"):
+    if is_player and not player.flying:
         _curse_hero_equipment(player)
         game.add_event("MESSAGE", {"text": "You feel a malevolent aura!"}, player_id=player.id)
     game.add_event("PLAY_SOUND", {"sound": "CURSED"}, floor_id=floor_id)
@@ -896,7 +896,7 @@ class WorldInteractionMixin:
             floor.rebuild_flags()
 
     def _trigger_trap_if_needed(self, floor: FloorState, player, floor_id: int):
-        if player.has_buff("levitation"):
+        if getattr(player, "flying", False):
             return
         self.trigger_trap_at(floor, player.pos.x, player.pos.y, floor_id)
 

@@ -282,6 +282,19 @@ def _build_use_weapon_ability(game, player, message):
     )
 
 
+def _build_ranged_attack(game, player, message):
+    """A shot costs a turn, scaled by the weapon's augment when it targets a character."""
+    from app.engine.game.missile_weapons import cast_delay
+    item = player.belongings.get_item(message.item_id)
+    cost = cast_delay(game, player, item, TIME_TO_ZAP, message.target_x, message.target_y, message.target_entity_id)
+    return TurnAction(
+        cost,
+        lambda g, p, m: g.perform_ranged_attack(p.id, m.item_id, m.target_x, m.target_y, m.target_entity_id),
+        "ZAP",
+        message,
+    )
+
+
 def _build_trigger_snipers_mark(game, player, message):
     """The Spirit Bow's special shot costs what its augment says (SPD `SpiritBow.baseDelay`)."""
     from app.engine.game.sniper import special_delay, spirit_bow
@@ -468,13 +481,7 @@ _BUILDERS: Dict[str, Builder] = {
         lambda g, p, m: g.alchemy_brew(p.id, m.ingredient_ids, m.recipe_index),
         "BREW",
     ),
-    _msg_type(msg.RangedAttack): _action(
-        TIME_TO_ZAP,
-        lambda g, p, m: g.perform_ranged_attack(
-            p.id, m.item_id, m.target_x, m.target_y, m.target_entity_id
-        ),
-        "ZAP",
-    ),
+    _msg_type(msg.RangedAttack): _build_ranged_attack,
     _msg_type(msg.SelectScrollTarget): _action(
         TIME_TO_READ,
         lambda g, p, m: g.select_scroll_target(p.id, m.scroll_id, m.item_id),

@@ -4,13 +4,24 @@
 // Does the item support double-click auto-aim toward the closest enemy?
 // Shared with handleToolbarDoubleClick (ToolbarDoubleClickDispatcher) so the
 // hint and the actual auto-aim gate can never drift apart.
+const BOW_KINDS = ['bow', 'spirit_bow'];
+
+// Bows have no range stat: their arrows fly to the first character or wall.
+export function isBow(item) {
+  return !!item && BOW_KINDS.includes(item.kind);
+}
+
+export function isRangedWeapon(item) {
+  return !!item && item.type === 'weapon' && (isBow(item) || (item.range > 1));
+}
+
 export function canAutoAim(item) {
   if (!item) return false;
   return item.type === 'wand'
     || item.kind === 'staff'
     || item.type === 'throwable'
     || item.throw_behavior === 'missile'
-    || (item.type === 'weapon' && item.range && item.range > 1);
+    || isRangedWeapon(item);
 }
 
 // Actions that fire a projectile/missile at a chosen tile and thus support

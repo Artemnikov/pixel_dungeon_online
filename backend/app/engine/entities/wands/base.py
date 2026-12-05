@@ -8,6 +8,7 @@ from typing import ClassVar, List, Optional
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.base import _charm_value
 from app.engine.entities.buffs import is_rooted
+from app.engine.entities.degrade import degraded_level
 
 
 class ZapContext:
@@ -219,7 +220,7 @@ class Wand(ItemBase):
     def buffed_lvl(self) -> int:
         # Transient _empower_bonus (set by the engine during a ScrollEmpower
         # empowered zap, SPD Wand.java:400-402) raises the effective level.
-        return max(0, self.level) + getattr(self, "_empower_bonus", 0)
+        return max(0, degraded_level(self, self.level)) + getattr(self, "_empower_bonus", 0)
 
     def get_reach(self) -> int:
         return self.range

@@ -3,6 +3,7 @@
 """Buffs that scale `Char.hit()` accuracy/evasion and `Char.attack()`
 damage. Each hook truncates like the step it replaces, in priority order."""
 
+from app.engine.entities import degrade
 from app.engine.entities.buff_type import BuffType, register
 from app.engine.systems import combat as C
 
@@ -91,6 +92,13 @@ class Vulnerable(BuffType):
 class Degrade(BuffType):
     """Degrade: 15% less damage dealt."""
     key = "degrade"
+
+    def on_attach(self, entity, buff):
+        if hasattr(entity, "belongings"):
+            degrade.track(entity)
+
+    def on_detach(self, entity, buff):
+        degrade.untrack(entity)
 
     def damage_dealt_mult(self, attacker, buff, dmg):
         return int(dmg * C.DEGRADE_DAMAGE_MULTIPLIER)

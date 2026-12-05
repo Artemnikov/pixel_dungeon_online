@@ -288,7 +288,6 @@ def test_the_spirit_bow_with_projecting_shoots_past_a_wall(either):
     p = _hero(g, "huntress")
     bow = next(i for i in p.belongings.all_items() if isinstance(i, SpiritBow))
     bow.enchantment = "projecting"
-    assert bow.get_reach() == bow.range
     _wall_between(floor, 4)
     mob = _mob(g, floor, x=6)
     _throw(g, p, bow, 6)

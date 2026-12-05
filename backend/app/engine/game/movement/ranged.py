@@ -6,6 +6,7 @@ Auto-aim, ballistica line-of-fire resolution, damage roll, per-wand post-zap
 effects and thrown-item consumption.
 """
 
+import random
 import time
 from typing import Optional
 
@@ -18,15 +19,16 @@ from app.engine.entities.wands import Wand, ZapContext
 from app.engine.entities.mobs import Goo
 from app.engine.entities.player import Player, Weapon, hurt_warning_sound
 from app.engine.entities.rings import furor_multiplier
+from app.engine.entities.trinkets import WondrousResin, trinket_level
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle
 from app.engine.game.ai_goo import _goo_add_locked_floor_time
 from app.engine.game.buff_types.mage import use_scroll_empower, wand_empower_roll
 from app.engine.entities.weapons.weapon_enchants import generic_proc_chance_multiplier
 from app.engine.game.buff_types.warrior import java_round
 from app.engine.game.constants import PROJECTING_THROW_REACH, SCROLL_EMPOWER_LEVEL_BONUS
-from app.engine.game.missile_weapons import identify_by_use, wear_on_hit
+from app.engine.game.missile_weapons import cast_delay, identify_by_use, wear_on_hit
+from app.engine.game.wand_proc import wand_proc, wand_refusal
 from app.engine.game.sniper import SniperShot, apply_snipers_mark, roll_special
-from app.engine.game.wand_proc import wand_proc
 from app.engine.systems.ballistica import ballistica_trace
 from app.engine.systems.combat import _dispel_stealth, resolve_ranged_attack, resolve_zap
 
@@ -152,9 +154,12 @@ class RangedAttackMixin:
         if is_staff and staff_wand is None:
             return None
 
-        if effective_wand is not None and effective_wand.charges <= 0 and not wild_magic:
-            self.refund_hero_turn(player)
-            return None
+        if effective_wand is not None and not wild_magic:
+            refusal = wand_refusal(player, effective_wand)
+            if refusal is not None:
+                self.add_event("MESSAGE", {"text": refusal}, player_id=player.id)
+                self.refund_hero_turn(player)
+                return None
 
         current_time = time.time()
         cooldown = 1.0
@@ -167,6 +172,8 @@ class RangedAttackMixin:
         cooldown /= speed
         if special is not None:
             cooldown = 0.0
+        else:
+            cooldown = cast_delay(self, player, item, cooldown, target_x, target_y, target_entity_id)
         # Shuriken.castDelay: instant while no ShurikenInstantTracker is up;
         # the instant throw starts a 20-turn tracker (1 less: it was instant).
         shuriken_instant = isinstance(item, Shuriken) and not player.has_buff("shuriken_instant_tracker")
@@ -236,7 +243,7 @@ class RangedAttackMixin:
         else:
             aimed = Position(x=target_x, y=target_y)
             target_x, target_y, projected = self._throw_landing(player, item, floor, target_x, target_y)
-            if (is_weapon or is_bow) and (dist > item.get_reach()
+            if (is_weapon or is_bow) and ((not is_bow and dist > item.get_reach())
                                           or not (projected or self._is_in_los(player.pos, aimed, floor_id=floor_id))):
                 return None
 
@@ -491,6 +498,11 @@ class RangedAttackMixin:
         if wild_magic:
             effective_wand._empower_bonus = 0
         elif is_wand or is_staff:
+            if not effective_wand.cursed:
+                extra = WondrousResin.extra_curse_effect_chance(trinket_level(player, "wondrous_resin"))
+                if random.random() < extra:
+                    fire_cursed_wand(self, player, effective_wand, target_x, target_y,
+                                     consume_charge=False, force_positive=True)
             # SPD Invisibility.dispel(): every zap breaks invisibility, even
             # one aimed at empty ground (entity hits already dispel in the
             # ranged resolver).

@@ -139,6 +139,9 @@ def press_cell(floor: FloorState, pos: Tuple[int, int], trampler: Optional[Entit
         "triggered_plant": None,
     }
 
+    if getattr(trampler, "flying", False):
+        return result
+
     tile = floor.grid[pos[1]][pos[0]]
 
     # --- Trample grass ------------------------------------------------------

@@ -9,6 +9,7 @@ from typing import Annotated, ClassVar, Literal, Optional, List, Dict, Tuple, Un
 
 from pydantic import BaseModel, Field, PrivateAttr, computed_field, model_validator, SerializeAsAny
 
+from app.engine.entities.degrade import degraded_level
 from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
@@ -81,7 +82,7 @@ class KindOfWeapon(EquipableItem):
     def buffed_lvl(self) -> int:
         # SPD's weapon.buffedLvl(): proc formulas never see a negative
         # (cursed/degraded) level.
-        return max(0, self.level)
+        return max(0, degraded_level(self, self.level))
 
     def get_reach(self) -> int:
         # Projecting enchant: +1 to missile throw range / melee reach.
@@ -173,7 +174,6 @@ def make_named_melee_weapon(name: str, level: int = 0, **kwargs) -> MeleeWeapon:
 class Bow(KindOfWeapon):
     kind: Literal["bow"] = "bow"
     name: str = "Bow"
-    range: int = 6
     projectile_type: str = "arrow"
     DESC: ClassVar[str] = "A ranged weapon that fires arrows at distant foes. Equip it, then target an enemy to shoot."
 
@@ -183,7 +183,6 @@ class SpiritBow(KindOfWeapon):
     name: str = "Spirit Bow"
     unique: bool = True
     bones: bool = False
-    range: int = 6
     projectile_type: str = "spirit_arrow"
     attack_cooldown: float = 1.0
     acc_factor: float = 1.0
@@ -208,9 +207,6 @@ class SpiritBow(KindOfWeapon):
 
     def is_upgradable(self) -> bool:
         return False
-
-    def get_reach(self) -> int:
-        return self.range
 
     def _info_lines(self, player: Optional["Player"] = None) -> List[str]:
         lines = []
@@ -494,7 +490,7 @@ class Armor(EquipableItem):
     seal: Optional[BrokenSeal] = None
 
     def buffed_lvl(self) -> int:
-        return max(0, self.level)
+        return max(0, degraded_level(self, self.level))
 
     def actions(self, player: Optional["Player"] = None) -> List[str]:
         base = super().actions(player)

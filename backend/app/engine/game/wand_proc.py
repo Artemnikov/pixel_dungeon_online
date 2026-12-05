@@ -21,3 +21,12 @@ def wand_proc(game, hero, wand, target, charges_used: Optional[int] = None) -> N
     hero.talents.fire("on_wand_proc", game, target, level, charges_used)
     if not isinstance(target, Player) and hero.subclass_info.subclass == Subclass.WARLOCK:
         try_soul_mark(hero, target, level, charges_used)
+
+
+def wand_refusal(hero, wand) -> Optional[str]:
+    """`Wand.tryToZap`: why a zap is refused (magic immunity, too few charges), or None."""
+    if hero.has_buff("magic_immune"):
+        return "Your wand fizzles; you cannot use wands while magic immune."
+    if wand.charges < wand.charges_per_cast():
+        return "Your wand fizzles; it must not have enough charge."
+    return None

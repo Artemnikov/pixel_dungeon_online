@@ -7749,7 +7749,7 @@
           "type": "integer"
         },
         "range": {
-          "default": 6,
+          "default": 1,
           "type": "integer"
         },
         "attack_cooldown": {
@@ -32975,7 +32975,7 @@
           "type": "integer"
         },
         "range": {
-          "default": 6,
+          "default": 1,
           "type": "integer"
         },
         "attack_cooldown": {

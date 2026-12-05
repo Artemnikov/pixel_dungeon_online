@@ -444,6 +444,11 @@ class Player(Entity):
     _moved_this_turn: bool = False
 
     @property
+    def flying(self) -> bool:
+        """`Char.flying`: only `Levitation` lifts a hero off the ground."""
+        return self.has_buff("levitation")
+
+    @property
     def is_active(self) -> bool:
         """True if the player is alive, not downed, and not AFK."""
         return self.is_alive and not self.is_downed and not self.is_afk
@@ -1179,12 +1184,8 @@ class Player(Entity):
         delay = 1.0
         weapon = None if self.has_buff("unarmed_ability_tracker") else self.belongings.attacking_weapon()
         if weapon is not None:
-            delay = getattr(weapon, "attack_cooldown", 1.0)
-            aug = getattr(weapon, "augment", None)
-            if aug == "speed":
-                delay *= 2.0 / 3.0
-            elif aug == "damage":
-                delay *= 5.0 / 3.0
+            from app.engine.game.buff_types.weapon_abilities import augment_delay
+            delay = augment_delay(weapon, getattr(weapon, "attack_cooldown", 1.0))
             str_req = getattr(weapon, "strength_requirement", 10)
             encumbrance = str_req - self.get_effective_strength()
             if encumbrance > 0:

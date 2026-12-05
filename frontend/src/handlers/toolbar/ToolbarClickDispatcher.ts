@@ -3,6 +3,7 @@ import {
   isDuelistFinisherArmed,
   isTargetingArmedForItem,
 } from '../../game/targetingMode';
+import { isRangedWeapon } from '../../game/targetingModeInfo';
 import {
   buildWeaponSkillContext,
   type DuelistStats,
@@ -147,12 +148,12 @@ export class EquippableWeaponClickHandler implements IToolbarClickHandler {
     const isEquipped = ctx.equippedItems?.weapon?.id === item.id;
     if (!isEquipped) {
       ctx.equipItem(item.id);
-      if (item.range && item.range > 1) {
+      if (isRangedWeapon(item)) {
         ctx.setTargetingMode(item.id);
       } else {
         ctx.setTargetingMode(false);
       }
-    } else if (item.range && item.range > 1) {
+    } else if (isRangedWeapon(item)) {
       // Functional update: React setState supports updaters; toggles armed/unarmed.
       ctx.setTargetingMode((prev: unknown) => !prev);
     }

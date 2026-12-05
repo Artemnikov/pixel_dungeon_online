@@ -123,7 +123,7 @@ test('duelist weapon with insufficient charges is consumed without firing', () =
 
 test('duelist bow (no melee skill) falls through to ranged auto-aim', () => {
   const dispatcher = new ToolbarDoubleClickDispatcher();
-  const bow = item({ type: 'weapon', name: 'Bow', kind: 'bow', default_action: 'SHOOT', range: 6, attack_cooldown: 0.4 });
+  const bow = item({ type: 'weapon', name: 'Bow', kind: 'bow', default_action: 'SHOOT', range: 1, attack_cooldown: 0.4 });
   const { ctx, sent } = makeCtx({
     myStats: { classType: 'duelist', weaponCharge: 1 },
     equippedItems: { weapon: bow },
@@ -132,6 +132,17 @@ test('duelist bow (no melee skill) falls through to ranged auto-aim', () => {
   assert.equal(dispatcher.dispatch(bow, ctx), true);
   assert.deepEqual(sent, [
     { type: 'RANGED_ATTACK', item_id: 'i1', target_x: 12, target_y: 10, target_entity_id: 'm1' },
+  ]);
+});
+
+test('a bow auto-aims an enemy at any distance (bows have no range stat)', () => {
+  const dispatcher = new ToolbarDoubleClickDispatcher();
+  const bow = item({ type: 'weapon', name: 'Spirit Bow', kind: 'spirit_bow', default_action: 'SHOOT', range: 1, attack_cooldown: 1 });
+  const { ctx, sent } = makeCtx({ equippedItems: { weapon: bow } });
+  withCombatScene(ctx, { mobX: 40, mobY: 10 });
+  assert.equal(dispatcher.dispatch(bow, ctx), true);
+  assert.deepEqual(sent, [
+    { type: 'RANGED_ATTACK', item_id: 'i1', target_x: 40, target_y: 10, target_entity_id: 'm1' },
   ]);
 });
 

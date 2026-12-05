@@ -26,6 +26,8 @@ test('canAutoAim: wand, staff, throwable, missile, ranged weapon', () => {
   assert.equal(canAutoAim(item({ type: 'throwable' })), true);
   assert.equal(canAutoAim(item({ type: 'weapon', throw_behavior: 'missile' })), true);
   assert.equal(canAutoAim(item({ type: 'weapon', range: 5 })), true);
+  assert.equal(canAutoAim(item({ type: 'weapon', kind: 'bow', range: 1 })), true);
+  assert.equal(canAutoAim(item({ type: 'weapon', kind: 'spirit_bow', range: 1 })), true);
 });
 
 test('canAutoAim: melee weapons, seeds, bags and missing items do not', () => {
@@ -50,7 +52,7 @@ test('canAutoAimFromQuickbar: only from-quickbar shoot actions with auto-aim ite
 });
 
 test('canAutoAimFromQuickbar: string mode (Bow) is always quickbar-armed and auto-aims', () => {
-  const items = { bow: item({ type: 'weapon', range: 6 }), sword: item({ type: 'weapon', range: 1 }), ghost: null };
+  const items = { bow: item({ type: 'weapon', kind: 'bow', range: 1 }), sword: item({ type: 'weapon', range: 1 }), ghost: null };
   assert.equal(canAutoAimFromQuickbar('bow', items), true);
   assert.equal(canAutoAimFromQuickbar('sword', items), false);
   assert.equal(canAutoAimFromQuickbar('ghost', items), false);

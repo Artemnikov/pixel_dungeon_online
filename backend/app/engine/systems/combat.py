@@ -4,7 +4,7 @@ import time
 from typing import Callable, Optional, TYPE_CHECKING
 
 from app.engine.entities.buffs import buff_hooks, fold_buffs
-from app.engine.entities.items.equip import MissileWeapon, SpiritBow, Staff
+from app.engine.entities.items.equip import MeleeWeapon, MissileWeapon, SpiritBow, Staff
 from app.engine.entities.talent_enum import Subclass
 from app.engine.game.ascension import asc_mod
 from app.engine.game.constants import (
@@ -128,6 +128,15 @@ def _dispel_stealth(attacker: "Entity") -> None:
         attacker.invisible = 0
 
 
+def _wielded_melee_weapon(attacker: "Entity"):
+    """The melee weapon whose `damageRoll` the hero's swing uses (None when unarmed)."""
+    belongings = getattr(attacker, "belongings", None)
+    if belongings is None or attacker.has_buff("unarmed_ability_tracker"):
+        return None
+    weapon = belongings.attacking_weapon()
+    return weapon if isinstance(weapon, MeleeWeapon) else None
+
+
 def _roll_damage(attacker: "Entity", result: dict, defender: Optional["Entity"] = None, item=None) -> int:
     """Roll base damage, applying surprise damage floor if applicable. `item`
     is a thrown weapon or bow rolling its own range instead of the wielded one."""
@@ -144,8 +153,11 @@ def _roll_damage(attacker: "Entity", result: dict, defender: Optional["Entity"] 
             diff = dmg_max - dmg_min
             dmg_min = dmg_min + int(diff * floor)
 
+    from app.engine.game.buff_types.weapon_abilities import augment_damage
+    weapon = item if item is not None else _wielded_melee_weapon(attacker)
+
     def reroll() -> int:
-        return attacker.adjust_damage_roll(random.randint(dmg_min, dmg_max))
+        return attacker.adjust_damage_roll(augment_damage(weapon, random.randint(dmg_min, dmg_max)))
 
     dmg_roll = reroll()
     for _p, _s, bt, buff in tuple(buff_hooks(attacker, "attack_damage_roll")):

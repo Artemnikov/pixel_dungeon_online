@@ -19,6 +19,7 @@ from app.engine.entities.mobs import (
 from app.engine.entities.mobs.sewers import SpdRat
 from app.engine.entities.wandmaker_quest import NewbornFireElemental
 from app.engine.game.constants import AUTO_MOVE_INTERVAL, GAME_MODE_TURNBASED, SURPRISE_WINDOW_SECONDS
+from app.engine.game.ally_pathing import ally_step_to
 from app.engine.game.floor_state import FloorState
 from app.engine.game.ai_demon_spawner import _update_demon_spawner
 from app.engine.game.ai_rat_king import _update_rat_king
@@ -259,7 +260,7 @@ class MobAIDispatchMixin:
                 return
             if ally.pos.x != dx or ally.pos.y != dy:
                 move_times[ally.id] = now
-                step = self._get_next_step_to(ally.pos, Position(x=dx, y=dy), floor_id=floor_id, flying=getattr(ally, "flying", False))
+                step = ally_step_to(self, ally, floor, floor_id, Position(x=dx, y=dy))
                 if step:
                     self.move_entity(ally.id, step[0], step[1])
                 return
@@ -287,7 +288,7 @@ class MobAIDispatchMixin:
                 ady = (target.pos.y > ally.pos.y) - (target.pos.y < ally.pos.y)
                 self.move_entity(ally.id, adx, ady)
             else:
-                step = self._get_next_step_to(ally.pos, target.pos, floor_id=floor_id, flying=getattr(ally, "flying", False))
+                step = ally_step_to(self, ally, floor, floor_id, target.pos, hunting=True)
                 if step:
                     self.move_entity(ally.id, step[0], step[1])
             return
@@ -304,7 +305,7 @@ class MobAIDispatchMixin:
             if owner is not None and owner.floor_id == floor_id:
                 if self._get_distance(ally.pos, owner.pos) > 1:
                     move_times[ally.id] = now
-                    step = self._get_next_step_to(ally.pos, owner.pos, floor_id=floor_id, flying=getattr(ally, "flying", False))
+                    step = ally_step_to(self, ally, floor, floor_id, owner.pos)
                     if step:
                         self.move_entity(ally.id, step[0], step[1])
 

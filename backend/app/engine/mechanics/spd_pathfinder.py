@@ -1,7 +1,8 @@
 # Copyright (C) 2026 ArtemNikov
 #
 """Port of the parts of SPD `com.watabou.utils.PathFinder` that mob retreat
-(`Mob.getFurther` -> `Dungeon.flee` -> `PathFinder.getStepBack`) needs.
+(`Mob.getFurther` -> `Dungeon.flee` -> `PathFinder.getStepBack`) and mob
+approach (`Mob.getCloser` -> `PathFinder.find`) need.
 
 Cells are flat indices `x + y * width`; `passable` is a flat list of bools.
 """
@@ -73,6 +74,25 @@ def _build_distance_map_to_goals(g: _Grid, frm: int, goals: List[bool],
                 queue.append(n)
                 distance[n] = next_distance
     return found
+
+
+def find_path(width: int, height: int, frm: int, to: int, passable: List[bool]) -> Optional[List[int]]:
+    """`PathFinder.find`: the cells from `frm` (exclusive) to `to`, or None when unreachable."""
+    g = _Grid(width, height)
+    distance = [_MAX] * g.size
+    if not _build_distance_map_to_goals(g, frm, [i == to for i in range(g.size)], passable, distance):
+        return None
+    path = []
+    step = frm
+    while step != to:
+        best, best_d = step, distance[step]
+        for off in g.dir:
+            n = step + off
+            if 0 <= n < g.size and distance[n] < best_d:
+                best, best_d = n, distance[n]
+        step = best
+        path.append(step)
+    return path
 
 
 def get_step_back(width: int, height: int, cur: int, frm: int, look_ahead: int,

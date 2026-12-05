@@ -5,7 +5,8 @@
 
 import math
 
-from app.engine.entities.items.equip import SpiritBow
+from app.engine.entities.items.equip import MissileWeapon, SpiritBow
+from app.engine.game.buff_types.weapon_abilities import augment_delay
 from app.engine.game.mage_ability_base import hero_damage_int_range
 
 from app.engine.game.constants import (
@@ -15,11 +16,24 @@ from app.engine.game.constants import (
     MISSILE_USES_LEVEL_FACTOR,
 )
 
-_AUGMENT_DELAY = {"speed": 2.0 / 3.0, "damage": 5.0 / 3.0}
-
 
 def _round(value: float) -> int:
     return math.floor(value + 0.5)
+
+
+def aims_at_char(game, player, tx: int, ty: int, target_entity_id=None) -> bool:
+    """`MissileWeapon.castDelay`: a throw is slowed by the weapon only when a character is at the cell."""
+    if target_entity_id is not None:
+        return True
+    floor = game._get_or_create_floor(player.floor_id)
+    return game._entity_at(floor, player.floor_id, tx, ty, player.id) is not None
+
+
+def cast_delay(game, player, item, base: float, tx: int, ty: int, target_entity_id=None) -> float:
+    """`MissileWeapon.castDelay`: the augment's share of the delay of a shot at a character."""
+    if isinstance(item, (SpiritBow, MissileWeapon)) and aims_at_char(game, player, tx, ty, target_entity_id):
+        return augment_delay(item, base)
+    return base
 
 
 def item_damage_range(attacker, item) -> tuple:
@@ -45,7 +59,7 @@ def durability_per_use(item, hero) -> float:
 
     usages = item.base_uses() * MISSILE_USES_LEVEL_FACTOR ** item.level
     usages = hero.talents.fold("missile_uses", usages)
-    usages /= _AUGMENT_DELAY.get(item.augment, 1.0)
+    usages /= augment_delay(item, 1.0)
     usages *= 1.2 ** ring_bonus(hero, "aim")
     if usages >= MISSILE_UNBREAKABLE_USES:
         return 0.0

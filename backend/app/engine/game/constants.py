@@ -715,6 +715,7 @@ BRAWLERS_STANCE_MIN_TURNS = 50
 
 # --- Duelist melee weapon abilities (items/weapon/melee/*.java)
 WEAPON_AUGMENT_DAMAGE_FACTOR = {"speed": 0.7, "damage": 1.5}
+WEAPON_AUGMENT_DELAY_FACTOR = {"speed": 2 / 3, "damage": 5 / 3}
 CLEAVE_TRACKER_DURATION = 4.0
 CLEAVE_BOOST = {"Worn Shortsword": 3, "Shortsword": 4, "Sword": 5, "Longsword": 6, "Greatsword": 7}
 SPIKE_BOOST = {"Spear": (9, 2.0), "Glaive": (12, 2.5)}
@@ -762,3 +763,6 @@ DIRECTED_POWER_PER_TARGET_POINT = 0.30
 ELEMENTAL_STRIKE_BLOB_VOLUME = 8
 FEINT_HASTE_PER_POINT = 2.0
 FEINT_VULNERABLE_PER_POINT = 2.0
+
+# Mob.getCloser: a hunting mob takes the shortest route through other characters when going around them costs more than this multiple.
+ALLY_HUNTING_DETOUR_FACTOR = 2

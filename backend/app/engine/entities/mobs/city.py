@@ -27,7 +27,6 @@ class Succubus(MobEntity):
     dr_max: int = 10
     exp: int = 12
     max_lvl: int = 25
-    flying: bool = True
     view_distance: int = 6
     properties: List[str] = ["DEMONIC"]
     loot_table: List[DropEntry] = [

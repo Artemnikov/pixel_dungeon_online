@@ -993,7 +993,7 @@ def test_a_speed_augmented_bow_fires_a_volley_of_three_half_damage_arrows(snipin
     _bow(p).augment = "speed"
     mob = _marked(g, floor, p, monkeypatch=monkeypatch)
     assert g.trigger_snipers_mark(p.id) is True
-    assert mob.hp == 500 - 3 * 5
+    assert mob.hp == 500 - 3 * 4
 
 
 def test_a_volley_stops_when_the_target_dies(sniping, monkeypatch):
@@ -1009,7 +1009,7 @@ def test_a_damage_augmented_bow_fires_a_sniper_shot_that_scales_with_distance(sn
     _bow(p).augment = "damage"
     mob = _marked(g, floor, p, x=9, monkeypatch=monkeypatch)
     assert g.trigger_snipers_mark(p.id) is True
-    assert mob.hp == 500 - round(10 * 1.2 * 1.125 ** 3)
+    assert mob.hp == 500 - round(15 * 1.2 * 1.125 ** 3)
 
 
 def test_a_sniper_shot_multiplier_caps_at_triple():
