@@ -481,6 +481,21 @@ def handle_select_stone_target(
     game.select_stone_target(player_id, message.stone_id, message.item_id)
 
 
+@dispatcher.register(msg.SelectDartSeed)
+def handle_select_dart_seed(game: GameInstance, player_id: str, message: msg.SelectDartSeed):
+    game.select_dart_seed(player_id, message.dart_id, message.seed_id)
+
+
+@dispatcher.register(msg.TipDarts)
+def handle_tip_darts(game: GameInstance, player_id: str, message: msg.TipDarts):
+    game.tip_darts(player_id, message.dart_id, message.seed_id, message.all)
+
+
+@dispatcher.register(msg.CleanDarts)
+def handle_clean_darts(game: GameInstance, player_id: str, message: msg.CleanDarts):
+    game.clean_darts(player_id, message.dart_id, message.all)
+
+
 @dispatcher.register(msg.StoneIntuitionChooseItem)
 def handle_stone_intuition_choose_item(
     game: GameInstance, player_id: str, message: msg.StoneIntuitionChooseItem

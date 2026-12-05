@@ -4,6 +4,7 @@ import useKeyboardControls from '../input/useKeyboardControls';
 import useCanvasControls from '../input/useCanvasControls';
 import useScaledCursor from '../input/useScaledCursor';
 import { resolveTapAction } from '../input/resolveTap';
+import { isLevitating } from '../pathfinding/passableLookup';
 import * as movementPredictor from '../net/movementPredictor';
 import { defaultMoveResultDispatcher } from '../net/movement/MoveResultDispatcher';
 import { startLocalPlayerMeleeAnim } from '../net/events/combat';
@@ -117,7 +118,7 @@ export default function useInputHooks({
       const myPlayer = entitiesRef.current.players[myPlayerIdRef.current];
       if (myPlayer?.is_downed || myPlayer?.is_alive === false) return;
       const playerTile = myPlayer ? (myPlayer.targetPos || myPlayer.renderPos) : null;
-      const action = resolveTapAction({ tileX, tileY, playerTile, mobs: entitiesRef.current.mobs, players: entitiesRef.current.players, grid: gridRef.current, playerFaction: myPlayer?.faction, talentLevels: talentLevelsRef.current });
+      const action = resolveTapAction({ tileX, tileY, playerTile, mobs: entitiesRef.current.mobs, players: entitiesRef.current.players, grid: gridRef.current, playerFaction: myPlayer?.faction, talentLevels: talentLevelsRef.current, flying: isLevitating(myPlayer) });
       if (action.type === 'OPEN_ALCHEMY') {
         onOpenAlchemyRef.current();
         return;

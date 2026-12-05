@@ -229,6 +229,10 @@ from app.engine.entities.runestones import (
     StoneOfAggression, StoneOfFlock, StoneOfShock, StoneOfFear,
     StoneOfIntuition, StoneOfAugmentation, StoneOfDetectMagic, StoneOfEnchantment,
 )  # noqa: E402
+from app.engine.entities.items.darts import (
+    Dart, RotDart, IncendiaryDart, AdrenalineDart, HealingDart, ChillingDart, ShockingDart, PoisonDart,
+    CleansingDart, ParalyticDart, HolyDart, DisplacingDart, BlindingDart,
+)  # noqa: E402
 from app.engine.entities.items.bombs import (
     Bomb, Firebomb, FrostBomb, SmokeBomb, FlashBangBomb, HolyBomb,
     RegrowthBomb, WoollyBomb, Noisemaker, ArcaneBomb, ShrapnelBomb, MetalShard,
@@ -237,6 +241,8 @@ from app.engine.entities.items.bombs import (
 AnyItem = Annotated[
     Union[
         MeleeWeapon, Dagger, WornShortsword, Bow, SpiritBow, Staff, MissileWeapon, Shuriken, ThrowingKnife,
+        Dart, RotDart, IncendiaryDart, AdrenalineDart, HealingDart, ChillingDart, ShockingDart, PoisonDart,
+        CleansingDart, ParalyticDart, HolyDart, DisplacingDart, BlindingDart,
         Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Ring, RingOfAccuracy, RingOfEvasion, RingOfHaste, RingOfFuror,
         RingOfMight, RingOfTenacity, RingOfEnergy, RingOfArcana, RingOfSharpshooting,
         RingOfForce, RingOfElements, RingOfWealth,

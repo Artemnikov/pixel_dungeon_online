@@ -97,11 +97,12 @@ def _refresh_mirror_image_stats(
     clone.defense_skill = (base_evasion + hero_evasion) // 2
 
     # --- DR: super.drRoll() + weapon.defenseFactor / 2 ---
+    from app.engine.entities.degrade import degraded_level
     from app.engine.entities.items.equip import KindOfWeapon
     w = getattr(getattr(owner, "belongings", None), "weapon", None)
     weapon_dr_half = 0
     if isinstance(w, KindOfWeapon):
-        weapon_dr_half = (w.dr_bonus_base + w.dr_bonus_per_lvl * w.level) // 2
+        weapon_dr_half = (w.dr_bonus_base + w.dr_bonus_per_lvl * degraded_level(w, w.level)) // 2
     clone.dr_min = max(0, weapon_dr_half)
     clone.dr_max = max(1, 2 + weapon_dr_half)
 

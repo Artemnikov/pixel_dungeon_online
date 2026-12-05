@@ -44,6 +44,7 @@ from app.engine.game.constants import (
     TIME_TO_REST,
     TIME_TO_SEARCH,
     TIME_TO_THROW,
+    TIME_TO_TIP_DARTS,
     TIME_TO_UNLOCK,
     TIME_TO_WAIT,
     TIME_TO_ZAP,
@@ -137,6 +138,8 @@ _ITEM_ACTION_COSTS: Dict[str, float] = {
     "EQUIP": TIME_TO_EQUIP,
     "UNEQUIP": TIME_TO_EQUIP,
     "DROP": TIME_TO_DROP,
+    "TIP": 0.0,
+    "CLEAN": 0.0,
     "AFFIX": 0.0,
     "DETACH_SEAL": 0.0,
     "END": 0.0,
@@ -495,6 +498,16 @@ _BUILDERS: Dict[str, Builder] = {
         lambda g, p, m: g.select_stone_target(p.id, m.stone_id, m.item_id),
         "USE",
     ),
+    _msg_type(msg.TipDarts): _refusable(
+        TIME_TO_TIP_DARTS,
+        lambda g, p, m: g.tip_darts(p.id, m.dart_id, m.seed_id, m.all),
+        "TIP",
+    ),
+    _msg_type(msg.CleanDarts): _refusable(
+        TIME_TO_TIP_DARTS,
+        lambda g, p, m: g.clean_darts(p.id, m.dart_id, m.all),
+        "CLEAN",
+    ),
     _msg_type(msg.StoneIntuitionGuess): _action(
         TIME_TO_ABILITY,
         lambda g, p, m: g.stone_intuition_guess(
@@ -531,6 +544,7 @@ _FREE_MENUS: Dict[str, tuple] = {
         "ARMOR",
     ),
     _msg_type(msg.SwapWeapons): (lambda g, p, m: g.swap_weapons(p.id), "SWAP"),
+    _msg_type(msg.SelectDartSeed): (lambda g, p, m: g.select_dart_seed(p.id, m.dart_id, m.seed_id), "TIP"),
     _msg_type(msg.MetamorphChoose): (
         lambda g, p, m: g.metamorph_choose(p.id, m.talent),
         "METAMORPH",

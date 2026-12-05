@@ -393,6 +393,10 @@ class MissileWeapon(KindOfWeapon):
     available_uses_to_id: float = Field(default=MISSILE_USES_TO_ID / 2, exclude=True)
     _parent: Optional["MissileWeapon"] = PrivateAttr(default=None)
 
+    def buffed_lvl(self) -> int:
+        """`MissileWeapon.buffedLvl`: a weapon thrown from a stack reads the stack's level."""
+        return self._parent.buffed_lvl() if self._parent is not None else super().buffed_lvl()
+
     def base_uses(self) -> float:
         return MISSILE_BASE_USES.get(self.name, MISSILE_DEFAULT_BASE_USES)
 

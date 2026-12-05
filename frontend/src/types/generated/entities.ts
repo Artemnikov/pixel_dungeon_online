@@ -151,6 +151,19 @@ export interface Player {
     | MissileWeapon
     | Shuriken
     | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -365,6 +378,19 @@ export interface Player {
         | MissileWeapon
         | Shuriken
         | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -580,6 +606,19 @@ export interface Player {
         | MissileWeapon
         | Shuriken
         | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -848,6 +887,19 @@ export interface Belongings {
         | MissileWeapon
         | Shuriken
         | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1063,6 +1115,19 @@ export interface Belongings {
         | MissileWeapon
         | Shuriken
         | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1278,6 +1343,19 @@ export interface Belongings {
         | MissileWeapon
         | Shuriken
         | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1493,6 +1571,19 @@ export interface Belongings {
         | MissileWeapon
         | Shuriken
         | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1708,6 +1799,19 @@ export interface Belongings {
         | MissileWeapon
         | Shuriken
         | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1923,6 +2027,19 @@ export interface Belongings {
         | MissileWeapon
         | Shuriken
         | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -2156,6 +2273,19 @@ export interface Bag {
     | MissileWeapon
     | Shuriken
     | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -2680,6 +2810,422 @@ export interface ThrowingKnife {
   enchantment: string | null;
   augment: string | null;
   projectile_type: string;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface Dart {
+  kind: "dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface RotDart {
+  kind: "rot_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface IncendiaryDart {
+  kind: "incendiary_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface AdrenalineDart {
+  kind: "adrenaline_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface HealingDart {
+  kind: "healing_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface ChillingDart {
+  kind: "chilling_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface ShockingDart {
+  kind: "shocking_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface PoisonDart {
+  kind: "poison_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface CleansingDart {
+  kind: "cleansing_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface ParalyticDart {
+  kind: "paralytic_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface HolyDart {
+  kind: "holy_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface DisplacingDart {
+  kind: "displacing_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+export interface BlindingDart {
+  kind: "blinding_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
   surprise_damage_floor: number;
   acc_factor: number;
   dr_bonus_base: number;
@@ -5616,6 +6162,19 @@ export interface LostBackpack {
     | MissileWeapon
     | Shuriken
     | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6356,6 +6915,19 @@ export interface Chest {
     | MissileWeapon
     | Shuriken
     | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6590,6 +7162,19 @@ export interface VelvetPouch {
     | MissileWeapon
     | Shuriken
     | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6822,6 +7407,19 @@ export interface ScrollHolder {
     | MissileWeapon
     | Shuriken
     | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -7054,6 +7652,19 @@ export interface MagicalHolster {
     | MissileWeapon
     | Shuriken
     | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -7286,6 +7897,19 @@ export interface PotionBandolier {
     | MissileWeapon
     | Shuriken
     | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor

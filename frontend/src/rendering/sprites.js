@@ -20,6 +20,20 @@ export const ITEM_SPRITES = {
   // Weapons — [col,row] per docs/spd_items/07-item-sprites.md §1.
   // More-specific multi-word keys must precede shorter keys they contain
   // (e.g. "Worn Shortsword" before "Shortsword"/"Sword", "Battle Axe" before "Axe").
+  // Darts — DARTS = xy(1,11) = idx 176 -> row 10. Tipped names precede the plain "Dart".
+  "Rot Dart":         [1, 10],  // ROT_DART
+  "Incendiary Dart":  [2, 10],  // INCENDIARY_DART
+  "Adrenaline Dart":  [3, 10],  // ADRENALINE_DART
+  "Healing Dart":     [4, 10],  // HEALING_DART
+  "Chilling Dart":    [5, 10],  // CHILLING_DART
+  "Shocking Dart":    [6, 10],  // SHOCKING_DART
+  "Poison Dart":      [7, 10],  // POISON_DART
+  "Cleansing Dart":   [8, 10],  // CLEANSING_DART
+  "Paralytic Dart":   [9, 10],  // PARALYTIC_DART
+  "Holy Dart":        [10, 10], // HOLY_DART
+  "Displacing Dart":  [11, 10], // DISPLACING_DART
+  "Blinding Dart":    [12, 10], // BLINDING_DART
+  "Dart":             [0, 10],  // DART
   "Throwable Dagger": [2, 9],   // THROWING_KNIFE (MISSILE_WEP+2)
   "Throwing":         [2, 9],
   "Worn Key":         [10, 3],  // WORN_KEY (MISC_CONSUMABLE+10 = idx 58) — before "Worn"
@@ -301,6 +315,19 @@ const PLACEHOLDER_TYPE_BY_KIND_PREFIX = [
   ['stone', 'throwable'],
   ['boomerang', 'throwable'],
   ['throwing_knife', 'throwable'],
+  ['dart', 'throwable'],
+  ['rot_dart', 'throwable'],
+  ['incendiary_dart', 'throwable'],
+  ['adrenaline_dart', 'throwable'],
+  ['healing_dart', 'throwable'],
+  ['chilling_dart', 'throwable'],
+  ['shocking_dart', 'throwable'],
+  ['poison_dart', 'throwable'],
+  ['cleansing_dart', 'throwable'],
+  ['paralytic_dart', 'throwable'],
+  ['holy_dart', 'throwable'],
+  ['displacing_dart', 'throwable'],
+  ['blinding_dart', 'throwable'],
   ['seed', 'seed'],
   ['mystery_meat', 'food'],
   ['berry', 'food'],

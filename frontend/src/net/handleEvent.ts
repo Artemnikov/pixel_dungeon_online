@@ -76,6 +76,7 @@ export function handleEvent(event: GameEvent, ctx: HandlerCtx): void {
     onGhostQuestComplete: ctx.onGhostQuestComplete,
     onScrollSelectTarget: ctx.onScrollSelectTarget,
     onStoneSelectTarget: ctx.onStoneSelectTarget,
+    onDartOptions: ctx.onDartOptions,
     onStoneIntuitionPickItem: ctx.onStoneIntuitionPickItem,
     onStoneIntuitionGuessKind: ctx.onStoneIntuitionGuessKind,
     onStoneAugmentSelect: ctx.onStoneAugmentSelect,

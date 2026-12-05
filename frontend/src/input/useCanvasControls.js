@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { TILE_SIZE, MIN_ZOOM, MAX_ZOOM } from '../constants';
 import { isFloorFadeActive } from '../rendering/floorTransition';
 import { resolveTapAction } from './resolveTap';
+import { isLevitating } from '../pathfinding/passableLookup';
 import { isTurnRoom, sendTurnRoomTap } from './turnTap';
 import * as movementPredictor from '../net/movementPredictor';
 import { defaultMoveResultDispatcher } from '../net/movement/MoveResultDispatcher';
@@ -236,6 +237,7 @@ export default function useCanvasControls({
         grid: gridRef?.current,
         playerFaction: myPlayer?.faction,
         talentLevels: talentLevelsRef?.current,
+        flying: isLevitating(myPlayer),
       });
       if (action.type === 'OPEN_ALCHEMY') {
         onOpenAlchemyRef?.current?.();

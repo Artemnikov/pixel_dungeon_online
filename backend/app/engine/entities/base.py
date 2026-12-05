@@ -428,6 +428,8 @@ class Action:
     DIRECT = "DIRECT"    # DriedRose: direct the ghost ally to a target
     SHOOT = "SHOOT"      # SpiritBow: fire an arrow
     INSCRIBE = "INSCRIBE"  # ArcaneStylus: inscribe a glyph on armor
+    TIP = "TIP"          # Dart: tip darts with a seed
+    CLEAN = "CLEAN"      # TippedDart: strip the tips
     # Artifact actions
     BREW = "BREW"          # AlchemistsToolkit
     ENERGIZE = "ENERGIZE"  # AlchemistsToolkit
@@ -568,6 +570,8 @@ class ItemBase(BaseModel):
         """Default pickup behavior: add to player inventory / backpack (SPD Item.doPickUp).
         Returns True if item was collected (and should be removed from floor), False otherwise."""
         if player.add_to_inventory(self):
+            from app.engine.game.darts import spill_lost_darts
+            spill_lost_darts(game, player, floor)
             del floor.items[item_id]
             self.levelgen = False
             game.add_event("PICKUP", {

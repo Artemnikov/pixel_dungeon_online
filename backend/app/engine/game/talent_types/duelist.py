@@ -4,6 +4,7 @@ import random
 import uuid
 
 from app.engine.entities.buffs import add_buff, get_buff, has_buff, remove_buff
+from app.engine.entities.degrade import degraded_level
 from app.engine.entities.items.equip import KindOfWeapon, MeleeWeapon
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import TalentType, register, register_for
@@ -303,8 +304,10 @@ class TwinUpgrades(TalentType):
 
     def weapon_buffed_lvl(self, hero, pts, lvl, weapon, other):
         if (isinstance(weapon, MeleeWeapon) and isinstance(other, MeleeWeapon)
-                and weapon.tier + (3 - pts) <= other.tier and other.level > lvl):
-            return other.level
+                and weapon.tier + (3 - pts) <= other.tier):
+            other_lvl = degraded_level(other, other.level)
+            if other_lvl > lvl:
+                return other_lvl
         return lvl
 
 

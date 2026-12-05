@@ -591,6 +591,9 @@ class PlayersMixin:
             return
         if player.pending_chasm_fall != (x, y):
             return
+        if player.flying:
+            player.pending_chasm_fall = None
+            return
         floor_id = player.floor_id
         if floor_id >= MAX_FLOOR_ID:
             player.pending_chasm_fall = None

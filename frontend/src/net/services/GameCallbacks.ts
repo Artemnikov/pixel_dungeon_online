@@ -50,6 +50,7 @@ export interface GameCallbacksConfig {
   onWandmakerDialogue?: (data: { npc: string; text: string; can_claim: boolean; wand1?: SerializedItem | null; wand2?: SerializedItem | null }) => void;
   onScrollSelectTarget?: (data: { player: string; scroll_id: string; scroll_kind: string; candidates: string[] }) => void;
   onStoneSelectTarget?: (data: { player: string; stone_id: string; stone_kind: string; candidates: string[] }) => void;
+  onDartOptions?: (data: { player: string; mode: 'tip' | 'clean'; dart_id: string; seed_id?: string; result_name: string; result_locale_key?: string | null; result_desc?: string; dart_quantity: number; max_to_tip?: number; max_seeds?: number; single_darts?: number; can_tip_all?: boolean }) => void;
   onStoneIntuitionPickItem?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
   onStoneIntuitionGuessKind?: (data: { player: string; stone_id: string; item_id: string; possible_kinds: string[] }) => void;
   onStoneAugmentSelect?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
@@ -253,6 +254,10 @@ export class GameCallbacks {
 
   public stoneSelectTarget(data: { player: string; stone_id: string; stone_kind: string; candidates: string[] }): void {
     this.config.onStoneSelectTarget?.(data);
+  }
+
+  public dartOptions(data: { player: string; mode: 'tip' | 'clean'; dart_id: string; seed_id?: string; result_name: string; result_locale_key?: string | null; result_desc?: string; dart_quantity: number; max_to_tip?: number; max_seeds?: number; single_darts?: number; can_tip_all?: boolean }): void {
+    this.config.onDartOptions?.(data);
   }
 
   public stoneIntuitionPickItem(data: { player: string; stone_id: string; candidates: string[] }): void {

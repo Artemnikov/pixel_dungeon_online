@@ -12,6 +12,7 @@ export default function useModalState() {
   const [wandmakerWindow, setWandmakerWindow] = useState(null);
   const [scrollPickerData, setScrollPickerData] = useState(null);
   const [stonePickerData, setStonePickerData] = useState(null);
+  const [dartOptionsData, setDartOptionsData] = useState(null);
   const [intuitionData, setIntuitionData] = useState(null);
   const [intuitionGuessData, setIntuitionGuessData] = useState(null);
   const [augmentSelectData, setAugmentSelectData] = useState(null);
@@ -58,6 +59,7 @@ export default function useModalState() {
   const onSealPrompt = (data) => setSealPromptData(data);
   const onScrollSelectTarget = (data) => setScrollPickerData(data);
   const onStoneSelectTarget = (data) => setStonePickerData(data);
+  const onDartOptions = (data) => setDartOptionsData(data);
   const onStoneIntuitionPickItem = (data) => setIntuitionData(data);
   const onStoneIntuitionGuessKind = (data) => setIntuitionGuessData(data);
   const onStoneAugmentSelect = (data) => setAugmentSelectData(data);
@@ -146,6 +148,7 @@ export default function useModalState() {
     ghostGearData, setGhostGearData,
     scrollPickerData, setScrollPickerData,
     stonePickerData, setStonePickerData,
+    dartOptionsData, setDartOptionsData,
     intuitionData, setIntuitionData,
     intuitionGuessData, setIntuitionGuessData,
     augmentSelectData, setAugmentSelectData,
@@ -175,6 +178,7 @@ export default function useModalState() {
     onSealPrompt,
     onScrollSelectTarget,
     onStoneSelectTarget,
+    onDartOptions,
     onStoneIntuitionPickItem,
     onStoneIntuitionGuessKind,
     onStoneAugmentSelect,

@@ -1,5 +1,198 @@
 {
   "$defs": {
+    "AdrenalineDart": {
+      "properties": {
+        "kind": {
+          "const": "adrenaline_dart",
+          "default": "adrenaline_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Adrenaline Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
+      ]
+    },
     "AlchemistsToolkit": {
       "properties": {
         "kind": {
@@ -1032,6 +1225,7 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "adrenaline_dart": "#/$defs/AdrenalineDart",
                 "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                 "amulet": "#/$defs/Amulet",
                 "ankh": "#/$defs/Ankh",
@@ -1043,6 +1237,7 @@
                 "bag": "#/$defs/Bag",
                 "berry": "#/$defs/Berry",
                 "blandfruit": "#/$defs/Blandfruit",
+                "blinding_dart": "#/$defs/BlindingDart",
                 "blizzard_brew": "#/$defs/BlizzardBrew",
                 "bomb": "#/$defs/Bomb",
                 "boomerang": "#/$defs/Boomerang",
@@ -1055,6 +1250,8 @@
                 "chaotic_censer": "#/$defs/ChaoticCenser",
                 "chargrilled_meat": "#/$defs/ChargrilledMeat",
                 "chest": "#/$defs/Chest",
+                "chilling_dart": "#/$defs/ChillingDart",
+                "cleansing_dart": "#/$defs/CleansingDart",
                 "cloak_of_shadows": "#/$defs/CloakOfShadows",
                 "cloth_armor": "#/$defs/ClothArmor",
                 "corpse_dust": "#/$defs/CorpseDust",
@@ -1062,8 +1259,10 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
+                "displacing_dart": "#/$defs/DisplacingDart",
                 "dried_rose": "#/$defs/DriedRose",
                 "dwarf_token": "#/$defs/DwarfToken",
                 "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -1088,10 +1287,13 @@
                 "fury_potion": "#/$defs/FuryPotion",
                 "gold": "#/$defs/Gold",
                 "goo_blob": "#/$defs/GooBlob",
+                "healing_dart": "#/$defs/HealingDart",
                 "health_potion": "#/$defs/HealthPotion",
                 "holy_bomb": "#/$defs/HolyBomb",
+                "holy_dart": "#/$defs/HolyDart",
                 "holy_tome": "#/$defs/HolyTome",
                 "horn_of_plenty": "#/$defs/HornOfPlenty",
+                "incendiary_dart": "#/$defs/IncendiaryDart",
                 "infernal_brew": "#/$defs/InfernalBrew",
                 "key": "#/$defs/Key",
                 "kings_crown": "#/$defs/KingsCrown",
@@ -1110,11 +1312,13 @@
                 "mossy_clump": "#/$defs/MossyClump",
                 "mystery_meat": "#/$defs/MysteryMeat",
                 "noisemaker": "#/$defs/Noisemaker",
+                "paralytic_dart": "#/$defs/ParalyticDart",
                 "parchment_scrap": "#/$defs/ParchmentScrap",
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
                 "plate_armor": "#/$defs/PlateArmor",
+                "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
                 "potion_bandolier": "#/$defs/PotionBandolier",
                 "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -1157,6 +1361,7 @@
                 "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                 "ring_tenacity": "#/$defs/RingOfTenacity",
                 "ring_wealth": "#/$defs/RingOfWealth",
+                "rot_dart": "#/$defs/RotDart",
                 "rotberry_seed": "#/$defs/RotberrySeed",
                 "salt_cube": "#/$defs/SaltCube",
                 "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -1191,6 +1396,7 @@
                 "seed": "#/$defs/Seed",
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
+                "shocking_dart": "#/$defs/ShockingDart",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                 "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
@@ -1273,6 +1479,45 @@
               },
               {
                 "$ref": "#/$defs/ThrowingKnife"
+              },
+              {
+                "$ref": "#/$defs/Dart"
+              },
+              {
+                "$ref": "#/$defs/RotDart"
+              },
+              {
+                "$ref": "#/$defs/IncendiaryDart"
+              },
+              {
+                "$ref": "#/$defs/AdrenalineDart"
+              },
+              {
+                "$ref": "#/$defs/HealingDart"
+              },
+              {
+                "$ref": "#/$defs/ChillingDart"
+              },
+              {
+                "$ref": "#/$defs/ShockingDart"
+              },
+              {
+                "$ref": "#/$defs/PoisonDart"
+              },
+              {
+                "$ref": "#/$defs/CleansingDart"
+              },
+              {
+                "$ref": "#/$defs/ParalyticDart"
+              },
+              {
+                "$ref": "#/$defs/HolyDart"
+              },
+              {
+                "$ref": "#/$defs/DisplacingDart"
+              },
+              {
+                "$ref": "#/$defs/BlindingDart"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -1917,6 +2162,7 @@
             {
               "discriminator": {
                 "mapping": {
+                  "adrenaline_dart": "#/$defs/AdrenalineDart",
                   "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                   "amulet": "#/$defs/Amulet",
                   "ankh": "#/$defs/Ankh",
@@ -1928,6 +2174,7 @@
                   "bag": "#/$defs/Bag",
                   "berry": "#/$defs/Berry",
                   "blandfruit": "#/$defs/Blandfruit",
+                  "blinding_dart": "#/$defs/BlindingDart",
                   "blizzard_brew": "#/$defs/BlizzardBrew",
                   "bomb": "#/$defs/Bomb",
                   "boomerang": "#/$defs/Boomerang",
@@ -1940,6 +2187,8 @@
                   "chaotic_censer": "#/$defs/ChaoticCenser",
                   "chargrilled_meat": "#/$defs/ChargrilledMeat",
                   "chest": "#/$defs/Chest",
+                  "chilling_dart": "#/$defs/ChillingDart",
+                  "cleansing_dart": "#/$defs/CleansingDart",
                   "cloak_of_shadows": "#/$defs/CloakOfShadows",
                   "cloth_armor": "#/$defs/ClothArmor",
                   "corpse_dust": "#/$defs/CorpseDust",
@@ -1947,8 +2196,10 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
+                  "displacing_dart": "#/$defs/DisplacingDart",
                   "dried_rose": "#/$defs/DriedRose",
                   "dwarf_token": "#/$defs/DwarfToken",
                   "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -1973,10 +2224,13 @@
                   "fury_potion": "#/$defs/FuryPotion",
                   "gold": "#/$defs/Gold",
                   "goo_blob": "#/$defs/GooBlob",
+                  "healing_dart": "#/$defs/HealingDart",
                   "health_potion": "#/$defs/HealthPotion",
                   "holy_bomb": "#/$defs/HolyBomb",
+                  "holy_dart": "#/$defs/HolyDart",
                   "holy_tome": "#/$defs/HolyTome",
                   "horn_of_plenty": "#/$defs/HornOfPlenty",
+                  "incendiary_dart": "#/$defs/IncendiaryDart",
                   "infernal_brew": "#/$defs/InfernalBrew",
                   "key": "#/$defs/Key",
                   "kings_crown": "#/$defs/KingsCrown",
@@ -1995,11 +2249,13 @@
                   "mossy_clump": "#/$defs/MossyClump",
                   "mystery_meat": "#/$defs/MysteryMeat",
                   "noisemaker": "#/$defs/Noisemaker",
+                  "paralytic_dart": "#/$defs/ParalyticDart",
                   "parchment_scrap": "#/$defs/ParchmentScrap",
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
                   "plate_armor": "#/$defs/PlateArmor",
+                  "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
                   "potion_bandolier": "#/$defs/PotionBandolier",
                   "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -2042,6 +2298,7 @@
                   "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                   "ring_tenacity": "#/$defs/RingOfTenacity",
                   "ring_wealth": "#/$defs/RingOfWealth",
+                  "rot_dart": "#/$defs/RotDart",
                   "rotberry_seed": "#/$defs/RotberrySeed",
                   "salt_cube": "#/$defs/SaltCube",
                   "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -2076,6 +2333,7 @@
                   "seed": "#/$defs/Seed",
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
+                  "shocking_dart": "#/$defs/ShockingDart",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                   "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
@@ -2158,6 +2416,45 @@
                 },
                 {
                   "$ref": "#/$defs/ThrowingKnife"
+                },
+                {
+                  "$ref": "#/$defs/Dart"
+                },
+                {
+                  "$ref": "#/$defs/RotDart"
+                },
+                {
+                  "$ref": "#/$defs/IncendiaryDart"
+                },
+                {
+                  "$ref": "#/$defs/AdrenalineDart"
+                },
+                {
+                  "$ref": "#/$defs/HealingDart"
+                },
+                {
+                  "$ref": "#/$defs/ChillingDart"
+                },
+                {
+                  "$ref": "#/$defs/ShockingDart"
+                },
+                {
+                  "$ref": "#/$defs/PoisonDart"
+                },
+                {
+                  "$ref": "#/$defs/CleansingDart"
+                },
+                {
+                  "$ref": "#/$defs/ParalyticDart"
+                },
+                {
+                  "$ref": "#/$defs/HolyDart"
+                },
+                {
+                  "$ref": "#/$defs/DisplacingDart"
+                },
+                {
+                  "$ref": "#/$defs/BlindingDart"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -2778,6 +3075,7 @@
             {
               "discriminator": {
                 "mapping": {
+                  "adrenaline_dart": "#/$defs/AdrenalineDart",
                   "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                   "amulet": "#/$defs/Amulet",
                   "ankh": "#/$defs/Ankh",
@@ -2789,6 +3087,7 @@
                   "bag": "#/$defs/Bag",
                   "berry": "#/$defs/Berry",
                   "blandfruit": "#/$defs/Blandfruit",
+                  "blinding_dart": "#/$defs/BlindingDart",
                   "blizzard_brew": "#/$defs/BlizzardBrew",
                   "bomb": "#/$defs/Bomb",
                   "boomerang": "#/$defs/Boomerang",
@@ -2801,6 +3100,8 @@
                   "chaotic_censer": "#/$defs/ChaoticCenser",
                   "chargrilled_meat": "#/$defs/ChargrilledMeat",
                   "chest": "#/$defs/Chest",
+                  "chilling_dart": "#/$defs/ChillingDart",
+                  "cleansing_dart": "#/$defs/CleansingDart",
                   "cloak_of_shadows": "#/$defs/CloakOfShadows",
                   "cloth_armor": "#/$defs/ClothArmor",
                   "corpse_dust": "#/$defs/CorpseDust",
@@ -2808,8 +3109,10 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
+                  "displacing_dart": "#/$defs/DisplacingDart",
                   "dried_rose": "#/$defs/DriedRose",
                   "dwarf_token": "#/$defs/DwarfToken",
                   "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -2834,10 +3137,13 @@
                   "fury_potion": "#/$defs/FuryPotion",
                   "gold": "#/$defs/Gold",
                   "goo_blob": "#/$defs/GooBlob",
+                  "healing_dart": "#/$defs/HealingDart",
                   "health_potion": "#/$defs/HealthPotion",
                   "holy_bomb": "#/$defs/HolyBomb",
+                  "holy_dart": "#/$defs/HolyDart",
                   "holy_tome": "#/$defs/HolyTome",
                   "horn_of_plenty": "#/$defs/HornOfPlenty",
+                  "incendiary_dart": "#/$defs/IncendiaryDart",
                   "infernal_brew": "#/$defs/InfernalBrew",
                   "key": "#/$defs/Key",
                   "kings_crown": "#/$defs/KingsCrown",
@@ -2856,11 +3162,13 @@
                   "mossy_clump": "#/$defs/MossyClump",
                   "mystery_meat": "#/$defs/MysteryMeat",
                   "noisemaker": "#/$defs/Noisemaker",
+                  "paralytic_dart": "#/$defs/ParalyticDart",
                   "parchment_scrap": "#/$defs/ParchmentScrap",
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
                   "plate_armor": "#/$defs/PlateArmor",
+                  "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
                   "potion_bandolier": "#/$defs/PotionBandolier",
                   "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -2903,6 +3211,7 @@
                   "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                   "ring_tenacity": "#/$defs/RingOfTenacity",
                   "ring_wealth": "#/$defs/RingOfWealth",
+                  "rot_dart": "#/$defs/RotDart",
                   "rotberry_seed": "#/$defs/RotberrySeed",
                   "salt_cube": "#/$defs/SaltCube",
                   "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -2937,6 +3246,7 @@
                   "seed": "#/$defs/Seed",
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
+                  "shocking_dart": "#/$defs/ShockingDart",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                   "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
@@ -3019,6 +3329,45 @@
                 },
                 {
                   "$ref": "#/$defs/ThrowingKnife"
+                },
+                {
+                  "$ref": "#/$defs/Dart"
+                },
+                {
+                  "$ref": "#/$defs/RotDart"
+                },
+                {
+                  "$ref": "#/$defs/IncendiaryDart"
+                },
+                {
+                  "$ref": "#/$defs/AdrenalineDart"
+                },
+                {
+                  "$ref": "#/$defs/HealingDart"
+                },
+                {
+                  "$ref": "#/$defs/ChillingDart"
+                },
+                {
+                  "$ref": "#/$defs/ShockingDart"
+                },
+                {
+                  "$ref": "#/$defs/PoisonDart"
+                },
+                {
+                  "$ref": "#/$defs/CleansingDart"
+                },
+                {
+                  "$ref": "#/$defs/ParalyticDart"
+                },
+                {
+                  "$ref": "#/$defs/HolyDart"
+                },
+                {
+                  "$ref": "#/$defs/DisplacingDart"
+                },
+                {
+                  "$ref": "#/$defs/BlindingDart"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -3639,6 +3988,7 @@
             {
               "discriminator": {
                 "mapping": {
+                  "adrenaline_dart": "#/$defs/AdrenalineDart",
                   "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                   "amulet": "#/$defs/Amulet",
                   "ankh": "#/$defs/Ankh",
@@ -3650,6 +4000,7 @@
                   "bag": "#/$defs/Bag",
                   "berry": "#/$defs/Berry",
                   "blandfruit": "#/$defs/Blandfruit",
+                  "blinding_dart": "#/$defs/BlindingDart",
                   "blizzard_brew": "#/$defs/BlizzardBrew",
                   "bomb": "#/$defs/Bomb",
                   "boomerang": "#/$defs/Boomerang",
@@ -3662,6 +4013,8 @@
                   "chaotic_censer": "#/$defs/ChaoticCenser",
                   "chargrilled_meat": "#/$defs/ChargrilledMeat",
                   "chest": "#/$defs/Chest",
+                  "chilling_dart": "#/$defs/ChillingDart",
+                  "cleansing_dart": "#/$defs/CleansingDart",
                   "cloak_of_shadows": "#/$defs/CloakOfShadows",
                   "cloth_armor": "#/$defs/ClothArmor",
                   "corpse_dust": "#/$defs/CorpseDust",
@@ -3669,8 +4022,10 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
+                  "displacing_dart": "#/$defs/DisplacingDart",
                   "dried_rose": "#/$defs/DriedRose",
                   "dwarf_token": "#/$defs/DwarfToken",
                   "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -3695,10 +4050,13 @@
                   "fury_potion": "#/$defs/FuryPotion",
                   "gold": "#/$defs/Gold",
                   "goo_blob": "#/$defs/GooBlob",
+                  "healing_dart": "#/$defs/HealingDart",
                   "health_potion": "#/$defs/HealthPotion",
                   "holy_bomb": "#/$defs/HolyBomb",
+                  "holy_dart": "#/$defs/HolyDart",
                   "holy_tome": "#/$defs/HolyTome",
                   "horn_of_plenty": "#/$defs/HornOfPlenty",
+                  "incendiary_dart": "#/$defs/IncendiaryDart",
                   "infernal_brew": "#/$defs/InfernalBrew",
                   "key": "#/$defs/Key",
                   "kings_crown": "#/$defs/KingsCrown",
@@ -3717,11 +4075,13 @@
                   "mossy_clump": "#/$defs/MossyClump",
                   "mystery_meat": "#/$defs/MysteryMeat",
                   "noisemaker": "#/$defs/Noisemaker",
+                  "paralytic_dart": "#/$defs/ParalyticDart",
                   "parchment_scrap": "#/$defs/ParchmentScrap",
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
                   "plate_armor": "#/$defs/PlateArmor",
+                  "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
                   "potion_bandolier": "#/$defs/PotionBandolier",
                   "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -3764,6 +4124,7 @@
                   "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                   "ring_tenacity": "#/$defs/RingOfTenacity",
                   "ring_wealth": "#/$defs/RingOfWealth",
+                  "rot_dart": "#/$defs/RotDart",
                   "rotberry_seed": "#/$defs/RotberrySeed",
                   "salt_cube": "#/$defs/SaltCube",
                   "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -3798,6 +4159,7 @@
                   "seed": "#/$defs/Seed",
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
+                  "shocking_dart": "#/$defs/ShockingDart",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                   "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
@@ -3880,6 +4242,45 @@
                 },
                 {
                   "$ref": "#/$defs/ThrowingKnife"
+                },
+                {
+                  "$ref": "#/$defs/Dart"
+                },
+                {
+                  "$ref": "#/$defs/RotDart"
+                },
+                {
+                  "$ref": "#/$defs/IncendiaryDart"
+                },
+                {
+                  "$ref": "#/$defs/AdrenalineDart"
+                },
+                {
+                  "$ref": "#/$defs/HealingDart"
+                },
+                {
+                  "$ref": "#/$defs/ChillingDart"
+                },
+                {
+                  "$ref": "#/$defs/ShockingDart"
+                },
+                {
+                  "$ref": "#/$defs/PoisonDart"
+                },
+                {
+                  "$ref": "#/$defs/CleansingDart"
+                },
+                {
+                  "$ref": "#/$defs/ParalyticDart"
+                },
+                {
+                  "$ref": "#/$defs/HolyDart"
+                },
+                {
+                  "$ref": "#/$defs/DisplacingDart"
+                },
+                {
+                  "$ref": "#/$defs/BlindingDart"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -4500,6 +4901,7 @@
             {
               "discriminator": {
                 "mapping": {
+                  "adrenaline_dart": "#/$defs/AdrenalineDart",
                   "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                   "amulet": "#/$defs/Amulet",
                   "ankh": "#/$defs/Ankh",
@@ -4511,6 +4913,7 @@
                   "bag": "#/$defs/Bag",
                   "berry": "#/$defs/Berry",
                   "blandfruit": "#/$defs/Blandfruit",
+                  "blinding_dart": "#/$defs/BlindingDart",
                   "blizzard_brew": "#/$defs/BlizzardBrew",
                   "bomb": "#/$defs/Bomb",
                   "boomerang": "#/$defs/Boomerang",
@@ -4523,6 +4926,8 @@
                   "chaotic_censer": "#/$defs/ChaoticCenser",
                   "chargrilled_meat": "#/$defs/ChargrilledMeat",
                   "chest": "#/$defs/Chest",
+                  "chilling_dart": "#/$defs/ChillingDart",
+                  "cleansing_dart": "#/$defs/CleansingDart",
                   "cloak_of_shadows": "#/$defs/CloakOfShadows",
                   "cloth_armor": "#/$defs/ClothArmor",
                   "corpse_dust": "#/$defs/CorpseDust",
@@ -4530,8 +4935,10 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
+                  "displacing_dart": "#/$defs/DisplacingDart",
                   "dried_rose": "#/$defs/DriedRose",
                   "dwarf_token": "#/$defs/DwarfToken",
                   "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -4556,10 +4963,13 @@
                   "fury_potion": "#/$defs/FuryPotion",
                   "gold": "#/$defs/Gold",
                   "goo_blob": "#/$defs/GooBlob",
+                  "healing_dart": "#/$defs/HealingDart",
                   "health_potion": "#/$defs/HealthPotion",
                   "holy_bomb": "#/$defs/HolyBomb",
+                  "holy_dart": "#/$defs/HolyDart",
                   "holy_tome": "#/$defs/HolyTome",
                   "horn_of_plenty": "#/$defs/HornOfPlenty",
+                  "incendiary_dart": "#/$defs/IncendiaryDart",
                   "infernal_brew": "#/$defs/InfernalBrew",
                   "key": "#/$defs/Key",
                   "kings_crown": "#/$defs/KingsCrown",
@@ -4578,11 +4988,13 @@
                   "mossy_clump": "#/$defs/MossyClump",
                   "mystery_meat": "#/$defs/MysteryMeat",
                   "noisemaker": "#/$defs/Noisemaker",
+                  "paralytic_dart": "#/$defs/ParalyticDart",
                   "parchment_scrap": "#/$defs/ParchmentScrap",
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
                   "plate_armor": "#/$defs/PlateArmor",
+                  "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
                   "potion_bandolier": "#/$defs/PotionBandolier",
                   "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -4625,6 +5037,7 @@
                   "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                   "ring_tenacity": "#/$defs/RingOfTenacity",
                   "ring_wealth": "#/$defs/RingOfWealth",
+                  "rot_dart": "#/$defs/RotDart",
                   "rotberry_seed": "#/$defs/RotberrySeed",
                   "salt_cube": "#/$defs/SaltCube",
                   "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -4659,6 +5072,7 @@
                   "seed": "#/$defs/Seed",
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
+                  "shocking_dart": "#/$defs/ShockingDart",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                   "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
@@ -4741,6 +5155,45 @@
                 },
                 {
                   "$ref": "#/$defs/ThrowingKnife"
+                },
+                {
+                  "$ref": "#/$defs/Dart"
+                },
+                {
+                  "$ref": "#/$defs/RotDart"
+                },
+                {
+                  "$ref": "#/$defs/IncendiaryDart"
+                },
+                {
+                  "$ref": "#/$defs/AdrenalineDart"
+                },
+                {
+                  "$ref": "#/$defs/HealingDart"
+                },
+                {
+                  "$ref": "#/$defs/ChillingDart"
+                },
+                {
+                  "$ref": "#/$defs/ShockingDart"
+                },
+                {
+                  "$ref": "#/$defs/PoisonDart"
+                },
+                {
+                  "$ref": "#/$defs/CleansingDart"
+                },
+                {
+                  "$ref": "#/$defs/ParalyticDart"
+                },
+                {
+                  "$ref": "#/$defs/HolyDart"
+                },
+                {
+                  "$ref": "#/$defs/DisplacingDart"
+                },
+                {
+                  "$ref": "#/$defs/BlindingDart"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -5361,6 +5814,7 @@
             {
               "discriminator": {
                 "mapping": {
+                  "adrenaline_dart": "#/$defs/AdrenalineDart",
                   "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                   "amulet": "#/$defs/Amulet",
                   "ankh": "#/$defs/Ankh",
@@ -5372,6 +5826,7 @@
                   "bag": "#/$defs/Bag",
                   "berry": "#/$defs/Berry",
                   "blandfruit": "#/$defs/Blandfruit",
+                  "blinding_dart": "#/$defs/BlindingDart",
                   "blizzard_brew": "#/$defs/BlizzardBrew",
                   "bomb": "#/$defs/Bomb",
                   "boomerang": "#/$defs/Boomerang",
@@ -5384,6 +5839,8 @@
                   "chaotic_censer": "#/$defs/ChaoticCenser",
                   "chargrilled_meat": "#/$defs/ChargrilledMeat",
                   "chest": "#/$defs/Chest",
+                  "chilling_dart": "#/$defs/ChillingDart",
+                  "cleansing_dart": "#/$defs/CleansingDart",
                   "cloak_of_shadows": "#/$defs/CloakOfShadows",
                   "cloth_armor": "#/$defs/ClothArmor",
                   "corpse_dust": "#/$defs/CorpseDust",
@@ -5391,8 +5848,10 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
+                  "displacing_dart": "#/$defs/DisplacingDart",
                   "dried_rose": "#/$defs/DriedRose",
                   "dwarf_token": "#/$defs/DwarfToken",
                   "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -5417,10 +5876,13 @@
                   "fury_potion": "#/$defs/FuryPotion",
                   "gold": "#/$defs/Gold",
                   "goo_blob": "#/$defs/GooBlob",
+                  "healing_dart": "#/$defs/HealingDart",
                   "health_potion": "#/$defs/HealthPotion",
                   "holy_bomb": "#/$defs/HolyBomb",
+                  "holy_dart": "#/$defs/HolyDart",
                   "holy_tome": "#/$defs/HolyTome",
                   "horn_of_plenty": "#/$defs/HornOfPlenty",
+                  "incendiary_dart": "#/$defs/IncendiaryDart",
                   "infernal_brew": "#/$defs/InfernalBrew",
                   "key": "#/$defs/Key",
                   "kings_crown": "#/$defs/KingsCrown",
@@ -5439,11 +5901,13 @@
                   "mossy_clump": "#/$defs/MossyClump",
                   "mystery_meat": "#/$defs/MysteryMeat",
                   "noisemaker": "#/$defs/Noisemaker",
+                  "paralytic_dart": "#/$defs/ParalyticDart",
                   "parchment_scrap": "#/$defs/ParchmentScrap",
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
                   "plate_armor": "#/$defs/PlateArmor",
+                  "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
                   "potion_bandolier": "#/$defs/PotionBandolier",
                   "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -5486,6 +5950,7 @@
                   "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                   "ring_tenacity": "#/$defs/RingOfTenacity",
                   "ring_wealth": "#/$defs/RingOfWealth",
+                  "rot_dart": "#/$defs/RotDart",
                   "rotberry_seed": "#/$defs/RotberrySeed",
                   "salt_cube": "#/$defs/SaltCube",
                   "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -5520,6 +5985,7 @@
                   "seed": "#/$defs/Seed",
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
+                  "shocking_dart": "#/$defs/ShockingDart",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                   "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
@@ -5602,6 +6068,45 @@
                 },
                 {
                   "$ref": "#/$defs/ThrowingKnife"
+                },
+                {
+                  "$ref": "#/$defs/Dart"
+                },
+                {
+                  "$ref": "#/$defs/RotDart"
+                },
+                {
+                  "$ref": "#/$defs/IncendiaryDart"
+                },
+                {
+                  "$ref": "#/$defs/AdrenalineDart"
+                },
+                {
+                  "$ref": "#/$defs/HealingDart"
+                },
+                {
+                  "$ref": "#/$defs/ChillingDart"
+                },
+                {
+                  "$ref": "#/$defs/ShockingDart"
+                },
+                {
+                  "$ref": "#/$defs/PoisonDart"
+                },
+                {
+                  "$ref": "#/$defs/CleansingDart"
+                },
+                {
+                  "$ref": "#/$defs/ParalyticDart"
+                },
+                {
+                  "$ref": "#/$defs/HolyDart"
+                },
+                {
+                  "$ref": "#/$defs/DisplacingDart"
+                },
+                {
+                  "$ref": "#/$defs/BlindingDart"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -6222,6 +6727,7 @@
             {
               "discriminator": {
                 "mapping": {
+                  "adrenaline_dart": "#/$defs/AdrenalineDart",
                   "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                   "amulet": "#/$defs/Amulet",
                   "ankh": "#/$defs/Ankh",
@@ -6233,6 +6739,7 @@
                   "bag": "#/$defs/Bag",
                   "berry": "#/$defs/Berry",
                   "blandfruit": "#/$defs/Blandfruit",
+                  "blinding_dart": "#/$defs/BlindingDart",
                   "blizzard_brew": "#/$defs/BlizzardBrew",
                   "bomb": "#/$defs/Bomb",
                   "boomerang": "#/$defs/Boomerang",
@@ -6245,6 +6752,8 @@
                   "chaotic_censer": "#/$defs/ChaoticCenser",
                   "chargrilled_meat": "#/$defs/ChargrilledMeat",
                   "chest": "#/$defs/Chest",
+                  "chilling_dart": "#/$defs/ChillingDart",
+                  "cleansing_dart": "#/$defs/CleansingDart",
                   "cloak_of_shadows": "#/$defs/CloakOfShadows",
                   "cloth_armor": "#/$defs/ClothArmor",
                   "corpse_dust": "#/$defs/CorpseDust",
@@ -6252,8 +6761,10 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
+                  "displacing_dart": "#/$defs/DisplacingDart",
                   "dried_rose": "#/$defs/DriedRose",
                   "dwarf_token": "#/$defs/DwarfToken",
                   "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -6278,10 +6789,13 @@
                   "fury_potion": "#/$defs/FuryPotion",
                   "gold": "#/$defs/Gold",
                   "goo_blob": "#/$defs/GooBlob",
+                  "healing_dart": "#/$defs/HealingDart",
                   "health_potion": "#/$defs/HealthPotion",
                   "holy_bomb": "#/$defs/HolyBomb",
+                  "holy_dart": "#/$defs/HolyDart",
                   "holy_tome": "#/$defs/HolyTome",
                   "horn_of_plenty": "#/$defs/HornOfPlenty",
+                  "incendiary_dart": "#/$defs/IncendiaryDart",
                   "infernal_brew": "#/$defs/InfernalBrew",
                   "key": "#/$defs/Key",
                   "kings_crown": "#/$defs/KingsCrown",
@@ -6300,11 +6814,13 @@
                   "mossy_clump": "#/$defs/MossyClump",
                   "mystery_meat": "#/$defs/MysteryMeat",
                   "noisemaker": "#/$defs/Noisemaker",
+                  "paralytic_dart": "#/$defs/ParalyticDart",
                   "parchment_scrap": "#/$defs/ParchmentScrap",
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
                   "plate_armor": "#/$defs/PlateArmor",
+                  "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
                   "potion_bandolier": "#/$defs/PotionBandolier",
                   "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -6347,6 +6863,7 @@
                   "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                   "ring_tenacity": "#/$defs/RingOfTenacity",
                   "ring_wealth": "#/$defs/RingOfWealth",
+                  "rot_dart": "#/$defs/RotDart",
                   "rotberry_seed": "#/$defs/RotberrySeed",
                   "salt_cube": "#/$defs/SaltCube",
                   "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -6381,6 +6898,7 @@
                   "seed": "#/$defs/Seed",
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
+                  "shocking_dart": "#/$defs/ShockingDart",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                   "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
@@ -6463,6 +6981,45 @@
                 },
                 {
                   "$ref": "#/$defs/ThrowingKnife"
+                },
+                {
+                  "$ref": "#/$defs/Dart"
+                },
+                {
+                  "$ref": "#/$defs/RotDart"
+                },
+                {
+                  "$ref": "#/$defs/IncendiaryDart"
+                },
+                {
+                  "$ref": "#/$defs/AdrenalineDart"
+                },
+                {
+                  "$ref": "#/$defs/HealingDart"
+                },
+                {
+                  "$ref": "#/$defs/ChillingDart"
+                },
+                {
+                  "$ref": "#/$defs/ShockingDart"
+                },
+                {
+                  "$ref": "#/$defs/PoisonDart"
+                },
+                {
+                  "$ref": "#/$defs/CleansingDart"
+                },
+                {
+                  "$ref": "#/$defs/ParalyticDart"
+                },
+                {
+                  "$ref": "#/$defs/HolyDart"
+                },
+                {
+                  "$ref": "#/$defs/DisplacingDart"
+                },
+                {
+                  "$ref": "#/$defs/BlindingDart"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -7314,6 +7871,199 @@
         "dropped_at",
         "energy",
         "potion_type"
+      ]
+    },
+    "BlindingDart": {
+      "properties": {
+        "kind": {
+          "const": "blinding_dart",
+          "default": "blinding_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Blinding Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
       ]
     },
     "BlizzardBrew": {
@@ -8765,6 +9515,7 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "adrenaline_dart": "#/$defs/AdrenalineDart",
                 "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                 "amulet": "#/$defs/Amulet",
                 "ankh": "#/$defs/Ankh",
@@ -8776,6 +9527,7 @@
                 "bag": "#/$defs/Bag",
                 "berry": "#/$defs/Berry",
                 "blandfruit": "#/$defs/Blandfruit",
+                "blinding_dart": "#/$defs/BlindingDart",
                 "blizzard_brew": "#/$defs/BlizzardBrew",
                 "bomb": "#/$defs/Bomb",
                 "boomerang": "#/$defs/Boomerang",
@@ -8788,6 +9540,8 @@
                 "chaotic_censer": "#/$defs/ChaoticCenser",
                 "chargrilled_meat": "#/$defs/ChargrilledMeat",
                 "chest": "#/$defs/Chest",
+                "chilling_dart": "#/$defs/ChillingDart",
+                "cleansing_dart": "#/$defs/CleansingDart",
                 "cloak_of_shadows": "#/$defs/CloakOfShadows",
                 "cloth_armor": "#/$defs/ClothArmor",
                 "corpse_dust": "#/$defs/CorpseDust",
@@ -8795,8 +9549,10 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
+                "displacing_dart": "#/$defs/DisplacingDart",
                 "dried_rose": "#/$defs/DriedRose",
                 "dwarf_token": "#/$defs/DwarfToken",
                 "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -8821,10 +9577,13 @@
                 "fury_potion": "#/$defs/FuryPotion",
                 "gold": "#/$defs/Gold",
                 "goo_blob": "#/$defs/GooBlob",
+                "healing_dart": "#/$defs/HealingDart",
                 "health_potion": "#/$defs/HealthPotion",
                 "holy_bomb": "#/$defs/HolyBomb",
+                "holy_dart": "#/$defs/HolyDart",
                 "holy_tome": "#/$defs/HolyTome",
                 "horn_of_plenty": "#/$defs/HornOfPlenty",
+                "incendiary_dart": "#/$defs/IncendiaryDart",
                 "infernal_brew": "#/$defs/InfernalBrew",
                 "key": "#/$defs/Key",
                 "kings_crown": "#/$defs/KingsCrown",
@@ -8843,11 +9602,13 @@
                 "mossy_clump": "#/$defs/MossyClump",
                 "mystery_meat": "#/$defs/MysteryMeat",
                 "noisemaker": "#/$defs/Noisemaker",
+                "paralytic_dart": "#/$defs/ParalyticDart",
                 "parchment_scrap": "#/$defs/ParchmentScrap",
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
                 "plate_armor": "#/$defs/PlateArmor",
+                "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
                 "potion_bandolier": "#/$defs/PotionBandolier",
                 "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -8890,6 +9651,7 @@
                 "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                 "ring_tenacity": "#/$defs/RingOfTenacity",
                 "ring_wealth": "#/$defs/RingOfWealth",
+                "rot_dart": "#/$defs/RotDart",
                 "rotberry_seed": "#/$defs/RotberrySeed",
                 "salt_cube": "#/$defs/SaltCube",
                 "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -8924,6 +9686,7 @@
                 "seed": "#/$defs/Seed",
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
+                "shocking_dart": "#/$defs/ShockingDart",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                 "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
@@ -9006,6 +9769,45 @@
               },
               {
                 "$ref": "#/$defs/ThrowingKnife"
+              },
+              {
+                "$ref": "#/$defs/Dart"
+              },
+              {
+                "$ref": "#/$defs/RotDart"
+              },
+              {
+                "$ref": "#/$defs/IncendiaryDart"
+              },
+              {
+                "$ref": "#/$defs/AdrenalineDart"
+              },
+              {
+                "$ref": "#/$defs/HealingDart"
+              },
+              {
+                "$ref": "#/$defs/ChillingDart"
+              },
+              {
+                "$ref": "#/$defs/ShockingDart"
+              },
+              {
+                "$ref": "#/$defs/PoisonDart"
+              },
+              {
+                "$ref": "#/$defs/CleansingDart"
+              },
+              {
+                "$ref": "#/$defs/ParalyticDart"
+              },
+              {
+                "$ref": "#/$defs/HolyDart"
+              },
+              {
+                "$ref": "#/$defs/DisplacingDart"
+              },
+              {
+                "$ref": "#/$defs/BlindingDart"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -9656,6 +10458,392 @@
         "contents",
         "item_category",
         "mimic_hint"
+      ]
+    },
+    "ChillingDart": {
+      "properties": {
+        "kind": {
+          "const": "chilling_dart",
+          "default": "chilling_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Chilling Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
+      ]
+    },
+    "CleansingDart": {
+      "properties": {
+        "kind": {
+          "const": "cleansing_dart",
+          "default": "cleansing_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Cleansing Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
       ]
     },
     "CloakOfShadows": {
@@ -10665,6 +11853,199 @@
         "recharge_scale"
       ]
     },
+    "Dart": {
+      "properties": {
+        "kind": {
+          "const": "dart",
+          "default": "dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 1,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
+      ]
+    },
     "Dewdrop": {
       "properties": {
         "kind": {
@@ -10867,6 +12248,199 @@
         "for_sale",
         "seen",
         "dropped_at"
+      ]
+    },
+    "DisplacingDart": {
+      "properties": {
+        "kind": {
+          "const": "displacing_dart",
+          "default": "displacing_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Displacing Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
       ]
     },
     "DriedRose": {
@@ -13758,6 +15332,199 @@
         "dropped_at"
       ]
     },
+    "HealingDart": {
+      "properties": {
+        "kind": {
+          "const": "healing_dart",
+          "default": "healing_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Healing Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
+      ]
+    },
     "HealthPotion": {
       "properties": {
         "kind": {
@@ -13982,6 +15749,199 @@
         "dropped_at",
         "fuse_ticks",
         "armed"
+      ]
+    },
+    "HolyDart": {
+      "properties": {
+        "kind": {
+          "const": "holy_dart",
+          "default": "holy_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Holy Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
       ]
     },
     "HolyTome": {
@@ -14268,6 +16228,199 @@
         "ra",
         "ga",
         "ba"
+      ]
+    },
+    "IncendiaryDart": {
+      "properties": {
+        "kind": {
+          "const": "incendiary_dart",
+          "default": "incendiary_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Incendiary Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
       ]
     },
     "InfernalBrew": {
@@ -15000,6 +17153,7 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "adrenaline_dart": "#/$defs/AdrenalineDart",
                 "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                 "amulet": "#/$defs/Amulet",
                 "ankh": "#/$defs/Ankh",
@@ -15011,6 +17165,7 @@
                 "bag": "#/$defs/Bag",
                 "berry": "#/$defs/Berry",
                 "blandfruit": "#/$defs/Blandfruit",
+                "blinding_dart": "#/$defs/BlindingDart",
                 "blizzard_brew": "#/$defs/BlizzardBrew",
                 "bomb": "#/$defs/Bomb",
                 "boomerang": "#/$defs/Boomerang",
@@ -15023,6 +17178,8 @@
                 "chaotic_censer": "#/$defs/ChaoticCenser",
                 "chargrilled_meat": "#/$defs/ChargrilledMeat",
                 "chest": "#/$defs/Chest",
+                "chilling_dart": "#/$defs/ChillingDart",
+                "cleansing_dart": "#/$defs/CleansingDart",
                 "cloak_of_shadows": "#/$defs/CloakOfShadows",
                 "cloth_armor": "#/$defs/ClothArmor",
                 "corpse_dust": "#/$defs/CorpseDust",
@@ -15030,8 +17187,10 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
+                "displacing_dart": "#/$defs/DisplacingDart",
                 "dried_rose": "#/$defs/DriedRose",
                 "dwarf_token": "#/$defs/DwarfToken",
                 "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -15056,10 +17215,13 @@
                 "fury_potion": "#/$defs/FuryPotion",
                 "gold": "#/$defs/Gold",
                 "goo_blob": "#/$defs/GooBlob",
+                "healing_dart": "#/$defs/HealingDart",
                 "health_potion": "#/$defs/HealthPotion",
                 "holy_bomb": "#/$defs/HolyBomb",
+                "holy_dart": "#/$defs/HolyDart",
                 "holy_tome": "#/$defs/HolyTome",
                 "horn_of_plenty": "#/$defs/HornOfPlenty",
+                "incendiary_dart": "#/$defs/IncendiaryDart",
                 "infernal_brew": "#/$defs/InfernalBrew",
                 "key": "#/$defs/Key",
                 "kings_crown": "#/$defs/KingsCrown",
@@ -15078,11 +17240,13 @@
                 "mossy_clump": "#/$defs/MossyClump",
                 "mystery_meat": "#/$defs/MysteryMeat",
                 "noisemaker": "#/$defs/Noisemaker",
+                "paralytic_dart": "#/$defs/ParalyticDart",
                 "parchment_scrap": "#/$defs/ParchmentScrap",
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
                 "plate_armor": "#/$defs/PlateArmor",
+                "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
                 "potion_bandolier": "#/$defs/PotionBandolier",
                 "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -15125,6 +17289,7 @@
                 "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                 "ring_tenacity": "#/$defs/RingOfTenacity",
                 "ring_wealth": "#/$defs/RingOfWealth",
+                "rot_dart": "#/$defs/RotDart",
                 "rotberry_seed": "#/$defs/RotberrySeed",
                 "salt_cube": "#/$defs/SaltCube",
                 "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -15159,6 +17324,7 @@
                 "seed": "#/$defs/Seed",
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
+                "shocking_dart": "#/$defs/ShockingDart",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                 "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
@@ -15241,6 +17407,45 @@
               },
               {
                 "$ref": "#/$defs/ThrowingKnife"
+              },
+              {
+                "$ref": "#/$defs/Dart"
+              },
+              {
+                "$ref": "#/$defs/RotDart"
+              },
+              {
+                "$ref": "#/$defs/IncendiaryDart"
+              },
+              {
+                "$ref": "#/$defs/AdrenalineDart"
+              },
+              {
+                "$ref": "#/$defs/HealingDart"
+              },
+              {
+                "$ref": "#/$defs/ChillingDart"
+              },
+              {
+                "$ref": "#/$defs/ShockingDart"
+              },
+              {
+                "$ref": "#/$defs/PoisonDart"
+              },
+              {
+                "$ref": "#/$defs/CleansingDart"
+              },
+              {
+                "$ref": "#/$defs/ParalyticDart"
+              },
+              {
+                "$ref": "#/$defs/HolyDart"
+              },
+              {
+                "$ref": "#/$defs/DisplacingDart"
+              },
+              {
+                "$ref": "#/$defs/BlindingDart"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -15975,6 +18180,7 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "adrenaline_dart": "#/$defs/AdrenalineDart",
                 "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                 "amulet": "#/$defs/Amulet",
                 "ankh": "#/$defs/Ankh",
@@ -15986,6 +18192,7 @@
                 "bag": "#/$defs/Bag",
                 "berry": "#/$defs/Berry",
                 "blandfruit": "#/$defs/Blandfruit",
+                "blinding_dart": "#/$defs/BlindingDart",
                 "blizzard_brew": "#/$defs/BlizzardBrew",
                 "bomb": "#/$defs/Bomb",
                 "boomerang": "#/$defs/Boomerang",
@@ -15998,6 +18205,8 @@
                 "chaotic_censer": "#/$defs/ChaoticCenser",
                 "chargrilled_meat": "#/$defs/ChargrilledMeat",
                 "chest": "#/$defs/Chest",
+                "chilling_dart": "#/$defs/ChillingDart",
+                "cleansing_dart": "#/$defs/CleansingDart",
                 "cloak_of_shadows": "#/$defs/CloakOfShadows",
                 "cloth_armor": "#/$defs/ClothArmor",
                 "corpse_dust": "#/$defs/CorpseDust",
@@ -16005,8 +18214,10 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
+                "displacing_dart": "#/$defs/DisplacingDart",
                 "dried_rose": "#/$defs/DriedRose",
                 "dwarf_token": "#/$defs/DwarfToken",
                 "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -16031,10 +18242,13 @@
                 "fury_potion": "#/$defs/FuryPotion",
                 "gold": "#/$defs/Gold",
                 "goo_blob": "#/$defs/GooBlob",
+                "healing_dart": "#/$defs/HealingDart",
                 "health_potion": "#/$defs/HealthPotion",
                 "holy_bomb": "#/$defs/HolyBomb",
+                "holy_dart": "#/$defs/HolyDart",
                 "holy_tome": "#/$defs/HolyTome",
                 "horn_of_plenty": "#/$defs/HornOfPlenty",
+                "incendiary_dart": "#/$defs/IncendiaryDart",
                 "infernal_brew": "#/$defs/InfernalBrew",
                 "key": "#/$defs/Key",
                 "kings_crown": "#/$defs/KingsCrown",
@@ -16053,11 +18267,13 @@
                 "mossy_clump": "#/$defs/MossyClump",
                 "mystery_meat": "#/$defs/MysteryMeat",
                 "noisemaker": "#/$defs/Noisemaker",
+                "paralytic_dart": "#/$defs/ParalyticDart",
                 "parchment_scrap": "#/$defs/ParchmentScrap",
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
                 "plate_armor": "#/$defs/PlateArmor",
+                "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
                 "potion_bandolier": "#/$defs/PotionBandolier",
                 "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -16100,6 +18316,7 @@
                 "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                 "ring_tenacity": "#/$defs/RingOfTenacity",
                 "ring_wealth": "#/$defs/RingOfWealth",
+                "rot_dart": "#/$defs/RotDart",
                 "rotberry_seed": "#/$defs/RotberrySeed",
                 "salt_cube": "#/$defs/SaltCube",
                 "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -16134,6 +18351,7 @@
                 "seed": "#/$defs/Seed",
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
+                "shocking_dart": "#/$defs/ShockingDart",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                 "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
@@ -16216,6 +18434,45 @@
               },
               {
                 "$ref": "#/$defs/ThrowingKnife"
+              },
+              {
+                "$ref": "#/$defs/Dart"
+              },
+              {
+                "$ref": "#/$defs/RotDart"
+              },
+              {
+                "$ref": "#/$defs/IncendiaryDart"
+              },
+              {
+                "$ref": "#/$defs/AdrenalineDart"
+              },
+              {
+                "$ref": "#/$defs/HealingDart"
+              },
+              {
+                "$ref": "#/$defs/ChillingDart"
+              },
+              {
+                "$ref": "#/$defs/ShockingDart"
+              },
+              {
+                "$ref": "#/$defs/PoisonDart"
+              },
+              {
+                "$ref": "#/$defs/CleansingDart"
+              },
+              {
+                "$ref": "#/$defs/ParalyticDart"
+              },
+              {
+                "$ref": "#/$defs/HolyDart"
+              },
+              {
+                "$ref": "#/$defs/DisplacingDart"
+              },
+              {
+                "$ref": "#/$defs/BlindingDart"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -18529,6 +20786,199 @@
         "armed"
       ]
     },
+    "ParalyticDart": {
+      "properties": {
+        "kind": {
+          "const": "paralytic_dart",
+          "default": "paralytic_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Paralytic Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
+      ]
+    },
     "ParchmentScrap": {
       "properties": {
         "kind": {
@@ -19574,6 +22024,7 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "adrenaline_dart": "#/$defs/AdrenalineDart",
                 "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                 "amulet": "#/$defs/Amulet",
                 "ankh": "#/$defs/Ankh",
@@ -19585,6 +22036,7 @@
                 "bag": "#/$defs/Bag",
                 "berry": "#/$defs/Berry",
                 "blandfruit": "#/$defs/Blandfruit",
+                "blinding_dart": "#/$defs/BlindingDart",
                 "blizzard_brew": "#/$defs/BlizzardBrew",
                 "bomb": "#/$defs/Bomb",
                 "boomerang": "#/$defs/Boomerang",
@@ -19597,6 +22049,8 @@
                 "chaotic_censer": "#/$defs/ChaoticCenser",
                 "chargrilled_meat": "#/$defs/ChargrilledMeat",
                 "chest": "#/$defs/Chest",
+                "chilling_dart": "#/$defs/ChillingDart",
+                "cleansing_dart": "#/$defs/CleansingDart",
                 "cloak_of_shadows": "#/$defs/CloakOfShadows",
                 "cloth_armor": "#/$defs/ClothArmor",
                 "corpse_dust": "#/$defs/CorpseDust",
@@ -19604,8 +22058,10 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
+                "displacing_dart": "#/$defs/DisplacingDart",
                 "dried_rose": "#/$defs/DriedRose",
                 "dwarf_token": "#/$defs/DwarfToken",
                 "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -19630,10 +22086,13 @@
                 "fury_potion": "#/$defs/FuryPotion",
                 "gold": "#/$defs/Gold",
                 "goo_blob": "#/$defs/GooBlob",
+                "healing_dart": "#/$defs/HealingDart",
                 "health_potion": "#/$defs/HealthPotion",
                 "holy_bomb": "#/$defs/HolyBomb",
+                "holy_dart": "#/$defs/HolyDart",
                 "holy_tome": "#/$defs/HolyTome",
                 "horn_of_plenty": "#/$defs/HornOfPlenty",
+                "incendiary_dart": "#/$defs/IncendiaryDart",
                 "infernal_brew": "#/$defs/InfernalBrew",
                 "key": "#/$defs/Key",
                 "kings_crown": "#/$defs/KingsCrown",
@@ -19652,11 +22111,13 @@
                 "mossy_clump": "#/$defs/MossyClump",
                 "mystery_meat": "#/$defs/MysteryMeat",
                 "noisemaker": "#/$defs/Noisemaker",
+                "paralytic_dart": "#/$defs/ParalyticDart",
                 "parchment_scrap": "#/$defs/ParchmentScrap",
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
                 "plate_armor": "#/$defs/PlateArmor",
+                "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
                 "potion_bandolier": "#/$defs/PotionBandolier",
                 "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -19699,6 +22160,7 @@
                 "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                 "ring_tenacity": "#/$defs/RingOfTenacity",
                 "ring_wealth": "#/$defs/RingOfWealth",
+                "rot_dart": "#/$defs/RotDart",
                 "rotberry_seed": "#/$defs/RotberrySeed",
                 "salt_cube": "#/$defs/SaltCube",
                 "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -19733,6 +22195,7 @@
                 "seed": "#/$defs/Seed",
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
+                "shocking_dart": "#/$defs/ShockingDart",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                 "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
@@ -19815,6 +22278,45 @@
               },
               {
                 "$ref": "#/$defs/ThrowingKnife"
+              },
+              {
+                "$ref": "#/$defs/Dart"
+              },
+              {
+                "$ref": "#/$defs/RotDart"
+              },
+              {
+                "$ref": "#/$defs/IncendiaryDart"
+              },
+              {
+                "$ref": "#/$defs/AdrenalineDart"
+              },
+              {
+                "$ref": "#/$defs/HealingDart"
+              },
+              {
+                "$ref": "#/$defs/ChillingDart"
+              },
+              {
+                "$ref": "#/$defs/ShockingDart"
+              },
+              {
+                "$ref": "#/$defs/PoisonDart"
+              },
+              {
+                "$ref": "#/$defs/CleansingDart"
+              },
+              {
+                "$ref": "#/$defs/ParalyticDart"
+              },
+              {
+                "$ref": "#/$defs/HolyDart"
+              },
+              {
+                "$ref": "#/$defs/DisplacingDart"
+              },
+              {
+                "$ref": "#/$defs/BlindingDart"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -20432,6 +22934,7 @@
             {
               "discriminator": {
                 "mapping": {
+                  "adrenaline_dart": "#/$defs/AdrenalineDart",
                   "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                   "amulet": "#/$defs/Amulet",
                   "ankh": "#/$defs/Ankh",
@@ -20443,6 +22946,7 @@
                   "bag": "#/$defs/Bag",
                   "berry": "#/$defs/Berry",
                   "blandfruit": "#/$defs/Blandfruit",
+                  "blinding_dart": "#/$defs/BlindingDart",
                   "blizzard_brew": "#/$defs/BlizzardBrew",
                   "bomb": "#/$defs/Bomb",
                   "boomerang": "#/$defs/Boomerang",
@@ -20455,6 +22959,8 @@
                   "chaotic_censer": "#/$defs/ChaoticCenser",
                   "chargrilled_meat": "#/$defs/ChargrilledMeat",
                   "chest": "#/$defs/Chest",
+                  "chilling_dart": "#/$defs/ChillingDart",
+                  "cleansing_dart": "#/$defs/CleansingDart",
                   "cloak_of_shadows": "#/$defs/CloakOfShadows",
                   "cloth_armor": "#/$defs/ClothArmor",
                   "corpse_dust": "#/$defs/CorpseDust",
@@ -20462,8 +22968,10 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
+                  "displacing_dart": "#/$defs/DisplacingDart",
                   "dried_rose": "#/$defs/DriedRose",
                   "dwarf_token": "#/$defs/DwarfToken",
                   "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -20488,10 +22996,13 @@
                   "fury_potion": "#/$defs/FuryPotion",
                   "gold": "#/$defs/Gold",
                   "goo_blob": "#/$defs/GooBlob",
+                  "healing_dart": "#/$defs/HealingDart",
                   "health_potion": "#/$defs/HealthPotion",
                   "holy_bomb": "#/$defs/HolyBomb",
+                  "holy_dart": "#/$defs/HolyDart",
                   "holy_tome": "#/$defs/HolyTome",
                   "horn_of_plenty": "#/$defs/HornOfPlenty",
+                  "incendiary_dart": "#/$defs/IncendiaryDart",
                   "infernal_brew": "#/$defs/InfernalBrew",
                   "key": "#/$defs/Key",
                   "kings_crown": "#/$defs/KingsCrown",
@@ -20510,11 +23021,13 @@
                   "mossy_clump": "#/$defs/MossyClump",
                   "mystery_meat": "#/$defs/MysteryMeat",
                   "noisemaker": "#/$defs/Noisemaker",
+                  "paralytic_dart": "#/$defs/ParalyticDart",
                   "parchment_scrap": "#/$defs/ParchmentScrap",
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
                   "plate_armor": "#/$defs/PlateArmor",
+                  "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
                   "potion_bandolier": "#/$defs/PotionBandolier",
                   "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -20557,6 +23070,7 @@
                   "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                   "ring_tenacity": "#/$defs/RingOfTenacity",
                   "ring_wealth": "#/$defs/RingOfWealth",
+                  "rot_dart": "#/$defs/RotDart",
                   "rotberry_seed": "#/$defs/RotberrySeed",
                   "salt_cube": "#/$defs/SaltCube",
                   "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -20591,6 +23105,7 @@
                   "seed": "#/$defs/Seed",
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
+                  "shocking_dart": "#/$defs/ShockingDart",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                   "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
@@ -20673,6 +23188,45 @@
                 },
                 {
                   "$ref": "#/$defs/ThrowingKnife"
+                },
+                {
+                  "$ref": "#/$defs/Dart"
+                },
+                {
+                  "$ref": "#/$defs/RotDart"
+                },
+                {
+                  "$ref": "#/$defs/IncendiaryDart"
+                },
+                {
+                  "$ref": "#/$defs/AdrenalineDart"
+                },
+                {
+                  "$ref": "#/$defs/HealingDart"
+                },
+                {
+                  "$ref": "#/$defs/ChillingDart"
+                },
+                {
+                  "$ref": "#/$defs/ShockingDart"
+                },
+                {
+                  "$ref": "#/$defs/PoisonDart"
+                },
+                {
+                  "$ref": "#/$defs/CleansingDart"
+                },
+                {
+                  "$ref": "#/$defs/ParalyticDart"
+                },
+                {
+                  "$ref": "#/$defs/HolyDart"
+                },
+                {
+                  "$ref": "#/$defs/DisplacingDart"
+                },
+                {
+                  "$ref": "#/$defs/BlindingDart"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -21293,6 +23847,7 @@
             {
               "discriminator": {
                 "mapping": {
+                  "adrenaline_dart": "#/$defs/AdrenalineDart",
                   "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                   "amulet": "#/$defs/Amulet",
                   "ankh": "#/$defs/Ankh",
@@ -21304,6 +23859,7 @@
                   "bag": "#/$defs/Bag",
                   "berry": "#/$defs/Berry",
                   "blandfruit": "#/$defs/Blandfruit",
+                  "blinding_dart": "#/$defs/BlindingDart",
                   "blizzard_brew": "#/$defs/BlizzardBrew",
                   "bomb": "#/$defs/Bomb",
                   "boomerang": "#/$defs/Boomerang",
@@ -21316,6 +23872,8 @@
                   "chaotic_censer": "#/$defs/ChaoticCenser",
                   "chargrilled_meat": "#/$defs/ChargrilledMeat",
                   "chest": "#/$defs/Chest",
+                  "chilling_dart": "#/$defs/ChillingDart",
+                  "cleansing_dart": "#/$defs/CleansingDart",
                   "cloak_of_shadows": "#/$defs/CloakOfShadows",
                   "cloth_armor": "#/$defs/ClothArmor",
                   "corpse_dust": "#/$defs/CorpseDust",
@@ -21323,8 +23881,10 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
+                  "displacing_dart": "#/$defs/DisplacingDart",
                   "dried_rose": "#/$defs/DriedRose",
                   "dwarf_token": "#/$defs/DwarfToken",
                   "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -21349,10 +23909,13 @@
                   "fury_potion": "#/$defs/FuryPotion",
                   "gold": "#/$defs/Gold",
                   "goo_blob": "#/$defs/GooBlob",
+                  "healing_dart": "#/$defs/HealingDart",
                   "health_potion": "#/$defs/HealthPotion",
                   "holy_bomb": "#/$defs/HolyBomb",
+                  "holy_dart": "#/$defs/HolyDart",
                   "holy_tome": "#/$defs/HolyTome",
                   "horn_of_plenty": "#/$defs/HornOfPlenty",
+                  "incendiary_dart": "#/$defs/IncendiaryDart",
                   "infernal_brew": "#/$defs/InfernalBrew",
                   "key": "#/$defs/Key",
                   "kings_crown": "#/$defs/KingsCrown",
@@ -21371,11 +23934,13 @@
                   "mossy_clump": "#/$defs/MossyClump",
                   "mystery_meat": "#/$defs/MysteryMeat",
                   "noisemaker": "#/$defs/Noisemaker",
+                  "paralytic_dart": "#/$defs/ParalyticDart",
                   "parchment_scrap": "#/$defs/ParchmentScrap",
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
                   "plate_armor": "#/$defs/PlateArmor",
+                  "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
                   "potion_bandolier": "#/$defs/PotionBandolier",
                   "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -21418,6 +23983,7 @@
                   "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                   "ring_tenacity": "#/$defs/RingOfTenacity",
                   "ring_wealth": "#/$defs/RingOfWealth",
+                  "rot_dart": "#/$defs/RotDart",
                   "rotberry_seed": "#/$defs/RotberrySeed",
                   "salt_cube": "#/$defs/SaltCube",
                   "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -21452,6 +24018,7 @@
                   "seed": "#/$defs/Seed",
                   "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                   "shocking_brew": "#/$defs/ShockingBrew",
+                  "shocking_dart": "#/$defs/ShockingDart",
                   "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                   "shuriken": "#/$defs/Shuriken",
                   "skeleton_key": "#/$defs/SkeletonKey",
@@ -21534,6 +24101,45 @@
                 },
                 {
                   "$ref": "#/$defs/ThrowingKnife"
+                },
+                {
+                  "$ref": "#/$defs/Dart"
+                },
+                {
+                  "$ref": "#/$defs/RotDart"
+                },
+                {
+                  "$ref": "#/$defs/IncendiaryDart"
+                },
+                {
+                  "$ref": "#/$defs/AdrenalineDart"
+                },
+                {
+                  "$ref": "#/$defs/HealingDart"
+                },
+                {
+                  "$ref": "#/$defs/ChillingDart"
+                },
+                {
+                  "$ref": "#/$defs/ShockingDart"
+                },
+                {
+                  "$ref": "#/$defs/PoisonDart"
+                },
+                {
+                  "$ref": "#/$defs/CleansingDart"
+                },
+                {
+                  "$ref": "#/$defs/ParalyticDart"
+                },
+                {
+                  "$ref": "#/$defs/HolyDart"
+                },
+                {
+                  "$ref": "#/$defs/DisplacingDart"
+                },
+                {
+                  "$ref": "#/$defs/BlindingDart"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -22253,6 +24859,199 @@
       ],
       "type": "object"
     },
+    "PoisonDart": {
+      "properties": {
+        "kind": {
+          "const": "poison_dart",
+          "default": "poison_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Poison Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
+      ]
+    },
     "Position": {
       "properties": {
         "x": {
@@ -22464,6 +25263,7 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "adrenaline_dart": "#/$defs/AdrenalineDart",
                 "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                 "amulet": "#/$defs/Amulet",
                 "ankh": "#/$defs/Ankh",
@@ -22475,6 +25275,7 @@
                 "bag": "#/$defs/Bag",
                 "berry": "#/$defs/Berry",
                 "blandfruit": "#/$defs/Blandfruit",
+                "blinding_dart": "#/$defs/BlindingDart",
                 "blizzard_brew": "#/$defs/BlizzardBrew",
                 "bomb": "#/$defs/Bomb",
                 "boomerang": "#/$defs/Boomerang",
@@ -22487,6 +25288,8 @@
                 "chaotic_censer": "#/$defs/ChaoticCenser",
                 "chargrilled_meat": "#/$defs/ChargrilledMeat",
                 "chest": "#/$defs/Chest",
+                "chilling_dart": "#/$defs/ChillingDart",
+                "cleansing_dart": "#/$defs/CleansingDart",
                 "cloak_of_shadows": "#/$defs/CloakOfShadows",
                 "cloth_armor": "#/$defs/ClothArmor",
                 "corpse_dust": "#/$defs/CorpseDust",
@@ -22494,8 +25297,10 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
+                "displacing_dart": "#/$defs/DisplacingDart",
                 "dried_rose": "#/$defs/DriedRose",
                 "dwarf_token": "#/$defs/DwarfToken",
                 "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -22520,10 +25325,13 @@
                 "fury_potion": "#/$defs/FuryPotion",
                 "gold": "#/$defs/Gold",
                 "goo_blob": "#/$defs/GooBlob",
+                "healing_dart": "#/$defs/HealingDart",
                 "health_potion": "#/$defs/HealthPotion",
                 "holy_bomb": "#/$defs/HolyBomb",
+                "holy_dart": "#/$defs/HolyDart",
                 "holy_tome": "#/$defs/HolyTome",
                 "horn_of_plenty": "#/$defs/HornOfPlenty",
+                "incendiary_dart": "#/$defs/IncendiaryDart",
                 "infernal_brew": "#/$defs/InfernalBrew",
                 "key": "#/$defs/Key",
                 "kings_crown": "#/$defs/KingsCrown",
@@ -22542,11 +25350,13 @@
                 "mossy_clump": "#/$defs/MossyClump",
                 "mystery_meat": "#/$defs/MysteryMeat",
                 "noisemaker": "#/$defs/Noisemaker",
+                "paralytic_dart": "#/$defs/ParalyticDart",
                 "parchment_scrap": "#/$defs/ParchmentScrap",
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
                 "plate_armor": "#/$defs/PlateArmor",
+                "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
                 "potion_bandolier": "#/$defs/PotionBandolier",
                 "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -22589,6 +25399,7 @@
                 "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                 "ring_tenacity": "#/$defs/RingOfTenacity",
                 "ring_wealth": "#/$defs/RingOfWealth",
+                "rot_dart": "#/$defs/RotDart",
                 "rotberry_seed": "#/$defs/RotberrySeed",
                 "salt_cube": "#/$defs/SaltCube",
                 "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -22623,6 +25434,7 @@
                 "seed": "#/$defs/Seed",
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
+                "shocking_dart": "#/$defs/ShockingDart",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                 "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
@@ -22705,6 +25517,45 @@
               },
               {
                 "$ref": "#/$defs/ThrowingKnife"
+              },
+              {
+                "$ref": "#/$defs/Dart"
+              },
+              {
+                "$ref": "#/$defs/RotDart"
+              },
+              {
+                "$ref": "#/$defs/IncendiaryDart"
+              },
+              {
+                "$ref": "#/$defs/AdrenalineDart"
+              },
+              {
+                "$ref": "#/$defs/HealingDart"
+              },
+              {
+                "$ref": "#/$defs/ChillingDart"
+              },
+              {
+                "$ref": "#/$defs/ShockingDart"
+              },
+              {
+                "$ref": "#/$defs/PoisonDart"
+              },
+              {
+                "$ref": "#/$defs/CleansingDart"
+              },
+              {
+                "$ref": "#/$defs/ParalyticDart"
+              },
+              {
+                "$ref": "#/$defs/HolyDart"
+              },
+              {
+                "$ref": "#/$defs/DisplacingDart"
+              },
+              {
+                "$ref": "#/$defs/BlindingDart"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -27878,6 +30729,199 @@
         "levels_to_id"
       ]
     },
+    "RotDart": {
+      "properties": {
+        "kind": {
+          "const": "rot_dart",
+          "default": "rot_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Rot Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
+      ]
+    },
     "RotberrySeed": {
       "description": "plants/Rotberry.java's Seed inner class -- the Rotberry quest's\nturn-in item, dropped by RotHeart on death (see wandmaker_quest.py /\nworld.py's handle_mob_death).",
       "properties": {
@@ -28553,6 +31597,7 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "adrenaline_dart": "#/$defs/AdrenalineDart",
                 "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                 "amulet": "#/$defs/Amulet",
                 "ankh": "#/$defs/Ankh",
@@ -28564,6 +31609,7 @@
                 "bag": "#/$defs/Bag",
                 "berry": "#/$defs/Berry",
                 "blandfruit": "#/$defs/Blandfruit",
+                "blinding_dart": "#/$defs/BlindingDart",
                 "blizzard_brew": "#/$defs/BlizzardBrew",
                 "bomb": "#/$defs/Bomb",
                 "boomerang": "#/$defs/Boomerang",
@@ -28576,6 +31622,8 @@
                 "chaotic_censer": "#/$defs/ChaoticCenser",
                 "chargrilled_meat": "#/$defs/ChargrilledMeat",
                 "chest": "#/$defs/Chest",
+                "chilling_dart": "#/$defs/ChillingDart",
+                "cleansing_dart": "#/$defs/CleansingDart",
                 "cloak_of_shadows": "#/$defs/CloakOfShadows",
                 "cloth_armor": "#/$defs/ClothArmor",
                 "corpse_dust": "#/$defs/CorpseDust",
@@ -28583,8 +31631,10 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
+                "displacing_dart": "#/$defs/DisplacingDart",
                 "dried_rose": "#/$defs/DriedRose",
                 "dwarf_token": "#/$defs/DwarfToken",
                 "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -28609,10 +31659,13 @@
                 "fury_potion": "#/$defs/FuryPotion",
                 "gold": "#/$defs/Gold",
                 "goo_blob": "#/$defs/GooBlob",
+                "healing_dart": "#/$defs/HealingDart",
                 "health_potion": "#/$defs/HealthPotion",
                 "holy_bomb": "#/$defs/HolyBomb",
+                "holy_dart": "#/$defs/HolyDart",
                 "holy_tome": "#/$defs/HolyTome",
                 "horn_of_plenty": "#/$defs/HornOfPlenty",
+                "incendiary_dart": "#/$defs/IncendiaryDart",
                 "infernal_brew": "#/$defs/InfernalBrew",
                 "key": "#/$defs/Key",
                 "kings_crown": "#/$defs/KingsCrown",
@@ -28631,11 +31684,13 @@
                 "mossy_clump": "#/$defs/MossyClump",
                 "mystery_meat": "#/$defs/MysteryMeat",
                 "noisemaker": "#/$defs/Noisemaker",
+                "paralytic_dart": "#/$defs/ParalyticDart",
                 "parchment_scrap": "#/$defs/ParchmentScrap",
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
                 "plate_armor": "#/$defs/PlateArmor",
+                "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
                 "potion_bandolier": "#/$defs/PotionBandolier",
                 "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -28678,6 +31733,7 @@
                 "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                 "ring_tenacity": "#/$defs/RingOfTenacity",
                 "ring_wealth": "#/$defs/RingOfWealth",
+                "rot_dart": "#/$defs/RotDart",
                 "rotberry_seed": "#/$defs/RotberrySeed",
                 "salt_cube": "#/$defs/SaltCube",
                 "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -28712,6 +31768,7 @@
                 "seed": "#/$defs/Seed",
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
+                "shocking_dart": "#/$defs/ShockingDart",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                 "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
@@ -28794,6 +31851,45 @@
               },
               {
                 "$ref": "#/$defs/ThrowingKnife"
+              },
+              {
+                "$ref": "#/$defs/Dart"
+              },
+              {
+                "$ref": "#/$defs/RotDart"
+              },
+              {
+                "$ref": "#/$defs/IncendiaryDart"
+              },
+              {
+                "$ref": "#/$defs/AdrenalineDart"
+              },
+              {
+                "$ref": "#/$defs/HealingDart"
+              },
+              {
+                "$ref": "#/$defs/ChillingDart"
+              },
+              {
+                "$ref": "#/$defs/ShockingDart"
+              },
+              {
+                "$ref": "#/$defs/PoisonDart"
+              },
+              {
+                "$ref": "#/$defs/CleansingDart"
+              },
+              {
+                "$ref": "#/$defs/ParalyticDart"
+              },
+              {
+                "$ref": "#/$defs/HolyDart"
+              },
+              {
+                "$ref": "#/$defs/DisplacingDart"
+              },
+              {
+                "$ref": "#/$defs/BlindingDart"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -32222,6 +35318,199 @@
         "seen",
         "dropped_at",
         "effect"
+      ]
+    },
+    "ShockingDart": {
+      "properties": {
+        "kind": {
+          "const": "shocking_dart",
+          "default": "shocking_dart",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Shocking Dart",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 2,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "missile",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_ARROW",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.3,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
       ]
     },
     "ShrapnelBomb": {
@@ -36200,6 +39489,7 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "adrenaline_dart": "#/$defs/AdrenalineDart",
                 "alchemists_toolkit": "#/$defs/AlchemistsToolkit",
                 "amulet": "#/$defs/Amulet",
                 "ankh": "#/$defs/Ankh",
@@ -36211,6 +39501,7 @@
                 "bag": "#/$defs/Bag",
                 "berry": "#/$defs/Berry",
                 "blandfruit": "#/$defs/Blandfruit",
+                "blinding_dart": "#/$defs/BlindingDart",
                 "blizzard_brew": "#/$defs/BlizzardBrew",
                 "bomb": "#/$defs/Bomb",
                 "boomerang": "#/$defs/Boomerang",
@@ -36223,6 +39514,8 @@
                 "chaotic_censer": "#/$defs/ChaoticCenser",
                 "chargrilled_meat": "#/$defs/ChargrilledMeat",
                 "chest": "#/$defs/Chest",
+                "chilling_dart": "#/$defs/ChillingDart",
+                "cleansing_dart": "#/$defs/CleansingDart",
                 "cloak_of_shadows": "#/$defs/CloakOfShadows",
                 "cloth_armor": "#/$defs/ClothArmor",
                 "corpse_dust": "#/$defs/CorpseDust",
@@ -36230,8 +39523,10 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
+                "displacing_dart": "#/$defs/DisplacingDart",
                 "dried_rose": "#/$defs/DriedRose",
                 "dwarf_token": "#/$defs/DwarfToken",
                 "elixir_aqua_rejuv": "#/$defs/ElixirOfAquaticRejuvenation",
@@ -36256,10 +39551,13 @@
                 "fury_potion": "#/$defs/FuryPotion",
                 "gold": "#/$defs/Gold",
                 "goo_blob": "#/$defs/GooBlob",
+                "healing_dart": "#/$defs/HealingDart",
                 "health_potion": "#/$defs/HealthPotion",
                 "holy_bomb": "#/$defs/HolyBomb",
+                "holy_dart": "#/$defs/HolyDart",
                 "holy_tome": "#/$defs/HolyTome",
                 "horn_of_plenty": "#/$defs/HornOfPlenty",
+                "incendiary_dart": "#/$defs/IncendiaryDart",
                 "infernal_brew": "#/$defs/InfernalBrew",
                 "key": "#/$defs/Key",
                 "kings_crown": "#/$defs/KingsCrown",
@@ -36278,11 +39576,13 @@
                 "mossy_clump": "#/$defs/MossyClump",
                 "mystery_meat": "#/$defs/MysteryMeat",
                 "noisemaker": "#/$defs/Noisemaker",
+                "paralytic_dart": "#/$defs/ParalyticDart",
                 "parchment_scrap": "#/$defs/ParchmentScrap",
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
                 "plate_armor": "#/$defs/PlateArmor",
+                "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
                 "potion_bandolier": "#/$defs/PotionBandolier",
                 "potion_of_cleansing": "#/$defs/PotionOfCleansing",
@@ -36325,6 +39625,7 @@
                 "ring_sharpshooting": "#/$defs/RingOfSharpshooting",
                 "ring_tenacity": "#/$defs/RingOfTenacity",
                 "ring_wealth": "#/$defs/RingOfWealth",
+                "rot_dart": "#/$defs/RotDart",
                 "rotberry_seed": "#/$defs/RotberrySeed",
                 "salt_cube": "#/$defs/SaltCube",
                 "sandals_of_nature": "#/$defs/SandalsOfNature",
@@ -36359,6 +39660,7 @@
                 "seed": "#/$defs/Seed",
                 "shard_of_oblivion": "#/$defs/ShardOfOblivion",
                 "shocking_brew": "#/$defs/ShockingBrew",
+                "shocking_dart": "#/$defs/ShockingDart",
                 "shrapnel_bomb": "#/$defs/ShrapnelBomb",
                 "shuriken": "#/$defs/Shuriken",
                 "skeleton_key": "#/$defs/SkeletonKey",
@@ -36441,6 +39743,45 @@
               },
               {
                 "$ref": "#/$defs/ThrowingKnife"
+              },
+              {
+                "$ref": "#/$defs/Dart"
+              },
+              {
+                "$ref": "#/$defs/RotDart"
+              },
+              {
+                "$ref": "#/$defs/IncendiaryDart"
+              },
+              {
+                "$ref": "#/$defs/AdrenalineDart"
+              },
+              {
+                "$ref": "#/$defs/HealingDart"
+              },
+              {
+                "$ref": "#/$defs/ChillingDart"
+              },
+              {
+                "$ref": "#/$defs/ShockingDart"
+              },
+              {
+                "$ref": "#/$defs/PoisonDart"
+              },
+              {
+                "$ref": "#/$defs/CleansingDart"
+              },
+              {
+                "$ref": "#/$defs/ParalyticDart"
+              },
+              {
+                "$ref": "#/$defs/HolyDart"
+              },
+              {
+                "$ref": "#/$defs/DisplacingDart"
+              },
+              {
+                "$ref": "#/$defs/BlindingDart"
               },
               {
                 "$ref": "#/$defs/Armor"

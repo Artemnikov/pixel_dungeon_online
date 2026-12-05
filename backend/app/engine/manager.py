@@ -66,6 +66,7 @@ from app.engine.game.npc_economy import NpcEconomyMixin
 from app.engine.game.artifacts import ArtifactsMixin
 from app.engine.game.duelist import DuelistMixin
 from app.engine.game.cleric import ClericMixin
+from app.engine.game.darts import DartsMixin
 from app.engine.game.public_room import PublicRoomMixin
 from app.engine.game.amulet_flow import AmuletFlowMixin
 from app.engine.game.ascension import AscensionMixin
@@ -105,6 +106,7 @@ class GameInstance(
     ArtifactsMixin,
     DuelistMixin,
     ClericMixin,
+    DartsMixin,
     VisionMixin,
     SerializationMixin,
     PublicRoomMixin,

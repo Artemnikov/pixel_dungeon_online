@@ -1,7 +1,7 @@
 import { getTileDescriptor } from '../constants.js';
 import { bfsPath } from '../pathfinding/bfs';
 
-export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid, playerFaction, talentLevels }) {
+export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid, playerFaction, talentLevels, flying }) {
   if (!playerTile) {
     return { type: 'PATH_STEPS', steps: [] };
   }
@@ -79,7 +79,7 @@ export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid
       }
     }
 
-    const steps = bfsPath(grid, width, height, px, py, tileX, tileY, { hostileMobs });
+    const steps = bfsPath(grid, width, height, px, py, tileX, tileY, { hostileMobs, flying });
     return { type: 'PATH_STEPS', steps };
   }
 

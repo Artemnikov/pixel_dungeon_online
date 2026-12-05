@@ -828,6 +828,26 @@ export interface StoneSelectTargetEvent {
   data: { player: string; stone_id: string; stone_kind: string; candidates: string[] };
 }
 
+/** Dart tipping / cleaning: server offers how many darts to tip with the chosen
+ * seed (`mode: 'tip'`), or to strip (`mode: 'clean'`). */
+export interface DartOptionsEvent {
+  type: 'DART_OPTIONS';
+  data: {
+    player: string;
+    mode: 'tip' | 'clean';
+    dart_id: string;
+    seed_id?: string;
+    result_name: string;
+    result_locale_key?: string | null;
+    result_desc?: string;
+    dart_quantity: number;
+    max_to_tip?: number;
+    max_seeds?: number;
+    single_darts?: number;
+    can_tip_all?: boolean;
+  };
+}
+
 /** Stone of Intuition: server asks the player to pick an unidentified item. */
 export interface StoneIntuitionPickItemEvent {
   type: 'STONE_INTUITION_PICK_ITEM';
@@ -1576,6 +1596,7 @@ export type GameEvent =
   | TalentMetamorphedEvent
   | ScrollSelectTargetEvent
   | StoneSelectTargetEvent
+  | DartOptionsEvent
   | StoneIntuitionPickItemEvent
   | StoneIntuitionGuessKindEvent
   | StoneAugmentPickItemEvent
@@ -1899,6 +1920,9 @@ export type ClientMessage =
   | { type: 'IMP_CLAIM_REWARD'; npc_id: string }
   | { type: 'SELECT_SCROLL_TARGET'; scroll_id: string; item_id: string }
   | { type: 'SELECT_STONE_TARGET'; stone_id: string; item_id: string }
+  | { type: 'SELECT_DART_SEED'; dart_id: string; seed_id: string }
+  | { type: 'TIP_DARTS'; dart_id: string; seed_id: string; all: boolean }
+  | { type: 'CLEAN_DARTS'; dart_id: string; all: boolean }
   | { type: 'STONE_INTUITION_CHOOSE_ITEM'; stone_id: string; item_id: string }
   | { type: 'STONE_INTUITION_GUESS'; stone_id: string; item_id: string; guessed_kind: string }
   | { type: 'STONE_AUGMENT_CHOOSE'; stone_id: string; item_id: string; augment_type: string }

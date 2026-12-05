@@ -7,7 +7,7 @@ play, so the caller stops its upkeep."""
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import is_immune
 from app.engine.entities.buff_type import BuffType, Immobilizing, register
-from app.engine.game.constants import MAGICAL_SLEEP_DURATION, POWER_OF_MANY_MULT_PRIORITY
+from app.engine.game.constants import MAGICAL_SLEEP_DURATION, MAX_FLOOR_ID, POWER_OF_MANY_MULT_PRIORITY
 
 
 def _kill(game, mob, floor, floor_id) -> bool:
@@ -42,6 +42,20 @@ class Frost(Immobilizing):
         return False
 
     expire_mob = expire_player
+
+
+@register
+class Levitation(BuffType):
+    key = "levitation"
+    state_effect = "levitation"
+
+    def expire_player(self, game, player, buff, floor, floor_id):
+        """Levitation.detach -> Level.occupyCell: a hero left hovering over a chasm falls (Chasm.heroFall)."""
+        x, y = player.pos.x, player.pos.y
+        if not player.is_alive or floor.grid[y][x] != TileType.CHASM or floor_id >= MAX_FLOOR_ID:
+            return False
+        game._perform_chasm_fall(player, floor_id, x, y)
+        return True
 
 
 @register

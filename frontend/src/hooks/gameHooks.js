@@ -250,6 +250,7 @@ export default function useGameHooks(state) {
     onSealPrompt: modals.onSealPrompt,
     onScrollSelectTarget: modals.onScrollSelectTarget,
     onStoneSelectTarget: modals.onStoneSelectTarget,
+    onDartOptions: modals.onDartOptions,
     onStoneIntuitionPickItem: modals.onStoneIntuitionPickItem,
     onStoneIntuitionGuessKind: modals.onStoneIntuitionGuessKind,
     onStoneAugmentSelect: modals.onStoneAugmentSelect,

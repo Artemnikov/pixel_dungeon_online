@@ -90,7 +90,7 @@ class Vulnerable(BuffType):
 
 @register
 class Degrade(BuffType):
-    """Degrade: 15% less damage dealt."""
+    """Degrade: items the hero carries have a reduced level (SPD `Item.buffedLvl`)."""
     key = "degrade"
 
     def on_attach(self, entity, buff):
@@ -99,6 +99,3 @@ class Degrade(BuffType):
 
     def on_detach(self, entity, buff):
         degrade.untrack(entity)
-
-    def damage_dealt_mult(self, attacker, buff, dmg):
-        return int(dmg * C.DEGRADE_DAMAGE_MULTIPLIER)

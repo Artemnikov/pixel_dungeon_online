@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
 import WndBag from './WndBag';
 import WndOptions from './WndOptions';
+import DartOptionsWindow from './DartOptionsWindow';
 import WndUseItem from './WndUseItem';
 import WndInfoItem from './WndInfoItem';
 import WndJournal from './WndJournal';
@@ -73,6 +74,7 @@ function GameModals({
     quickslotPicker, setQuickslotPicker,
     scrollPickerData, setScrollPickerData,
     stonePickerData, setStonePickerData,
+    dartOptionsData, setDartOptionsData,
     intuitionData, setIntuitionData,
     intuitionGuessData, setIntuitionGuessData,
     augmentSelectData, setAugmentSelectData,
@@ -462,10 +464,22 @@ function GameModals({
           itemFilter={(item) => stonePickerData.candidates.includes(item.id)}
           title={t('ui.chooseItem')}
           onSelectItem={(item) => {
-            sendStoneTarget(stonePickerData.stone_id, item.id);
+            if (stonePickerData.stone_kind === 'dart') {
+              send({ type: 'SELECT_DART_SEED', dart_id: stonePickerData.stone_id, seed_id: item.id });
+            } else {
+              sendStoneTarget(stonePickerData.stone_id, item.id);
+            }
             setStonePickerData(null);
           }}
           onClose={() => setStonePickerData(null)}
+        />
+      )}
+
+      {dartOptionsData && (
+        <DartOptionsWindow
+          data={dartOptionsData}
+          send={send}
+          onClose={() => setDartOptionsData(null)}
         />
       )}
 

@@ -16,6 +16,7 @@ from typing import List, Optional
 
 from app.engine.entities.base import ItemBase
 from app.engine.entities.items.broken_seal import BrokenSeal
+from app.engine.entities.items.darts import Dart
 from app.engine.entities.items.equip import Armor, Artifact, Bow, KindOfWeapon, MeleeWeapon, MissileWeapon, Staff
 from app.engine.entities.player import Player
 from app.engine.entities.armors.armor_glyphs import CURSE_GLYPHS as _ARMOR_CURSES
@@ -97,6 +98,8 @@ def transmute_group(item) -> Optional[str]:
     # transmute pool in this codebase.
     if isinstance(item, (MeleeWeapon, Staff)):
         return "weapon_melee"
+    if isinstance(item, Dart):
+        return "tipped_dart" if item.tipped else None
     if isinstance(item, (Bow, MissileWeapon)):
         return "weapon_missile"
     if item.type in ("wearable", "armor"):

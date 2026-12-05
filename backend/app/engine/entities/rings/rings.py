@@ -17,6 +17,7 @@ from __future__ import annotations
 import random as _random
 from typing import TYPE_CHECKING, ClassVar, Literal, Optional
 
+from app.engine.entities.degrade import degraded_level
 from app.engine.entities.items.equip import Ring
 from app.engine.game.constants import ENERGY_ARMOR_CHARGE_BASE
 
@@ -36,7 +37,7 @@ def solo_bonus(ring: Ring) -> int:
 def solo_buffed_bonus(ring: Ring, owner=None) -> int:
     """SPD Ring.soloBuffedBonus(): solo_bonus on buffedLvl, which is +1 while
     the hero has EnhancedRings."""
-    lvl = ring.level
+    lvl = degraded_level(ring, ring.level)
     if owner is not None and owner.has_buff("enhanced_rings"):
         lvl += 1
     if ring.cursed:

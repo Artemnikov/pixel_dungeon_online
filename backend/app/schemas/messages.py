@@ -279,6 +279,25 @@ class SelectStoneTarget(_ClientMessageBase):
     item_id: str
 
 
+class SelectDartSeed(_ClientMessageBase):
+    type: Literal["SELECT_DART_SEED"]
+    dart_id: str
+    seed_id: str
+
+
+class TipDarts(_ClientMessageBase):
+    type: Literal["TIP_DARTS"]
+    dart_id: str
+    seed_id: str
+    all: bool
+
+
+class CleanDarts(_ClientMessageBase):
+    type: Literal["CLEAN_DARTS"]
+    dart_id: str
+    all: bool
+
+
 class StoneIntuitionChooseItem(_ClientMessageBase):
     type: Literal["STONE_INTUITION_CHOOSE_ITEM"]
     stone_id: str
@@ -495,6 +514,9 @@ ClientMessage = Annotated[
         RatKingCrownChoice,
         SelectScrollTarget,
         SelectStoneTarget,
+        SelectDartSeed,
+        TipDarts,
+        CleanDarts,
         StoneIntuitionChooseItem,
         StoneIntuitionGuess,
         StoneAugmentChoose,

@@ -278,6 +278,13 @@ export function createProgressionEventHandlers(): IGameEventHandler[] {
       },
     },
     {
+      eventType: 'DART_OPTIONS',
+      handle(event: Extract<GameEvent, { type: 'DART_OPTIONS' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) ctx.ui.dartOptions(event.data);
+        return true;
+      },
+    },
+    {
       eventType: 'STONE_INTUITION_PICK_ITEM',
       handle(event: Extract<GameEvent, { type: 'STONE_INTUITION_PICK_ITEM' }>, ctx: GameEventContext) {
         if (event.data.player === ctx.myPlayerId) ctx.ui.stoneIntuitionPickItem(event.data);

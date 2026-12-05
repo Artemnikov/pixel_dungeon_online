@@ -6,10 +6,14 @@
 import math
 
 from app.engine.entities.items.equip import MissileWeapon, SpiritBow
-from app.engine.game.buff_types.weapon_abilities import augment_delay
+from app.engine.game.buff_types.weapon_abilities import CHARGED_SHOT, augment_delay
+from app.engine.game.darts import dart_damage_range, tipped_durability_per_use
 from app.engine.game.mage_ability_base import hero_damage_int_range
 
+from app.engine.entities.items.darts import Dart
+from app.engine.entities.rings import furor_multiplier
 from app.engine.game.constants import (
+    ENCUMBRANCE_DELAY_FACTOR,
     MISSILE_DURABILITY_EPSILON,
     MISSILE_MAX_DURABILITY,
     MISSILE_UNBREAKABLE_USES,
@@ -29,10 +33,25 @@ def aims_at_char(game, player, tx: int, ty: int, target_entity_id=None) -> bool:
     return game._entity_at(floor, player.floor_id, tx, ty, player.id) is not None
 
 
-def cast_delay(game, player, item, base: float, tx: int, ty: int, target_entity_id=None) -> float:
-    """`MissileWeapon.castDelay`: the augment's share of the delay of a shot at a character."""
+def required_strength(item) -> int:
+    return item.strength_requirement if isinstance(item, SpiritBow) else item.str_req()
+
+
+def delay_factor(player, item, extra_speed: float = 0.0) -> float:
+    """`Weapon.delayFactor`: the augmented delay, slowed 1.2x per point of
+    strength the hero lacks and sped by Ring of Furor (`extra_speed` adds to the multiplier)."""
+    delay = augment_delay(item, item.attack_cooldown)
+    encumbrance = required_strength(item) - player.get_effective_strength()
+    if encumbrance > 0:
+        delay *= ENCUMBRANCE_DELAY_FACTOR ** encumbrance
+    return delay / (furor_multiplier(player) + extra_speed)
+
+
+def cast_delay(game, player, item, base: float, tx: int, ty: int, target_entity_id=None,
+               extra_speed: float = 0.0) -> float:
+    """`MissileWeapon.castDelay`: a shot at a character takes the weapon's delay factor, any other throw `base`."""
     if isinstance(item, (SpiritBow, MissileWeapon)) and aims_at_char(game, player, tx, ty, target_entity_id):
-        return augment_delay(item, base)
+        return delay_factor(player, item, extra_speed)
     return base
 
 
@@ -40,6 +59,8 @@ def item_damage_range(attacker, item) -> tuple:
     """`Weapon.min()` / `max()` of a thrown weapon or the Spirit Bow."""
     if isinstance(item, SpiritBow):
         return item.dmg_min(attacker.level), item.dmg_max(attacker.level)
+    if isinstance(item, Dart):
+        return dart_damage_range(attacker, item)
     lvl = item.buffed_lvl()
     return item.dmg_min(lvl), item.dmg_max(lvl)
 
@@ -48,50 +69,56 @@ def excess_strength_damage(attacker, item) -> int:
     """`MissileWeapon.damageRoll`: strength beyond the weapon's requirement adds damage."""
     if not hasattr(attacker, "get_effective_strength"):
         return 0
-    required = item.strength_requirement if isinstance(item, SpiritBow) else item.str_req()
-    excess = attacker.get_effective_strength() - required
+    excess = attacker.get_effective_strength() - required_strength(item)
     return hero_damage_int_range(attacker, 0, excess) if excess > 0 else 0
 
 
-def durability_per_use(item, hero) -> float:
+def durability_per_use(item, hero, game=None, target_cell=None) -> float:
     """`MissileWeapon.durabilityPerUse()`: 0 for a set that lasts forever."""
     from app.engine.entities.rings import ring_bonus
 
+    if item.tipped:
+        return tipped_durability_per_use(item, hero, game, target_cell)
     usages = item.base_uses() * MISSILE_USES_LEVEL_FACTOR ** item.level
     usages = hero.talents.fold("missile_uses", usages)
     usages /= augment_delay(item, 1.0)
     usages *= 1.2 ** ring_bonus(hero, "aim")
     if usages >= MISSILE_UNBREAKABLE_USES:
         return 0.0
-    per_use = MISSILE_MAX_DURABILITY / _round(usages) + MISSILE_DURABILITY_EPSILON
+    return MISSILE_MAX_DURABILITY / _round(usages) + MISSILE_DURABILITY_EPSILON
+
+
+def _wear_text(item, broken: bool) -> str:
     if item.tipped:
-        per_use = hero.talents.fold("tipped_dart_uses", per_use)
-    return per_use
+        return "Your dart's tip has expired." if broken else "Your dart's tip is about to expire."
+    return "One of your thrown weapons has broken." if broken else "Your thrown weapon is about to break."
 
 
-def wear_on_hit(game, hero, item) -> bool:
+def wear_on_hit(game, hero, item, target_cell=None) -> bool:
     """`MissileWeapon.decrementDurability`: a hit wears the stack the weapon was
     thrown from (or the weapon itself); returns whether the weapon survived."""
+    if isinstance(item, Dart):
+        hero.remove_buff(CHARGED_SHOT)
     parent = item._parent
     if parent is not None:
-        per_use = durability_per_use(parent, hero)
+        per_use = durability_per_use(parent, hero, game, target_cell)
         if parent.durability <= per_use:
             item.durability = 0.0
             parent.durability = MISSILE_MAX_DURABILITY
             if per_use < MISSILE_MAX_DURABILITY:
-                _message(game, hero, "One of your thrown weapons has broken.", "negative")
+                _message(game, hero, _wear_text(item, True), "negative")
         else:
             parent.durability -= per_use
             if 0 < parent.durability <= per_use:
-                _message(game, hero, "Your thrown weapon is about to break.", "warning")
+                _message(game, hero, _wear_text(item, False), "warning")
         item._parent = None
     else:
-        per_use = durability_per_use(item, hero)
+        per_use = durability_per_use(item, hero, game, target_cell)
         item.durability -= per_use
         if 0 < item.durability <= per_use:
-            _message(game, hero, "Your thrown weapon is about to break.", "warning")
+            _message(game, hero, _wear_text(item, False), "warning")
         elif per_use < MISSILE_MAX_DURABILITY and item.durability <= 0:
-            _message(game, hero, "One of your thrown weapons has broken.", "negative")
+            _message(game, hero, _wear_text(item, True), "negative")
     return item.durability > 0
 
 

@@ -19,7 +19,6 @@ for _key, _effect in (
     ("marked", "marked"),
     ("shocked", "shocked"),
     ("lightning_charge", "shocked"),
-    ("levitation", "levitation"),
     ("barrier", "hearts"),
 ):
     _state(_key, _effect)

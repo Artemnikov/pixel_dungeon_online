@@ -633,6 +633,21 @@ class ScrollSelectTargetData(_EventData):
     candidates: List[str]
 
 
+class DartOptionsData(_EventData):
+    player: str
+    mode: str
+    dart_id: str
+    result_name: str
+    dart_quantity: int
+    seed_id: Optional[str] = None
+    result_locale_key: Optional[str] = None
+    result_desc: Optional[str] = None
+    max_to_tip: Optional[int] = None
+    max_seeds: Optional[int] = None
+    single_darts: Optional[int] = None
+    can_tip_all: Optional[bool] = None
+
+
 class ShockingProcData(_EventData):
     source: str
     defender: str
@@ -1002,6 +1017,7 @@ EVENT_MODELS = {
     "GHOST_DIRECT": GhostDirectData,
     "GHOST_GEAR_OPEN": GhostGearOpenData,
     "SCROLL_SELECT_TARGET": ScrollSelectTargetData,
+    "DART_OPTIONS": DartOptionsData,
     "TELEPORT": TeleportData,
     "MIRROR_IMAGE": MirrorImageData,
     "SHOCKING_PROC": ShockingProcData,

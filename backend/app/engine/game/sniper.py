@@ -15,6 +15,7 @@ from app.engine.entities.rings import furor_multiplier
 from app.engine.game.buff_types.huntress import SNIPERS_MARK
 from app.engine.game.buff_types.weapon_abilities import augment_damage
 from app.engine.game.buff_types.warrior import java_round
+from app.engine.game.missile_weapons import excess_strength_damage
 from app.engine.game.constants import (
     SHARED_UPGRADES_DAMAGE_PER_LEVEL,
     SNIPER_SPECIAL_DAMAGE_BASE,
@@ -99,5 +100,7 @@ class SniperMixin:
 
 
 def roll_special(bow: SpiritBow, hero, shot: SniperShot, target_cell) -> int:
+    """`SpiritBow.damageRoll`: the augmented roll plus excess strength, then the sniper factors."""
     distance = max(abs(hero.pos.x - target_cell[0]), abs(hero.pos.y - target_cell[1]))
-    return special_damage(shot, augment_damage(bow, random.randint(bow.dmg_min(hero.level), bow.dmg_max(hero.level))), distance)
+    roll = augment_damage(bow, random.randint(bow.dmg_min(hero.level), bow.dmg_max(hero.level)))
+    return special_damage(shot, roll + excess_strength_damage(hero, bow), distance)

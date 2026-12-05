@@ -8,12 +8,14 @@ effects and thrown-item consumption.
 
 import random
 import time
+import uuid
 from typing import Optional
 
 from app.engine.entities.player import CharacterClass
 from app.engine.entities.base import Position, consume_backpack_item
 from app.engine.entities.buffs import add_buff, get_buff, remove_buff
 from app.engine.entities.wands.cursed_dispatcher import fire_cursed_wand
+from app.engine.entities.items.darts import Dart, IncendiaryDart
 from app.engine.entities.items.equip import Bow, MissileWeapon, Shuriken, SpiritBow, Staff
 from app.engine.entities.wands import Wand, ZapContext
 from app.engine.entities.mobs import Goo
@@ -25,7 +27,10 @@ from app.engine.game.ai_goo import _goo_add_locked_floor_time
 from app.engine.game.buff_types.mage import use_scroll_empower, wand_empower_roll
 from app.engine.entities.weapons.weapon_enchants import generic_proc_chance_multiplier
 from app.engine.game.buff_types.warrior import java_round
-from app.engine.game.constants import PROJECTING_THROW_REACH, SCROLL_EMPOWER_LEVEL_BONUS
+from app.engine.game.constants import (
+    INCENDIARY_DART_FIRE_VOLUME, PROJECTING_THROW_REACH, SCROLL_EMPOWER_LEVEL_BONUS, TIME_TO_THROW,
+)
+from app.engine.game.darts import crossbow_of, dart_sure_hit
 from app.engine.game.missile_weapons import cast_delay, identify_by_use, wear_on_hit
 from app.engine.game.wand_proc import wand_proc, wand_refusal
 from app.engine.game.sniper import SniperShot, apply_snipers_mark, roll_special
@@ -101,7 +106,12 @@ class RangedAttackMixin:
         ballistica to the first character or wall; Projecting sends it straight to a
         reachable target up to 4 cells away. Returns the landing cell and whether
         Projecting carried it."""
-        reach = PROJECTING_THROW_REACH if getattr(item, "enchantment", None) == "projecting" else 0
+        enchantment = getattr(item, "enchantment", None)
+        if isinstance(item, Dart):
+            bow = crossbow_of(player)
+            if bow is not None and not player.has_buff("magic_immune"):
+                enchantment = bow.enchantment
+        reach = PROJECTING_THROW_REACH if enchantment == "projecting" else 0
         if isinstance(item, MissileWeapon):
             reach = player.talents.fold("missile_projecting", reach)
         if reach > 0 and 0 <= tx < floor.width and 0 <= ty < floor.height:
@@ -163,17 +173,21 @@ class RangedAttackMixin:
 
         current_time = time.time()
         cooldown = 1.0
-        if is_weapon:
+        if is_weapon and not isinstance(item, (SpiritBow, MissileWeapon)):
             cooldown = item.attack_cooldown
         speed = furor_multiplier(player)
-        if isinstance(item, SpiritBow) and player.has_buff("natures_power") and special is None:
-            from app.engine.game.huntress_armor_abilities import natures_power_bow_bonus
-            speed += natures_power_bow_bonus(player)
-        cooldown /= speed
+        if isinstance(item, (SpiritBow, MissileWeapon)):
+            cooldown = TIME_TO_THROW
+        else:
+            cooldown /= speed
         if special is not None:
             cooldown = 0.0
         else:
-            cooldown = cast_delay(self, player, item, cooldown, target_x, target_y, target_entity_id)
+            extra_speed = 0.0
+            if isinstance(item, SpiritBow) and player.has_buff("natures_power"):
+                from app.engine.game.huntress_armor_abilities import natures_power_bow_bonus
+                extra_speed = natures_power_bow_bonus(player)
+            cooldown = cast_delay(self, player, item, cooldown, target_x, target_y, target_entity_id, extra_speed)
         # Shuriken.castDelay: instant while no ShurikenInstantTracker is up;
         # the instant throw starts a 20-turn tracker (1 less: it was instant).
         shuriken_instant = isinstance(item, Shuriken) and not player.has_buff("shuriken_instant_tracker")
@@ -348,12 +362,13 @@ class RangedAttackMixin:
             floor_id=floor_id,
         )
 
+        charged_dart = dart_sure_hit(player, item)
         damage_dealt = 0
         result = {}
         magic_charge_consumed = False
         zap_damage = None
         if (not crab_blocked and not wand_ignored and not is_piercing and target_entity
-                and player.faction != target_entity.faction):
+                and (player.faction != target_entity.faction or getattr(item, "allied_effect", False))):
             if isinstance(item, SpiritBow):
                 atk_min = item.dmg_min(player.level)
                 atk_max = item.dmg_max(player.level)
@@ -403,7 +418,7 @@ class RangedAttackMixin:
                     floor=floor,
                     game=self,
                     damage_roll=roll_special(item, player, special, (target_x, target_y)) if special else None,
-                    sure_hit=special is not None and special.augment == "damage",
+                    sure_hit=(special is not None and special.augment == "damage") or charged_dart,
                 )
                 player.damage_min, player.damage_max = old_min, old_max
                 if not result["missed"] and target_entity.faction != player.faction:
@@ -469,6 +484,8 @@ class RangedAttackMixin:
                 player.talents.fire("on_item_thrown", self, item, target_entity)
 
             if not target_entity.is_alive:
+                if charged_dart:
+                    player.talents.fire("on_ability_kill", self, target_entity)
                 self._finish_kill(player, target_entity, floor, floor_id)
             if result and not (is_wand or is_staff):
                 self.hero_attack_done(player, target_entity, not result["missed"])
@@ -530,12 +547,21 @@ class RangedAttackMixin:
             if isinstance(removed, MissileWeapon):
                 if removed is item:
                     removed._parent = None
+                cell = (target_x, target_y)
                 # MissileWeapon.rangedHit: only a hit wears the weapon down (and a
                 # worn-out one is gone); a miss leaves it whole where it lands.
                 if result.get("hit"):
                     identify_by_use(self, player, removed)
-                    if not wear_on_hit(self, player, removed):
-                        removed = None
+                    if not wear_on_hit(self, player, removed, cell):
+                        removed = Dart(id=str(uuid.uuid4()), quantity=1) if removed.tipped else None
+                elif isinstance(removed, IncendiaryDart) and target_entity is None and floor.flags.flamable[target_y][target_x]:
+                    floor.blob_areas[f"fire_dart_{removed.id}"] = {
+                        "type": "fire", "cells": {cell}, "volume": {cell: INCENDIARY_DART_FIRE_VOLUME},
+                    }
+                    if not wear_on_hit(self, player, removed, cell):
+                        removed = Dart(id=str(uuid.uuid4()), quantity=1)
+                    else:
+                        removed._parent = None
                 else:
                     removed._parent = None
             # MissileWeapon.rangedHit: a weapon that hits sticks in the enemy

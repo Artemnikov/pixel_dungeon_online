@@ -856,6 +856,26 @@ def apply_stylus_target(game, player, stylus, armor) -> None:
 _CURSE_GLYPH_SET = frozenset(_CURSE_GLYPHS_TUPLE)
 
 
+def action_tip(game, player, item, tx=None, ty=None) -> None:
+    """`Dart.AC_TIP`: pick the seed to tip with."""
+    from app.engine.game.darts import tippable_seeds
+    seeds = tippable_seeds(player)
+    if not seeds:
+        game.add_event("MESSAGE", {"text": "You have no seeds to tip darts with."},
+                       floor_id=player.floor_id, player_id=player.id)
+        return
+    game.add_event(
+        "STONE_SELECT_TARGET",
+        {"player": player.id, "stone_id": item.id, "stone_kind": "dart", "candidates": [s.id for s in seeds]},
+        floor_id=player.floor_id, player_id=player.id,
+    )
+
+
+def action_clean(game, player, item, tx=None, ty=None) -> None:
+    """`TippedDart.AC_CLEAN`."""
+    game.offer_dart_clean(player, item)
+
+
 def action_end_game(game, player, item, tx=None, ty=None) -> None:
     game.show_amulet_scene(player, show_text=False)
 
@@ -886,6 +906,8 @@ ITEM_ACTION_DISPATCH = {
     Action.WEAR: action_wear,
     Action.IMBUE: action_imbue,
     Action.INSCRIBE: action_inscribe,
+    Action.TIP: action_tip,
+    Action.CLEAN: action_clean,
     Action.OPEN: action_noop,
     Action.INFO: action_noop,
     # Artifact actions

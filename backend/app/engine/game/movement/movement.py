@@ -238,9 +238,10 @@ class MovementMixin:
             _reject_move()
             return
 
-        if tile == TileType.CHASM and (isinstance(entity, Player) or not getattr(entity, "flying", False)):
+        if tile == TileType.CHASM and not getattr(entity, "flying", False):
             # Walking mobs never voluntarily step into a chasm (AI pathing
-            # already avoids it via AVOID/PIT — see vision.py); flying ones cross it.
+            # already avoids it via AVOID/PIT — see vision.py); flying ones, a
+            # levitating hero included, cross it.
             if isinstance(entity, Player) and floor_id < MAX_FLOOR_ID:
                 entity.pending_chasm_fall = (new_x, new_y)
                 self.add_event("CHASM_PROMPT", {"x": new_x, "y": new_y}, floor_id=floor_id, player_id=entity.id)

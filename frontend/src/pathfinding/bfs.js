@@ -20,12 +20,14 @@ const MAX_VISITED = 500;
  * @param {number} targetY
  * @param {object}  [opts]
  * @param {Set<string>} [opts.hostileMobs] – "x,y" positions to avoid (target exempt)
+ * @param {boolean} [opts.flying] – a levitating hero crosses chasm cells
  * @returns {[number, number][]}
  */
 export function bfsPath(grid, width, height, startX, startY, targetX, targetY, opts) {
   if (startX === targetX && startY === targetY) return [];
 
   const hostileMobs = opts?.hostileMobs;
+  const flying = Boolean(opts?.flying);
   const visited = new Uint8Array(width * height);
   visited[startY * width + startX] = 1;
 
@@ -45,7 +47,8 @@ export function bfsPath(grid, width, height, startX, startY, targetX, targetY, o
       if (visited[idx]) continue;
 
       const tile = grid[ny][nx];
-      if (!isPassable(tile) && !(tile === CHASM_TILE && nx === targetX && ny === targetY)) {
+      const crossesChasm = flying || (nx === targetX && ny === targetY);
+      if (!isPassable(tile) && !(tile === CHASM_TILE && crossesChasm)) {
         continue;
       }
 

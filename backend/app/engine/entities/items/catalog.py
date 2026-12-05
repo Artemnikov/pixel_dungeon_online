@@ -19,6 +19,10 @@ from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, Mai
 from app.engine.entities.items.potions import ElixirOfAquaticRejuvenation, FuryPotion, HealthPotion, Potion, PotionOfExperience, PotionOfFrost, PotionOfHaste, PotionOfInvisibility, PotionOfLevitation, PotionOfLiquidFlame, PotionOfMindVision, PotionOfParalyticGas, PotionOfPurity, PotionOfStrength, PotionOfToxicGas, RevivingPotion
 from app.engine.entities.items.scrolls import Scroll, ScrollOfIdentify, ScrollOfLullaby, ScrollOfMagicMapping, ScrollOfMetamorphosis, ScrollOfMirrorImage, ScrollOfRage, ScrollOfRecharging, ScrollOfRemoveCurse, ScrollOfRetribution, ScrollOfTeleportation, ScrollOfTerror, ScrollOfTransmutation, ScrollOfUpgrade, ScrollOfEnchantment, ExoticScrollOfEnchantment
 from app.engine.entities.wands import Wand, WandOfMagicMissile, WandOfFireblast, WandOfFrost, WandOfLightning, WandOfDisintegration, WandOfPrismaticLight, WandOfBlastWave, WandOfTransfusion, WandOfCorrosion, WandOfCorruption, WandOfRegrowth, WandOfWarding, WandOfLivingEarth
+from app.engine.entities.items.darts import (
+    AdrenalineDart, BlindingDart, ChillingDart, CleansingDart, Dart, DisplacingDart, HealingDart, HolyDart,
+    IncendiaryDart, ParalyticDart, PoisonDart, RotDart, ShockingDart, TIPPED_DARTS,
+)
 from app.engine.entities.weapons.weapon_defs import WEP_TIER_ORDER
 from app.engine.entities.items.equip import make_named_melee_weapon
 from app.engine.entities.rings.ring_mechanics import RingOfForce, RingOfElements, RingOfWealth  # noqa: E402
@@ -90,6 +94,19 @@ _CATALOG: List[tuple] = [
     ("staff", "Staff", "weapon", lambda: Staff()),
     ("missile_weapon", "Throwing Knife", "weapon", lambda: ThrowingKnife()),
     ("shuriken", "Shuriken", "weapon", lambda: Shuriken(quantity=3)),
+    ("dart", "Dart", "weapon", lambda: Dart()),
+    ("rot_dart", "Rot Dart", "weapon", lambda: RotDart()),
+    ("incendiary_dart", "Incendiary Dart", "weapon", lambda: IncendiaryDart()),
+    ("adrenaline_dart", "Adrenaline Dart", "weapon", lambda: AdrenalineDart()),
+    ("healing_dart", "Healing Dart", "weapon", lambda: HealingDart()),
+    ("chilling_dart", "Chilling Dart", "weapon", lambda: ChillingDart()),
+    ("shocking_dart", "Shocking Dart", "weapon", lambda: ShockingDart()),
+    ("poison_dart", "Poison Dart", "weapon", lambda: PoisonDart()),
+    ("cleansing_dart", "Cleansing Dart", "weapon", lambda: CleansingDart()),
+    ("paralytic_dart", "Paralytic Dart", "weapon", lambda: ParalyticDart()),
+    ("holy_dart", "Holy Dart", "weapon", lambda: HolyDart()),
+    ("displacing_dart", "Displacing Dart", "weapon", lambda: DisplacingDart()),
+    ("blinding_dart", "Blinding Dart", "weapon", lambda: BlindingDart()),
 
     # Armor / accessories
     ("armor", "Armor", "armor", lambda: Armor(name="Armor", tier=1)),
@@ -311,6 +328,7 @@ TRANSMUTE_GROUPS: dict = {
         "gauntlet", "war_scythe",
     )],
     "weapon_missile": ["bow", "missile_weapon"],
+    "tipped_dart": [cls.model_fields["kind"].default for cls in TIPPED_DARTS.values()],
     "armor": [kind for kind, _name, _category, _factory in _CATALOG
               if kind in ("armor", "cloth_armor", "leather_armor", "mail_armor", "scale_armor", "plate_armor")],
     "wand": [kind for kind, _name, category, _factory in _CATALOG

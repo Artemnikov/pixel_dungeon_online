@@ -4,6 +4,7 @@ import time
 from typing import Callable, Optional, TYPE_CHECKING
 
 from app.engine.entities.buffs import buff_hooks, fold_buffs
+from app.engine.entities.items.darts import Dart
 from app.engine.entities.items.equip import MeleeWeapon, MissileWeapon, SpiritBow, Staff
 from app.engine.entities.talent_enum import Subclass
 from app.engine.game.ascension import asc_mod
@@ -60,7 +61,6 @@ _UNAWARE_AI_STATES = ("idle", "sleeping", "wandering", "passive")
 # hunting through resolve_*_attack for a bare literal.
 FURY_DAMAGE_MULTIPLIER = 1.5
 VULNERABLE_DAMAGE_MULTIPLIER = 1.33
-DEGRADE_DAMAGE_MULTIPLIER = 0.85
 GRIM_EXECUTE_FRACTION = 0.5                 # fraction of current HP dealt on a Grim proc
 HEX_ACCURACY_MULTIPLIER = 0.75
 DAZE_ACCURACY_MULTIPLIER = 0.5
@@ -745,6 +745,9 @@ def resolve_ranged_attack(
 ) -> dict:
     """`damage_roll` replaces the attacker's own damage roll; `sure_hit` is an
     accuracy no evasion can beat (a Sniper's damage special)."""
+    from app.engine.game.dart_effects import apply_dart_effect, spread_charged_shot
+    from app.engine.game.darts import crossbow_of, dart_sure_hit
+
     result = {
         "hit": False,
         "damage": 0,
@@ -786,6 +789,11 @@ def resolve_ranged_attack(
     ko_hooks = tuple(buff_hooks(attacker, "attack_ko"))
     own_weapon = item if isinstance(item, (MissileWeapon, SpiritBow)) else None
     result["spirit_arrow"] = isinstance(item, SpiritBow)
+    dart = own_weapon if isinstance(own_weapon, Dart) else None
+    if dart is not None and dart.allied_effect and defender.faction == attacker.faction:
+        if game is not None:
+            apply_dart_effect(game, attacker, dart, defender, floor, attacker.floor_id)
+        return result
     if damage_roll is None:
         dmg_roll = _roll_damage(attacker, result, item=own_weapon)
         if own_weapon is not None:
@@ -818,6 +826,14 @@ def resolve_ranged_attack(
         return result
     raw_damage = max(0, dmg_roll - dr_roll)
 
+    followup = None
+    if dart is not None and game is not None:
+        followup = apply_dart_effect(game, attacker, dart, defender, floor, attacker.floor_id)
+        if dart_sure_hit(attacker, dart):
+            spread_charged_shot(game, attacker, dart, defender, (tile_x, tile_y), floor, attacker.floor_id)
+        if not defender.is_alive:
+            return result
+
     # Post-DR multipliers (ranged)
     effective_damage = _apply_post_dr_multipliers(raw_damage, attacker, defender, result, is_ranged=True)
     if getattr(attacker, "is_admin", False):
@@ -830,6 +846,8 @@ def resolve_ranged_attack(
         result["ko"] = True
     result["damage"] = actual_damage
     _alert_defender(defender)
+    if followup is not None:
+        followup()
 
     # Dwarf King boss badge challenge: disqualified by direct ranged attacks
     if getattr(defender, "name", "") == "Dwarf King" and game is not None:
@@ -855,9 +873,14 @@ def resolve_ranged_attack(
             add_event_fn("PLAY_SOUND", {"sound": pending}, floor_id=getattr(attacker, "floor_id", 0))
             attacker._pending_sound = None
 
-    if own_weapon is not None and own_weapon.enchantment and actual_damage > 0:
+    proc_weapon = own_weapon
+    if dart is not None:
+        bow = crossbow_of(attacker)
+        if bow is not None and not attacker.has_buff("magic_immune"):
+            proc_weapon = bow
+    if proc_weapon is not None and proc_weapon.enchantment and actual_damage > 0:
         proc_weapon_enchantment(
-            own_weapon.enchantment, own_weapon, attacker, defender, raw_damage, actual_damage, hp_before,
+            proc_weapon.enchantment, proc_weapon, attacker, defender, raw_damage, actual_damage, hp_before,
             result, floor_mobs, tile_x, tile_y, floor, add_event_fn,
         )
 

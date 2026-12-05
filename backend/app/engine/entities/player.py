@@ -19,6 +19,7 @@ from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent, Sub
 from app.engine.entities.talent_list import ReplacementMap, TalentList, TalentPoints
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 
+from app.engine.entities.degrade import degraded_level
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.equip import *
 from app.engine.entities.wands import *
@@ -780,10 +781,10 @@ class Player(Entity):
         return self.attack + bonus
 
     def get_effective_weapon_level(self, weapon: Optional[KindOfWeapon]) -> int:
-        """SPD `MeleeWeapon.buffedLvl`: the weapon's level, as Twin Upgrades raises it."""
+        """SPD `MeleeWeapon.buffedLvl`: the weapon's level under Degrade, as Twin Upgrades raises it."""
         if weapon is None:
             return 0
-        lvl = getattr(weapon, "level", 0)
+        lvl = degraded_level(weapon, getattr(weapon, "level", 0))
         belongings = self.belongings
         if weapon is belongings.weapon:
             other = belongings.secondary_weapon
@@ -908,14 +909,14 @@ class Player(Entity):
     def _weapon_dr_bonus(self) -> int:
         w = self.belongings.weapon
         if isinstance(w, KindOfWeapon) and not self.fighting_unarmed():
-            return w.dr_bonus_base + w.dr_bonus_per_lvl * w.level
+            return w.dr_bonus_base + w.dr_bonus_per_lvl * degraded_level(w, w.level)
         return 0
 
     def get_dr_min(self) -> int:
         bonus_min = self._weapon_dr_bonus()
         a = self.belongings.armor
         if a is not None and isinstance(a, Armor):
-            base = a.dr_min(a.level)
+            base = a.dr_min(degraded_level(a, a.level))
             deficit = max(0, a.strength_requirement - self.get_effective_strength())
             return max(0, base - 2 * deficit) + bonus_min
         return bonus_min
@@ -924,7 +925,7 @@ class Player(Entity):
         bonus_max = self._weapon_dr_bonus()
         a = self.belongings.armor
         if a is not None and isinstance(a, Armor):
-            base = a.dr_max(a.level)
+            base = a.dr_max(degraded_level(a, a.level))
             deficit = max(0, a.strength_requirement - self.get_effective_strength())
             return max(0, base - 2 * deficit) + bonus_max
         return bonus_max
