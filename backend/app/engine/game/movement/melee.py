@@ -227,7 +227,7 @@ class MeleeCombatMixin:
             self.handle_mob_death(target_entity, floor, floor_id)
         if attacker_is_player and target_is_mob:
             self._award_kill_xp(attacker, target_entity, floor_id)
-            drops = roll_drops(target_entity, self.drop_counters, target_entity.pos.x, target_entity.pos.y, players=list(self._players_on_floor(floor_id)))
+            drops = roll_drops(target_entity, self.drop_counters, target_entity.pos.x, target_entity.pos.y, players=list(self._players_on_floor(floor_id)), run_state=self.run_state)
             for item in drops:
                 floor.items[item.id] = item
             if any(isinstance(d, Gold) for d in drops):

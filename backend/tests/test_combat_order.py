@@ -10,7 +10,6 @@ from app.engine.entities.buff_type import BuffType, register
 from app.engine.entities.buffs import add_buff
 from app.engine.entities.player import Mob as MobEntity, Player
 from app.engine.entities.subclasses import Subclass, Talent
-from app.engine.game.constants import HOLD_FAST_DECAY_SHIELDS
 from app.engine.game.tick_steps import run_shield_decay_upkeep
 from app.engine.manager import GameInstance
 from app.engine.systems.combat import resolve_melee_attack
@@ -215,36 +214,55 @@ def test_a_pumped_goo_attack_meets_endure_before_armor(monkeypatch):
     assert p.hp == 100 - (6 - 2)
 
 
-# --- Hold Fast only slows SPD's shields -------------------------------------
+# --- Hold Fast slows Blocking's 5-turn BlockBuff (Blocking.BlockBuff.act) ----
 
-def test_hold_fast_only_gates_the_blocking_shield():
+def _blocked(p, left=5.0):
+    p.shields = []
+    shield = p.add_shield("block", 8, priority=0, decay=0)
+    shield.left = left
+    p.add_shield("dew", 8, priority=0, decay=5)
+    return shield
+
+
+def test_hold_fast_slows_only_the_blocking_countdown():
     g = GameInstance("t")
     p = _warrior(g)
-    p.shields = []
-    p.add_shield("block", 8, priority=0, decay=5)
-    p.add_shield("dew", 8, priority=0, decay=5)
-    p.add_shield("barrier", 8, priority=1, decay=0)
-    run_shield_decay_upkeep(p, False)
-    assert p.get_shield("block").amount == 8
-    assert p.get_shield("dew").amount < 8
-    assert p.get_shield("barrier").amount == 8
+    shield = _blocked(p)
+    add_buff(p.buffs, "hold_fast", 999999.0).state.pos = (p.pos.x, p.pos.y)
+    p.subclass_info.talent_info.talents[Talent.HOLD_FAST] = 1
     run_shield_decay_upkeep(p, True)
-    assert p.get_shield("block").amount < 8
+    assert shield.left == 4.5
+    assert shield.amount == 8
+    assert p.get_shield("dew").amount < 8
 
 
-def test_only_blocking_is_slowed_by_hold_fast():
-    assert HOLD_FAST_DECAY_SHIELDS == {"block"}
+def test_a_blocking_shield_is_not_worn_down_between_turns():
+    g = GameInstance("t")
+    p = _warrior(g)
+    shield = _blocked(p)
+    run_shield_decay_upkeep(p, False)
+    assert (shield.left, shield.amount) == (5.0, 8)
+
+
+def test_a_blocking_shield_lapses_after_five_turns():
+    g = GameInstance("t")
+    p = _warrior(g)
+    _blocked(p)
+    for _ in range(4):
+        run_shield_decay_upkeep(p, True)
+    assert p.get_shield("block").amount == 8
+    run_shield_decay_upkeep(p, True)
+    assert p.get_shield("block") is None
 
 
 def test_hold_fast_gating_is_the_same_in_turn_rooms():
     g = TurnBasedGameInstance("hf")
     p = _warrior(g)
-    p.shields = []
-    p.add_shield("block", 8, priority=0, decay=5)
-    p.add_shield("dew", 8, priority=0, decay=5)
+    shield = _blocked(p)
     add_buff(p.buffs, "hold_fast", 999999.0).state.pos = (p.pos.x, p.pos.y)
     p.subclass_info.talent_info.talents[Talent.HOLD_FAST] = 3
     from app.engine.turn.world import _tick_player_turn
     _tick_player_turn(g, p, 1.0)
+    assert shield.left == 5.0
     assert p.get_shield("block").amount == 8
     assert p.get_shield("dew").amount < 8

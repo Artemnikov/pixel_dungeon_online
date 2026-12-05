@@ -65,12 +65,16 @@ class Levitation(BuffType):
             entity.flying = True
 
     def on_detach(self, entity, buff):
-        if not isinstance(entity, Player):
+        """A hero's landing (`Levitation.detach`) is settled by the next upkeep, whatever removed the buff."""
+        if isinstance(entity, Player):
+            entity._levitation_landing_pending = True
+        else:
             entity.flying = buff.state.was_flying
 
     def expire_player(self, game, player, buff, floor, floor_id):
         """`Levitation.detach` -> `Level.occupyCell`: a hero left hovering over a chasm falls
         (`Chasm.heroFall`), otherwise she presses the trap or plant under her."""
+        player._levitation_landing_pending = False
         if not player.is_alive:
             return False
         x, y = player.pos.x, player.pos.y

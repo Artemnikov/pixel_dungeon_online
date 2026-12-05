@@ -12,7 +12,6 @@ enchantment.
 from __future__ import annotations
 
 import math
-import random
 from typing import Any, List, Optional
 
 from app.engine.entities.buffs import add_buff, remove_buff
@@ -25,17 +24,13 @@ from app.engine.game.constants import (
     PROJECTING_BLADES_WALLS_PER_POINT,
     SPECTRAL_BLADES_COST,
     SPECTRAL_BLADES_SPLASH_DAMAGE,
-    SPIRIT_BLADES_CHANCE_PER_POINT,
-    SPIRIT_BLADES_ODDS,
 )
+from app.engine.game.buff_types.huntress import SPIRIT_BLADES_TRACKER
 from app.engine.game.huntress_ability_base import HuntressArmorAbility, pts
-from app.engine.game.sniper import spirit_bow
 from app.engine.mechanics.cone_aoe import ConeAOE
-from app.engine.entities.weapons.weapon_enchants import ProcContext
-from app.engine.systems.combat import _dispel_stealth, deal_attack_damage, proc_weapon_enchantment, resolve_melee_attack
+from app.engine.systems.combat import _dispel_stealth, resolve_melee_attack
 from app.engine.systems.spd_ballistica import WONT_STOP, Ballistica, char_lookup
 
-SPIRIT_BLADES_TRACKER = "spirit_blades_tracker"
 SELF_TARGET = "You can't target yourself!"
 NO_TARGET = "You can't see an enemy there."
 
@@ -125,17 +120,22 @@ class SpectralBladesArmorAbility(HuntressArmorAbility):
 
     @staticmethod
     def _strike(game: Any, player: Player, floor, target, damage_multi: float, accuracy: float) -> None:
-        """`hero.attack(ch, dmgMulti, 0, accMulti)` and the Spirit Blades proc."""
+        """`hero.attack(ch, dmgMulti, 0, accMulti)`; a Spirit Blades tracker lets the Spirit Bow's enchantment proc first."""
         floor_id = player.floor_id
-        hp_before = target.hp
         player._last_action = ""
-        result = resolve_melee_attack(
-            player, target, floor.mobs, player.pos.x, player.pos.y,
-            is_in_los=lambda a, b: game._is_in_los(a, b, floor_id=floor_id),
-            dmg_multi=damage_multi, acc_multi=accuracy, round_damage=True, floor=floor, game=game,
-            add_event=lambda t, d, **kw: game.add_event(t, d, **{
-                "floor_id": floor_id, "source_player_id": player.id, "echo_to_source": True, **kw}),
-        )
+        spirit = pts(player, Talent.SPIRIT_BLADES)
+        if spirit > 0:
+            add_buff(player.buffs, SPIRIT_BLADES_TRACKER, 1.0, level=spirit)
+        try:
+            result = resolve_melee_attack(
+                player, target, floor.mobs, player.pos.x, player.pos.y,
+                is_in_los=lambda a, b: game._is_in_los(a, b, floor_id=floor_id),
+                dmg_multi=damage_multi, acc_multi=accuracy, round_damage=True, floor=floor, game=game,
+                add_event=lambda t, d, **kw: game.add_event(t, d, **{
+                    "floor_id": floor_id, "source_player_id": player.id, "echo_to_source": True, **kw}),
+            )
+        finally:
+            remove_buff(player.buffs, SPIRIT_BLADES_TRACKER)
         if result["missed"]:
             game.add_event("MISS", {"source": player.id, "target": target.id,
                                     "defense_verb": result.get("defense_verb", "dodged")}, floor_id=floor_id)
@@ -149,25 +149,5 @@ class SpectralBladesArmorAbility(HuntressArmorAbility):
         if damage > 0:
             game.add_event("DAMAGE", {"target": target.id, "amount": damage,
                                       "grim_proc": result.get("grim_proc", False)}, floor_id=floor_id)
-            _spirit_blades_proc(game, player, floor, target, damage, hp_before, result)
         if not target.is_alive:
             game._finish_kill(player, target, floor, floor_id)
-
-
-def _spirit_blades_proc(game: Any, player: Player, floor, target, damage: int, hp_before: int, result: dict) -> None:
-    """`Talent.onAttackProc` with a SpiritBladesTracker: a chance for the blade to
-    proc the Spirit Bow's enchantment; at +4 the enchantment is 10% stronger."""
-    points = pts(player, Talent.SPIRIT_BLADES)
-    if points <= 0 or random.randrange(SPIRIT_BLADES_ODDS) >= SPIRIT_BLADES_CHANCE_PER_POINT * points:
-        return
-    bow = spirit_bow(player)
-    if bow is None or not bow.enchantment or player.has_buff("magic_immune"):
-        return
-    add_buff(player.buffs, SPIRIT_BLADES_TRACKER, 1.0, level=points)
-    ctx = ProcContext(floor.mobs, target.pos.x, target.pos.y, floor,
-                      lambda t, d, **kw: game.add_event(t, d, floor_id=player.floor_id, **kw), game)
-    try:
-        proc_weapon_enchantment(bow, player, target, damage, ctx)
-        deal_attack_damage(target, 0, player, ctx, result)
-    finally:
-        remove_buff(player.buffs, SPIRIT_BLADES_TRACKER)

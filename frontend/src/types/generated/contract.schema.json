@@ -21860,14 +21860,6 @@
           "default": 0.0,
           "type": "number"
         },
-        "wealth_tries_to_drop": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "wealth_drops_to_equip": {
-          "default": 0,
-          "type": "integer"
-        },
         "armor_charge": {
           "default": 0.0,
           "type": "number"
@@ -24825,8 +24817,6 @@
         "is_admin",
         "subclass_info",
         "prismatic_hp",
-        "wealth_tries_to_drop",
-        "wealth_drops_to_equip",
         "armor_charge",
         "armor_ability",
         "warp_beacon",
@@ -35202,6 +35192,10 @@
         "partial": {
           "default": 0.0,
           "type": "number"
+        },
+        "left": {
+          "default": 0.0,
+          "type": "number"
         }
       },
       "type": "object",
@@ -35210,7 +35204,8 @@
         "amount",
         "decay",
         "name",
-        "partial"
+        "partial",
+        "left"
       ]
     },
     "ShockingBrew": {

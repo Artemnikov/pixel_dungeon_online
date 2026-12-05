@@ -17,6 +17,7 @@ FOLLOWUP_STRIKE_TRACKER = "followup_strike_tracker"
 SEER_SHOT_COOLDOWN = "seer_shot_cooldown"
 REVEALED_AREA = "revealed_area"
 SNIPERS_MARK = "snipers_mark"
+SPIRIT_BLADES_TRACKER = "spirit_blades_tracker"
 
 
 @register
@@ -100,7 +101,7 @@ class SpiritBladesTracker(BuffType):
     """`Talent.SpiritBladesTracker`: a Spectral Blade is procing the Spirit Bow's
     enchantment; at +4 the enchantment is 10% stronger (`Weapon.Enchantment.genericProcChanceMultiplier`)."""
 
-    key = "spirit_blades_tracker"
+    key = SPIRIT_BLADES_TRACKER
 
     def enchant_factor(self, attacker, buff, chance):
         if buff.level == SPIRIT_BLADES_MAX_POINTS:

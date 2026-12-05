@@ -9,9 +9,9 @@ from typing import Optional
 
 from app.engine.entities.player import Player
 from app.engine.game.constants import PATH_BLOCKED_GIVE_UP_TICKS
+from app.engine.game.buff_types.warrior import hold_fast_factor
 from app.engine.game.tick_steps import (
     advance_turn_accumulator,
-    roll_hold_fast,
     run_armor_charge_upkeep,
     run_class_tick_upkeep,
     run_player_heal_upkeep,
@@ -102,11 +102,11 @@ class PlayerTickMixin:
 
         # Hold Fast (warrior T3): while stationary, slows combo/shield
         # decay and the Broken Seal cooldown (0% decay at +3).
-        hf_factor, hf_tick = roll_hold_fast(player)
+        hf_factor = hold_fast_factor(player)
 
         # self._apply_hunger_tick(player)  # disabled per request
 
-        run_shield_decay_upkeep(player, hf_tick)
+        run_shield_decay_upkeep(player, is_turn)
         run_player_turn_upkeep(self, player, is_turn)
 
         # Class-specific per-turn abilities (Broken Seal, Berserk, combo,

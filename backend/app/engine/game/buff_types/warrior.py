@@ -121,11 +121,14 @@ class WarriorFoodImmunity(BuffType):
 
 # --- Lethal Momentum ---------------------------------------------------------
 
+STRIKING_WAVE_TRACKER = "striking_wave_tracker"
+
+
 @register
 class StrikingWaveTracker(BuffType):
     """`Talent.StrikingWaveTracker` at +4: a Shockwave strike's weapon enchantment is 20% stronger."""
 
-    key = "striking_wave_tracker"
+    key = STRIKING_WAVE_TRACKER
 
     def enchant_factor(self, attacker, buff, chance):
         return chance + STRIKING_WAVE_FULL_POWER_BONUS

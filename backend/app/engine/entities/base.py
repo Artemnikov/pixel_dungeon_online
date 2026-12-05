@@ -10,7 +10,6 @@ from app.engine.entities.buffs import Buff, BuffList, canonical_buff, has_buff
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent
 from app.engine.entities.talent_list import NO_TALENTS, TalentList
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
-from app.engine.game.constants import HOLD_FAST_DECAY_SHIELDS
 
 
 class EntityType:
@@ -110,6 +109,7 @@ class Shield(BaseModel):
     decay: int = 1  # min(1, amount/decay) removed per tick
     name: str = ""  # logical id for identifying a specific shield
     partial: float = 0.0  # SPD Barrier.partialLostShield
+    left: float = 0.0  # turns until a timed shield lapses (SPD Blocking.BlockBuff); 0 = untimed
 
 
 # SPD BlobImmunity.immunities: every harmful blob.
@@ -347,14 +347,10 @@ class Entity(BaseModel):
         self.shields.append(s)
         return s
 
-    def decay_shields(self, hold_fast_tick: bool = True):
-        """Wear the decaying shields down. Only `HOLD_FAST_DECAY_SHIELDS`
-        (SPD Blocking) wait for `hold_fast_tick`; the rest ignore Hold Fast."""
+    def decay_shields(self):
+        """Wear the gradually decaying shields down."""
         active = []
         for s in self.shields:
-            if not hold_fast_tick and s.name in HOLD_FAST_DECAY_SHIELDS:
-                active.append(s)
-                continue
             if s.decay == 0:
                 # SPD Barrier: undecaying shields only shrink by absorbing damage.
                 active.append(s)
@@ -362,6 +358,17 @@ class Entity(BaseModel):
             s.amount -= max(1, s.amount // max(1, s.decay))
             if s.amount > 0:
                 active.append(s)
+        self.shields = active
+
+    def lapse_timed_shields(self, factor: float = 1.0):
+        """One turn passes for the timed shields (SPD `BlockBuff.act`: `left -= buffDecayFactor`)."""
+        active = []
+        for s in self.shields:
+            if s.left > 0:
+                s.left -= factor
+                if s.left <= 0:
+                    continue
+            active.append(s)
         self.shields = active
 
     def life_link_partner(self) -> Optional[Any]:

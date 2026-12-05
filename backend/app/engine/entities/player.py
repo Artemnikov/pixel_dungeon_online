@@ -446,6 +446,8 @@ class Player(Entity):
     # mechanics in turn/world.py know whether this turn included a step. The
     # real-time path derives the same signal from player.movement.is_active().
     _moved_this_turn: bool = False
+    # Set when Levitation is removed off its timer, so the next upkeep lands the hero.
+    _levitation_landing_pending: bool = False
 
     @property
     def flying(self) -> bool:
@@ -542,9 +544,10 @@ class Player(Entity):
     # SPD ScrollOfChallenge.ChallengeArena.arenaPositions (server-only).
     challenge_arena_cells: Set[Tuple[int, int]] = Field(default_factory=set, exclude=True)
     challenge_arena_floor: int = Field(default=0, exclude=True)
-    # Ring of Wealth bonus drop counters (SPD TriesToDrop / DropsToEquip)
-    wealth_tries_to_drop: float = 0.0
-    wealth_drops_to_equip: int = 0
+    # Ring of Wealth bonus drop counters (SPD TriesToDropTracker / DropsToEquipTracker): unset until the
+    # ring first drops, then kept for the whole run.
+    _wealth_tries_to_drop: Optional[float] = None
+    _wealth_drops_to_equip: Optional[float] = None
 
     # Armor ability charge (0–100, shared resource for Leap/Shockwave/Endure)
     armor_charge: float = 0.0

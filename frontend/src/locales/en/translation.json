@@ -681,7 +681,9 @@
   "log": {
     "trample_plant": "You trample the {{plant}}",
     "refreshed": "You feel refreshed.",
-    "teleported": "In a blink of an eye you were teleported to another location of the level."
+    "teleported": "In a blink of an eye you were teleported to another location of the level.",
+    "explosive_desc_warm": "Your weapon is building energy and getting warm...",
+    "explosive_desc_hot": "Your weapon is hot! It's about to explode!"
   },
   "mob": {
     "rat": "Rat",
@@ -1134,9 +1136,7 @@
     "triggerBerserk": "Trigger Berserk!",
     "ragePct": "Rage: {{pct}}%",
     "prepStrike": "Prep Strike",
-
     "momentum": "Momentum",
-
     "momentumTooltip": "Spend your momentum to run at double speed with bonus evasion ({{stacks}} stacks)",
     "prepTooltip": "Preparation {{tier}} — {{dmg}} damage ({{secs}}s)",
     "combo": "Combo",
@@ -1492,7 +1492,9 @@
   "statusText": {
     "invulnerable": "invulnerable",
     "bleeding": "Bleeding {{value}}",
-    "deferred": "deferred {{value}}"
+    "deferred": "deferred {{value}}",
+    "explosive_warm": "Warm...",
+    "explosive_hot": "Hot!"
   },
   "buffs": {
     "adrenaline": {

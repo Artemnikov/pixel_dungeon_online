@@ -9,7 +9,7 @@ mechanics from app/engine/turn/world.py, once per completed SPD time unit.
 """
 
 import random
-from typing import List, Tuple
+from typing import List
 
 from app.engine.entities.base import chebyshev_distance
 from app.engine.entities.buff_type import buff_type
@@ -50,6 +50,9 @@ def tick_barrier(entity, dt: float) -> None:
 
 def run_buff_upkeep(game, entity, floor, floor_id: int, is_player: bool, dt: float) -> bool:
     expire = "expire_player" if is_player else "expire_mob"
+    if is_player and entity._levitation_landing_pending:
+        if buff_type("levitation").expire_player(game, entity, None, floor, floor_id):
+            return False
     for buff in entity.buffs.tick(dt):
         if getattr(buff_type(buff.type), expire)(game, entity, buff, floor, floor_id):
             return False
@@ -95,7 +98,8 @@ def run_blob_round_upkeep(game, active_ids) -> None:
                     game.handle_mob_death(mob, f, fid)
                     drops = roll_drops(mob, game.drop_counters,
                                        mob.pos.x, mob.pos.y,
-                                       players=list(game._players_on_floor(fid)))
+                                       players=list(game._players_on_floor(fid)),
+                                       run_state=game.run_state)
                     for item in drops:
                         f.items[item.id] = item
                     if any(isinstance(d, Gold) for d in drops):
@@ -181,13 +185,11 @@ def run_stationary_upkeep(player: Player, moved: bool, ticks: int = 1) -> None:
         player.stationary_ticks += ticks
 
 
-def roll_hold_fast(player: Player) -> Tuple[float, bool]:
-    hf_factor = hold_fast_factor(player)
-    return hf_factor, hf_factor >= 1.0 or random.random() < hf_factor
-
-
-def run_shield_decay_upkeep(player: Player, hf_tick: bool) -> None:
-    player.decay_shields(hf_tick)
+def run_shield_decay_upkeep(player: Player, is_turn: bool) -> None:
+    """Gradual shields wear every upkeep; timed ones (Blocking) lose one turn, slowed by Hold Fast."""
+    player.decay_shields()
+    if is_turn:
+        player.lapse_timed_shields(hold_fast_factor(player))
 
 
 def run_ascension_upkeep(game, player: Player, is_turn: bool) -> None:

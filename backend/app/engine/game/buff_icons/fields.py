@@ -9,6 +9,7 @@ import math
 from types import SimpleNamespace
 
 from app.engine.game.buff_icons.core import max_hp
+from app.engine.game.constants import BLOCKING_SHIELD_TURNS
 from app.engine.game.buff_icons.registry import register_field
 from app.engine.game.buff_icons.spec import (
     BI, NEUTRAL, POSITIVE, IconSpec, brightness, gate, hardlight,
@@ -154,9 +155,19 @@ register_field(_shield("barrier"), IconSpec(
     text=lambda e, s: str(s.shielding), desc_args=lambda e, s: [s.shielding],
     msg="actors.buffs.barrier"), players_only=False)
 
-register_field(_shield("block"), IconSpec(
+def _block(e):
+    shield = e.get_shield("block") if hasattr(e, "get_shield") else None
+    if shield is None or shield.amount <= 0:
+        return None
+    return _src(shielding=int(shield.amount), left=shield.left)
+
+
+register_field(_block, IconSpec(
     "block", "blocking", BI.ARMOR, POSITIVE, hardlight(0.5, 1, 2),
-    desc_args=lambda e, s: [s.shielding, 0], msg="items.weapon.enchantments.blocking$blockbuff"))
+    fade=lambda e, s: max(0.0, (BLOCKING_SHIELD_TURNS - s.left) / BLOCKING_SHIELD_TURNS),
+    text=lambda e, s: str(int(s.left)),
+    desc_args=lambda e, s: [s.shielding, turns(s.left)],
+    msg="items.weapon.enchantments.blocking$blockbuff"))
 
 
 # --- CapeOfThorns.Thorns ------------------------------------------------------

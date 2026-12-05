@@ -40,6 +40,7 @@ HOOKS: Tuple[str, ...] = (
     "on_rest",
     "charge_use",
     "on_attack_proc",
+    "before_weapon_proc",
     "on_item_thrown",
     "on_item_equipped",
     "seal_max_shield",
@@ -250,6 +251,11 @@ class TalentType:
         """Fold: the damage of a hero attack after armor (SPD Talent.onAttackProc); `surprise` says the foe
         was surprised, `missile` that the attack used a missile weapon, `spirit_arrow` that it was the
         Spirit Bow's."""
+        return dmg
+
+    def before_weapon_proc(self, hero: Any, pts: int, dmg: int, enemy: Any, ctx: Any) -> int:
+        """Fold: the damage of a hero attack just before its weapon's enchantment procs (SPD Talent.onAttackProc
+        runs ahead of `wep.proc`), given the proc context."""
         return dmg
 
     def weapon_buffed_lvl(self, hero: Any, pts: int, lvl: int, weapon: Any, other: Any) -> int:

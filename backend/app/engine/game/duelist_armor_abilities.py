@@ -349,13 +349,12 @@ class ElementalStrikeArmorAbility(DuelistArmorAbility):
             elif enchant == "lucky":
                 if (random.random() < ELEMENTAL_STRIKE_LUCKY_CHANCE * power
                         and not has_buff(ch.buffs, ES_LUCKY_TRACKER)):
-                    from app.engine.systems.loot import _random_wealth_consumable
-                    item = _random_wealth_consumable()
-                    if item is not None:
-                        item.id = str(uuid.uuid4())
-                        item.pos = Position(x=ch.pos.x, y=ch.pos.y)
-                        item.dropped_at = time.time()
-                        floor.items[item.id] = item
+                    from app.engine.systems.wealth_drops import lucky_loot
+                    item = lucky_loot(player, player.floor_id)
+                    item.id = str(uuid.uuid4())
+                    item.pos = Position(x=ch.pos.x, y=ch.pos.y)
+                    item.dropped_at = time.time()
+                    floor.items[item.id] = item
                     add_buff(ch.buffs, ES_LUCKY_TRACKER, PERMANENT_BUFF_DURATION, stack_mode="extend")
             elif enchant == "unstable":
                 weapon = player.belongings.weapon

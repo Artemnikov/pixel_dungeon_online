@@ -40,3 +40,13 @@ class EnlighteningMeal(MealTalent):
         tome = hero.get_holy_tome()
         if tome is not None:
             tome.direct_charge((1.0 + pts) / 3.0)
+
+
+@register
+class SpiritForm(TalentType):
+    """`Talent.onTalentUpgraded`: a Spirit Form lending a Ring of Might follows the new level."""
+
+    key = Talent.SPIRIT_FORM
+
+    def on_upgraded(self, hero, pts, game):
+        hero.update_ht()

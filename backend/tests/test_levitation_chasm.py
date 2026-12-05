@@ -186,3 +186,25 @@ def test_a_mob_that_lands_on_a_hidden_trap_leaves_it_be(room):
     mob.add_buff("levitation", duration=5.0)
     _expire(g, mob, floor, False)
     assert not floor.traps[(1, 1)].active
+
+
+def test_levitation_dispelled_over_a_chasm_drops_the_hero_at_the_next_upkeep(room):
+    """Levitation.detach runs occupyCell however the buff goes, not only on timeout."""
+    g, floor, p = room
+    p.add_buff("levitation", duration=20.0)
+    g.move_entity(p.id, 1, 0)
+    g.flush_events()
+    p.remove_buff("levitation")
+    run_buff_upkeep(g, p, floor, 1, True, 0.0)
+    assert p.floor_id == 2
+    assert len(_events(g, "CHASM_FALL")) == 1
+
+
+def test_levitation_dispelled_on_solid_ground_presses_the_cell_once(room):
+    g, floor, p = room
+    p.add_buff("levitation", duration=20.0)
+    p.remove_buff("levitation")
+    assert p._levitation_landing_pending
+    run_buff_upkeep(g, p, floor, 1, True, 0.0)
+    assert p.floor_id == 1
+    assert not p._levitation_landing_pending

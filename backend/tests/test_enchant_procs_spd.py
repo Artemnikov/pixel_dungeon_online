@@ -496,3 +496,105 @@ def test_wondrous_resin_does_not_rewrite_weapon_curses(room, monkeypatch):
     _procs(monkeypatch, 0.0)
     out, _ = _proc(g, floor, "polarized", p, mob, damage=10)
     assert out == 15
+
+
+def test_elastic_knocks_back_along_the_ballistica_through_the_defender_not_a_sign_vector(room, monkeypatch):
+    from app.engine.systems.spd_ballistica import PROJECTILE, STOP_TARGET, Ballistica
+    g, floor, p = room
+    mob = _mob(g, floor, x=7, y=6)
+    to_target = Ballistica((5, 5), (7, 6), STOP_TARGET, floor)
+    beyond = Ballistica(to_target.collision_pos, to_target.path[-1], PROJECTILE, floor)
+    expected = beyond.path[2]
+    assert expected != (9, 8)
+    _procs(monkeypatch)
+    _proc(g, floor, "elastic", p, mob)
+    assert (mob.pos.x, mob.pos.y) == expected
+
+
+def test_elastic_stops_short_of_a_character_in_the_way_and_hurts_it(room, monkeypatch):
+    g, floor, p = room
+    mob = _mob(g, floor, x=6)
+    _mob(g, floor, mid="behind", x=8)
+    _procs(monkeypatch)
+    _proc(g, floor, "elastic", p, mob)
+    assert (mob.pos.x, mob.pos.y) == (7, 5)
+    assert mob.hp < 100 and mob.has_buff("paralysis")
+
+
+def test_elastic_closes_the_door_a_knocked_back_melee_target_leaves_but_a_missile_does_not(room, monkeypatch):
+    g, floor, p = room
+    floor.grid[5][6] = TileType.OPEN_DOOR
+    floor.rebuild_flags()
+    mob = _mob(g, floor, x=6)
+    _procs(monkeypatch)
+    _proc(g, floor, "elastic", p, mob)
+    assert floor.grid[5][6] == TileType.DOOR
+    floor.grid[5][8] = TileType.OPEN_DOOR
+    floor.rebuild_flags()
+    p.pos = Position(x=7, y=5)
+    thrown = _mob(g, floor, mid="t", x=8)
+    _proc(g, floor, "elastic", p, thrown, weapon=ThrowingKnife())
+    assert floor.grid[5][8] == TileType.OPEN_DOOR
+
+
+def test_blooming_plants_the_attackers_own_cell_only_after_every_other_neighbour(room, monkeypatch):
+    g, floor, p = room
+    mob = _mob(g, floor)
+    p.belongings.weapon.level = 70
+    _procs(monkeypatch)
+    _proc(g, floor, "blooming", p, mob)
+    grass = {(x, y) for y in range(16) for x in range(16) if floor.grid[y][x] == TileType.HIGH_GRASS}
+    assert len(grass) == 8 and (5, 5) not in grass and (6, 5) in grass
+    floor.grid = [[TileType.FLOOR] * 16 for _ in range(16)]
+    floor.rebuild_flags()
+    p.belongings.weapon.level = 80
+    _proc(g, floor, "blooming", p, mob)
+    grass = {(x, y) for y in range(16) for x in range(16) if floor.grid[y][x] == TileType.HIGH_GRASS}
+    assert len(grass) == 9 and (5, 5) in grass
+
+
+def test_blooming_never_plants_the_attackers_cell_when_the_blow_came_from_afar(room, monkeypatch):
+    g, floor, p = room
+    mob = _mob(g, floor, x=9)
+    p.belongings.weapon.level = 80
+    _procs(monkeypatch)
+    _proc(g, floor, "blooming", p, mob)
+    grass = {(x, y) for y in range(16) for x in range(16) if floor.grid[y][x] == TileType.HIGH_GRASS}
+    assert len(grass) == 9 and (5, 5) not in grass
+
+
+def test_explosive_says_warm_then_hot_on_the_sprite_and_in_the_log(room, monkeypatch):
+    g, floor, p = room
+    mob = _mob(g, floor)
+    monkeypatch.setattr(random, "randint", lambda a, b: 10)
+    for _ in range(4):
+        _proc(g, floor, "explosive", p, mob)
+    g.flush_events()
+    _proc(g, floor, "explosive", p, mob)
+    events = g.flush_events()
+    status = [e for e in events if e["type"] == "STATUS_TEXT"]
+    assert [e["data"]["key"] for e in status] == ["statusText.explosive_warm"]
+    assert status[0]["data"]["kind"] == "warning" and status[0]["data"]["target"] == p.id
+    messages = [e for e in events if e["type"] == "MESSAGE"]
+    assert [m["data"]["key"] for m in messages] == ["log.explosive_desc_warm"]
+    for _ in range(3):
+        _proc(g, floor, "explosive", p, mob)
+    g.flush_events()
+    _proc(g, floor, "explosive", p, mob)
+    events = g.flush_events()
+    assert [e["data"]["key"] for e in events if e["type"] == "STATUS_TEXT"] == ["statusText.explosive_hot"]
+    hot = [e for e in events if e["type"] == "MESSAGE"]
+    assert hot[0]["data"]["key"] == "log.explosive_desc_hot" and hot[0]["data"]["color"] == "negative"
+
+
+def test_every_blocking_proc_restarts_the_five_turn_shield_clock(room, monkeypatch):
+    g, floor, p = room
+    mob = _mob(g, floor)
+    _procs(monkeypatch)
+    _proc(g, floor, "blocking", p, mob)
+    shield = p.get_shield("block")
+    assert shield.left == 5.0 and shield.decay == 0
+    shield.left = 1.0
+    shield.amount = 9
+    _proc(g, floor, "blocking", p, mob)
+    assert shield.left == 5.0 and shield.amount == 9

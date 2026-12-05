@@ -278,6 +278,24 @@ def test_spirit_blades_proc_the_bows_enchantment_by_chance(either, monkeypatch):
     assert [c[0] for c in calls] == [_bow(p)]
 
 
+def test_the_bows_proc_changes_the_blade_strike_and_runs_before_the_weapons_own(either, monkeypatch):
+    g, floor, p = either
+    _fixed_damage(p, monkeypatch, 10)
+    _bow(p).enchantment = "chilling"
+    p.belongings.weapon.enchantment = "blazing"
+    order = []
+    monkeypatch.setitem(weapon_enchants._PROC_HANDLERS, "chilling",
+                        lambda weapon, att, d, damage, ctx: (order.append("bow"), damage + 7)[1])
+    monkeypatch.setitem(weapon_enchants._PROC_HANDLERS, "blazing",
+                        lambda weapon, att, d, damage, ctx: (order.append(("weapon", damage)), damage)[1])
+    mob = _mob(g, floor, x=9)
+    _pts(p, **{Talent.SPIRIT_BLADES: 1})
+    monkeypatch.setattr(random, "randrange", lambda n: 0)
+    _cast(g, p, BLADES, 9, 5)
+    assert order == ["bow", ("weapon", 17)]
+    assert mob.max_hp - mob.hp == 17
+
+
 def test_spirit_blades_chance_is_thirty_percent_per_point(either, monkeypatch):
     g, floor, p = either
     _bow(p).enchantment = "chilling"

@@ -14,15 +14,18 @@ from typing import Any, ClassVar, Dict, Optional, Tuple
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import chebyshev_distance
+from app.engine.entities.weapons.weapon_enchants import ProcContext
 from app.engine.entities.buffs import add_buff, is_rooted, remove_buff
 from app.engine.entities.subclasses import Subclass
 from app.engine.entities.wands.base import knockback_char
-from app.engine.game.buff_types.warrior import combo_add_time, combo_hit, java_round
+from app.engine.game.buff_types.warrior import STRIKING_WAVE_TRACKER, combo_add_time, combo_hit, java_round
 from app.engine.game.constants import ENDURE_DURATION, ENDURE_TURNS
 from app.engine.entities.player import CharacterClass, Player
 from app.engine.entities.subclasses import COST_ARMOR_ABILITY, COST_ENDURE
 from app.engine.entities.talent_enum import ArmorAbilityType, Talent
 from app.engine.game.armor_ability_base import ArmorAbilityBase
+from app.engine.game.mage_ability_base import hero_damage_int_range
+from app.engine.systems.combat import deal_attack_damage, hero_attack_proc
 
 
 def _pts(player: Player, talent: str) -> int:
@@ -125,7 +128,8 @@ class ShockwaveArmorAbility(WarriorArmorAbility):
         self, game: Any, player: Player, tx: Optional[int], ty: Optional[int]
     ) -> None:
         floor = game._get_or_create_floor(player.floor_id)
-        game.add_event("PLAY_SOUND", {"sound": "HIT_STRONG"}, floor_id=player.floor_id, source_player_id=player.id)
+        floor_id = player.floor_id
+        game.add_event("PLAY_SOUND", {"sound": "HIT_STRONG"}, floor_id=floor_id, source_player_id=player.id)
 
         expanding = _pts(player, Talent.EXPANDING_WAVE)
         striking = _pts(player, Talent.STRIKING_WAVE)
@@ -148,34 +152,36 @@ class ShockwaveArmorAbility(WarriorArmorAbility):
             if p.id != player.id and p.is_alive and not p.is_downed and not p.is_afk and p.faction != player.faction
         ])
 
-        for mob in targets:
-            if not mob.is_alive:
+        for ch in targets:
+            if not ch.is_alive:
                 continue
-            dist = chebyshev_distance(player.pos.x, player.pos.y, mob.pos.x, mob.pos.y)
+            dist = chebyshev_distance(player.pos.x, player.pos.y, ch.pos.x, ch.pos.y)
             if dist < 1 or dist > max_dist:
                 continue
-            angle = math.atan2(mob.pos.y - player.pos.y, mob.pos.x - player.pos.x)
+            angle = math.atan2(ch.pos.y - player.pos.y, ch.pos.x - player.pos.x)
             if abs(math.atan2(math.sin(angle - dir_angle), math.cos(angle - dir_angle))) > half_cone:
                 continue
-
-            dmg = random.randint(5 + scaling_str, 10 + 2 * scaling_str)
-            dmg = java_round(dmg * (1 + 0.2 * shock_force))
-            dmg = max(0, dmg - mob.dr_roll())
+            dmg = hero_damage_int_range(player, 5 + scaling_str, 10 + 2 * scaling_str)
+            dmg = max(0, java_round(dmg * (1 + 0.2 * shock_force)) - ch.dr_roll())
             if striking == 4:
-                add_buff(player.buffs, "striking_wave_tracker", duration=1.0, level=1)
-            mob.take_damage(dmg)
-            game.add_event("DAMAGE", {"target": mob.id, "amount": dmg}, floor_id=player.floor_id)
-            if random.randint(0, 9) < 3 * striking:
-                game.add_event("PLAY_SOUND", {"sound": "HIT"}, floor_id=player.floor_id, source_player_id=player.id)
-                if player.subclass_info.subclass == Subclass.GLADIATOR and mob.faction != player.faction:
-                    combo_hit(game, player, mob)
-            if not mob.is_alive:
-                game._finish_kill(player, mob, floor, player.floor_id)
-                continue
-            if random.randint(0, 3) < shock_force:
-                add_buff(mob.buffs, "paralysis", duration=5.0, level=1)
+                add_buff(player.buffs, STRIKING_WAVE_TRACKER, duration=1.0, level=1)
+            if random.randrange(10) < 3 * striking:
+                ctx = ProcContext(floor.mobs, ch.pos.x, ch.pos.y, floor, None, game)
+                dmg = hero_attack_proc(player, ch, dmg, ctx)
+                dealt = deal_attack_damage(ch, dmg, player, ctx, None, char_attack=False)
+                if player.subclass_info.subclass == Subclass.GLADIATOR:
+                    combo_hit(game, player, ch)
             else:
-                add_buff(mob.buffs, "cripple", duration=5.0, level=1)
+                dealt = ch.take_damage(dmg)
+            game.add_event("DAMAGE", {"target": ch.id, "amount": dealt}, floor_id=floor_id)
+            if not ch.is_alive:
+                game._finish_kill(player, ch, floor, floor_id)
+                continue
+            if random.randrange(4) < shock_force:
+                add_buff(ch.buffs, "paralysis", duration=5.0, level=1)
+            else:
+                add_buff(ch.buffs, "cripple", duration=5.0, level=1)
+        remove_buff(player.buffs, STRIKING_WAVE_TRACKER)
         game._invalidate_fov_cache()
 
 

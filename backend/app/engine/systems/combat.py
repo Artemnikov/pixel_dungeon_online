@@ -331,11 +331,12 @@ def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "E
 
 
 def deal_attack_damage(defender: "Entity", damage: int, attacker: Optional["Entity"] = None,
-                       ctx=None, result: Optional[dict] = None) -> int:
+                       ctx=None, result: Optional[dict] = None, char_attack: bool = True) -> int:
     """`Char.damage` for a Char's attack, whose pre-armor buff reductions
-    `Char.attack` already ran. A Grim proc's tracker (`defender.grim_max_chance`) and a Kinetic
+    `Char.attack` already ran (`char_attack=False` for damage dealt outside `Char.attack`, which they did not
+    reach). A Grim proc's tracker (`defender.grim_max_chance`) and a Kinetic
     proc's (`ctx.kinetic_used`) are settled here, once the true damage is known."""
-    defender._hit_by_attack = True
+    defender._hit_by_attack = char_attack
     hp_before = defender.hp
     try:
         dealt = defender.take_damage(max(0, damage))
@@ -394,6 +395,24 @@ def proc_weapon_enchantment(weapon, attacker: "Entity", defender: "Entity", dama
         return damage
     from app.engine.entities.weapons.weapon_enchants import apply_enchant_proc
     return apply_enchant_proc(weapon.enchantment, attacker, defender, weapon, damage, ctx)
+
+
+def attack_proc_weapon(attacker: "Entity"):
+    """The weapon whose enchantment procs on a hero's hit (`Hero.attackProc`): none when fighting unarmed
+    with a Ring of Force that lends no enchantment."""
+    belongings = getattr(attacker, "belongings", None)
+    weapon = belongings.attacking_weapon() if belongings is not None else None
+    if hasattr(attacker, "fighting_unarmed") and attacker.fighting_unarmed() and not attacker.unarmed_gets_weapon_enchantment():
+        return None
+    return weapon
+
+
+def hero_attack_proc(attacker: "Entity", defender: "Entity", damage: int, ctx) -> int:
+    """`Hero.attackProc` for a hit outside `Char.attack`: the talents' attack procs, then the wielded
+    weapon's enchantment."""
+    damage = attacker.talents.fold("on_attack_proc", damage, defender, False, False, False)
+    damage = attacker.talents.fold("before_weapon_proc", damage, defender, ctx)
+    return proc_weapon_enchantment(attack_proc_weapon(attacker), attacker, defender, damage, ctx)
 
 
 def resolve_melee_attack(attacker: "Entity", defender: "Entity", *args, **kwargs) -> dict:
@@ -554,10 +573,7 @@ def _resolve_melee_attack(
             explosion_dmg = getattr(attacker, "level", 1) + 5
             raw_damage += explosion_dmg
 
-    belongings = getattr(attacker, "belongings", None)
-    weapon = belongings.attacking_weapon() if belongings is not None else None
-    if hasattr(attacker, "fighting_unarmed") and attacker.fighting_unarmed() and not attacker.unarmed_gets_weapon_enchantment():
-        weapon = None
+    weapon = attack_proc_weapon(attacker)
 
     # Post-DR multipliers (melee = not ranged)
     effective_damage = _apply_post_dr_multipliers(raw_damage, attacker, defender, result, is_ranged=False)
@@ -574,6 +590,7 @@ def _resolve_melee_attack(
     delegated = getattr(attacker, "delegated_weapon", None)
     proc_weapon = weapon if weapon is not None else (delegated() if delegated is not None else None)
     proc_ctx = ProcContext(floor_mobs, tile_x, tile_y, floor, add_event, game)
+    effective_damage = attacker.talents.fold("before_weapon_proc", effective_damage, defender, proc_ctx)
     effective_damage = proc_weapon_enchantment(proc_weapon, attacker, defender, effective_damage, proc_ctx)
 
     # `Char.attack`: an enemy the enchantment killed takes no blow.

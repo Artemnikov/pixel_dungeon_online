@@ -102,3 +102,44 @@ class Degrade(BuffType):
         degrade.untrack(entity)
         if hasattr(entity, "belongings"):
             entity.update_ht()
+
+
+class _RingBuffedLevel(BuffType):
+    """A hero buff that changes rings' buffed level, so `Hero.updateHT(false)` follows it."""
+
+    def on_attach(self, entity, buff):
+        if hasattr(entity, "belongings"):
+            entity.update_ht()
+
+    def on_detach(self, entity, buff):
+        if hasattr(entity, "belongings"):
+            entity.update_ht()
+
+
+@register
+class MagicImmune(_RingBuffedLevel):
+    key = "magic_immune"
+
+
+@register
+class EnhancedRings(_RingBuffedLevel):
+    key = "enhanced_rings"
+
+
+@register
+class SpiritForm(BuffType):
+    """`SpiritForm.SpiritFormBuff`: a borrowed Ring of Might moves the hero's HT."""
+    key = "spirit_form"
+
+    @staticmethod
+    def _lends_might(buff) -> bool:
+        from app.engine.entities.rings.rings import ring_buff_class_for_kind
+        return bool(buff.source_id) and ring_buff_class_for_kind(buff.source_id) == "might"
+
+    def on_attach(self, entity, buff):
+        if hasattr(entity, "belongings") and self._lends_might(buff):
+            entity.update_ht()
+
+    def on_detach(self, entity, buff):
+        if hasattr(entity, "belongings") and self._lends_might(buff):
+            entity.update_ht()

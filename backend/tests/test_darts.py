@@ -229,7 +229,7 @@ def test_a_thrown_dart_hits_for_its_damage_and_the_rest_of_the_stack_stays(room)
 def test_a_dart_that_hits_sticks_in_a_living_enemy_and_a_miss_lands_whole(room):
     g, floor, p = room
     mob = _mob(g, floor, x=8)
-    mob.defense_skill = 100000
+    mob.defense_skill = 10 ** 9
     stack = _give(p, Dart(quantity=2))
     _throw(g, p, stack)
     assert mob.hp == 500 and not mob.pin_cushion

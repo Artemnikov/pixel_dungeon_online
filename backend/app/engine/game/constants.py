@@ -356,7 +356,7 @@ FURY_MULT_PRIORITY = 1
 POWER_OF_MANY_MULT_PRIORITY = 2
 ENDURE_MULT_PRIORITY = 3
 HOLD_FAST_DECAY_FACTOR = (1.0, 0.5, 0.25, 0.0)
-HOLD_FAST_DECAY_SHIELDS = frozenset({"block"})
+BLOCKING_SHIELD_TURNS = 5.0
 # Berserk (actors/buffs/Berserk.java)
 BERSERK_LEVEL_RECOVER_START = 4.0
 BERSERK_TURN_RECOVERY_START = 100
@@ -818,3 +818,10 @@ FEINT_VULNERABLE_PER_POINT = 2.0
 
 # Mob.getCloser: a hunting mob takes the shortest route through other characters when going around them costs more than this multiple.
 ALLY_HUNTING_DETOUR_FACTOR = 2
+
+# RingOfWealth.genConsumableDrop tier thresholds: a roll under LOW - 0.04 * level is a low-value drop, under
+# MID - 0.02 * level a mid-value one, and anything above a high-value one.
+WEALTH_CONSUMABLE_LOW_CHANCE = 0.6
+WEALTH_CONSUMABLE_LOW_CHANCE_PER_LEVEL = 0.04
+WEALTH_CONSUMABLE_MID_THRESHOLD = 0.9
+WEALTH_CONSUMABLE_MID_CHANCE_PER_LEVEL = 0.02

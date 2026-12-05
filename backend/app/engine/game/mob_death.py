@@ -51,7 +51,7 @@ class MobDeathMixin:
         self.add_event("DEATH", {"target": mob.id}, floor_id=player.floor_id)
         self.handle_mob_death(mob, floor, player.floor_id)
         for drop in roll_drops(mob, self.drop_counters, mob.pos.x, mob.pos.y,
-                               players=list(self._players_on_floor(player.floor_id))):
+                               players=list(self._players_on_floor(player.floor_id)), run_state=self.run_state):
             floor.items[drop.id] = drop
 
     def _process_sacrifice_fire_death(self, mob, floor: FloorState, floor_id: int) -> None:

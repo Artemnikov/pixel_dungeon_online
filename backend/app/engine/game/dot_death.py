@@ -17,7 +17,7 @@ def finish_dot_kill(game, mob, floor_id: int) -> None:
     mob.die(floor_mobs=floor.mobs, tile_x=mob.pos.x, tile_y=mob.pos.y, players=players)
     game.add_event("DEATH", {"target": mob.id}, floor_id=floor_id)
     game.handle_mob_death(mob, floor, floor_id)
-    drops = roll_drops(mob, game.drop_counters, mob.pos.x, mob.pos.y, players=players)
+    drops = roll_drops(mob, game.drop_counters, mob.pos.x, mob.pos.y, players=players, run_state=game.run_state)
     for item in drops:
         floor.items[item.id] = item
     if any(isinstance(d, Gold) for d in drops):

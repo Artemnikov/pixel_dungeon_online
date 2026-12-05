@@ -11,7 +11,7 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import factions_hostile, is_immune, normal_int_range
 from app.engine.entities.buffs import add_buff, fold_buffs, remove_buff
 from app.engine.game.constants import (
-    BLINDNESS_DURATION, BURNING_DURATION, CHARM_DURATION, EXPLOSIVE_CURSE_DURABILITY,
+    BLINDNESS_DURATION, BLOCKING_SHIELD_TURNS, BURNING_DURATION, CHARM_DURATION, EXPLOSIVE_CURSE_DURABILITY,
     EXPLOSIVE_CURSE_HOT_DURABILITY, EXPLOSIVE_CURSE_WARM_DURABILITY, EXPLOSIVE_CURSE_WEAPON_DAMAGE,
     WAYWARD_DURATION,
 )
@@ -220,6 +220,12 @@ def _chars_on_floor(ctx: ProcContext, extra: Tuple["Entity", ...] = ()) -> List[
     return chars
 
 
+def _char_lookup(ctx: ProcContext):
+    """`Actor.findChar` for a `Ballistica`: the live mobs of the floor and, when known, its players."""
+    occupied = {(c.pos.x, c.pos.y): c for c in _chars_on_floor(ctx)}
+    return lambda x, y: occupied.get((x, y))
+
+
 def _scaling_depth(ctx: ProcContext, entity: "Entity") -> int:
     if ctx.game is not None:
         return ctx.game.scaling_depth(getattr(entity, "floor_id", 1))
@@ -358,7 +364,8 @@ def _proc_lucky(weapon, attacker, defender, damage, ctx):
     chance = _proc_chance_lucky(lvl) * generic_proc_chance_multiplier(attacker)
     if random.random() < chance:
         power = max(1.0, chance)
-        add_buff(defender.buffs, "luck_proc", duration=2.0, level=-10 + math.floor(5 * power + 0.5))
+        add_buff(defender.buffs, "luck_proc", duration=2.0, level=-10 + math.floor(5 * power + 0.5),
+                 source_id=attacker.id)
     else:
         remove_buff(defender.buffs, "luck_proc")
     return damage
@@ -381,9 +388,9 @@ def _proc_blocking(weapon, attacker, defender, damage, ctx):
     chance = blocking_chance(lvl) * generic_proc_chance_multiplier(attacker)
     if random.random() < chance:
         shield = math.floor(max(1.0, chance) * (2 + weapon.buffed_lvl()) + 0.5)
-        existing = attacker.get_shield("block")
-        if existing is None or existing.amount <= shield:
-            attacker.set_shield("block", shield, priority=0)
+        block = attacker.get_shield("block") or attacker.set_shield("block", 0, priority=0, decay=0)
+        block.amount = max(block.amount, shield)
+        block.left = BLOCKING_SHIELD_TURNS
         ctx.emit("BLOCKING_PROC", {"source": attacker.id, "shield": shield})
     return damage
 
@@ -393,11 +400,18 @@ def _proc_elastic(weapon, attacker, defender, damage, ctx):
     chance = elastic_chance(lvl) * generic_proc_chance_multiplier(attacker)
     if random.random() >= chance or ctx.floor is None:
         return damage
-    from app.engine.entities.wands.base import knockback_char
+    from app.engine.entities.items.equip import MissileWeapon
+    from app.engine.game.throw_char import throw_char
+    from app.engine.systems.spd_ballistica import PROJECTILE, STOP_TARGET, Ballistica
+    floor = ctx.floor
+    char_at = _char_lookup(ctx)
+    to_target = Ballistica((attacker.pos.x, attacker.pos.y), (defender.pos.x, defender.pos.y), STOP_TARGET,
+                           floor, char_at)
+    trajectory = Ballistica(to_target.collision_pos, to_target.path[-1], PROJECTILE, floor, char_at)
     start = (defender.pos.x, defender.pos.y)
     add_event = ctx.add_event or (ctx.game.add_event if ctx.game is not None else None)
-    knockback_char(ctx.floor, defender, defender.pos.x - attacker.pos.x, defender.pos.y - attacker.pos.y,
-                   math.floor(2 * max(1.0, chance) + 0.5), add_event=add_event, floor_id=getattr(attacker, "floor_id", 0))
+    throw_char(ctx.game, floor, getattr(attacker, "floor_id", 0), defender, trajectory,
+               math.floor(2 * max(1.0, chance) + 0.5), not isinstance(weapon, MissileWeapon), True, add_event)
     end = (defender.pos.x, defender.pos.y)
     if end != start:
         ctx.emit("ELASTIC_PROC", {"target": defender.id, "from_x": start[0], "from_y": start[1],
@@ -559,11 +573,31 @@ def _proc_explosive(weapon, attacker, defender, damage, ctx):
     durability -= reduce
     crossed_warm = before > EXPLOSIVE_CURSE_WARM_DURABILITY >= durability
     crossed_hot = before > EXPLOSIVE_CURSE_HOT_DURABILITY >= durability
-    if not (crossed_warm or crossed_hot) and durability <= 0:
+    if crossed_warm:
+        _explosive_status(attacker, ctx, "warm")
+    elif crossed_hot:
+        _explosive_status(attacker, ctx, "hot")
+    elif durability <= 0:
         _explode(weapon, attacker, defender, ctx)
         durability += EXPLOSIVE_CURSE_DURABILITY
     holder._explosive_durability = durability
     return damage
+
+
+_EXPLOSIVE_LOG: Dict[str, Tuple[str, str]] = {
+    "warm": ("Your weapon is building energy and getting warm...", "warning"),
+    "hot": ("Your weapon is hot! It's about to explode!", "negative"),
+}
+
+
+def _explosive_status(attacker, ctx, heat: str) -> None:
+    """`Explosive.proc`: the attacker's sprite says "Warm..."/"Hot!" and the log explains (`GLog.w`/`GLog.n`)."""
+    ctx.emit("STATUS_TEXT", {"target": attacker.id, "key": f"statusText.explosive_{heat}", "kind": "warning",
+                             "x": attacker.pos.x, "y": attacker.pos.y})
+    if ctx.game is not None and hasattr(attacker, "belongings"):
+        text, color = _EXPLOSIVE_LOG[heat]
+        ctx.game.add_event("MESSAGE", {"key": f"log.explosive_desc_{heat}", "text": text, "color": color},
+                           player_id=attacker.id)
 
 
 def _explode(weapon, attacker, defender, ctx) -> None:

@@ -635,7 +635,9 @@
   "log": {
     "trample_plant": "Вы наступаете на {{plant}}",
     "refreshed": "Вы чувствуете себя посвежевшим.",
-    "teleported": "В мгновение ока вы переноситесь в другое место уровня."
+    "teleported": "В мгновение ока вы переноситесь в другое место уровня.",
+    "explosive_desc_warm": "Ваше орудие накапливает энергию и становится теплее...",
+    "explosive_desc_hot": "Ваше орудие горячее! Оно вот-вот взорвется!"
   },
   "mob": {
     "rat": "Крыса",
@@ -1047,9 +1049,7 @@
     "triggerBerserk": "Активировать берсерка!",
     "ragePct": "Ярость: {{pct}}%",
     "prepStrike": "Убийство",
-
     "momentum": "Импульс",
-
     "momentumTooltip": "Потратить импульс: двойная скорость и бонус к уклонению ({{stacks}} зарядов)",
     "prepTooltip": "Подготовка {{tier}} — {{dmg}} урона ({{secs}}с)",
     "combo": "Комбо",
@@ -1403,7 +1403,9 @@
   "statusText": {
     "invulnerable": "неуязвимый",
     "bleeding": "Кровотечение {{value}}",
-    "deferred": "отложено {{value}}"
+    "deferred": "отложено {{value}}",
+    "explosive_warm": "Тепло...",
+    "explosive_hot": "Горячо!"
   },
   "buffs": {
     "adrenaline": {

@@ -85,8 +85,6 @@ export interface Player {
   is_admin: boolean;
   subclass_info: SubclassInfo;
   prismatic_hp: number;
-  wealth_tries_to_drop: number;
-  wealth_drops_to_equip: number;
   armor_charge: number;
   armor_ability: string;
   warp_beacon: WarpBeaconPlacement | null;
@@ -834,6 +832,7 @@ export interface Shield {
   decay: number;
   name: string;
   partial: number;
+  left: number;
 }
 export interface Buff {
   id: string;

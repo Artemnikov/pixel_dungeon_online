@@ -15,6 +15,7 @@ from app.engine.game.buff_types.huntress import (
     REJUVENATING_STEPS_FURROW,
     REVEALED_AREA,
     SEER_SHOT_COOLDOWN,
+    SPIRIT_BLADES_TRACKER,
     counter,
     count_up,
 )
@@ -48,6 +49,8 @@ from app.engine.game.constants import (
     SEER_SHOT_COOLDOWN as SEER_SHOT_COOLDOWN_TURNS,
     SEER_SHOT_TURNS_PER_LEVEL,
     SHARED_ENCHANTMENT_ODDS,
+    SPIRIT_BLADES_CHANCE_PER_POINT,
+    SPIRIT_BLADES_ODDS,
     SHARED_ENCHANTMENT_PROJECTING_REACH,
     SHARED_UPGRADES_LEVELS_PER_POINT,
     SHIELDING_DEW_SHIELD_PER_LEVEL,
@@ -331,3 +334,22 @@ class ShieldingDew(TalentType):
 
     def dew_shield_fraction(self, hero, pts, value):
         return SHIELDING_DEW_SHIELD_PER_LEVEL * pts
+
+
+@register
+class SpiritBlades(TalentType):
+    """A Spectral Blade sometimes procs the Spirit Bow's enchantment before its own weapon's."""
+
+    key = Talent.SPIRIT_BLADES
+
+    def before_weapon_proc(self, hero, pts, dmg, enemy, ctx):
+        if get_buff(hero.buffs, SPIRIT_BLADES_TRACKER) is None:
+            return dmg
+        if random.randrange(SPIRIT_BLADES_ODDS) >= SPIRIT_BLADES_CHANCE_PER_POINT * pts:
+            return dmg
+        bow = _spirit_bow(hero)
+        if bow is not None:
+            from app.engine.systems.combat import proc_weapon_enchantment
+            dmg = proc_weapon_enchantment(bow, hero, enemy, dmg, ctx)
+        remove_buff(hero.buffs, SPIRIT_BLADES_TRACKER)
+        return dmg
