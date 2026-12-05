@@ -157,6 +157,7 @@ export interface Player {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -300,7 +301,6 @@ export interface Player {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -371,6 +371,7 @@ export interface Player {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -514,7 +515,6 @@ export interface Player {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -586,6 +586,7 @@ export interface Player {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -729,7 +730,6 @@ export interface Player {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -854,6 +854,7 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -997,7 +998,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -1069,6 +1069,7 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1212,7 +1213,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -1284,6 +1284,7 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1427,7 +1428,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -1499,6 +1499,7 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1642,7 +1643,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -1714,6 +1714,7 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1857,7 +1858,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -1929,6 +1929,7 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -2072,7 +2073,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -2162,6 +2162,7 @@ export interface Bag {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -2305,7 +2306,6 @@ export interface Bag {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -2652,6 +2652,41 @@ export interface Shuriken {
   enchantment: string | null;
   augment: string | null;
   projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+}
+/**
+ * SPD ThrowingKnife: tier 1, max 6 + 2/level, surprise rolls the top quarter of its range.
+ */
+export interface ThrowingKnife {
+  kind: "throwing_knife";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string;
   surprise_damage_floor: number;
   acc_factor: number;
   dr_bonus_base: number;
@@ -5587,6 +5622,7 @@ export interface LostBackpack {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -5730,7 +5766,6 @@ export interface LostBackpack {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -5819,27 +5854,6 @@ export interface Stone {
 }
 export interface Boomerang {
   kind: "boomerang";
-  id: string;
-  name: string;
-  type: string;
-  pos: Position | null;
-  quantity: number;
-  level: number;
-  level_known: boolean;
-  cursed: boolean;
-  cursed_known: boolean;
-  unique: boolean;
-  kept_though_lost: boolean;
-  throw_behavior: string;
-  for_sale: boolean;
-  seen: boolean;
-  dropped_at: number | null;
-  damage: number;
-  range: number;
-  projectile_type: string;
-}
-export interface ThrowableDagger {
-  kind: "throwable_dagger";
   id: string;
   name: string;
   type: string;
@@ -6348,6 +6362,7 @@ export interface Chest {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6491,7 +6506,6 @@ export interface Chest {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -6582,6 +6596,7 @@ export interface VelvetPouch {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6725,7 +6740,6 @@ export interface VelvetPouch {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -6814,6 +6828,7 @@ export interface ScrollHolder {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6957,7 +6972,6 @@ export interface ScrollHolder {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -7046,6 +7060,7 @@ export interface MagicalHolster {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -7189,7 +7204,6 @@ export interface MagicalHolster {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -7278,6 +7292,7 @@ export interface PotionBandolier {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -7421,7 +7436,6 @@ export interface PotionBandolier {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb

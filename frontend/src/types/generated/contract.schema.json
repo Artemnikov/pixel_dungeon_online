@@ -1217,7 +1217,7 @@
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                 "throwable": "#/$defs/Throwable",
-                "throwable_dagger": "#/$defs/ThrowableDagger",
+                "throwing_knife": "#/$defs/ThrowingKnife",
                 "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                 "trap_mechanism": "#/$defs/TrapMechanism",
                 "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -1270,6 +1270,9 @@
               },
               {
                 "$ref": "#/$defs/Shuriken"
+              },
+              {
+                "$ref": "#/$defs/ThrowingKnife"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -1701,9 +1704,6 @@
                 "$ref": "#/$defs/Boomerang"
               },
               {
-                "$ref": "#/$defs/ThrowableDagger"
-              },
-              {
                 "$ref": "#/$defs/Throwable"
               },
               {
@@ -2102,7 +2102,7 @@
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                   "throwable": "#/$defs/Throwable",
-                  "throwable_dagger": "#/$defs/ThrowableDagger",
+                  "throwing_knife": "#/$defs/ThrowingKnife",
                   "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                   "trap_mechanism": "#/$defs/TrapMechanism",
                   "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -2155,6 +2155,9 @@
                 },
                 {
                   "$ref": "#/$defs/Shuriken"
+                },
+                {
+                  "$ref": "#/$defs/ThrowingKnife"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -2584,9 +2587,6 @@
                 },
                 {
                   "$ref": "#/$defs/Boomerang"
-                },
-                {
-                  "$ref": "#/$defs/ThrowableDagger"
                 },
                 {
                   "$ref": "#/$defs/Throwable"
@@ -2963,7 +2963,7 @@
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                   "throwable": "#/$defs/Throwable",
-                  "throwable_dagger": "#/$defs/ThrowableDagger",
+                  "throwing_knife": "#/$defs/ThrowingKnife",
                   "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                   "trap_mechanism": "#/$defs/TrapMechanism",
                   "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -3016,6 +3016,9 @@
                 },
                 {
                   "$ref": "#/$defs/Shuriken"
+                },
+                {
+                  "$ref": "#/$defs/ThrowingKnife"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -3445,9 +3448,6 @@
                 },
                 {
                   "$ref": "#/$defs/Boomerang"
-                },
-                {
-                  "$ref": "#/$defs/ThrowableDagger"
                 },
                 {
                   "$ref": "#/$defs/Throwable"
@@ -3824,7 +3824,7 @@
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                   "throwable": "#/$defs/Throwable",
-                  "throwable_dagger": "#/$defs/ThrowableDagger",
+                  "throwing_knife": "#/$defs/ThrowingKnife",
                   "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                   "trap_mechanism": "#/$defs/TrapMechanism",
                   "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -3877,6 +3877,9 @@
                 },
                 {
                   "$ref": "#/$defs/Shuriken"
+                },
+                {
+                  "$ref": "#/$defs/ThrowingKnife"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -4306,9 +4309,6 @@
                 },
                 {
                   "$ref": "#/$defs/Boomerang"
-                },
-                {
-                  "$ref": "#/$defs/ThrowableDagger"
                 },
                 {
                   "$ref": "#/$defs/Throwable"
@@ -4685,7 +4685,7 @@
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                   "throwable": "#/$defs/Throwable",
-                  "throwable_dagger": "#/$defs/ThrowableDagger",
+                  "throwing_knife": "#/$defs/ThrowingKnife",
                   "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                   "trap_mechanism": "#/$defs/TrapMechanism",
                   "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -4738,6 +4738,9 @@
                 },
                 {
                   "$ref": "#/$defs/Shuriken"
+                },
+                {
+                  "$ref": "#/$defs/ThrowingKnife"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -5167,9 +5170,6 @@
                 },
                 {
                   "$ref": "#/$defs/Boomerang"
-                },
-                {
-                  "$ref": "#/$defs/ThrowableDagger"
                 },
                 {
                   "$ref": "#/$defs/Throwable"
@@ -5546,7 +5546,7 @@
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                   "throwable": "#/$defs/Throwable",
-                  "throwable_dagger": "#/$defs/ThrowableDagger",
+                  "throwing_knife": "#/$defs/ThrowingKnife",
                   "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                   "trap_mechanism": "#/$defs/TrapMechanism",
                   "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -5599,6 +5599,9 @@
                 },
                 {
                   "$ref": "#/$defs/Shuriken"
+                },
+                {
+                  "$ref": "#/$defs/ThrowingKnife"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -6028,9 +6031,6 @@
                 },
                 {
                   "$ref": "#/$defs/Boomerang"
-                },
-                {
-                  "$ref": "#/$defs/ThrowableDagger"
                 },
                 {
                   "$ref": "#/$defs/Throwable"
@@ -6407,7 +6407,7 @@
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                   "throwable": "#/$defs/Throwable",
-                  "throwable_dagger": "#/$defs/ThrowableDagger",
+                  "throwing_knife": "#/$defs/ThrowingKnife",
                   "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                   "trap_mechanism": "#/$defs/TrapMechanism",
                   "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -6460,6 +6460,9 @@
                 },
                 {
                   "$ref": "#/$defs/Shuriken"
+                },
+                {
+                  "$ref": "#/$defs/ThrowingKnife"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -6889,9 +6892,6 @@
                 },
                 {
                   "$ref": "#/$defs/Boomerang"
-                },
-                {
-                  "$ref": "#/$defs/ThrowableDagger"
                 },
                 {
                   "$ref": "#/$defs/Throwable"
@@ -8950,7 +8950,7 @@
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                 "throwable": "#/$defs/Throwable",
-                "throwable_dagger": "#/$defs/ThrowableDagger",
+                "throwing_knife": "#/$defs/ThrowingKnife",
                 "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                 "trap_mechanism": "#/$defs/TrapMechanism",
                 "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -9003,6 +9003,9 @@
               },
               {
                 "$ref": "#/$defs/Shuriken"
+              },
+              {
+                "$ref": "#/$defs/ThrowingKnife"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -9432,9 +9435,6 @@
               },
               {
                 "$ref": "#/$defs/Boomerang"
-              },
-              {
-                "$ref": "#/$defs/ThrowableDagger"
               },
               {
                 "$ref": "#/$defs/Throwable"
@@ -15185,7 +15185,7 @@
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                 "throwable": "#/$defs/Throwable",
-                "throwable_dagger": "#/$defs/ThrowableDagger",
+                "throwing_knife": "#/$defs/ThrowingKnife",
                 "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                 "trap_mechanism": "#/$defs/TrapMechanism",
                 "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -15238,6 +15238,9 @@
               },
               {
                 "$ref": "#/$defs/Shuriken"
+              },
+              {
+                "$ref": "#/$defs/ThrowingKnife"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -15667,9 +15670,6 @@
               },
               {
                 "$ref": "#/$defs/Boomerang"
-              },
-              {
-                "$ref": "#/$defs/ThrowableDagger"
               },
               {
                 "$ref": "#/$defs/Throwable"
@@ -16160,7 +16160,7 @@
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                 "throwable": "#/$defs/Throwable",
-                "throwable_dagger": "#/$defs/ThrowableDagger",
+                "throwing_knife": "#/$defs/ThrowingKnife",
                 "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                 "trap_mechanism": "#/$defs/TrapMechanism",
                 "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -16213,6 +16213,9 @@
               },
               {
                 "$ref": "#/$defs/Shuriken"
+              },
+              {
+                "$ref": "#/$defs/ThrowingKnife"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -16642,9 +16645,6 @@
               },
               {
                 "$ref": "#/$defs/Boomerang"
-              },
-              {
-                "$ref": "#/$defs/ThrowableDagger"
               },
               {
                 "$ref": "#/$defs/Throwable"
@@ -19882,7 +19882,7 @@
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                 "throwable": "#/$defs/Throwable",
-                "throwable_dagger": "#/$defs/ThrowableDagger",
+                "throwing_knife": "#/$defs/ThrowingKnife",
                 "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                 "trap_mechanism": "#/$defs/TrapMechanism",
                 "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -19935,6 +19935,9 @@
               },
               {
                 "$ref": "#/$defs/Shuriken"
+              },
+              {
+                "$ref": "#/$defs/ThrowingKnife"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -20366,9 +20369,6 @@
                 "$ref": "#/$defs/Boomerang"
               },
               {
-                "$ref": "#/$defs/ThrowableDagger"
-              },
-              {
                 "$ref": "#/$defs/Throwable"
               },
               {
@@ -20740,7 +20740,7 @@
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                   "throwable": "#/$defs/Throwable",
-                  "throwable_dagger": "#/$defs/ThrowableDagger",
+                  "throwing_knife": "#/$defs/ThrowingKnife",
                   "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                   "trap_mechanism": "#/$defs/TrapMechanism",
                   "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -20793,6 +20793,9 @@
                 },
                 {
                   "$ref": "#/$defs/Shuriken"
+                },
+                {
+                  "$ref": "#/$defs/ThrowingKnife"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -21222,9 +21225,6 @@
                 },
                 {
                   "$ref": "#/$defs/Boomerang"
-                },
-                {
-                  "$ref": "#/$defs/ThrowableDagger"
                 },
                 {
                   "$ref": "#/$defs/Throwable"
@@ -21601,7 +21601,7 @@
                   "tengu_mask": "#/$defs/TenguMask",
                   "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                   "throwable": "#/$defs/Throwable",
-                  "throwable_dagger": "#/$defs/ThrowableDagger",
+                  "throwing_knife": "#/$defs/ThrowingKnife",
                   "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                   "trap_mechanism": "#/$defs/TrapMechanism",
                   "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -21654,6 +21654,9 @@
                 },
                 {
                   "$ref": "#/$defs/Shuriken"
+                },
+                {
+                  "$ref": "#/$defs/ThrowingKnife"
                 },
                 {
                   "$ref": "#/$defs/Armor"
@@ -22083,9 +22086,6 @@
                 },
                 {
                   "$ref": "#/$defs/Boomerang"
-                },
-                {
-                  "$ref": "#/$defs/ThrowableDagger"
                 },
                 {
                   "$ref": "#/$defs/Throwable"
@@ -22788,7 +22788,7 @@
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                 "throwable": "#/$defs/Throwable",
-                "throwable_dagger": "#/$defs/ThrowableDagger",
+                "throwing_knife": "#/$defs/ThrowingKnife",
                 "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                 "trap_mechanism": "#/$defs/TrapMechanism",
                 "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -22841,6 +22841,9 @@
               },
               {
                 "$ref": "#/$defs/Shuriken"
+              },
+              {
+                "$ref": "#/$defs/ThrowingKnife"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -23270,9 +23273,6 @@
               },
               {
                 "$ref": "#/$defs/Boomerang"
-              },
-              {
-                "$ref": "#/$defs/ThrowableDagger"
               },
               {
                 "$ref": "#/$defs/Throwable"
@@ -28877,7 +28877,7 @@
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                 "throwable": "#/$defs/Throwable",
-                "throwable_dagger": "#/$defs/ThrowableDagger",
+                "throwing_knife": "#/$defs/ThrowingKnife",
                 "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                 "trap_mechanism": "#/$defs/TrapMechanism",
                 "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -28930,6 +28930,9 @@
               },
               {
                 "$ref": "#/$defs/Shuriken"
+              },
+              {
+                "$ref": "#/$defs/ThrowingKnife"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -29359,9 +29362,6 @@
               },
               {
                 "$ref": "#/$defs/Boomerang"
-              },
-              {
-                "$ref": "#/$defs/ThrowableDagger"
               },
               {
                 "$ref": "#/$defs/Throwable"
@@ -35489,11 +35489,12 @@
         "projectile_type"
       ]
     },
-    "ThrowableDagger": {
+    "ThrowingKnife": {
+      "description": "SPD ThrowingKnife: tier 1, max 6 + 2/level, surprise rolls the top quarter of its range.",
       "properties": {
         "kind": {
-          "const": "throwable_dagger",
-          "default": "throwable_dagger",
+          "const": "throwing_knife",
+          "default": "throwing_knife",
           "type": "string"
         },
         "id": {
@@ -35501,11 +35502,11 @@
           "type": "string"
         },
         "name": {
-          "default": "Throwable Dagger",
+          "default": "Throwing Knife",
           "type": "string"
         },
         "type": {
-          "default": "throwable",
+          "default": "weapon",
           "type": "string"
         },
         "pos": {
@@ -35570,17 +35571,75 @@
           ],
           "default": null
         },
+        "strength_requirement": {
+          "default": 10,
+          "type": "integer"
+        },
         "damage": {
-          "default": 4,
+          "default": 1,
           "type": "integer"
         },
         "range": {
-          "default": 4,
+          "default": 1,
           "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "projectile_type": {
           "default": "dagger",
           "type": "string"
+        },
+        "surprise_damage_floor": {
+          "default": 0.75,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_SLASH",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.2,
+          "type": "number"
+        },
+        "tier": {
+          "default": 1,
+          "type": "integer"
         }
       },
       "type": "object",
@@ -35601,9 +35660,20 @@
         "for_sale",
         "seen",
         "dropped_at",
+        "strength_requirement",
         "damage",
         "range",
-        "projectile_type"
+        "attack_cooldown",
+        "enchantment",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier"
       ]
     },
     "TimekeepersHourglass": {
@@ -36454,7 +36524,7 @@
                 "tengu_mask": "#/$defs/TenguMask",
                 "thirteen_leaf_clover": "#/$defs/ThirteenLeafClover",
                 "throwable": "#/$defs/Throwable",
-                "throwable_dagger": "#/$defs/ThrowableDagger",
+                "throwing_knife": "#/$defs/ThrowingKnife",
                 "timekeepers_hourglass": "#/$defs/TimekeepersHourglass",
                 "trap_mechanism": "#/$defs/TrapMechanism",
                 "trinket_catalyst": "#/$defs/TrinketCatalyst",
@@ -36507,6 +36577,9 @@
               },
               {
                 "$ref": "#/$defs/Shuriken"
+              },
+              {
+                "$ref": "#/$defs/ThrowingKnife"
               },
               {
                 "$ref": "#/$defs/Armor"
@@ -36936,9 +37009,6 @@
               },
               {
                 "$ref": "#/$defs/Boomerang"
-              },
-              {
-                "$ref": "#/$defs/ThrowableDagger"
               },
               {
                 "$ref": "#/$defs/Throwable"

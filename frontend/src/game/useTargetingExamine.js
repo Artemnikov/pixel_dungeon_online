@@ -13,6 +13,7 @@ const TARGETED_ABILITIES = [
   'power_of_many',
   'ratmogrify',
   'wild_magic',
+  'spectral_blades',
 ];
 
 export default function useTargetingExamine({
@@ -113,6 +114,16 @@ export default function useTargetingExamine({
       const myId = myPlayerIdRef.current;
       const directing = Object.values(entitiesRef.current.mobs || {}).some(
         (m) => m.type === 'shadow_clone' && m.owner_id === myId && m.is_alive !== false,
+      );
+      if (directing) {
+        setTargetingMode({ ability });
+        return;
+      }
+    }
+    if (ability === 'spirit_hawk') {
+      const myId = myPlayerIdRef.current;
+      const directing = Object.values(entitiesRef.current.mobs || {}).some(
+        (m) => m.type === 'spirit_hawk' && m.owner_id === myId && m.is_alive !== false,
       );
       if (directing) {
         setTargetingMode({ ability });

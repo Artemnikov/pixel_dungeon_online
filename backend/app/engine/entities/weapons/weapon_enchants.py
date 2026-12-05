@@ -215,6 +215,11 @@ def _final_chance(base: float, attacker: "Entity", arcana_mult: float) -> float:
     return base * fold_buffs(attacker, "enchant_factor", arcana_mult)
 
 
+def generic_proc_chance_multiplier(attacker: "Entity") -> float:
+    """`Enchantment.genericProcChanceMultiplier`."""
+    return _final_chance(1.0, attacker, _arcana_mult(attacker))
+
+
 def _plants_at(floor, x: int, y: int) -> bool:
     return floor.plants is not None and (x, y) in floor.plants
 

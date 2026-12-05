@@ -58,7 +58,6 @@ _ITEM_OVERRIDES: dict[str, str] = {
     "FuryPotion": "item.fury_potion",
     "ChargrilledMeat": "item.chargrilled_meat",
     "MysteryMeat": "item.mystery_meat",
-    "ThrowableDagger": "item.throwable_dagger",
     "SmallRation": "item.small_ration",
     "PotionOfStrength": "item.potion_of_strength",
     "PotionOfHaste": "item.potion_of_haste",

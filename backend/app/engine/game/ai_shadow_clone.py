@@ -43,7 +43,7 @@ def _next_step(game, clone: ShadowClone, floor, floor_id: int, goal: Position):
             nx, ny = x + dx, y + dy
             if (nx, ny) in first or (nx, ny) in occupied or not (0 <= nx < floor.width and 0 <= ny < floor.height):
                 continue
-            if not flags.passable[ny][nx]:
+            if not (flags.passable[ny][nx] or (clone.flying and flags.avoid[ny][nx])):
                 continue
             if dx and dy and not (flags.passable[y][x + dx] and flags.passable[y + dy][x]):
                 continue

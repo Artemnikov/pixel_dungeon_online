@@ -13,8 +13,8 @@ from typing import List, Optional, Tuple, Type
 from app.engine.dungeon.constants import TileType
 from app.engine.dungeon.dungeon_seed import seed_for_depth
 from app.engine.entities.base import EntityType, Faction, Position
-from app.engine.entities.items.consumables import Boomerang, SmallRation, Ration, Pasty, Key, Stone, ThrowableDagger
-from app.engine.entities.items.equip import Bow, ClothArmor, ScaleArmor, LeatherArmor, MailArmor
+from app.engine.entities.items.consumables import Boomerang, SmallRation, Ration, Pasty, Key, Stone
+from app.engine.entities.items.equip import Bow, ClothArmor, ScaleArmor, LeatherArmor, MailArmor, ThrowingKnife
 from app.engine.entities.items.potions import HealthPotion, RevivingPotion, FuryPotion, PotionOfStrength, PotionOfHaste, PotionOfInvisibility, PotionOfLevitation, PotionOfMindVision, PotionOfFrost, PotionOfLiquidFlame, PotionOfToxicGas, PotionOfParalyticGas, PotionOfPurity, PotionOfExperience
 from app.engine.entities.items.scrolls import ScrollOfRage, ScrollOfUpgrade, ScrollOfIdentify, ScrollOfMagicMapping, ScrollOfTeleportation, ScrollOfRemoveCurse, ScrollOfRecharging, ScrollOfLullaby, ScrollOfTerror, ScrollOfMirrorImage, ScrollOfRetribution, ScrollOfTransmutation
 from app.engine.entities.player import Mob as MobEntity, Weapon
@@ -452,7 +452,7 @@ class GenerationMixin:
                 if t_rand < 0.5:
                     floor.items[item_id] = Stone(id=item_id, pos=Position(x=x, y=y), damage=1, range=5)
                 elif t_rand < 0.8:
-                    floor.items[item_id] = ThrowableDagger(id=item_id, pos=Position(x=x, y=y), damage=4, range=4)
+                    floor.items[item_id] = ThrowingKnife(id=item_id, pos=Position(x=x, y=y))
                 else:
                     floor.items[item_id] = Boomerang(id=item_id, pos=Position(x=x, y=y), damage=3, range=6)
             elif rand < 0.77:

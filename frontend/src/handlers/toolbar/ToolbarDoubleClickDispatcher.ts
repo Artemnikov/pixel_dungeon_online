@@ -142,7 +142,7 @@ export class RangedAttackDoubleClickHandler implements IToolbarDoubleClickHandle
       candidateTargets,
       ctx.visionRef.current.visible,
       { x: myPlayer.renderPos?.x ?? 0, y: myPlayer.renderPos?.y ?? 0 },
-      item.range,
+      item.throw_behavior === 'missile' ? Infinity : item.range,
       myFaction,
     );
     if (pick) {

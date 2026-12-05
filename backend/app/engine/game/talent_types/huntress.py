@@ -287,10 +287,10 @@ class SharedEnchantment(TalentType):
         bow = _spirit_bow(hero)
         if (random.randrange(SHARED_ENCHANTMENT_ODDS) < pts and bow is not None and bow.enchantment
                 and not hero.has_buff("magic_immune")):
-            from app.engine.entities.weapons.weapon_enchants import apply_enchant_proc
-            apply_enchant_proc(bow.enchantment, hero, defender, bow, hit["raw_damage"], hit["actual_damage"],
-                               hit["hp_before"], hit["result"], hit["floor_mobs"], hit["tile_x"], hit["tile_y"],
-                               hit["floor"], add_event=hit["add_event"])
+            from app.engine.systems.combat import proc_weapon_enchantment
+            proc_weapon_enchantment(bow.enchantment, bow, hero, defender, hit["raw_damage"], hit["actual_damage"],
+                                    hit["hp_before"], hit["result"], hit["floor_mobs"], hit["tile_x"], hit["tile_y"],
+                                    hit["floor"], hit["add_event"])
 
 
 @register

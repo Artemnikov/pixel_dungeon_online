@@ -236,7 +236,7 @@ from app.engine.entities.items.bombs import (
 
 AnyItem = Annotated[
     Union[
-        MeleeWeapon, Dagger, WornShortsword, Bow, SpiritBow, Staff, MissileWeapon, Shuriken,
+        MeleeWeapon, Dagger, WornShortsword, Bow, SpiritBow, Staff, MissileWeapon, Shuriken, ThrowingKnife,
         Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Ring, RingOfAccuracy, RingOfEvasion, RingOfHaste, RingOfFuror,
         RingOfMight, RingOfTenacity, RingOfEnergy, RingOfArcana, RingOfSharpshooting,
         RingOfForce, RingOfElements, RingOfWealth,
@@ -277,7 +277,7 @@ AnyItem = Annotated[
         MysteryMeat, FrozenCarpaccio, StewedMeat, MeatPie, Berry, SmallRation, Ration, SupplyRation, Pasty, ChargrilledMeat, Blandfruit, Food,
         Key,
         TenguMask, KingsCrown,
-        Seed, Dewdrop, Waterskin, Amulet, Ankh, LostBackpack, Stone, Boomerang, ThrowableDagger, Throwable,
+        Seed, Dewdrop, Waterskin, Amulet, Ankh, LostBackpack, Stone, Boomerang, Throwable,
         EnergyCrystal,
         Bomb, Firebomb, FrostBomb, SmokeBomb, FlashBangBomb, HolyBomb,
         RegrowthBomb, WoollyBomb, Noisemaker, ArcaneBomb, ShrapnelBomb,

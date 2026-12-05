@@ -32,6 +32,7 @@ from app.engine.game.buff_types.mage import (
     mark_target,
     proc_chance_multiplier,
 )
+from app.engine.game.buff_types.warrior import java_round
 from app.engine.game.constants import TICK_DURATION
 from app.engine.turn.instance import TurnBasedGameInstance
 from app.engine.manager import GameInstance
@@ -523,7 +524,7 @@ def test_empowered_strike_multiplies_the_staff_hit_by_one_plus_points_over_six(r
     p.add_buff("empowered_strike_tracker", duration=10.0)
     _melee(g, p, mob)
     value, out = seen[-1]
-    assert out == round(value * 1.5)
+    assert out == java_round(value * 1.5)
     assert p.get_buff("empowered_strike_tracker") is None
 
 

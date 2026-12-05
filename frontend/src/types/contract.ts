@@ -42,7 +42,7 @@ import type {
   Seed,
   Stone,
   Boomerang,
-  ThrowableDagger,
+  ThrowingKnife,
   Throwable,
   VelvetPouch,
   ScrollHolder,
@@ -91,7 +91,7 @@ export type GeneratedItem =
   | Seed
   | Stone
   | Boomerang
-  | ThrowableDagger
+  | ThrowingKnife
   | Throwable
   | VelvetPouch
   | ScrollHolder

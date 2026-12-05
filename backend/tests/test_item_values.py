@@ -2,7 +2,8 @@
 import pytest
 
 from app.engine.entities.items.union import Bag, MagicalHolster, VelvetPouch
-from app.engine.entities.items.consumables import Boomerang, Dewdrop, GooBlob, Key, Seed, SmallRation, Stone, ThrowableDagger, Waterskin
+from app.engine.entities.items.consumables import Boomerang, Dewdrop, GooBlob, Key, Seed, SmallRation, Stone, Waterskin
+from app.engine.entities.items.equip import ThrowingKnife
 from app.engine.entities.items.equip import Armor, ArmorEnchantment, Dagger, Ring, WornShortsword
 from app.engine.entities.items.potions import ElixirOfAquaticRejuvenation, HealthPotion, PotionOfExperience
 from app.engine.entities.items.scrolls import Scroll, ScrollOfMagicMapping, ScrollOfUpgrade
@@ -23,7 +24,7 @@ from app.engine.entities.items.wands import Wand
     (GooBlob(id="i", quantity=2), 60),
     (Stone(id="i", quantity=2), 5),
     (Boomerang(id="i", quantity=2), 40),
-    (ThrowableDagger(id="i", quantity=2), 10),
+    (ThrowingKnife(id="i", quantity=2), 10),
     (ElixirOfAquaticRejuvenation(id="i", quantity=2), 120),
     (VelvetPouch(id="i"), 0),
     (MagicalHolster(id="i"), 60),

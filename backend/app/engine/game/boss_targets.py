@@ -21,9 +21,11 @@ def arena_players(game, floor_id: int, include_downed: bool = False) -> List:
 
 
 def player_fov(game, player) -> Set[Tuple[int, int]]:
+    """SPD `hero.fieldOfView`: the hero's sight and what her Spirit Hawk shows her."""
+    from app.engine.game.spirit_hawk import hawk_sight
     return set(game.get_visible_tiles(
         player.pos, radius=game._view_distance(player),
-        floor_id=player.floor_id, viewer_id=player.id))
+        floor_id=player.floor_id, viewer_id=player.id)) | hawk_sight(game, player)
 
 
 def union_hero_fov(game, floor_id: int) -> Set[Tuple[int, int]]:

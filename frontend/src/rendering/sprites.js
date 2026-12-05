@@ -300,7 +300,7 @@ const PLACEHOLDER_TYPE_BY_KIND_PREFIX = [
   ['scroll', 'scroll'],
   ['stone', 'throwable'],
   ['boomerang', 'throwable'],
-  ['throwable_dagger', 'throwable'],
+  ['throwing_knife', 'throwable'],
   ['seed', 'seed'],
   ['mystery_meat', 'food'],
   ['berry', 'food'],

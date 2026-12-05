@@ -741,6 +741,7 @@ def test_seer_shot_has_a_cooldown_and_needs_empty_ground(either):
     _pts(p, **{Talent.SEER_SHOT: 1})
     g.perform_ranged_attack(p.id, _bow(p).id, mob.pos.x, mob.pos.y, mob.id)
     assert get_buff(p.buffs, REVEALED_AREA) is None
+    floor.mobs.clear()
     p.last_attack_time = 0.0
     g.perform_ranged_attack(p.id, _bow(p).id, 10, 5)
     first = get_buff(p.buffs, REVEALED_AREA)
@@ -865,7 +866,7 @@ def test_shared_enchantment_can_lend_projecting_reach(room, monkeypatch):
     _enchanted_bow(p, "projecting")
     _pts(p, **{Talent.SHARED_ENCHANTMENT: 3})
     monkeypatch.setattr(random, "randrange", lambda n: 0)
-    assert p.talents.fold("missile_projecting", 0) == 1
+    assert p.talents.fold("missile_projecting", 0) == 4
     monkeypatch.setattr(random, "randrange", lambda n: 2)
     _pts(p, **{Talent.SHARED_ENCHANTMENT: 1})
     assert p.talents.fold("missile_projecting", 0) == 0

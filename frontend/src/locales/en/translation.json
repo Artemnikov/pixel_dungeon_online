@@ -490,7 +490,6 @@
     "bow": "Bow",
     "staff": "Staff",
     "boomerang": "Boomerang",
-    "throwable_dagger": "Throwable Dagger",
     "stone": "Stone",
     "wand_of_magic_missile": "Wand of Magic Missile",
     "wand_of_fireblast": "Wand of Fireblast",
@@ -888,15 +887,15 @@
       "durable_tips": "Tipped darts last 2x/3x/4x longer",
       "barkskin": "Stepping in grass grants barkskin",
       "shielding_dew": "Dew shields at full health, up to 20%/40%/60%",
-      "fan_of_blades": "Blades hit multiple",
-      "projecting_blades": "Blades go through walls",
-      "spirit_blades": "Blades return to owner",
-      "growing_power": "Nature's Power grows",
-      "natures_wrath": "Nature damage over time",
-      "wild_momentum": "Nature's Power = speed",
-      "eagle_eye": "Hawk reveals map",
-      "go_for_the_eyes": "Hawk blinds enemies",
-      "swift_spirit": "Hawk attacks faster",
+      "fan_of_blades": "Blades hit extra targets for half damage in a cone",
+      "projecting_blades": "Blades gain accuracy and pierce walls",
+      "spirit_blades": "Blades may use the Spirit Bow's enchantment",
+      "growing_power": "Nature's Power makes you faster and shoot faster",
+      "natures_wrath": "Bow shots may trigger harmful plants",
+      "wild_momentum": "Bow kills prolong Nature's Power",
+      "eagle_eye": "The hawk sees further, then senses foes",
+      "go_for_the_eyes": "The hawk blinds and cripples its prey",
+      "swift_spirit": "The hawk is faster and dodges the first hits",
       "satiated_spells": "Eating food gives barrier on next spell",
       "holy_intuition": "Identify cursed items in backpack",
       "searing_light": "Attacks on illuminated foes deal bonus damage",
@@ -1030,15 +1029,15 @@
     },
     "spectral_blades": {
       "name": "Spectral Blades",
-      "desc": "Hurl ethereal blades through enemies"
+      "desc": "The Huntress throws a spectral blade at an enemy, which acts like a ranged strike from her melee weapon. All of the normal effects of a melee weapon will activate, including enchantments."
     },
     "natures_power": {
       "name": "Nature's Power",
-      "desc": "Draw power from the earth"
+      "desc": "The Huntress temporarily empowers herself and her bow with the power of nature! This lasts for 8 turns. During this time, she moves at 2x speed and attacks 33% faster with her bow."
     },
     "spirit_hawk": {
       "name": "Spirit Hawk",
-      "desc": "Summon a spirit hawk to scout"
+      "desc": "The Huntress summons a spirit hawk familiar, which can be directed by using the ability again while it is summoned. The hawk lasts for 100 turns, and directing it costs no charge. It is fast, evasive and accurate, shares its field of vision with the Huntress, and will not attack unless directed to."
     },
     "challenge": {
       "name": "Challenge",

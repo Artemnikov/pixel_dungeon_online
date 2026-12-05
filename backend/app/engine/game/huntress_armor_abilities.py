@@ -1,24 +1,23 @@
 # Copyright (C) 2026 ArtemNikov
 #
-"""Huntress armor abilities. Port of SPD `NaturesPower`: for 8 turns the
+"""Huntress armor abilities (Spectral Blades and Spirit Hawk live in their own
+modules). Port of SPD `NaturesPower`: for 8 turns the
 huntress moves `2 + 0.25*GrowingPower` times as fast and shoots her spirit
 bow faster; Nature's Wrath may bloom a harmful plant on each bow hit, and
 Wild Momentum extends the buff (twice at most) on bow kills."""
 
 import random
-from typing import Any, ClassVar, Dict, Optional
+from typing import Any, Dict, Optional
 
-from app.engine.entities.player import CharacterClass, Player
+from app.engine.entities.player import Player
 from app.engine.entities.subclasses import ArmorAbilityType
-from app.engine.game.armor_ability_base import ArmorAbilityBase
+from app.engine.game.huntress_ability_base import HuntressArmorAbility
+from app.engine.game.spectral_blades import SpectralBladesArmorAbility
+from app.engine.game.spirit_hawk import SpiritHawkArmorAbility
 
 NATURES_POWER_DURATION = 8.0
 NATURES_POWER_COST = 35
 _HARMFUL_PLANTS = ("blindweed", "firebloom", "icecap", "sorrowmoss", "stormvine")
-
-
-class HuntressArmorAbility(ArmorAbilityBase):
-    required_class: ClassVar[str] = CharacterClass.HUNTRESS
 
 
 class NaturesPowerArmorAbility(HuntressArmorAbility):
@@ -61,5 +60,7 @@ def natures_power_bow_proc(game, player, defender, floor) -> None:
 
 
 HUNTRESS_ARMOR_ABILITY_MAP: Dict[str, HuntressArmorAbility] = {
+    ArmorAbilityType.SPECTRAL_BLADES: SpectralBladesArmorAbility(),
     ArmorAbilityType.NATURES_POWER: NaturesPowerArmorAbility(),
+    ArmorAbilityType.SPIRIT_HAWK: SpiritHawkArmorAbility(),
 }

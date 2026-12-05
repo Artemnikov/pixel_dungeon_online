@@ -13,9 +13,9 @@ from app.engine.entities.rings import RingOfAccuracy, RingOfEvasion, RingOfHaste
 from app.engine.entities.items.union import Bag, MagicalHolster, PotionBandolier, ScrollHolder, VelvetPouch
 from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.entities.items.artifacts import CloakOfShadows, DriedRose, Petal, SkeletonKey
-from app.engine.entities.items.consumables import Amulet, Ankh, Berry, Blandfruit, Boomerang, ChargrilledMeat, CorpseDust, Dewdrop, DwarfToken, EnergyCrystal, Food, FrozenCarpaccio, GooBlob, Gold, Key, KingsCrown, LostBackpack, MeatPie, MysteryMeat, Pasty, PhantomMeat, Ration, Seed, SmallRation, Stone, StewedMeat, SupplyRation, Throwable, ThrowableDagger, TenguMask, Waterskin, ArcaneStylus, MagicalInfusion
+from app.engine.entities.items.consumables import Amulet, Ankh, Berry, Blandfruit, Boomerang, ChargrilledMeat, CorpseDust, Dewdrop, DwarfToken, EnergyCrystal, Food, FrozenCarpaccio, GooBlob, Gold, Key, KingsCrown, LostBackpack, MeatPie, MysteryMeat, Pasty, PhantomMeat, Ration, Seed, SmallRation, Stone, StewedMeat, SupplyRation, Throwable, TenguMask, Waterskin, ArcaneStylus, MagicalInfusion
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle, Embers, RotberrySeed
-from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Artifact, Bow, SpiritBow, Dagger, MeleeWeapon, MissileWeapon, Ring, Shuriken, Staff, WornShortsword
+from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Artifact, Bow, SpiritBow, Dagger, MeleeWeapon, MissileWeapon, Ring, Shuriken, ThrowingKnife, Staff, WornShortsword
 from app.engine.entities.items.potions import ElixirOfAquaticRejuvenation, FuryPotion, HealthPotion, Potion, PotionOfExperience, PotionOfFrost, PotionOfHaste, PotionOfInvisibility, PotionOfLevitation, PotionOfLiquidFlame, PotionOfMindVision, PotionOfParalyticGas, PotionOfPurity, PotionOfStrength, PotionOfToxicGas, RevivingPotion
 from app.engine.entities.items.scrolls import Scroll, ScrollOfIdentify, ScrollOfLullaby, ScrollOfMagicMapping, ScrollOfMetamorphosis, ScrollOfMirrorImage, ScrollOfRage, ScrollOfRecharging, ScrollOfRemoveCurse, ScrollOfRetribution, ScrollOfTeleportation, ScrollOfTerror, ScrollOfTransmutation, ScrollOfUpgrade, ScrollOfEnchantment, ExoticScrollOfEnchantment
 from app.engine.entities.wands import Wand, WandOfMagicMissile, WandOfFireblast, WandOfFrost, WandOfLightning, WandOfDisintegration, WandOfPrismaticLight, WandOfBlastWave, WandOfTransfusion, WandOfCorrosion, WandOfCorruption, WandOfRegrowth, WandOfWarding, WandOfLivingEarth
@@ -88,7 +88,7 @@ _CATALOG: List[tuple] = [
     ("bow", "Bow", "weapon", lambda: Bow()),
     ("spirit_bow", "Spirit Bow", "weapon", lambda: SpiritBow()),
     ("staff", "Staff", "weapon", lambda: Staff()),
-    ("missile_weapon", "Throwing Knife", "weapon", lambda: MissileWeapon(name="Throwing Knife", tier=1)),
+    ("missile_weapon", "Throwing Knife", "weapon", lambda: ThrowingKnife()),
     ("shuriken", "Shuriken", "weapon", lambda: Shuriken(quantity=3)),
 
     # Armor / accessories
@@ -203,7 +203,6 @@ _CATALOG: List[tuple] = [
     ("lost_backpack", "Lost Backpack", "misc", lambda: LostBackpack()),
     ("stone", "Stone", "misc", lambda: Stone()),
     ("boomerang", "Boomerang", "misc", lambda: Boomerang()),
-    ("throwable_dagger", "Throwable Dagger", "misc", lambda: ThrowableDagger()),
     ("throwable", "Throwable", "misc", lambda: Throwable(name="Throwable")),
     ("goo_blob", "Goo Blob", "misc", lambda: GooBlob()),
     ("petal", "Petal", "misc", lambda: Petal()),

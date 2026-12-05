@@ -71,7 +71,8 @@ def _empty_floor_tiles(floor: FloorState, players: "List[Player]") -> List[tuple
 def _random_item_at(x: int, y: int) -> AnyItem:
     """Create a random item at the given position (shares generation.py's pools)."""
     from app.engine.entities.items.equip import LeatherArmor, MailArmor, ScaleArmor
-    from app.engine.entities.items.consumables import ThrowableDagger, Boomerang
+    from app.engine.entities.items.consumables import Boomerang
+    from app.engine.entities.items.equip import ThrowingKnife
 
     rand = random.random()
     if rand < 0.15:
@@ -80,7 +81,7 @@ def _random_item_at(x: int, y: int) -> AnyItem:
         return cls(id=str(uuid.uuid4()), pos=Position(x=x, y=y))
     elif rand < 0.22:
         if random.random() < 0.5:
-            return ThrowableDagger(id=str(uuid.uuid4()), pos=Position(x=x, y=y), damage=4, range=4)
+            return ThrowingKnife(id=str(uuid.uuid4()), pos=Position(x=x, y=y))
         else:
             return Boomerang(id=str(uuid.uuid4()), pos=Position(x=x, y=y), damage=3, range=6)
     elif rand < 0.50:

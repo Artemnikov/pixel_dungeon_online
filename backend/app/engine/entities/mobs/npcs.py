@@ -4,7 +4,7 @@ from typing import Any, ClassVar, Dict, List, Optional, Tuple
 
 from pydantic import Field
 
-from app.engine.entities.base import Faction
+from app.engine.entities.base import BLOB_IMMUNITY_EFFECTS, Faction, normal_int_range
 from app.engine.entities.player import Mob as MobEntity, DropEntry
 
 # ---------------------------------------------------------------------------
@@ -226,3 +226,47 @@ class ShadowClone(MobEntity):
     def delegated_weapon(self):
         from app.engine.game.shadow_clone import blade_weapon
         return blade_weapon(self)
+
+
+class HawkAlly(MobEntity):
+    """The Huntress's Spirit Hawk (SpiritHawk.HawkAlly, a DirectableAlly): fast,
+    evasive and fragile, it only attacks what it is directed at. The fields below
+    are its directing state; its talents are read from the owner per use."""
+    name: str = "Spirit Hawk"
+    type: str = "spirit_hawk"
+    faction: str = Faction.PLAYER
+    ai_state: str = "hunting"
+    hp: int = 10
+    max_hp: int = 10
+    attack_skill: int = 60
+    defense_skill: int = 60
+    damage_min: int = 5
+    damage_max: int = 10
+    dr_min: int = 0
+    dr_max: int = 0
+    exp: int = 0
+    flying: bool = True
+    attack_cooldown: float = 1.0
+    view_distance: int = 6
+    immunities: List[str] = Field(default_factory=lambda: ["ally_buff", *sorted(BLOB_IMMUNITY_EFFECTS)])
+
+    owner_ref: Any = Field(default=None, exclude=True)
+    defend_pos: Optional[Tuple[int, int]] = Field(default=None, exclude=True)
+    moving_to_defend: bool = Field(default=False, exclude=True)
+    directed_target_id: Optional[str] = Field(default=None, exclude=True)
+    hunting: bool = Field(default=False, exclude=True)
+    last_target_pos: Optional[Tuple[int, int]] = Field(default=None, exclude=True)
+    time_remaining: float = Field(default=0.0, exclude=True)
+    dodges_used: int = Field(default=0, exclude=True)
+    last_tick: float = Field(default=0.0, exclude=True)
+
+    def adjust_damage_roll(self, roll: int) -> int:
+        return normal_int_range(self.damage_min, self.damage_max)
+
+    def get_effective_defense_skill(self) -> int:
+        from app.engine.game.spirit_hawk import swift_spirit_dodge
+        return 10 ** 9 if swift_spirit_dodge(self) else super().get_effective_defense_skill()
+
+    def attack_proc(self, target) -> None:
+        from app.engine.game.spirit_hawk import go_for_the_eyes
+        go_for_the_eyes(self, target)

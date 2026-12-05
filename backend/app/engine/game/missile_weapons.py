@@ -5,6 +5,9 @@
 
 import math
 
+from app.engine.entities.items.equip import SpiritBow
+from app.engine.game.mage_ability_base import hero_damage_int_range
+
 from app.engine.game.constants import (
     MISSILE_DURABILITY_EPSILON,
     MISSILE_MAX_DURABILITY,
@@ -17,6 +20,23 @@ _AUGMENT_DELAY = {"speed": 2.0 / 3.0, "damage": 5.0 / 3.0}
 
 def _round(value: float) -> int:
     return math.floor(value + 0.5)
+
+
+def item_damage_range(attacker, item) -> tuple:
+    """`Weapon.min()` / `max()` of a thrown weapon or the Spirit Bow."""
+    if isinstance(item, SpiritBow):
+        return item.dmg_min(attacker.level), item.dmg_max(attacker.level)
+    lvl = item.buffed_lvl()
+    return item.dmg_min(lvl), item.dmg_max(lvl)
+
+
+def excess_strength_damage(attacker, item) -> int:
+    """`MissileWeapon.damageRoll`: strength beyond the weapon's requirement adds damage."""
+    if not hasattr(attacker, "get_effective_strength"):
+        return 0
+    required = item.strength_requirement if isinstance(item, SpiritBow) else item.str_req()
+    excess = attacker.get_effective_strength() - required
+    return hero_damage_int_range(attacker, 0, excess) if excess > 0 else 0
 
 
 def durability_per_use(item, hero) -> float:

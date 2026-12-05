@@ -16,8 +16,8 @@ from app.engine.entities.items.union import Bag, VelvetPouch
 from app.engine.entities.items.artifacts import CloakOfShadows, HolyTome
 from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.game.buff_types.warrior import affect_warrior_shield
-from app.engine.entities.items.consumables import Ankh, Dewdrop, Gold, LostBackpack, Ration, Stone, ThrowableDagger, Waterskin
-from app.engine.entities.items.equip import Bow, ClothArmor, Dagger, SpiritBow, Staff, WornShortsword, MissileWeapon, make_named_melee_weapon
+from app.engine.entities.items.consumables import Ankh, Dewdrop, Gold, LostBackpack, Ration, Stone, Waterskin
+from app.engine.entities.items.equip import Bow, ClothArmor, Dagger, SpiritBow, Staff, ThrowingKnife, WornShortsword, MissileWeapon, make_named_melee_weapon
 from app.engine.entities.items.potions import ELIXIR_BREW_KINDS, PotionOfLiquidFlame, PotionOfStrength
 from app.engine.entities.items.scrolls import ScrollOfIdentify, ScrollOfUpgrade, ScrollOfMirrorImage
 from app.engine.entities.wands import WandOfMagicMissile
@@ -135,10 +135,11 @@ class PlayersMixin:
             belongings.artifact = CloakOfShadows(
                 id=str(uuid.uuid4()),
             )
-            knives = ThrowableDagger(
+            knives = ThrowingKnife(
                 id=str(uuid.uuid4()),
-                name="Throwing Knife",
                 quantity=3,
+                level_known=True,
+                cursed_known=True,
             )
             belongings.backpack.collect(knives)
             class_starting_quickslots.append((0, belongings.artifact))
@@ -200,7 +201,7 @@ class PlayersMixin:
         elif class_type == CharacterClass.THIEF:
             belongings.weapon = Dagger(id=str(uuid.uuid4()))
             belongings.armor = ClothArmor(id=str(uuid.uuid4()))
-            knives = ThrowableDagger(id=str(uuid.uuid4()), name="Throwing Knife", quantity=5)
+            knives = ThrowingKnife(id=str(uuid.uuid4()), quantity=5)
             belongings.backpack.collect(knives)
             class_starting_quickslots.append((0, knives))
 

@@ -10,7 +10,7 @@ from typing import Optional
 
 from app.engine.entities.base import Faction, Position, is_hostile
 from app.engine.entities.mobs import (
-    CrystalMimic, GhostHeroMob, MirrorImage, ShadowClone, Goo, DwarfKing, YogDzewa, DM300,
+    CrystalMimic, GhostHeroMob, HawkAlly, MirrorImage, ShadowClone, Goo, DwarfKing, YogDzewa, DM300,
     DemonSpawner, Pylon, Sentry, BurningFist, SoiledFist, RottingFist, RustedFist,
     BrightFist, DarkFist, Guard, Necromancer, Tengu, Eye, RedShaman,
     BlueShaman, PurpleShaman, Warlock, Spinner, DM200, DM100, Scorpio, RipperDemon,
@@ -31,6 +31,7 @@ from app.engine.game.ai_goo import _update_goo
 from app.engine.game.ai_guard import _update_guard
 from app.engine.game.ai_mirror_image import _refresh_mirror_image_stats
 from app.engine.game.ai_shadow_clone import update_shadow_clone
+from app.engine.game.ai_spirit_hawk import update_spirit_hawk
 from app.engine.game.ai_necromancer import _update_necromancer
 from app.engine.game.ai_newborn_elemental import _update_newborn_elemental
 from app.engine.game.ai_pylon import _activate_pylon, _update_pylon
@@ -75,6 +76,9 @@ class MobAIDispatchMixin:
                     return
             if isinstance(mob, ShadowClone):
                 update_shadow_clone(self, mob, floor, floor_id)
+                return
+            if isinstance(mob, HawkAlly):
+                update_spirit_hawk(self, mob, floor, floor_id)
                 return
             if mob.type not in ("ninja_log", "npc", "afterimage"):
                 self._update_shadow_ally(mob, floor, floor_id)

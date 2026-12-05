@@ -39,7 +39,7 @@ from app.engine.entities.mobs.universal import (
 )
 from app.engine.entities.mobs.spawners import DemonSpawner, Pylon
 from app.engine.entities.mobs.npcs import (
-    RatKing, Shopkeeper, Imp, GhostHeroMob, MirrorImage, ShadowClone,
+    RatKing, Shopkeeper, Imp, GhostHeroMob, MirrorImage, ShadowClone, HawkAlly,
 )
 from app.engine.entities.mobs.transmog_rat import TransmogRat
 
@@ -67,6 +67,6 @@ __all__ = [
     "GoldenMimic", "EbonyMimic", "CrystalMimic", "Statue", "ArmoredStatue",
     "Guardian", "Bee", "Sentry",
     "DemonSpawner", "Pylon",
-    "RatKing", "Shopkeeper", "Imp", "GhostHeroMob", "MirrorImage", "ShadowClone",
+    "RatKing", "Shopkeeper", "Imp", "GhostHeroMob", "MirrorImage", "ShadowClone", "HawkAlly",
     "TransmogRat",
 ]

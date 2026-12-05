@@ -26,6 +26,13 @@ from app.engine.game.constants import (
 from app.engine.game.rogue_armor_abilities import _pts
 
 
+CLONE_DIRECT_TEXTS = (
+    "Your clone moves to that position.",
+    "Your clone moves to follow you.",
+    "Your clone moves to attack!",
+)
+
+
 def living_clone(floor, owner: Player) -> Optional[ShadowClone]:
     return next(
         (m for m in floor.mobs.values()
@@ -106,10 +113,11 @@ def armor_defense_proc(clone: ShadowClone, damage: int, attacker, floor_mobs: di
     )
 
 
-def direct_to_cell(game, owner: Player, clone: ShadowClone, x: int, y: int) -> None:
+def direct_to_cell(game, owner: Player, clone, x: int, y: int, texts=CLONE_DIRECT_TEXTS) -> None:
     """`DirectableAlly.directTocell`: an unseen or empty cell, or one holding
     anything but an enemy or the hero, is a position to defend; the hero's
-    own cell means follow; an enemy is attacked."""
+    own cell means follow; an enemy is attacked. `texts` is the defend, follow
+    and attack message."""
     floor = game._get_or_create_floor(owner.floor_id)
     occupant = game._entity_at(floor, owner.floor_id, x, y, exclude_id="")
     if (x, y) not in player_fov(game, owner) or occupant is None or (
@@ -118,20 +126,20 @@ def direct_to_cell(game, owner: Player, clone: ShadowClone, x: int, y: int) -> N
         clone.moving_to_defend = True
         clone.directed_target_id = None
         clone.hunting = False
-        text = "Your clone moves to that position."
+        text = texts[0]
     elif occupant is owner:
         _follow(clone)
-        text = "Your clone moves to follow you."
+        text = texts[1]
     else:
         clone.defend_pos = None
         clone.moving_to_defend = False
         clone.directed_target_id = occupant.id
         clone.hunting = True
-        text = "Your clone moves to attack!"
+        text = texts[2]
     game.add_event("MESSAGE", {"text": text}, floor_id=owner.floor_id, player_id=owner.id)
 
 
-def _follow(clone: ShadowClone) -> None:
+def _follow(clone) -> None:
     clone.defend_pos = None
     clone.moving_to_defend = False
     clone.directed_target_id = None

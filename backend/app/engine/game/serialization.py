@@ -368,6 +368,11 @@ class SerializationMixin:
                 player.pos, radius=self._view_distance(player), floor_id=player.floor_id,
                 viewer_id=player.id)
             visible_set = set(visible_tiles)
+            from app.engine.game.spirit_hawk import hawk_sight
+            hawk_cells = hawk_sight(self, player) - visible_set
+            if hawk_cells:
+                visible_set |= hawk_cells
+                visible_tiles = list(visible_set)
 
             player_traps = [
                 {"x": x, "y": y, "trap_type": t.trap_type}

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from app.engine.entities.buff_type import BuffType, register
 from app.engine.entities.buffs import add_buff, get_buff
 from app.engine.game.buff_types.rogue import CounterState
-from app.engine.game.constants import PERMANENT_BUFF_DURATION
+from app.engine.game.constants import PERMANENT_BUFF_DURATION, SPIRIT_BLADES_FULL_POWER_BONUS, SPIRIT_BLADES_MAX_POINTS
 
 NATURE_BERRIES_DROPPED = "nature_berries_dropped"
 REJUVENATING_STEPS_FURROW = "rejuvenating_steps_furrow"
@@ -93,3 +93,16 @@ def count_up(entity, key: str, amount: int) -> int:
     buff = add_buff(entity.buffs, key, PERMANENT_BUFF_DURATION, stack_mode="extend")
     buff.state.count += amount
     return buff.state.count
+
+
+@register
+class SpiritBladesTracker(BuffType):
+    """`Talent.SpiritBladesTracker`: a Spectral Blade is procing the Spirit Bow's
+    enchantment; at +4 the enchantment is 10% stronger (`Weapon.Enchantment.genericProcChanceMultiplier`)."""
+
+    key = "spirit_blades_tracker"
+
+    def enchant_factor(self, attacker, buff, chance):
+        if buff.level == SPIRIT_BLADES_MAX_POINTS:
+            return chance + SPIRIT_BLADES_FULL_POWER_BONUS
+        return chance

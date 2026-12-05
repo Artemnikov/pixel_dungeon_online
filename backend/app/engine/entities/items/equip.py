@@ -2,6 +2,7 @@
 #
 from __future__ import annotations
 
+import math
 import uuid as _uuid
 import random as _random
 from typing import Annotated, ClassVar, Literal, Optional, List, Dict, Tuple, Union
@@ -16,7 +17,8 @@ from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.wands import Wand
 from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.game.constants import (
-    ARMOR_GLYPH_LOSS_START, MISSILE_BASE_USES, MISSILE_DEFAULT_BASE_USES, MISSILE_MAX_DURABILITY, MISSILE_USES_TO_ID,
+    ARMOR_GLYPH_LOSS_START, MISSILE_BASE_USES, MISSILE_DEFAULT_BASE_USES, MISSILE_MAX_DURABILITY, MISSILE_STR_REQ_DISCOUNT,
+    MISSILE_USES_TO_ID, THROWING_KNIFE_SURPRISE_FLOOR,
 )
 from app.engine.entities.base import _tiered_value, _charm_value
 
@@ -208,8 +210,7 @@ class SpiritBow(KindOfWeapon):
         return False
 
     def get_reach(self) -> int:
-        bonus = 1 if self.enchantment == "projecting" else 0
-        return self.range + bonus
+        return self.range
 
     def _info_lines(self, player: Optional["Player"] = None) -> List[str]:
         lines = []
@@ -399,6 +400,17 @@ class MissileWeapon(KindOfWeapon):
     def base_uses(self) -> float:
         return MISSILE_BASE_USES.get(self.name, MISSILE_DEFAULT_BASE_USES)
 
+    def dmg_min(self, lvl: int = 0) -> int:
+        return 2 * self.tier + lvl
+
+    def dmg_max(self, lvl: int = 0) -> int:
+        return 5 * self.tier + self.tier * lvl
+
+    def str_req(self) -> int:
+        """`MissileWeapon.STRReq`: one less than a melee weapon of its tier."""
+        lvl = max(0, self.level)
+        return 8 + 2 * self.tier - int((math.sqrt(8 * lvl + 1) - 1) / 2) - MISSILE_STR_REQ_DISCOUNT
+
     def split(self, amount: int) -> Optional["MissileWeapon"]:
         """SPD MissileWeapon.split: the weapon peeled off is whole, and wears down the stack it left."""
         self._parent = None
@@ -444,11 +456,23 @@ class Shuriken(MissileWeapon):
     hit_sound_pitch: float = 1.2
     DESC: ClassVar[str] = "Star-shaped pieces of metal with razor-sharp blades. They are lightweight and easy to use on the move. A single shuriken can be thrown instantly after moving."
 
-    def dmg_min(self, lvl: int = 0) -> int:
-        return 2 * self.tier + lvl
-
     def dmg_max(self, lvl: int = 0) -> int:
         return 4 * self.tier + (2 * lvl if self.tier == 1 else self.tier * lvl)
+
+
+class ThrowingKnife(MissileWeapon):
+    """SPD ThrowingKnife: tier 1, max 6 + 2/level, surprise rolls the top quarter of its range."""
+    kind: Literal["throwing_knife"] = "throwing_knife"
+    name: str = "Throwing Knife"
+    tier: int = 1
+    projectile_type: str = "dagger"
+    hit_sound: str = "HIT_SLASH"
+    hit_sound_pitch: float = 1.2
+    surprise_damage_floor: float = THROWING_KNIFE_SURPRISE_FLOOR
+    DESC: ClassVar[str] = "These simple metal spikes are weighted to fly true and sting their prey with a flick of the wrist."
+
+    def dmg_max(self, lvl: int = 0) -> int:
+        return 6 * self.tier + (2 * lvl if self.tier == 1 else self.tier * lvl)
 
 class ArmorEnchantment(BaseModel):
     type: str = "none"

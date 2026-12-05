@@ -21,7 +21,9 @@ from app.engine.entities.rings import furor_multiplier
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle
 from app.engine.game.ai_goo import _goo_add_locked_floor_time
 from app.engine.game.buff_types.mage import use_scroll_empower, wand_empower_roll
-from app.engine.game.constants import SCROLL_EMPOWER_LEVEL_BONUS
+from app.engine.entities.weapons.weapon_enchants import generic_proc_chance_multiplier
+from app.engine.game.buff_types.warrior import java_round
+from app.engine.game.constants import PROJECTING_THROW_REACH, SCROLL_EMPOWER_LEVEL_BONUS
 from app.engine.game.missile_weapons import identify_by_use, wear_on_hit
 from app.engine.game.sniper import SniperShot, apply_snipers_mark, roll_special
 from app.engine.game.wand_proc import wand_proc
@@ -91,6 +93,27 @@ class RangedAttackMixin:
                     if d < best_d:
                         best_d, best = d, (cx, cy)
         return best if best is not None else (target.pos.x, target.pos.y)
+
+    def _throw_landing(self, player, item, floor, tx: int, ty: int) -> tuple:
+        """`Item.throwPos` / `MissileWeapon.throwPos`: a thrown item flies along its
+        ballistica to the first character or wall; Projecting sends it straight to a
+        reachable target up to 4 cells away. Returns the landing cell and whether
+        Projecting carried it."""
+        reach = PROJECTING_THROW_REACH if getattr(item, "enchantment", None) == "projecting" else 0
+        if isinstance(item, MissileWeapon):
+            reach = player.talents.fold("missile_projecting", reach)
+        if reach > 0 and 0 <= tx < floor.width and 0 <= ty < floor.height:
+            open_cell = (floor.flags.passable[ty][tx] or floor.flags.avoid[ty][tx]
+                         or self._entity_at(floor, player.floor_id, tx, ty, player.id) is not None)
+            distance = max(abs(player.pos.x - tx), abs(player.pos.y - ty))
+            if open_cell and distance <= java_round(reach * generic_proc_chance_multiplier(player)):
+                return tx, ty, True
+        lx, ly = ballistica_trace(
+            player.pos.x, player.pos.y, tx, ty,
+            floor.flags, floor.width, floor.height,
+            list(self._players_on_floor(player.floor_id)), list(floor.mobs.values()), player.id,
+        )
+        return lx, ly, False
 
     def perform_ranged_attack(self, player_id: str, item_id: str, target_x: int, target_y: int,
                               target_entity_id: Optional[str] = None, wild_magic: bool = False,
@@ -211,12 +234,10 @@ class RangedAttackMixin:
                     player.id,
                 )
         else:
-            max_range = item.get_reach() if hasattr(item, "get_reach") else getattr(item, "range", 5)
-            if isinstance(item, MissileWeapon):
-                max_range += player.talents.fold("missile_projecting", 0)
-            if dist > max_range:
-                return None
-            if not self._is_in_los(player.pos, Position(x=target_x, y=target_y), floor_id=floor_id):
+            aimed = Position(x=target_x, y=target_y)
+            target_x, target_y, projected = self._throw_landing(player, item, floor, target_x, target_y)
+            if (is_weapon or is_bow) and (dist > item.get_reach()
+                                          or not (projected or self._is_in_los(player.pos, aimed, floor_id=floor_id))):
                 return None
 
         player.last_attack_time = current_time

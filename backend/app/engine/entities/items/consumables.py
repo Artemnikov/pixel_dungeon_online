@@ -195,17 +195,6 @@ class Boomerang(Throwable):
         return 20 * self.quantity
 
 
-class ThrowableDagger(Throwable):
-    kind: Literal["throwable_dagger"] = "throwable_dagger"
-    name: str = "Throwable Dagger"
-    damage: int = 4
-    range: int = 4
-    projectile_type: str = "dagger"
-
-    def value(self, identified: bool = False) -> int:
-        return 5 * self.quantity
-
-
 _PLANT_TYPE_NAMES: Dict[str, str] = {
     "sungrass": "Sungrass Seed",
     "earthroot": "Earthroot Seed",

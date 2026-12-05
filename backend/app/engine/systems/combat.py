@@ -1,3 +1,4 @@
+import math
 import random
 import time
 from typing import Callable, Optional, TYPE_CHECKING
@@ -127,13 +128,18 @@ def _dispel_stealth(attacker: "Entity") -> None:
         attacker.invisible = 0
 
 
-def _roll_damage(attacker: "Entity", result: dict, defender: Optional["Entity"] = None) -> int:
-    """Roll base damage, applying surprise damage floor if applicable."""
-    dmg_min = attacker.get_damage_min()
-    dmg_max = attacker.get_damage_max()
+def _roll_damage(attacker: "Entity", result: dict, defender: Optional["Entity"] = None, item=None) -> int:
+    """Roll base damage, applying surprise damage floor if applicable. `item`
+    is a thrown weapon or bow rolling its own range instead of the wielded one."""
+    if item is not None:
+        from app.engine.game.missile_weapons import item_damage_range
+        dmg_min, dmg_max = item_damage_range(attacker, item)
+    else:
+        dmg_min = attacker.get_damage_min()
+        dmg_max = attacker.get_damage_max()
 
     if result.get("surprise"):
-        floor = attacker.get_surprise_damage_floor()
+        floor = item.surprise_damage_floor if item is not None else attacker.get_surprise_damage_floor()
         if floor > 0:
             diff = dmg_max - dmg_min
             dmg_min = dmg_min + int(diff * floor)
@@ -339,6 +345,23 @@ def _check_kinetic(attacker: "Entity", raw_damage: int, defender: "Entity", hp_b
             attacker.conserved_damage += int(overflow)
 
 
+def proc_weapon_enchantment(name, weapon, attacker, defender, raw_damage, actual_damage, hp_before, result,
+                            floor_mobs, tile_x, tile_y, floor=None, add_event=None) -> None:
+    """`Weapon.Enchantment.proc` of a thrown weapon or bow: Grim and Kinetic act on the
+    hit itself, every other enchantment through its own handler."""
+    if name == "grim":
+        from app.engine.entities.weapons.weapon_enchants import grim_chance
+        attacker.grim_max_chance = grim_chance(weapon.buffed_lvl())
+        _check_grim(attacker, defender, result)
+        attacker.grim_max_chance = 0.0
+    elif name == "kinetic":
+        _check_kinetic(attacker, raw_damage, defender, hp_before)
+    else:
+        from app.engine.entities.weapons.weapon_enchants import apply_enchant_proc
+        apply_enchant_proc(name, attacker, defender, weapon, raw_damage, actual_damage, hp_before, result,
+                           floor_mobs, tile_x, tile_y, floor, add_event=add_event)
+
+
 def resolve_melee_attack(
     attacker: "Entity",
     defender: "Entity",
@@ -352,7 +375,11 @@ def resolve_melee_attack(
     floor=None,
     add_event=None,
     game=None,
+    acc_multi: float = 1.0,
+    round_damage: bool = False,
 ) -> dict:
+    """`round_damage` rounds the scaled roll half up as SPD's `Char.attack` does,
+    instead of truncating it."""
     result = {
         "hit": False,
         "damage": 0,
@@ -410,6 +437,7 @@ def resolve_melee_attack(
             atk_acc = int(atk_acc * accuracy_multiplier(attacker))
         if attacker.has_buff("wayward_buff"):
             atk_acc //= 2
+        atk_acc *= acc_multi
         acu_roll = random.random() * atk_acc * asc_mod(attacker)
         def_roll = random.random() * def_ev * asc_mod(defender)
         if acu_roll < def_roll:
@@ -479,7 +507,8 @@ def resolve_melee_attack(
                 dmg_roll = attacker.get_damage_max()
             else:
                 dmg_roll = attacker.get_damage_min()
-    dmg_roll = int((dmg_roll + dmg_bonus) * dmg_multi)
+    scaled = (dmg_roll + dmg_bonus) * dmg_multi
+    dmg_roll = math.floor(scaled + 0.5) if round_damage else int(scaled)
     dmg_roll = fold_buffs(attacker, "damage_roll", dmg_roll, defender)
     dmg_roll = int(dmg_roll * asc_mod(attacker))
 
@@ -739,8 +768,12 @@ def resolve_ranged_attack(
     result["crit"] = result["surprise"]
 
     ko_hooks = tuple(buff_hooks(attacker, "attack_ko"))
+    own_weapon = item if isinstance(item, (MissileWeapon, SpiritBow)) else None
     if damage_roll is None:
-        dmg_roll = _roll_damage(attacker, result)
+        dmg_roll = _roll_damage(attacker, result, item=own_weapon)
+        if own_weapon is not None:
+            from app.engine.game.missile_weapons import excess_strength_damage
+            dmg_roll += excess_strength_damage(attacker, own_weapon)
     else:
         dmg_roll = damage_roll
         for _p, _s, bt, buff in tuple(buff_hooks(attacker, "attack_damage_roll")):
@@ -789,8 +822,6 @@ def resolve_ranged_attack(
     if attacker.grim_max_chance > 0 and actual_damage > 0:
         _check_grim(attacker, defender, result)
 
-    _check_kinetic(attacker, raw_damage, defender, hp_before)
-
     add_event_fn = add_event or (getattr(game, "add_event", None) if game is not None else None)
     if actual_damage > 0 and isinstance(item, MissileWeapon):
         attacker.talents.fire("on_missile_hit", game, item, defender, {
@@ -806,6 +837,12 @@ def resolve_ranged_attack(
         if pending and add_event_fn:
             add_event_fn("PLAY_SOUND", {"sound": pending}, floor_id=getattr(attacker, "floor_id", 0))
             attacker._pending_sound = None
+
+    if own_weapon is not None and own_weapon.enchantment and actual_damage > 0:
+        proc_weapon_enchantment(
+            own_weapon.enchantment, own_weapon, attacker, defender, raw_damage, actual_damage, hp_before,
+            result, floor_mobs, tile_x, tile_y, floor, add_event_fn,
+        )
 
     if actual_damage > 0:
         apply_attack_buff_procs(attacker, defender, actual_damage, is_ranged=True, add_event=add_event_fn)

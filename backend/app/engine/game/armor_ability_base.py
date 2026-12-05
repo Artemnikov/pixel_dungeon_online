@@ -39,6 +39,28 @@ def armor_class_guard(player: Player, required_class: str) -> Optional[str]:
     return None
 
 
+class FractionalChargeMixin:
+    """SPD `ArmorAbility.chargeUse` with Heroic Energy (a fractional cost); a
+    refused use costs no time."""
+
+    def get_cost(self, player: Player) -> float:
+        return self.base_cost * player.talents.fold("charge_use", 1.0)
+
+    def refuse(self, game: Any, player: Player, text: str) -> bool:
+        if text:
+            game.add_event("MESSAGE", {"text": text, "color": "warning"}, player_id=player.id)
+        game.refund_hero_turn(player)
+        return False
+
+    def use(self, game: Any, player: Player, tx: Optional[int], ty: Optional[int]) -> bool:
+        ok, err = self.can_use(game, player, tx, ty)
+        if not ok:
+            return self.refuse(game, player, err)
+        self._spend(player)
+        self.perform(game, player, tx, ty)
+        return True
+
+
 class ArmorAbilityBase(ABC):
     """Template for charge-drawn class armor abilities.
 
