@@ -58,15 +58,9 @@ def ring_buff_class_for_kind(kind: str) -> Optional[str]:
 
 
 def _spirit_form_ring_bonus(player, buff_class: str, buffed: bool) -> int:
-    """SpiritForm.SpiritFormBuff.ring(): the borrowed ring at level
-    `points in Spirit Form` when no worn ring gives this bonus."""
-    buff = player.get_buff("spirit_form") if hasattr(player, "get_buff") else None
-    if buff is None or not buff.source_id or ring_buff_class_for_kind(buff.source_id) != buff_class:
-        return 0
-    lvl = player.talent_info.level("spirit_form")
-    if buffed and player.has_buff("enhanced_rings"):
-        lvl += 1
-    return lvl + 1
+    """SpiritForm.SpiritFormBuff.ring(): the borrowed ring when no worn ring gives this bonus."""
+    from app.engine.game.buff_types.cleric_trinity import spirit_form_ring_bonus
+    return spirit_form_ring_bonus(player, buff_class, buffed)
 
 
 def ring_bonus(player: "Player", buff_class: str) -> int:
@@ -334,7 +328,7 @@ def tenacity_multiplier(player: "Player") -> float:
 def energy_wand_multiplier(player: "Player") -> float:
     """SPD RingOfEnergy: wand recharge *= 1.175^L."""
     L = ring_buffed_bonus(player, "energy")
-    return 1.175 ** L
+    return player.talents.fold("wand_charge_multiplier", 1.175 ** L)
 
 
 def energy_artifact_multiplier(player: "Player") -> float:

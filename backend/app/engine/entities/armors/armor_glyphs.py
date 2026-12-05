@@ -642,4 +642,7 @@ def apply_glyph_proc(
     if handler is None:
         return raw_damage
     a_mult = _arcana_mult(defender)
+    if game is not None:
+        from app.engine.game.cleric_spells_t3 import aura_of_protection_glyph_bonus
+        a_mult += aura_of_protection_glyph_bonus(game, defender)
     return handler(defender, attacker, armor, raw_damage, floor_mobs, tile_x, tile_y, floor, add_event=add_event, arcana_mult=a_mult, game=game)

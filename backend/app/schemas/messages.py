@@ -411,6 +411,7 @@ class CastClericSpell(_ClientMessageBase):
     spell: str
     target_x: Optional[int] = None
     target_y: Optional[int] = None
+    item_id: Optional[str] = None
 
 
 class SetClericQuickSpell(_ClientMessageBase):

@@ -1894,7 +1894,7 @@ export type ClientMessage =
   | { type: 'USE_WEAPON_ABILITY'; target_x?: number; target_y?: number; use_secondary?: boolean; use_ring?: boolean }
   | { type: 'USE_COMBO_MOVE'; move: string; target_x?: number; target_y?: number }
   | { type: 'DUELIST_FINISHER'; target_x?: number; target_y?: number }
-  | { type: 'CAST_CLERIC_SPELL'; spell: string; target_x?: number; target_y?: number }
+  | { type: 'CAST_CLERIC_SPELL'; spell: string; target_x?: number; target_y?: number; item_id?: string }
   | { type: 'SET_CLERIC_QUICK_SPELL'; spell?: string }
   | { type: 'GHOST_CLAIM_REWARD'; npc_id: string; choice: 'weapon' | 'armor' }
   | { type: 'WANDMAKER_CLAIM_REWARD'; npc_id: string; choice: 'wand1' | 'wand2' }

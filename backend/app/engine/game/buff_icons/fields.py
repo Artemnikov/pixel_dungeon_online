@@ -92,21 +92,6 @@ register_field(lambda e: _src() if getattr(e, "locked_floor_left", None) is not 
 
 # --- Cleric ability state -----------------------------------------
 
-def _ascended(e):
-    if not getattr(e, "ascended_form_active", False):
-        return None
-    shield = e.get_shield("ascended_form") if hasattr(e, "get_shield") else None
-    return _src(left=float(getattr(e, "ascended_form_timer", 0.0) or 0.0),
-                shielding=int(shield.amount) if shield else 0)
-
-
-register_field(_ascended, IconSpec(
-    "ascended_form", "ascended form", BI.ASCEND, POSITIVE,
-    fade=lambda e, s: max(0.0, (10.0 - s.left) / 10.0), text=lambda e, s: str(int(s.left)),
-    desc_args=lambda e, s: [s.shielding, int(s.left)],
-    msg="actors.hero.abilities.cleric.ascendedform$ascendbuff"))
-
-
 def _priest_cd(e):
     left = float(getattr(e, "guiding_light_priest_cd", 0.0) or 0.0)
     return _src(remaining=left) if left > 0 else None

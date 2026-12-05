@@ -88,6 +88,13 @@ HOOKS: Tuple[str, ...] = (
     "after_ability_used",
     "on_ability_kill",
     "equip_time",
+    "spell_list",
+    "on_spell_cast",
+    "on_scroll_item_used",
+    "on_runestone_item_used",
+    "wand_charge_multiplier",
+    "illuminated_hit_bonus",
+    "equip_refused",
 )
 
 
@@ -285,6 +292,31 @@ class TalentType:
     def equip_time(self, hero: Any, pts: int, value: float, item: Any) -> float:
         """Fold: the turns equipping the weapon `item` takes (SPD KindOfWeapon.timeToEquip)."""
         return value
+
+    def spell_list(self, hero: Any, pts: int, spells: Any, tier: int) -> Any:
+        """Fold: the ids of the Holy Tome spells of `tier` the hero knows (SPD ClericSpell.getSpellList)."""
+        return spells
+
+    def on_spell_cast(self, hero: Any, pts: int, game: Any, spell: Any) -> None:
+        """Fire: the cleric cast `spell`, before the tome spends its charge (SPD ClericSpell.onSpellCast)."""
+
+    def on_scroll_item_used(self, hero: Any, pts: int, game: Any, scroll: Any) -> None:
+        """Fire: the hero used up a scroll `scroll` (SPD Talent.onScrollUsed's `cls`)."""
+
+    def on_runestone_item_used(self, hero: Any, pts: int, game: Any, stone: Any) -> None:
+        """Fire: the hero used up a runestone `stone` (SPD Talent.onRunestoneUsed)."""
+
+    def wand_charge_multiplier(self, hero: Any, pts: int, mult: float) -> float:
+        """Fold: how fast wands recharge (SPD RingOfEnergy.wandChargeMultiplier)."""
+        return mult
+
+    def illuminated_hit_bonus(self, hero: Any, pts: int, dmg: int) -> int:
+        """Fold: the damage of a hero's attack on an Illuminated foe (SPD Char.attack)."""
+        return dmg
+
+    def equip_refused(self, hero: Any, pts: int, refused: bool, game: Any, item: Any) -> bool:
+        """Fold: whether the hero is stopped from equipping `item` (SPD EquipableItem.doEquip)."""
+        return refused
 
     def on_item_thrown(self, hero: Any, pts: int, game: Any, item: Any, target: Any) -> None:
         """Fire: the hero threw `item`, which landed on `target` (SPD Item.cast)."""

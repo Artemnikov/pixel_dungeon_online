@@ -10,7 +10,7 @@ from typing import Optional
 
 from app.engine.entities.base import Faction, Position, is_hostile
 from app.engine.entities.mobs import (
-    CrystalMimic, GhostHeroMob, HawkAlly, MirrorImage, ShadowClone, Goo, DwarfKing, YogDzewa, DM300,
+    CrystalMimic, GhostHeroMob, HawkAlly, LightAlly, MirrorImage, ShadowClone, Goo, DwarfKing, YogDzewa, DM300,
     DemonSpawner, Pylon, Sentry, BurningFist, SoiledFist, RottingFist, RustedFist,
     BrightFist, DarkFist, Guard, Necromancer, Tengu, Eye, RedShaman,
     BlueShaman, PurpleShaman, Warlock, Spinner, DM200, DM100, Scorpio, RipperDemon,
@@ -75,7 +75,7 @@ class MobAIDispatchMixin:
                 _refresh_mirror_image_stats(self, mob, owner, floor, floor_id)
                 if not mob.is_alive:
                     return
-            if isinstance(mob, ShadowClone):
+            if isinstance(mob, (ShadowClone, LightAlly)):
                 update_shadow_clone(self, mob, floor, floor_id)
                 return
             if isinstance(mob, HawkAlly):

@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { Player, Mob, Difficulty, AmuletState } from '../../types/contract';
-import type { MyStats } from '../types';
+import type { MyStats, ClericSpellState } from '../types';
 import type { Effect } from '../../types/generated/entities';
 import { calculateMaxCharges } from '../../data/weaponSkills';
 
@@ -88,10 +88,8 @@ export class HeroStateSync {
       weaponCharge: sp.weapon_charge || 0,
       maxWeaponCharges: (sp as { max_weapon_charges?: number }).max_weapon_charges ?? calculateMaxCharges(sp.level || 1, sp.subclass_info?.subclass),
       finisherReady: sp.finisher_ready || false,
-      spellCooldowns: sp.spell_cooldowns || {},
+      clericSpells: (sp as { cleric_spells?: ClericSpellState[] }).cleric_spells || [],
       clericQuickSpell: sp.cleric_quick_spell || null,
-      ascendedFormActive: sp.ascended_form_active || false,
-      poweredAllyId: sp.powered_ally_id || null,
       pos: sp.pos ? { x: sp.pos.x, y: sp.pos.y } : null,
       talentLevels: sp.subclass_info?.talent_info?.talents || {},
       talentPoints: sp.subclass_info?.talent_points || {},

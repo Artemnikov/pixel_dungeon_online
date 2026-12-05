@@ -12,12 +12,12 @@ function ClericQuickSpellTag({ myStats, onCastSpell, setTargetingMode }) {
   const spell = getClericSpell(myStats.clericQuickSpell);
   if (!spell) return null;
 
-  const cd = myStats.spellCooldowns?.[spell.id] || 0;
-  const onCd = cd > 0;
+  const state = (myStats.clericSpells || []).find(sv => sv.id === spell.id);
+  if (!state) return null;
+  const targeting = state.targeting;
+  const onCd = !state.can_cast;
   const label = t(`spells.${spell.id}.name`, { defaultValue: spell.label });
-  const title = onCd
-    ? `${label} (${Math.ceil(cd)}s)`
-    : `${label} (Quick Cast)`;
+  const title = `${label} (Quick Cast)`;
 
   return (
     <div
@@ -26,7 +26,7 @@ function ClericQuickSpellTag({ myStats, onCastSpell, setTargetingMode }) {
       onClick={() => {
         if (!onCd) {
           AudioManager.play('CLICK');
-          if (spell.targeting && spell.targeting !== 'none') {
+          if (targeting && targeting !== 'none' && targeting !== 'item') {
             setTargetingMode?.({ clericSpell: spell.id });
           } else {
             onCastSpell?.(spell.id);
@@ -36,9 +36,6 @@ function ClericQuickSpellTag({ myStats, onCastSpell, setTargetingMode }) {
       title={title}
     >
       <span className="side-tag-icon" style={{ fontSize: 16 }}>{spell.icon}</span>
-      {onCd && (
-        <span className="side-tag-cd">{Math.ceil(cd)}</span>
-      )}
     </div>
   );
 }

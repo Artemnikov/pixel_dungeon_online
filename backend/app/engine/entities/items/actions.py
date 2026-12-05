@@ -59,6 +59,8 @@ def _floor_drop(game, player, item, x: Optional[int] = None, y: Optional[int] = 
 def action_equip(game, player, item, tx=None, ty=None) -> None:
     from app.engine.entities.items.equip import Armor, KindOfWeapon
     from app.engine.game.constants import TIME_TO_EQUIP
+    if player.talents.fold("equip_refused", False, game, item):
+        return
     old_armor = player.belongings.armor
     swift = player.talents.fold("equip_time", TIME_TO_EQUIP, item) == 0
     if not player.equip_item(item.id, player._equip_weapon_slot):

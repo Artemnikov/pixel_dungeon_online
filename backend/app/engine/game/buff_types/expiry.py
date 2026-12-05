@@ -10,7 +10,7 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import is_immune
 from app.engine.entities.buff_type import BuffType, Immobilizing, register
 from app.engine.entities.player import Player
-from app.engine.game.constants import MAGICAL_SLEEP_DURATION, MAX_FLOOR_ID, POWER_OF_MANY_MULT_PRIORITY
+from app.engine.game.constants import MAGICAL_SLEEP_DURATION, MAX_FLOOR_ID
 
 
 def _kill(game, mob, floor, floor_id) -> bool:
@@ -139,28 +139,6 @@ class SheepTimer(BuffType):
 
     def expire_mob(self, game, mob, buff, floor, floor_id):
         return _kill(game, mob, floor, floor_id)
-
-
-@register
-class PowerOfMany(BuffType):
-    key = "power_of_many"
-    hook_priority = {"attack_mult": POWER_OF_MANY_MULT_PRIORITY}
-
-    def expire_mob(self, game, mob, buff, floor, floor_id):
-        """PowerOfMany.LightAlly.act: without its PowerBuff the ally dies."""
-        if getattr(mob, "mob_type", "") != "light_ally":
-            return False
-        return _kill(game, mob, floor, floor_id)
-
-    def attack_mult(self, attacker, buff, dmg, defender):
-        """Char.attack: PowerBuff +25%, or +30% + 5%/point of Beaming Ray
-        against the BeamingRayBoost target."""
-        boost = attacker.get_buff("beaming_ray_boost")
-        if boost is None or defender is None or boost.source_id != defender.id:
-            return int(dmg * 1.25)
-        owner = getattr(attacker, "_owner_ref", None)
-        pts = owner.talent_info.level("beaming_ray") if owner is not None else 0
-        return int(dmg * (1.3 + 0.05 * pts))
 
 
 @register

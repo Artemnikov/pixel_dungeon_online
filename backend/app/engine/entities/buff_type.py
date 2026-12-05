@@ -61,6 +61,9 @@ HOOKS: Tuple[str, ...] = (
     "mob_act",
     "missile_damage_roll",
     "hero_attack_done",
+    "spell_cast",
+    "weapon_proc",
+    "melee_reach",
 )
 
 
@@ -234,6 +237,16 @@ class BuffType:
 
     def hero_attack_done(self, attacker: Any, buff: Any) -> None:
         """A hero's melee attack finished, hit or miss (SPD Hero.attack)."""
+
+    def spell_cast(self, entity: Any, buff: Any, game: Any, spell: Any, charge_use: float) -> None:
+        """The cleric `entity` cast `spell` for `charge_use` (SPD ClericSpell.onSpellCast)."""
+
+    def melee_reach(self, entity: Any, buff: Any, reach: int) -> int:
+        """Fold: the reach of the hero's melee attacks (SPD Weapon.reachFactor / Hero.canAttack)."""
+        return reach
+
+    def weapon_proc(self, attacker: Any, buff: Any, defender: Any, became_ally: bool) -> None:
+        """A hero's melee hit after the weapon enchantment procced (SPD Weapon.proc, Hero.attackProc)."""
 
     def mob_act(self, game: Any, mob: Any, buff: Any, floor: Any, floor_id: int) -> None:
         """Every upkeep of a mob carrying this buff (SPD Buff.act)."""

@@ -249,6 +249,10 @@ class Entity(BaseModel):
             armor = getattr(belongings, "armor", None)
             if armor is not None:
                 base += stealth_boost(self, armor)
+            from app.engine.game.buff_types.cleric_trinity import body_form_glyph_armor
+            lent = body_form_glyph_armor(self)
+            if lent is not None:
+                base += stealth_boost(self, lent)
         return base
 
     def get_dr_min(self) -> int:

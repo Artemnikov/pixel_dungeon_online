@@ -270,3 +270,39 @@ class HawkAlly(MobEntity):
     def attack_proc(self, target) -> None:
         from app.engine.game.spirit_hawk import go_for_the_eyes
         go_for_the_eyes(self, target)
+
+
+LIGHT_ALLY_CLASSES = ("warrior", "mage", "rogue", "huntress", "duelist")
+
+
+class LightAlly(MobEntity):
+    """The Cleric's Light Ally (PowerOfMany.LightAlly, a DirectableAlly): a 80 HP
+    ally with a +0 greatsword's damage and +0 plate's armor that lives as long as
+    it carries `PowerBuff`. `hero_class` picks the sprite."""
+    name: str = "Light Ally"
+    type: str = "light_ally"
+    faction: str = Faction.PLAYER
+    ai_state: str = "hunting"
+    hp: int = 80
+    max_hp: int = 80
+    damage_min: int = 5
+    damage_max: int = 30
+    dr_min: int = 0
+    dr_max: int = 0
+    exp: int = 0
+    attack_cooldown: float = 1.0
+    hero_class: str = "warrior"
+    properties: List[str] = Field(default_factory=lambda: ["INORGANIC"])
+    immunities: List[str] = Field(default_factory=lambda: ["ally_buff"])
+
+    owner_ref: Any = Field(default=None, exclude=True)
+    defend_pos: Optional[Tuple[int, int]] = Field(default=None, exclude=True)
+    moving_to_defend: bool = Field(default=False, exclude=True)
+    directed_target_id: Optional[str] = Field(default=None, exclude=True)
+    hunting: bool = Field(default=False, exclude=True)
+
+    def adjust_damage_roll(self, roll: int) -> int:
+        return normal_int_range(self.damage_min, self.damage_max)
+
+    def dr_roll(self) -> int:
+        return super().dr_roll() + normal_int_range(1, 5)

@@ -8,7 +8,7 @@ via tick_artifacts(player, dt).
 """
 import random
 
-from app.engine.entities.items.artifacts import AlchemistsToolkit, CapeOfThorns, ChaliceOfBlood, EtherealChains, HolyTome, HornOfPlenty, LloydsBeacon, MasterThievesArmband, SandalsOfNature, SkeletonKey, TalismanOfForesight, TimekeepersHourglass, UnstableSpellbook, _chalice_heal_rate, gain_artifact_exp as _gain_exp
+from app.engine.entities.items.artifacts import AlchemistsToolkit, CapeOfThorns, ChaliceOfBlood, EtherealChains, HornOfPlenty, LloydsBeacon, MasterThievesArmband, SandalsOfNature, SkeletonKey, TalismanOfForesight, TimekeepersHourglass, UnstableSpellbook, _chalice_heal_rate, gain_artifact_exp as _gain_exp
 from app.engine.entities.player import Player
 from app.engine.dungeon.constants import TileType
 
@@ -23,12 +23,6 @@ _SPELLBOOK_RECHARGE = 90.0  # ~90s per charge (UnstableSpellbook; SPD ~80-120 tu
 class ArtifactsMixin:
 
     def tick_artifacts(self, player: Player, dt: float) -> None:
-        if player.talent_info.has("light_reading"):
-            for it in player.belongings.backpack.items:
-                if isinstance(it, HolyTome):
-                    self._tick_holy_tome(player, it, dt)
-                    break
-
         artifact = player.belongings.artifact
         if artifact is None or not player.belongings.is_equipped(artifact.id):
             return
@@ -45,8 +39,6 @@ class ArtifactsMixin:
             self._tick_chalice(player, artifact, dt)
         elif kind == "ethereal_chains":
             self._tick_ethereal_chains(player, artifact, dt)
-        elif kind == "holy_tome":
-            self._tick_holy_tome(player, artifact, dt)
         elif kind == "horn_of_plenty":
             self._tick_horn(player, artifact, dt)
         elif kind == "lloyds_beacon":
@@ -117,32 +109,6 @@ class ArtifactsMixin:
         while item._recharge_accum >= _SLOW_RECHARGE:
             item._recharge_accum -= _SLOW_RECHARGE
             item.charge = min(item.charge + 1, item.charge_cap)
-
-    # -----------------------------------------------------------------------
-    # HolyTome — turn-based passive holy energy regeneration
-    # -----------------------------------------------------------------------
-    def _tick_holy_tome(self, player: Player, item: HolyTome, dt: float) -> None:
-        if item.charge >= item.charge_cap or item.cursed or player.has_buff("magic_immune"):
-            item.partial_charge = 0.0
-            return
-
-        missing = float(item.charge_cap - item.charge)
-        if item.level > 7:
-            missing += 5.0 * (item.level - 7) / 3.0
-        turns_to_charge = max(1.0, 45.0 - missing)
-        charge_to_gain = dt / turns_to_charge
-        if not player.belongings.is_equipped(item.id):
-            lr_pts = player.talent_info.level("light_reading")
-            charge_to_gain *= 0.75 * (lr_pts / 3.0)
-
-        item.partial_charge += charge_to_gain
-        while item.partial_charge >= 1.0:
-            item.charge += 1
-            item.partial_charge -= 1.0
-            if item.charge >= item.charge_cap:
-                item.partial_charge = 0.0
-                item.charge = item.charge_cap
-                break
 
     # -----------------------------------------------------------------------
     # HornOfPlenty — passive food charge generation

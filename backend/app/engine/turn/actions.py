@@ -450,7 +450,7 @@ _BUILDERS: Dict[str, Builder] = {
     ),
     _msg_type(msg.CastClericSpell): _refusable(
         TIME_TO_ABILITY,
-        lambda g, p, m: g.cast_spell(p, m.spell, m.target_x, m.target_y),
+        lambda g, p, m: g.cast_spell(p, m.spell, m.target_x, m.target_y, m.item_id),
         "SPELL",
     ),
     _msg_type(msg.UseArmorAbility): _refusable(

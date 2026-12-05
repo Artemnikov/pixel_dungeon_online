@@ -21883,12 +21883,6 @@
           "default": 0.0,
           "type": "number"
         },
-        "spell_cooldowns": {
-          "additionalProperties": {
-            "type": "number"
-          },
-          "type": "object"
-        },
         "cleric_quick_spell": {
           "anyOf": [
             {
@@ -21900,58 +21894,12 @@
           ],
           "default": null
         },
-        "guiding_light_priest_cd": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "current_trinity_forms": {
+        "item_types_discovered": {
           "items": {
             "type": "string"
           },
-          "type": "array"
-        },
-        "ascended_form_active": {
-          "default": false,
-          "type": "boolean"
-        },
-        "ascended_form_timer": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "ascended_form_casts": {
-          "default": 0,
-          "type": "integer"
-        },
-        "flash_casts": {
-          "default": 0,
-          "type": "integer"
-        },
-        "divine_intervention_used": {
-          "default": false,
-          "type": "boolean"
-        },
-        "powered_ally_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "last_used_inscription": {
-          "anyOf": [
-            {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
+          "type": "array",
+          "uniqueItems": true
         },
         "weapon_charge": {
           "description": "The Charger's charges plus its partial charge (SPD `MeleeWeapon.Charger`).",
@@ -24821,17 +24769,8 @@
         "armor_ability",
         "warp_beacon",
         "hunger",
-        "spell_cooldowns",
         "cleric_quick_spell",
-        "guiding_light_priest_cd",
-        "current_trinity_forms",
-        "ascended_form_active",
-        "ascended_form_timer",
-        "ascended_form_casts",
-        "flash_casts",
-        "divine_intervention_used",
-        "powered_ally_id",
-        "last_used_inscription",
+        "item_types_discovered",
         "weapon_charge",
         "finisher_ready",
         "monk_energy",

@@ -350,7 +350,7 @@ def handle_cast_cleric_spell(
 ):
     player = game.players.get(player_id)
     if player and not player.is_downed and player.is_alive:
-        game.cast_spell(player, message.spell, message.target_x, message.target_y)
+        game.cast_spell(player, message.spell, message.target_x, message.target_y, message.item_id)
 
 
 @dispatcher.register(msg.SetClericQuickSpell)

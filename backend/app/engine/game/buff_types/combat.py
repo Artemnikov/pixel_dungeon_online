@@ -4,6 +4,7 @@
 damage. Each hook truncates like the step it replaces, in priority order."""
 
 from app.engine.entities import degrade
+from app.engine.entities.base import normal_int_range
 from app.engine.entities.buff_type import BuffType, register
 from app.engine.systems import combat as C
 
@@ -73,10 +74,37 @@ class Bless(BuffType):
 
 @register
 class HolyWard(BuffType):
+    """Holy Ward: the hero blocks 1 damage of every hit (3 for a Paladin)."""
+
     key = "holy_ward"
 
-    def dr_bonus(self, defender, buff):
-        return buff.level if buff.level > 0 else 1
+    def defense_proc(self, entity, buff, damage, attacker):
+        from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
+        return damage - get_cleric_subclass_strategy(entity).holy_ward_block
+
+
+@register
+class HolyWeapon(BuffType):
+    """Holy Weapon: the hero's hits deal 2 more damage (6 for a Paladin)."""
+
+    key = "holy_weapon"
+
+    def damage_roll(self, attacker, buff, dmg, defender):
+        from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
+        return dmg + get_cleric_subclass_strategy(attacker).holy_weapon_damage
+
+
+@register
+class ShieldOfLightTracker(BuffType):
+    """Shield of Light: hits from the marked foe lose `min..2*min` damage."""
+
+    key = "shield_of_light_tracker"
+
+    def defense_proc(self, entity, buff, damage, attacker):
+        if buff.source_id != attacker.id:
+            return damage
+        low = 1 + buff.level
+        return max(0, damage - normal_int_range(low, 2 * low))
 
 
 @register
@@ -124,22 +152,3 @@ class MagicImmune(_RingBuffedLevel):
 @register
 class EnhancedRings(_RingBuffedLevel):
     key = "enhanced_rings"
-
-
-@register
-class SpiritForm(BuffType):
-    """`SpiritForm.SpiritFormBuff`: a borrowed Ring of Might moves the hero's HT."""
-    key = "spirit_form"
-
-    @staticmethod
-    def _lends_might(buff) -> bool:
-        from app.engine.entities.rings.rings import ring_buff_class_for_kind
-        return bool(buff.source_id) and ring_buff_class_for_kind(buff.source_id) == "might"
-
-    def on_attach(self, entity, buff):
-        if hasattr(entity, "belongings") and self._lends_might(buff):
-            entity.update_ht()
-
-    def on_detach(self, entity, buff):
-        if hasattr(entity, "belongings") and self._lends_might(buff):
-            entity.update_ht()

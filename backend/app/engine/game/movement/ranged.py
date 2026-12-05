@@ -526,14 +526,6 @@ class RangedAttackMixin:
             # Magic Charge: buff that boosts next non-Magic-Missile wand by +1 level
             if wand_item.kind == "wand_magic_missile" and damage_dealt > 0:
                 player.add_buff("magic_charge", duration=4.0, level=wand_item.buffed_lvl(), stack_mode="extend")
-            # Searing Light (metamorphed onto a non-Cleric, Wand.wandUsed):
-            # the target is illuminated, then a 20-turn cooldown.
-            if (target_entity is not None and getattr(target_entity, "faction", None) != player.faction
-                    and player.class_type != CharacterClass.CLERIC
-                    and player.talent_info.level("searing_light") > 0
-                    and not player.has_buff("searing_light_cooldown")):
-                target_entity.add_buff("illuminated", duration=1.0e9, level=1)
-                player.add_buff("searing_light_cooldown", duration=20.0, level=1)
             # SPD Wand.wandUsed: ScrollEmpower is spent unless MagicCharge was.
             if scroll_empower_buff is not None and not magic_charge_consumed:
                 use_scroll_empower(player)

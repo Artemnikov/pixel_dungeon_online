@@ -9,6 +9,7 @@ from app.engine.entities.items.equip import MeleeWeapon, MissileWeapon, SpiritBo
 from app.engine.entities.talent_enum import Subclass
 from app.engine.entities.weapons.weapon_enchants import ProcContext, generic_proc_chance_multiplier
 from app.engine.game.ascension import asc_mod
+from app.engine.game.buff_types.cleric_trinity import body_form_armor_proc, body_form_melee_proc
 from app.engine.game.constants import (
     FURY_MULT_PRIORITY, MISSILE_ADJACENT_ACCURACY, MISSILE_DISTANT_ACCURACY, STAFF_MELEE_WAND_CHARGE,
 )
@@ -184,15 +185,6 @@ def _roll_damage(attacker: "Entity", result: dict, defender: Optional["Entity"] 
     for _p, _s, bt, buff in tuple(buff_hooks(attacker, "attack_damage_roll")):
         dmg_roll = bt.attack_damage_roll(attacker, buff, dmg_roll, reroll)
 
-    if attacker.has_buff("holy_weapon"):
-        b = attacker.get_buff("holy_weapon")
-        dmg_roll += b.level if b and b.level > 0 else 2
-
-    if defender is not None and defender.has_buff("illuminated"):
-        ti = getattr(attacker, "talent_info", None)
-        if ti is not None and ti.level("searing_light") > 0:
-            dmg_roll += 3 if ti.level("searing_light") == 1 else 5
-
     return dmg_roll
 
 
@@ -219,18 +211,12 @@ def _mob_defense_procs(defender: "Entity", attacker: "Entity", damage: int, game
         bt.mob_defense_proc(defender, buff, game, attacker, damage)
 
 
-def _aura_of_protection_level(defender: "Entity", game) -> int:
-    level = 0
-    if defender.has_buff("aura_of_protection"):
-        buff = defender.get_buff("aura_of_protection")
-        level = buff.level if buff else 1
-    elif game is not None and hasattr(game, "_players_on_floor"):
-        for p in game._players_on_floor(getattr(defender, "floor_id", None)):
-            if getattr(p, "is_alive", False) and p.has_buff("aura_of_protection") and (p.faction == getattr(defender, "faction", None) or getattr(defender, "faction", None) == "player"):
-                if abs(p.pos.x - defender.pos.x) <= 2 and abs(p.pos.y - defender.pos.y) <= 2:
-                    buff = p.get_buff("aura_of_protection")
-                    level = max(level, buff.level if buff else 1)
-    return level
+def _aura_of_protection(defender: "Entity", dmg: int, game) -> int:
+    """`dmg *= 0.9f - 0.1f * pointsInTalent(AURA_OF_PROTECTION)` for a char the Aura of Protection covers."""
+    if game is None:
+        return dmg
+    from app.engine.game.cleric_spells_t3 import aura_of_protection_reduce
+    return aura_of_protection_reduce(game, defender, dmg)
 
 
 def attack_multipliers(attacker: "Entity", defender: "Entity", dmg: int, game) -> int:
@@ -248,10 +234,7 @@ def attack_multipliers(attacker: "Entity", defender: "Entity", dmg: int, game) -
         dmg = int(dmg * FURY_DAMAGE_MULTIPLIER)
     for _p, _s, bt, buff in tuple(buff_hooks(defender, "attack_taken")):
         dmg = bt.attack_taken(defender, buff, dmg)
-    aop_level = _aura_of_protection_level(defender, game)
-    if aop_level > 0:
-        dmg = max(0, int(dmg * (0.90 - 0.10 * aop_level)))
-    return dmg
+    return _aura_of_protection(defender, dmg, game)
 
 
 def defense_proc_stage(defender: "Entity", attacker: "Entity", dmg: int, floor_mobs: dict, tile_x: int, tile_y: int,
@@ -287,17 +270,20 @@ def defense_proc_stage(defender: "Entity", attacker: "Entity", dmg: int, floor_m
                 armor.level_known = True
                 armor.cursed_known = True
 
+    if hasattr(defender, "belongings"):
+        dmg = body_form_armor_proc(defender, attacker, dmg, floor_mobs, tile_x, tile_y, floor, add_event, game)
+        if dmg <= 0:
+            return 0
+
     floor_depth = getattr(floor, "floor_id", 1)
     dmg = _apply_earthroot_armor(
         defender, max(0, dmg),
         game.scaling_depth(floor_depth) if game is not None else floor_depth,
     )
 
-    if defender.has_buff("shield_of_light_tracker"):
-        sol_buff = defender.get_buff("shield_of_light_tracker")
-        source_id = getattr(sol_buff, "source_id", None)
-        if sol_buff and sol_buff.level > 0 and (source_id is None or source_id == attacker.id):
-            dmg = max(0, dmg - random.randint(sol_buff.level, sol_buff.level * 2))
+    if not hasattr(defender, "belongings"):
+        for _p, _s, bt, buff in tuple(buff_hooks(defender, "defense_proc")):
+            dmg = bt.defense_proc(defender, buff, dmg, attacker)
     return dmg
 
 
@@ -407,12 +393,24 @@ def attack_proc_weapon(attacker: "Entity"):
     return weapon
 
 
+def _weapon_proc_extras(attacker: "Entity", defender: "Entity", was_ally: bool) -> None:
+    """What a hero's buffs add to the hit once the enchantment procced (SPD `Weapon.proc`)."""
+    became_ally = defender.faction == attacker.faction and not was_ally
+    for _p, _s, bt, buff in tuple(buff_hooks(attacker, "weapon_proc")):
+        bt.weapon_proc(attacker, buff, defender, became_ally)
+
+
 def hero_attack_proc(attacker: "Entity", defender: "Entity", damage: int, ctx) -> int:
     """`Hero.attackProc` for a hit outside `Char.attack`: the talents' attack procs, then the wielded
     weapon's enchantment."""
     damage = attacker.talents.fold("on_attack_proc", damage, defender, False, False, False)
     damage = attacker.talents.fold("before_weapon_proc", damage, defender, ctx)
-    return proc_weapon_enchantment(attack_proc_weapon(attacker), attacker, defender, damage, ctx)
+    weapon = attack_proc_weapon(attacker)
+    was_ally = defender.faction == attacker.faction
+    damage = proc_weapon_enchantment(weapon, attacker, defender, damage, ctx)
+    damage = body_form_melee_proc(weapon, attacker, defender, damage, ctx)
+    _weapon_proc_extras(attacker, defender, was_ally)
+    return damage
 
 
 def resolve_melee_attack(attacker: "Entity", defender: "Entity", *args, **kwargs) -> dict:
@@ -554,6 +552,10 @@ def _resolve_melee_attack(
     if unarmed_ability:
         dr_roll = 0
 
+    if defender.has_buff("illuminated"):
+        from app.engine.game.illuminated import attacked_while_illuminated
+        dmg_roll = attacked_while_illuminated(game, attacker, defender, dmg_roll)
+
     # Char.attack: multipliers, enemy.defenseProc, then armor.
     dmg_roll = attack_multipliers(attacker, defender, dmg_roll, game)
 
@@ -565,13 +567,6 @@ def _resolve_melee_attack(
     if dmg_roll <= 0:
         return result
     raw_damage = max(0, dmg_roll - dr_roll)
-
-    if defender.has_buff("illuminated"):
-        defender.remove_buff("illuminated")
-        subclass = getattr(getattr(attacker, "subclass_info", None), "subclass", None)
-        if subclass == "priest":
-            explosion_dmg = getattr(attacker, "level", 1) + 5
-            raw_damage += explosion_dmg
 
     weapon = attack_proc_weapon(attacker)
 
@@ -591,7 +586,11 @@ def _resolve_melee_attack(
     proc_weapon = weapon if weapon is not None else (delegated() if delegated is not None else None)
     proc_ctx = ProcContext(floor_mobs, tile_x, tile_y, floor, add_event, game)
     effective_damage = attacker.talents.fold("before_weapon_proc", effective_damage, defender, proc_ctx)
+    was_ally = defender.faction == attacker.faction
     effective_damage = proc_weapon_enchantment(proc_weapon, attacker, defender, effective_damage, proc_ctx)
+    effective_damage = body_form_melee_proc(proc_weapon, attacker, defender, effective_damage, proc_ctx)
+    if hasattr(attacker, "belongings"):
+        _weapon_proc_extras(attacker, defender, was_ally)
 
     # `Char.attack`: an enemy the enchantment killed takes no blow.
     actual_damage = deal_attack_damage(defender, effective_damage, attacker, proc_ctx, result) if defender.is_alive else 0
@@ -692,9 +691,7 @@ def resolve_zap(
     dmg = int(damage_roll * asc_mod(attacker))
     if dmg <= 0:
         return result
-    aop_level = _aura_of_protection_level(defender, game)
-    if aop_level > 0:
-        dmg = max(0, int(dmg * (0.90 - 0.10 * aop_level)))
+    dmg = _aura_of_protection(defender, dmg, game)
     dmg = fold_buffs(defender, "damage_taken_mult", dmg)
     if getattr(attacker, "is_admin", False):
         dmg *= 4

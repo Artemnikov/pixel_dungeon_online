@@ -20,7 +20,7 @@ from app.engine.game.constants import (
     CHALICE_HEAL_DELAY_BASE, CHALICE_HEAL_DELAY_REDUCTION, CHALICE_HEAL_DELAY_REDUCTION_PER_LEVEL,
     CHALICE_UPFRONT_HEAL_TURNS, CLOAK_CHARGE_PER_TURN, HORN_CHARGE_PER_TURN, HOURGLASS_CHARGE_PER_TURN,
     HUNGER_STARVING, KEY_CHARGE_PER_TURN, ROSE_CHARGE_PER_TURN, SANDALS_CHARGE_PER_TURN,
-    SPELLBOOK_CHARGE_PER_TURN, TALISMAN_CHARGE_PER_TURN, TOME_CHARGE_PER_TURN, TOOLKIT_CHARGE_PER_TURN,
+    SPELLBOOK_CHARGE_PER_TURN, TALISMAN_CHARGE_PER_TURN, TOME_CHARGE_PER_TURN, TOME_MAX_CHARGE, TOOLKIT_CHARGE_PER_TURN,
 )
 
 
@@ -311,11 +311,19 @@ class HolyTome(Artifact):
     exp: int = 0
     DESC: ClassVar[str] = "This small leather-bound book contains a variety of holy spells. Reading it will cast one of those spells, spending energy from the tome in the process."
 
+    @staticmethod
+    def light_reading(hero) -> int:
+        return hero.talents.points("light_reading")
+
+    def usable_by(self, hero) -> bool:
+        """SPD `HolyTome.canCast`: equipped, or carried with Light Reading."""
+        return hero.belongings.is_equipped(self.id) or self.light_reading(hero) > 0
+
     def actions(self, player: Optional["Player"] = None) -> List[str]:
         base = super().actions(player)
-        if player is None or self.cursed:
+        if player is None or self.cursed or player.has_buff("magic_immune"):
             return base
-        if player.belongings.is_equipped(self.id) or player.talent_info.has("light_reading"):
+        if self.usable_by(player):
             return [Action.CAST] + base
         return base
 
@@ -332,7 +340,7 @@ class HolyTome(Artifact):
         self._charge_up(TOME_CHARGE_PER_TURN * amount)
 
     def on_upgrade(self) -> None:
-        self.charge_cap = min(self.level + 3, 10)
+        self.charge_cap = min(self.charge_cap + 1, TOME_MAX_CHARGE)
 
     def spend_charge(self, charges_spent: float, hero_lvl: int = 1) -> None:
         self.partial_charge -= charges_spent
@@ -346,14 +354,14 @@ class HolyTome(Artifact):
         lvl_diff = hero_lvl - target_lvl
 
         if lvl_diff >= 0:
-            self.exp += round(charges_spent * 10.0 * (1.1 ** lvl_diff))
+            self.exp += math.floor(charges_spent * 10.0 * (1.1 ** lvl_diff) + 0.5)
         else:
-            self.exp += round(charges_spent * 10.0 * (0.75 ** (-lvl_diff)))
+            self.exp += math.floor(charges_spent * 10.0 * (0.75 ** (-lvl_diff)) + 0.5)
 
-        while self.exp >= (self.level + 1) * 50 and self.level < self.level_cap:
+        if self.exp >= (self.level + 1) * 50 and self.level < self.level_cap:
             self.level += 1
-            self.exp -= self.level * 50
             self.on_upgrade()
+            self.exp -= self.level * 50
 
     def direct_charge(self, amount: float) -> None:
         if self.charge < self.charge_cap:

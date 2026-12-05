@@ -136,7 +136,7 @@ def _teleport_player(game, player) -> None:
     }, floor_id=player.floor_id)
 
 
-def action_read(game, player, item, tx=None, ty=None) -> None:
+def action_read(game, player, item, tx=None, ty=None, recalled: bool = False) -> None:
     effect = getattr(item, "kind", "")
     _extra_event_data: dict = {}
 
@@ -148,20 +148,11 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         game.add_event("READ", {"player": player.id, "item": item.id, "blocked": "no_magic"}, floor_id=player.floor_id)
         return
 
-    # SPD onScrollUsed: every successful scroll read procs talent effects.
-    player.talents.fire("on_scroll_used", game, 2.0 if effect in SCROLL_TALENT_FACTOR_DOUBLE else 1.0)
-    if effect != "scroll_of_upgrade":
-        ti = getattr(player, "talent_info", None)
-        pts = ti.level("recall_inscription") if ti else 0
-        dur = 300.0 if pts >= 2 else 10.0
-        player.last_used_inscription = {
-            "type": "scroll",
-            "kind": effect,
-            "time": getattr(game, "total_time", 0.0),
-            "duration": dur,
-        }
-        # RecallInscription.UsedItemTracker (10 turns, 300 at +2).
-        player.add_buff("used_item_tracker", duration=dur, level=1)
+    # SPD onScrollUsed: every successful scroll read procs talent effects (not one Recall Inscription replays).
+    if not recalled:
+        player.talents.fire("on_scroll_used", game, 2.0 if effect in SCROLL_TALENT_FACTOR_DOUBLE else 1.0)
+        if effect != "scroll_of_upgrade":
+            player.talents.fire("on_scroll_item_used", game, item)
 
     if effect in PREDICATE:
         candidates = [it.id for it in player_inventory_items(player) if it.id != item.id and PREDICATE[effect](it, game)]

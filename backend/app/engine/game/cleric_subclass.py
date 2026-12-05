@@ -1,103 +1,88 @@
 # Copyright (C) 2026 ArtemNikov
 #
-"""Polymorphic Cleric Subclass Strategy Hierarchy.
+"""Priest and Paladin: what `hero.subClass` changes in the Cleric's kit.
 
-Priest and Paladin tweak the shared cleric kit in a handful of places (free
-Guiding Light casts for Priests, larger Holy Weapon/Holy Ward bonuses for
-Paladins, subclass-exclusive tier-3 spells, and Priests applying Illuminated
-to enemies). Each spell used to branch on `subclass == PRIEST/PALADIN`
-inline; the strategy hierarchy replaces those checks with virtual hooks.
-Mirrors DuelistSubclassStrategy (see duelist.py).
+SPD branches on `hero.subClass` inside each spell; the strategy objects keep
+those branches out of the spell bodies. Mirrors DuelistSubclassStrategy.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
+from app.engine.entities.buffs import add_buff, remove_buff
 from app.engine.entities.subclasses import Subclass
-from app.engine.entities.player import Player
+from app.engine.game.constants import (
+    HOLY_AURA_MAX_TURNS,
+    HOLY_AURA_TURNS_PER_CHARGE,
+    HOLY_WARD_BLOCK,
+    HOLY_WARD_BLOCK_PALADIN,
+    HOLY_WEAPON_DAMAGE,
+    HOLY_WEAPON_DAMAGE_PALADIN,
+    PERMANENT_BUFF_DURATION,
+    PRIEST_ILLUMINATED_BASE_DAMAGE,
+)
+
+HOLY_AURA_BUFFS = {"holy_weapon": "holy_weapon", "holy_ward": "holy_ward"}
 
 
-def _resolve_subclass(player: Player) -> Optional[str]:
-    if hasattr(player, "subclass_info") and player.subclass_info is not None:
-        return player.subclass_info.subclass
-    return getattr(player, "subclass", None)
+def _resolve_subclass(hero: Any) -> Optional[str]:
+    return hero.subclass_info.subclass
 
 
 class ClericSubclassStrategy:
-    """Base (no subclass) Cleric behavior. Subclasses override the hooks that
-    actually differ between Priest and Paladin."""
+    """A Cleric with no subclass."""
 
-    # Spell ids gated behind this subclass (Radiance for Priest, Smite for
-    # Paladin). The base strategy gates none.
-    exclusive_spells: frozenset = frozenset()
+    spells: Tuple[str, ...] = ()
+    priest: bool = False
+    paladin: bool = False
+    holy_weapon_damage: int = HOLY_WEAPON_DAMAGE
+    holy_ward_block: int = HOLY_WARD_BLOCK
 
-    def guiding_light_is_free(self, player: Player) -> bool:
-        """True when the next Guiding Light cast costs 0 charges."""
-        return False
+    def illuminate(self, target: Any) -> None:
+        """Priest: `Buff.affect(ch, GuidingLight.Illuminated.class)`."""
 
-    def mark_guiding_light_used(self, player: Player) -> None:
-        """Called after a free Guiding Light cast so the subclass may arm its
-        cooldown (Priest: 50s before the next free cast)."""
+    def spell_cast(self, hero: Any, spell: Any, charge_use: float) -> None:
+        """`ClericSpell.onSpellCast`: the subclass's reaction to a cast spell."""
 
-    def holy_weapon_bonus(self) -> int:
-        """Extra magic damage granted by Holy Weapon."""
-        return 2
-
-    def holy_ward_bonus(self) -> int:
-        """Damage blocked granted by Holy Ward."""
-        return 1
-
-    def illuminate(self, game: Any, player: Player, target: Any) -> None:
-        """Apply subclass-specific effects to a hostile target on holy hit
-        (Priest: Illuminated; base: nothing)."""
-
-    def extends_auras_on_cast(self, player: Player) -> bool:
-        """True when casting any other spell also extends active Holy Weapon
-        and Holy Ward timers (Paladin engine)."""
-        return False
-
-    def unlocks(self, spell_id: str) -> bool:
-        return spell_id in self.exclusive_spells
-
-
-class BaseClericStrategy(ClericSubclassStrategy):
-    """Default behavior for a Cleric that has not (yet) chosen a subclass."""
+    def detonate_illuminated(self, game: Any, hero: Any, target: Any) -> None:
+        """`Wand.wandProc`: a Priest's zap detonates an Illuminated target."""
 
 
 class PriestStrategy(ClericSubclassStrategy):
-    exclusive_spells = frozenset({"radiance"})
+    spells = ("radiance",)
+    priest = True
 
-    def guiding_light_is_free(self, player: Player) -> bool:
-        return getattr(player, "guiding_light_priest_cd", 0.0) <= 0
+    def detonate_illuminated(self, game: Any, hero: Any, target: Any) -> None:
+        if remove_buff(target.buffs, "illuminated") is not None:
+            from app.engine.game.cleric_spell_util import hurt
+            hurt(game, hero, game._get_or_create_floor(hero.floor_id), target,
+                 PRIEST_ILLUMINATED_BASE_DAMAGE + hero.level)
 
-    def mark_guiding_light_used(self, player: Player) -> None:
-        player.guiding_light_priest_cd = 50.0
-
-    def illuminate(self, game: Any, player: Player, target: Any) -> None:
-        target.add_buff("illuminated", duration=50.0)
+    def illuminate(self, target: Any) -> None:
+        add_buff(target.buffs, "illuminated", PERMANENT_BUFF_DURATION, stack_mode="extend")
 
 
 class PaladinStrategy(ClericSubclassStrategy):
-    exclusive_spells = frozenset({"smite"})
+    spells = ("smite",)
+    paladin = True
+    holy_weapon_damage = HOLY_WEAPON_DAMAGE_PALADIN
+    holy_ward_block = HOLY_WARD_BLOCK_PALADIN
 
-    def holy_weapon_bonus(self) -> int:
-        return 6
+    def spell_cast(self, hero: Any, spell: Any, charge_use: float) -> None:
+        """Every other spell extends the Holy Weapon and Holy Ward by 10 turns per charge."""
+        for buff_key, spell_id in HOLY_AURA_BUFFS.items():
+            buff = hero.get_buff(buff_key)
+            if buff is not None and spell.id != spell_id:
+                buff.remaining = min(HOLY_AURA_MAX_TURNS, buff.remaining + HOLY_AURA_TURNS_PER_CHARGE * charge_use)
+                buff.duration = max(buff.duration, buff.remaining)
 
-    def holy_ward_bonus(self) -> int:
-        return 3
 
-    def extends_auras_on_cast(self, player: Player) -> bool:
-        return True
-
-
+_BASE = ClericSubclassStrategy()
 _SUBCLASS_STRATEGIES: Dict[Optional[str], ClericSubclassStrategy] = {
-    None: BaseClericStrategy(),
-    "base": BaseClericStrategy(),
     Subclass.PRIEST: PriestStrategy(),
     Subclass.PALADIN: PaladinStrategy(),
 }
 
 
-def get_cleric_subclass_strategy(player: Player) -> ClericSubclassStrategy:
-    """Resolve the strategy for a player's current Cleric subclass."""
-    return _SUBCLASS_STRATEGIES.get(_resolve_subclass(player), _SUBCLASS_STRATEGIES[None])
+def get_cleric_subclass_strategy(hero: Any) -> ClericSubclassStrategy:
+    return _SUBCLASS_STRATEGIES.get(_resolve_subclass(hero), _BASE)

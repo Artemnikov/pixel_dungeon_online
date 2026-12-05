@@ -18,6 +18,8 @@ def wand_proc(game, hero, wand, target, charges_used: Optional[int] = None) -> N
     level = wand.buffed_lvl()
     if charges_used is None:
         charges_used = wand.charges_per_cast()
+    from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
+    get_cleric_subclass_strategy(hero).detonate_illuminated(game, hero, target)
     hero.talents.fire("on_wand_proc", game, target, level, charges_used)
     if not isinstance(target, Player) and hero.subclass_info.subclass == Subclass.WARLOCK:
         try_soul_mark(hero, target, level, charges_used)

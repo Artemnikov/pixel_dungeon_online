@@ -11,6 +11,7 @@ import time
 from typing import Dict, Optional
 
 from app.engine.alchemy.energy import energy_val
+from app.engine.game.cleric_spells import known_spells
 from app.engine.alchemy.recipes import POTION_TO_EXOTIC, SCROLL_TO_EXOTIC
 from app.engine.entities.items.union import Bag
 from app.engine.entities.items.consumables import LostBackpack
@@ -170,6 +171,7 @@ class SerializationMixin:
     def _serialize_player(self, p, known=None) -> dict:
         d = p.model_dump()
         d.pop("discovered_kinds", None)
+        d.pop("item_types_discovered", None)
         d["max_hp"] = p.get_total_max_hp()
         d["appearance_class"] = p.appearance_class()
         if known is None:
@@ -250,6 +252,13 @@ class SerializationMixin:
         d["max_weapon_charges"] = p.get_max_weapon_charges()
         ability = self.ARMOR_ABILITY_MAP.get(p.armor_ability)
         d["armor_ability_cost"] = ability.get_cost(p) if ability is not None else None
+        tome = p.get_holy_tome()
+        d["cleric_spells"] = [] if tome is None else [
+            {"id": spell.id, "tier": spell.tier, "targeting": spell.targeting,
+             "charge_use": spell.charge_use(p),
+             "can_cast": bool(tome.usable_by(p) and not tome.cursed and not p.has_buff("magic_immune")
+                              and tome.charge >= spell.charge_use(p) and spell.can_cast(self, p))}
+            for spell in known_spells(p)]
         d["talent_tree"] = [list(tier) for tier in p.talents.tiers()]
         return d
 
@@ -370,7 +379,8 @@ class SerializationMixin:
                 viewer_id=player.id)
             visible_set = set(visible_tiles)
             from app.engine.game.spirit_hawk import hawk_sight
-            hawk_cells = hawk_sight(self, player) - visible_set
+            from app.engine.game.cleric_power_of_many import power_sight
+            hawk_cells = (hawk_sight(self, player) | power_sight(self, player)) - visible_set
             if hawk_cells:
                 visible_set |= hawk_cells
                 visible_tiles = list(visible_set)
@@ -418,12 +428,17 @@ class SerializationMixin:
             # Level.updateFieldOfView: Heightened Senses senses mobs within 1 + points
             # tiles; a DivineSenseTracker senses 4 + 4*points (Cleric) or 1 + 2*points.
             sense_range = player.talents.fold("mind_vision_range", 0)
-            if player.has_buff("divine_sense"):
-                ds = player.talent_info.level("divine_sense")
-                sense_range = 4 + 4 * ds if player.class_type == "cleric" else 1 + 2 * ds
+            from app.engine.game.cleric_spell_base import life_linked_ally
+            sensing_ally = life_linked_ally(self, player) if player.has_buff("divine_sense") else None
+            if sensing_ally is not None and not sensing_ally.has_buff("divine_sense"):
+                sensing_ally = None
             if sense_range >= 1:
                 for m in floor.mobs.values():
-                    if m.is_alive and max(abs(m.pos.x - player.pos.x), abs(m.pos.y - player.pos.y)) <= sense_range:
+                    if m.is_alive and (
+                        max(abs(m.pos.x - player.pos.x), abs(m.pos.y - player.pos.y)) <= sense_range
+                        or (sensing_ally is not None
+                            and max(abs(m.pos.x - sensing_ally.pos.x), abs(m.pos.y - sensing_ally.pos.y)) <= sense_range)
+                    ):
                         for dx in (-1, 0, 1):
                             for dy in (-1, 0, 1):
                                 mind_vision_set.add((m.pos.x + dx, m.pos.y + dy))

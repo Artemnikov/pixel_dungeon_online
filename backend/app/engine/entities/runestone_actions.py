@@ -24,7 +24,7 @@ _THROW_SOUNDS = {
 }
 
 
-def action_throw_runestone(game, player, item, tx=None, ty=None) -> None:
+def action_throw_runestone(game, player, item, tx=None, ty=None, recalled: bool = False) -> None:
     if tx is None or ty is None:
         return
     kind = getattr(item, "kind", "")
@@ -46,17 +46,8 @@ def action_throw_runestone(game, player, item, tx=None, ty=None) -> None:
 
     consume_backpack_item(player, item)
 
-    ti = getattr(player, "talent_info", None)
-    pts = ti.level("recall_inscription") if ti else 0
-    dur = 300.0 if pts >= 2 else 10.0
-    player.last_used_inscription = {
-        "type": "runestone",
-        "kind": kind,
-        "time": getattr(game, "total_time", 0.0),
-        "duration": dur,
-    }
-    # RecallInscription.UsedItemTracker (10 turns, 300 at +2).
-    player.add_buff("used_item_tracker", duration=dur, level=1)
+    if not recalled:
+        player.talents.fire("on_runestone_item_used", game, item)
 
     if kind == "stone_of_blast":
         _blast_effect(game, player, floor, lx, ly)

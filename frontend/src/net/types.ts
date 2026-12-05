@@ -26,6 +26,14 @@ import type {
 
 export type { Player, Mob, Difficulty, GameEvent, SerializedItem, TrapInfo, PlantInfo, CustomTileLayer };
 
+export interface ClericSpellState {
+  id: string;
+  tier: number;
+  targeting: string;
+  charge_use: number;
+  can_cast: boolean;
+}
+
 export interface RenderVec {
   x: number;
   y: number;
@@ -211,10 +219,8 @@ export interface MyStats {
   weaponCharge?: number;
   maxWeaponCharges?: number;
   finisherReady?: boolean;
-  spellCooldowns?: Record<string, number>;
+  clericSpells?: ClericSpellState[];
   clericQuickSpell?: string | null;
-  ascendedFormActive?: boolean;
-  poweredAllyId?: string | null;
   talentLevels?: Record<string, number>;
   talentPoints?: Record<string, number>;
   bonusTalentPoints?: Record<string, number>;

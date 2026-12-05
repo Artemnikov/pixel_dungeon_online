@@ -951,32 +951,32 @@
       "eagle_eye": "The hawk sees further, then senses foes",
       "go_for_the_eyes": "The hawk blinds and cripples its prey",
       "swift_spirit": "The hawk is faster and dodges the first hits",
-      "satiated_spells": "Eating food gives barrier on next spell",
-      "holy_intuition": "Identify cursed items in backpack",
-      "searing_light": "Attacks on illuminated foes deal bonus damage",
-      "shield_of_light": "Ward against targeted enemy",
-      "enlightening_meal": "Food restores Holy Tome charges",
-      "recall_inscription": "Recast last used scroll or stone",
-      "sunray": "Holy beam damages & blinds foes",
-      "divine_sense": "Mind Vision in wide radius",
-      "bless": "Bless and shield/heal self or ally",
-      "cleanse": "Clear debuffs & gain barrier/immunity",
-      "light_reading": "Cast from unequipped Tome in backpack",
-      "holy_lance": "Pierce enemies for holy damage",
-      "hallowed_ground": "Consecrated field heals & cripples",
-      "mnemonic_prayer": "Extend buffs on allies or debuffs on foes",
-      "lay_on_hands": "Touch heal ally or barrier self",
-      "aura_of_protection": "Damage resistance & shared armor glyph",
-      "wall_of_light": "Summon impassable barrier of light",
-      "divine_intervention": "Massive team shield during Ascension",
-      "judgement": "Smite all visible enemies",
-      "flash": "Short-range instant teleport",
-      "body_form": "Imbue weapon enchantment or armor glyph",
-      "mind_form": "Zap high level wand blast or thrown weapon",
-      "spirit_form": "Borrow ring or artifact power",
-      "beaming_ray": "Teleport Light Ally through walls",
-      "life_link": "Share damage & duplicate spells with Light Ally",
-      "stasis": "Store Light Ally safely inside hero"
+      "satiated_spells": "Eating gives 3/5 shielding on the next spell",
+      "holy_intuition": "Spell: reveals whether an item is cursed",
+      "searing_light": "Attacks on illuminated foes deal +3/+5 damage",
+      "shield_of_light": "Spell: instant 2-4/3-6 armor against a target for 5 turns",
+      "enlightening_meal": "Eating takes 1 turn and charges the tome 0.67/1",
+      "recall_inscription": "Spell: repeat the last scroll or runestone used within 10/300 turns",
+      "sunray": "Spell: 4-8/6-12 damage and blind 4/6 turns",
+      "divine_sense": "Spell: 8/12 tiles of Mind Vision for 50 turns, no time",
+      "bless": "Spell: bless and shield yourself, or bless and heal another",
+      "cleanse": "Spell: remove negative effects, 10/20/30 shielding, immunity",
+      "light_reading": "Use the tome unequipped, charging at 25/50/75% speed",
+      "holy_lance": "Spell: 30-55/45-83/60-110 damage",
+      "hallowed_ground": "Spell: hallow a 3x3/5x5/7x7 area for 20 turns",
+      "mnemonic_prayer": "Spell: extend buffs or debuffs by 3/4/5 turns",
+      "lay_on_hands": "Spell: heal 15/20/25 or shield yourself",
+      "aura_of_protection": "Spell: allies within 2 tiles resist 20/30/40% damage",
+      "wall_of_light": "Spell: a 3/5/7 tile wall of light for 20 turns",
+      "divine_intervention": "Ascended spell: 150-300 shielding for allies, extends the form",
+      "judgement": "Ascended spell: damages all visible enemies",
+      "flash": "Ascended spell: teleport up to 3/4/5/6 tiles",
+      "body_form": "Imbue Trinity with an enchantment or glyph",
+      "mind_form": "Imbue Trinity with a wand or thrown weapon",
+      "spirit_form": "Imbue Trinity with a ring or artifact",
+      "beaming_ray": "Spell: teleport the Light Ally through walls",
+      "life_link": "Spell: share damage and spells with the Light Ally",
+      "stasis": "Spell: store the Light Ally out of the dungeon"
     }
   },
   "subclass": {
@@ -1743,7 +1743,7 @@
       "desc": "A kind of natural, immobile armor made of bark and twine.\n\nThis herbal armor will block %d damage from any physical hit, until it eventually runs out of durability and collapses.\n\nAs the armor is immobile, moving will cause it to break apart and be lost.\n\nArmor remaining: %d.",
       "name": "herbal armor"
     },
-    "empowered_strike": {
+    "body_form": {
       "desc": "Trinity's body form is currently granting you the power of an enchantment or glyph, as if you had it equipped on your current weapon or armor.\n\nNote that body form cannot provide another copy of an effect that you're already benefitting from.\n\nCurrent Effect: %1$s.\n\nTurns Remaining: %2$s.",
       "name": "body form"
     },
@@ -2184,6 +2184,14 @@
     "hold_fast": {
       "desc": "The Warrior is holding his position, increasing his armor by %1$d-%2$d and slowing the decay rate of some buffs by %3$d%%. This will last until he moves.",
       "name": "hold fast"
+    },
+    "life_link_spell": {
+      "name": "life link protection",
+      "desc": "The Cleric recently cast Life Link on this ally.\n\nIn addition to Life Link's regular benefits, this character also takes reduced damage, any positive Cleric spells are applied to both the Cleric and this ally instead of just one, and Power of Many won't expire while this buff is active.\n\nTurns Remaining: %s."
+    },
+    "life_link_pact": {
+      "name": "life link",
+      "desc": "This character's life force is linked to another character nearby. Any damage taken is shared between them.\n\nWhenever this character takes damage, half of it will be dealt to the life link target instead.\n\nTurns of life link remaining: %s."
     }
   }
 }

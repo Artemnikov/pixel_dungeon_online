@@ -165,7 +165,7 @@ export default function useTargetingExamine({
     }
     setTargetingMode({ duelistFinisher: true, itemId: weapon?.id });
   };
-  const sendCastSpell = (spell) => send({ type: 'CAST_CLERIC_SPELL', spell });
+  const sendCastSpell = (spell, itemId) => send(itemId ? { type: 'CAST_CLERIC_SPELL', spell, item_id: itemId } : { type: 'CAST_CLERIC_SPELL', spell });
   const sendSetClericQuickSpell = (spell) => send({ type: 'SET_CLERIC_QUICK_SPELL', spell });
 
   return {

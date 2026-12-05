@@ -628,30 +628,14 @@ class Player(Entity):
         return abilities_empowered(self)
 
     # --- Cleric ---------------------------------------------------------------
-    spell_cooldowns: Dict[str, float] = Field(default_factory=dict)
     cleric_quick_spell: Optional[str] = None
-    guiding_light_priest_cd: float = 0.0
-    current_trinity_forms: List[str] = Field(default_factory=list)
-    ascended_form_active: bool = False
-    ascended_form_timer: float = 0.0
-    ascended_form_casts: int = 0
-    flash_casts: int = 0
-    divine_intervention_used: bool = False
+    item_types_discovered: Set[str] = Field(default_factory=set)
     _has_active_wall: Optional[int] = None
-    powered_ally_id: Optional[str] = None
-    last_used_inscription: Optional[Dict[str, Any]] = None
 
     def get_holy_tome(self):
-        """Returns equipped Holy Tome, or Holy Tome from backpack if Light Reading is learned."""
+        """SPD `belongings.getItem(HolyTome.class)`: the tome the hero carries."""
         from app.engine.entities.items.artifacts import HolyTome
-        for slot in (getattr(self.belongings, "artifact", None), getattr(self.belongings, "misc", None)):
-            if isinstance(slot, HolyTome):
-                return slot
-        if self.talent_info.has("light_reading"):
-            for it in self.belongings.backpack.items:
-                if isinstance(it, HolyTome):
-                    return it
-        return None
+        return next((it for it in self.belongings.all_items() if isinstance(it, HolyTome)), None)
 
     @property
     def talent_info(self):
@@ -740,9 +724,6 @@ class Player(Entity):
     @property
     def equipped_wearable(self) -> Optional[AnyItem]:
         return self.belongings.armor
-
-    def life_link_partner(self) -> Optional[Any]:
-        return getattr(self, "_active_powered_ally", None)
 
     def take_damage(self, amount: int, is_split_damage: bool = False):
         if self.is_admin:
@@ -837,12 +818,14 @@ class Player(Entity):
         """SPD `MeleeWeapon.reachFactor`: unarmed strikes reach 1, plus Projecting if the weapon's enchantment applies."""
         weapon = self.belongings.attacking_weapon()
         if weapon is None:
-            return 1
-        if self.fighting_unarmed():
+            reach = 1
+        elif self.fighting_unarmed():
             if not self.unarmed_gets_weapon_enchantment():
                 return 1
-            return 1 + (1 if getattr(weapon, "enchantment", None) == "projecting" else 0)
-        return weapon.get_reach()
+            reach = 1 + (1 if getattr(weapon, "enchantment", None) == "projecting" else 0)
+        else:
+            reach = weapon.get_reach()
+        return fold_buffs(self, "melee_reach", reach)
 
     def _unarmed_range(self) -> Tuple[int, int]:
         """SPD `RingOfForce.damageRoll`: the ring's damage (plus Brawler's Stance), or 1 to STR-8 without one."""
@@ -1216,6 +1199,10 @@ class Player(Entity):
         armor = getattr(self.belongings, "armor", None)
         if armor is not None:
             mult *= speed_boost(self, armor, enemies_nearby=enemies_nearby)
+        from app.engine.game.buff_types.cleric_trinity import body_form_glyph_armor
+        lent = body_form_glyph_armor(self)
+        if lent is not None:
+            mult *= speed_boost(self, lent, enemies_nearby=enemies_nearby)
 
         for _p, _s, bt, buff in self.buffs.hooked("clamp_speed"):
             mult = bt.clamp_speed(self, buff, mult)

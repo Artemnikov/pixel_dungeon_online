@@ -89,21 +89,8 @@ export interface Player {
   armor_ability: string;
   warp_beacon: WarpBeaconPlacement | null;
   hunger: number;
-  spell_cooldowns: {
-    [k: string]: number;
-  };
   cleric_quick_spell: string | null;
-  guiding_light_priest_cd: number;
-  current_trinity_forms: string[];
-  ascended_form_active: boolean;
-  ascended_form_timer: number;
-  ascended_form_casts: number;
-  flash_casts: number;
-  divine_intervention_used: boolean;
-  powered_ally_id: string | null;
-  last_used_inscription: {
-    [k: string]: unknown;
-  } | null;
+  item_types_discovered: string[];
   /**
    * The Charger's charges plus its partial charge (SPD `MeleeWeapon.Charger`).
    */

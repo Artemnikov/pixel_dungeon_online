@@ -618,7 +618,6 @@ function GameModals({
 
       {clericCastBarOpen && (
         <WndClericCastBar
-          spellCooldowns={myStats?.spellCooldowns || {}}
           anchor={clericCastBarAnchor}
           onCastSpell={onCastSpell}
           onClose={() => setClericCastBarOpen(false)}

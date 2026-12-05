@@ -138,13 +138,13 @@ def find_enemy(game, floor, player, tx: Optional[int], ty: Optional[int], fov=No
 
 
 def hero_attack(game, player, floor, enemy, weapon, dmg_multi: float = 1.0, flat: int = 0,
-                hit_sound: bool = True) -> dict:
+                hit_sound: bool = True, guaranteed_hit: bool = True) -> dict:
     """`hero.attack(enemy, dmgMulti, dmgBonus, Char.INFINITE_ACCURACY)`."""
     floor_id = player.floor_id
     res = resolve_melee_attack(
         attacker=player, defender=enemy, floor_mobs=floor.mobs, tile_x=enemy.pos.x, tile_y=enemy.pos.y,
         is_in_los=lambda a, b: game._is_in_los(a, b, floor_id=floor_id),
-        dmg_multi=dmg_multi, flat_bonus=flat, guaranteed_hit=True, surprise_check=True, round_damage=True,
+        dmg_multi=dmg_multi, flat_bonus=flat, guaranteed_hit=guaranteed_hit, surprise_check=True, round_damage=True,
         floor=floor, add_event=lambda t, d, **kw: game.add_event(t, d, floor_id=floor_id, **kw), game=game,
     )
     _emit_attack_events(game, player, enemy, res, weapon, hit_sound)

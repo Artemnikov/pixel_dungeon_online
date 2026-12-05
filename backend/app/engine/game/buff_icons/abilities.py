@@ -13,10 +13,12 @@ from app.engine.game.buff_types.warrior import (
     BERSERKING, NORMAL, RECOVERING, BerserkState, current_shield_boost, highest_combo_move, max_shield_boost,
 )
 from app.engine.game.constants import (
+    ASCENDED_FORM_DURATION,
     CLOAK_TURNS_PER_CHARGE, MOMENTUM_ICON_COOLDOWN_TURNS, MOMENTUM_ICON_RUN_TURNS,
     BERSERK_LEVEL_RECOVER_START, BERSERK_MAX_POWER_PER_ENDLESS_RAGE, BERSERK_TURN_RECOVERY_START,
     BROKEN_SEAL_COOLDOWN_START, SEAL_SHIELD,
 )
+from app.engine.game.buff_types.cleric_ascended import ascended_shielding
 from app.engine.game.buff_icons.registry import register_buff
 from app.engine.systems.rogue_prep import PREP_LEVELS, prep_blink_range, prep_ko_threshold, prep_level
 from app.engine.game.buff_icons.spec import (
@@ -128,10 +130,13 @@ SPECS = [
     (flavour("lingering_magic_tracker", "lingering magic", BI.WEAPON, None, POSITIVE,
              hardlight(1.43, 1.43, 0), "actors.hero.talent$lingeringmagictracker", fade=_tracker_fade),),
     # Cleric spells
+    (flavour("guiding_light_priest_cooldown", "Guiding Light", BI.ILLUMINATED, 50, NEUTRAL, brightness(0.5),
+             "actors.hero.spells.guidinglight$guidinglightpriestcooldown"),),
     (flavour("shield_of_light_tracker", "shield of light", BI.LIGHT_SHIELD, 5, POSITIVE,
              msg="actors.hero.spells.shieldoflight$shieldoflighttracker"),),
-    (flavour("empowered_strike", "body form", BI.TRINITY_FORM, None, POSITIVE, hardlight(1, 0, 0),
-             "actors.hero.spells.bodyform$bodyformbuff", fade=_applied_fade),),
+    (flavour("body_form", "body form", BI.TRINITY_FORM, None, POSITIVE, hardlight(1, 0, 0),
+             "actors.hero.spells.bodyform$bodyformbuff", fade=_applied_fade,
+             desc_args=lambda e, b: [str(b.state.effect or ""), turns(vc(b))]),),
     (flavour("lance_cooldown", "holy lance cooldown", BI.TIME, None, NEUTRAL, hardlight(0.67, 0.67, 0),
              "actors.hero.spells.holylance$lancecooldown", fade=_cooldown_fade(30)),),
     (flavour("aura_of_protection", "aura of protection", BI.PROT_AURA, 20, POSITIVE,
@@ -172,13 +177,22 @@ SPECS = [
              "items.trinkets.shardofoblivion$thrownusetracker"),),
     (flavour("divine_sense", "divine sense", BI.HOLY_SIGHT, 50, POSITIVE,
              msg="actors.hero.spells.divinesense$divinesensetracker"),),
+    (IconSpec("ascended_form", "ascended form", BI.ASCEND, POSITIVE,
+              fade=lambda e, b: max(0.0, (ASCENDED_FORM_DURATION - b.state.left) / ASCENDED_FORM_DURATION),
+              text=lambda e, b: str(max(0, b.state.left)),
+              desc_args=lambda e, b: [ascended_shielding(e), b.state.left],
+              msg="actors.hero.abilities.cleric.ascendedform$ascendbuff"),),
     (flavour("power_of_many", "power of many", BI.MANY_POWER, 100, POSITIVE,
              msg="actors.hero.abilities.cleric.powerofmany$powerbuff"),),
     (flavour("beaming_ray_boost", "beaming ray boost", BI.HOLY_WEAPON, 10, POSITIVE,
              msg="actors.hero.spells.beamingray$beamingrayboost"),),
+    (flavour("life_link_spell", "life link", BI.HOLY_ARMOR, None, POSITIVE,
+             msg="actors.hero.spells.lifelinkspell$lifelinkspellbuff", fade=_applied_fade),),
+    (flavour("life_link_pact", "life link", BI.HERB_HEALING, None, POSITIVE, hardlight(1, 0, 1),
+             "actors.buffs.lifelink", fade=_applied_fade),),
     (flavour("used_item_tracker", "recall inscription", BI.GLYPH_RECALL, None, POSITIVE,
              msg="actors.hero.spells.recallinscription$useditemtracker", fade=_applied_fade,
-             desc_args=lambda e, b: [str((getattr(e, "last_used_inscription", None) or {}).get("kind", "")),
+             desc_args=lambda e, b: [b.state.item.model_fields["name"].default if b.state.item else "",
                                      turns(vc(b))]),),
     (flavour("natures_power", "nature's power", BI.NATURE_POWER, 8, POSITIVE,
              msg="actors.hero.abilities.huntress.naturespower$naturespowertracker"),),
@@ -192,7 +206,7 @@ SPECS = [
     (flavour("snipers_mark", "sniper's mark", BI.MARK, 4, POSITIVE, msg="actors.buffs.snipersmark"),),
     (flavour("spirit_form", "spirit form", BI.TRINITY_FORM, 20, POSITIVE, hardlight(0, 1, 0),
              "actors.hero.spells.spiritform$spiritformbuff",
-             desc_args=lambda e, b: [str(b.source_id or ""), turns(vc(b))]),),
+             desc_args=lambda e, b: [str(b.state.effect or ""), turns(vc(b))]),),
     (flavour("followup_strike_tracker", "followup strike", BI.INVERT_MARK, None, POSITIVE,
              hardlight(0, 0.75, 1), "actors.hero.talent$followupstriketracker", fade=_tracker_fade),),
     (flavour("shuriken_instant_tracker", "shuriken cooldown", BI.THROWN_WEP, 20, NEUTRAL, hardlight(0.6, 0.6, 0.6),

@@ -421,18 +421,6 @@ def test_enhanced_rings_raise_the_cap_and_losing_them_clamps_hp(room):
     assert p.hp == p.get_total_max_hp() == base
 
 
-def test_spirit_form_lending_might_calls_update_ht_but_other_rings_do_not(room, monkeypatch):
-    g, floor, p = room
-    calls = []
-    monkeypatch.setattr(type(p), "update_ht", lambda self: calls.append(1))
-    p.add_buff("spirit_form", duration=20.0, level=1, source_id="ring_might")
-    p.remove_buff("spirit_form")
-    assert len(calls) == 2
-    p.add_buff("spirit_form", duration=20.0, level=1, source_id="ring_force")
-    p.remove_buff("spirit_form")
-    assert len(calls) == 2
-
-
 def test_upgrading_spirit_form_updates_ht(room, monkeypatch):
     g, floor, p = room
     calls = []

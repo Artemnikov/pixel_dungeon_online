@@ -394,6 +394,9 @@ class MovementMixin:
         for i_id, item in items_to_pickup:
             if i_id in floor.items:
                 item.do_pickup(self, entity, floor, i_id)
+        if items_to_pickup:
+            from app.engine.game.item_types_discovered import record_item_type_discoveries
+            record_item_type_discoveries(entity)
 
     def _handle_stairs_tile(self, entity: Player, entity_id: str, tile: int, floor, floor_id: int) -> None:
         """STAIRS_DOWN/STAIRS_UP transitions, including the depth-1 victory

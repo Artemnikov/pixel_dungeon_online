@@ -296,7 +296,7 @@ def _dm300_wall_smash(game, mob: DM300, target, floor: FloorState, floor_id: int
                 continue
             # Clear WallOfLight.LightWall blobs on NEIGBOURS9
             for bid, b in list(floor.blob_areas.items()):
-                if b.get("type") in ("light_wall", "wall_of_light"):
+                if b.get("type") == "light_wall":
                     b_cells = b.get("cells")
                     if isinstance(b_cells, set) and (sx, sy) in b_cells:
                         b_cells.discard((sx, sy))
