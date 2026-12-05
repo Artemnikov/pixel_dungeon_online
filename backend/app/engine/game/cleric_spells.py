@@ -314,7 +314,7 @@ class GuidingLightSpell(ClericSpell):
             else:
                 game._handle_kill_event(player, target_mob, floor)
         else:
-            press_cell(floor, (collision_x, collision_y), trampler=player)
+            press_cell(floor, (collision_x, collision_y), trampler=player, game=game)
 
         return True
 

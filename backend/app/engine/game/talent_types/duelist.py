@@ -54,7 +54,7 @@ class LiquidAgility(TalentType):
     key = Talent.LIQUID_AGILITY
     hook_priority = {"on_potion_used": 1}
 
-    def on_potion_used(self, hero, pts, game, potion_item):
+    def on_potion_used(self, hero, pts, game, potion_item, cell, factor):
         add_buff(hero.buffs, "liquid_agility_evasion", duration=5.0, level=pts)
         add_buff(hero.buffs, "liquid_agility_accuracy", duration=5.0, level=pts)
 

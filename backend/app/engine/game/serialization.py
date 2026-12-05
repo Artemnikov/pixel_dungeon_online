@@ -395,18 +395,13 @@ class SerializationMixin:
                     for dx in range(-mv_radius, mv_radius + 1):
                         for dy in range(-mv_radius, mv_radius + 1):
                             mind_vision_set.add((m.pos.x + dx, m.pos.y + dy))
-            # Level.updateFieldOfView: DivineSenseTracker senses mobs within
-            # 4 + 4*points (Cleric) or 1 + 2*points (others) tiles.
             # Level.updateFieldOfView: RevealedArea (Seer Shot) senses the 3x3
             # around the arrow's landing cell on its floor.
             ra = player.get_buff("revealed_area")
-            if ra is not None and ra.source_id:
-                ra_floor, _, ra_pos = ra.source_id.partition(":")
-                if ra_floor == str(floor.floor_id):
-                    rx, ry = (int(v) for v in ra_pos.split(","))
-                    for dx in (-1, 0, 1):
-                        for dy in (-1, 0, 1):
-                            mind_vision_set.add((rx + dx, ry + dy))
+            if ra is not None and ra.state.depth == floor.floor_id:
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        mind_vision_set.add((ra.state.x + dx, ra.state.y + dy))
             from app.engine.game.buff_types.mage import aware_char_ids
             for char_id in aware_char_ids(player):
                 aware = floor.mobs.get(char_id)
@@ -414,11 +409,15 @@ class SerializationMixin:
                     for dx in (-1, 0, 1):
                         for dy in (-1, 0, 1):
                             mind_vision_set.add((aware.pos.x + dx, aware.pos.y + dy))
+            # Level.updateFieldOfView: Heightened Senses senses mobs within 1 + points
+            # tiles; a DivineSenseTracker senses 4 + 4*points (Cleric) or 1 + 2*points.
+            sense_range = player.talents.fold("mind_vision_range", 0)
             if player.has_buff("divine_sense"):
                 ds = player.talent_info.level("divine_sense")
-                ds_range = 4 + 4 * ds if player.class_type == "cleric" else 1 + 2 * ds
+                sense_range = 4 + 4 * ds if player.class_type == "cleric" else 1 + 2 * ds
+            if sense_range >= 1:
                 for m in floor.mobs.values():
-                    if m.is_alive and max(abs(m.pos.x - player.pos.x), abs(m.pos.y - player.pos.y)) <= ds_range:
+                    if m.is_alive and max(abs(m.pos.x - player.pos.x), abs(m.pos.y - player.pos.y)) <= sense_range:
                         for dx in (-1, 0, 1):
                             for dy in (-1, 0, 1):
                                 mind_vision_set.add((m.pos.x + dx, m.pos.y + dy))

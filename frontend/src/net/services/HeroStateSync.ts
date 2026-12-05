@@ -83,6 +83,7 @@ export class HeroStateSync {
       invisible: sp.invisible || 0,
       prepTurns: sp.prep_turns || 0,
       momentumStacks: sp.momentum_stacks || 0,
+      snipersMarkAction: sp.snipers_mark_action || null,
       comboCount: sp.combo_count || 0,
       weaponCharge: sp.weapon_charge || 0,
       maxWeaponCharges: (sp as { max_weapon_charges?: number }).max_weapon_charges ?? calculateMaxCharges(sp.level || 1, sp.subclass_info?.subclass),

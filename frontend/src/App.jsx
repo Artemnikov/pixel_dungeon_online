@@ -97,6 +97,7 @@ function App() {
     invisible: 0,
     prepTurns: 0,
     momentumStacks: 0,
+    snipersMarkAction: null,
     comboCount: 0,
     talentLevels: {},
     talentPoints: {},
@@ -448,6 +449,7 @@ function App() {
             onUseAbility={sendUseAbility}
             onTriggerBerserk={() => send({ type: 'TRIGGER_BERSERK' })}
             onTriggerMomentum={() => send({ type: 'TRIGGER_MOMENTUM' })}
+            onTriggerSnipersMark={() => send({ type: 'TRIGGER_SNIPERS_MARK' })}
             onPrepStrike={sendPrepStrike}
             onUseComboMove={sendUseComboMove}
             onDuelistFinisher={sendDuelistFinisher}

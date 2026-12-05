@@ -22,6 +22,8 @@ from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle
 from app.engine.game.ai_goo import _goo_add_locked_floor_time
 from app.engine.game.buff_types.mage import use_scroll_empower, wand_empower_roll
 from app.engine.game.constants import SCROLL_EMPOWER_LEVEL_BONUS
+from app.engine.game.missile_weapons import identify_by_use, wear_on_hit
+from app.engine.game.sniper import SniperShot, apply_snipers_mark, roll_special
 from app.engine.game.wand_proc import wand_proc
 from app.engine.systems.ballistica import ballistica_trace
 from app.engine.systems.combat import _dispel_stealth, resolve_ranged_attack, resolve_zap
@@ -91,10 +93,12 @@ class RangedAttackMixin:
         return best if best is not None else (target.pos.x, target.pos.y)
 
     def perform_ranged_attack(self, player_id: str, item_id: str, target_x: int, target_y: int,
-                              target_entity_id: Optional[str] = None, wild_magic: bool = False) -> Optional[int]:
+                              target_entity_id: Optional[str] = None, wild_magic: bool = False,
+                              special: Optional[SniperShot] = None) -> Optional[int]:
         """`wild_magic`: a Wild Magic zap (SPD `WildMagic.zapWand`): the wand is
         assumed charged and only its own effect resolves -- no cooldown, charge
-        spend, identification or zap talents (the ability pays and times it)."""
+        spend, identification or zap talents (the ability pays and times it).
+        `special`: a Sniper's Mark shot of the Spirit Bow (SPD `sniperSpecial`)."""
         player = self.players.get(player_id)
         if not player or player.is_downed:
             return None
@@ -134,10 +138,12 @@ class RangedAttackMixin:
         if is_weapon:
             cooldown = item.attack_cooldown
         speed = furor_multiplier(player)
-        if isinstance(item, SpiritBow) and player.has_buff("natures_power"):
+        if isinstance(item, SpiritBow) and player.has_buff("natures_power") and special is None:
             from app.engine.game.huntress_armor_abilities import natures_power_bow_bonus
             speed += natures_power_bow_bonus(player)
         cooldown /= speed
+        if special is not None:
+            cooldown = 0.0
         # Shuriken.castDelay: instant while no ShurikenInstantTracker is up;
         # the instant throw starts a 20-turn tracker (1 less: it was instant).
         shuriken_instant = isinstance(item, Shuriken) and not player.has_buff("shuriken_instant_tracker")
@@ -206,6 +212,8 @@ class RangedAttackMixin:
                 )
         else:
             max_range = item.get_reach() if hasattr(item, "get_reach") else getattr(item, "range", 5)
+            if isinstance(item, MissileWeapon):
+                max_range += player.talents.fold("missile_projecting", 0)
             if dist > max_range:
                 return None
             if not self._is_in_los(player.pos, Position(x=target_x, y=target_y), floor_id=floor_id):
@@ -219,15 +227,10 @@ class RangedAttackMixin:
 
         target_entity = self._entity_at(floor, floor_id, target_x, target_y, player_id)
 
-        # Seer Shot (SpiritBow / thrown weapons): a shot landing on an empty
-        # cell reveals the 3x3 around it for 5*points turns (20-turn cooldown).
-        if (target_entity is None and (isinstance(item, (SpiritBow, MissileWeapon)))
-                and player.talent_info.level("seer_shot") > 0
-                and not player.has_buff("seer_shot_cooldown")):
-            pts = player.talent_info.level("seer_shot")
-            player.add_buff("revealed_area", duration=5.0 * pts, level=1,
-                            source_id=f"{floor_id}:{target_x},{target_y}")
-            player.add_buff("seer_shot_cooldown", duration=20.0, level=1)
+        if isinstance(item, SpiritBow):
+            player.talents.fire("on_bow_cast", self, (target_x, target_y), target_entity)
+        elif isinstance(item, MissileWeapon) and target_entity is None:
+            player.talents.fire("on_missile_landed", self, (target_x, target_y))
 
         # SPD Wand.tryToZap: zapping a CURSED wand never fires its normal
         # effect — it triggers a random CursedWand effect instead, and the
@@ -371,6 +374,8 @@ class RangedAttackMixin:
                     is_in_los=lambda a, b: self._is_in_los(a, b, floor_id=floor_id),
                     floor=floor,
                     game=self,
+                    damage_roll=roll_special(item, player, special, (target_x, target_y)) if special else None,
+                    sure_hit=special is not None and special.augment == "damage",
                 )
                 player.damage_min, player.damage_max = old_min, old_max
             if result["missed"]:
@@ -421,13 +426,10 @@ class RangedAttackMixin:
 
                 # Hero.attackProc (Sniper): a thrown weapon hit marks the target.
                 if (player.subclass_info.subclass == "sniper" and isinstance(item, MissileWeapon)
-                        and not isinstance(item, SpiritBow) and target_entity.is_alive):
-                    su = player.talent_info.level("shared_upgrades")
-                    level_bonus = min(2 * su, item.buffed_lvl()) if su > 0 else 0
-                    player.add_buff("snipers_mark", duration=4.0 + level_bonus, level=level_bonus,
-                                    source_id=target_entity.id)
+                        and target_entity.is_alive):
+                    apply_snipers_mark(player, target_entity, item)
 
-                if isinstance(item, SpiritBow) and player.has_buff("natures_power"):
+                if isinstance(item, SpiritBow) and player.has_buff("natures_power") and special is None:
                     from app.engine.game.huntress_armor_abilities import natures_power_bow_proc
                     natures_power_bow_proc(self, player, target_entity, floor)
 
@@ -490,6 +492,17 @@ class RangedAttackMixin:
             effective_wand._empower_bonus = 0
         elif not is_bow:
             removed = consume_backpack_item(player, item)
+            if isinstance(removed, MissileWeapon):
+                if removed is item:
+                    removed._parent = None
+                # MissileWeapon.rangedHit: only a hit wears the weapon down (and a
+                # worn-out one is gone); a miss leaves it whole where it lands.
+                if result.get("hit"):
+                    identify_by_use(self, player, removed)
+                    if not wear_on_hit(self, player, removed):
+                        removed = None
+                else:
+                    removed._parent = None
             # MissileWeapon.rangedHit: a weapon that hits sticks in the enemy
             # (PinCushion) and drops when it dies; otherwise it lands.
             if (removed is not None and isinstance(removed, MissileWeapon) and getattr(removed, "sticky", True)

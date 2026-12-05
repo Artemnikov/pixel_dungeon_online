@@ -90,7 +90,7 @@ def test_passive_stats_farsight_modifier():
     player.subclass_info.talent_info.talents[Talent.FARSIGHT] = 2
 
     eff_vd = player.talents.fold("view_distance", player.view_distance)
-    assert eff_vd == 10
+    assert eff_vd == 9
 
 
 def test_hearty_meal_eat_trigger():
@@ -111,5 +111,5 @@ def test_liquid_willpower_potion_trigger():
     player.hp = 100
     player.subclass_info.talent_info.talents[Talent.LIQUID_WILLPOWER] = 2
 
-    player.talents.fire("on_potion_used", game, None)
+    player.talents.fire("on_potion_used", game, None, (0, 0), 1.0)
     assert player.get_total_shield() == 10

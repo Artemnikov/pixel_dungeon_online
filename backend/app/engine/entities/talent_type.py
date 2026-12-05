@@ -63,6 +63,22 @@ HOOKS: Tuple[str, ...] = (
     "search_circular",
     "mob_notice_chance",
     "on_floor_entered",
+    "on_hero_act",
+    "on_cell_occupied",
+    "on_high_grass_trampled",
+    "on_plant_triggered",
+    "mind_vision_range",
+    "missile_id_speed",
+    "missile_instant_id",
+    "missile_uses",
+    "tipped_dart_uses",
+    "missile_adjacent_accuracy",
+    "missile_projecting",
+    "on_missile_hit",
+    "on_bow_cast",
+    "on_missile_landed",
+    "dew_shield_fraction",
+    "snipers_mark_level_bonus",
 )
 
 
@@ -124,6 +140,63 @@ class TalentType:
     def on_floor_entered(self, hero: Any, pts: int, game: Any, floor_id: int) -> None:
         """Fire: the hero arrived on `floor_id` (SPD GameScene.create)."""
 
+    def on_hero_act(self, hero: Any, pts: int, game: Any) -> None:
+        """Fire: the hero finished a turn's action (SPD Hero.act)."""
+
+    def on_cell_occupied(self, hero: Any, pts: int, game: Any, floor: Any) -> None:
+        """Fire: the hero stepped onto a cell, before it is pressed (SPD Level.occupyCell)."""
+
+    def on_high_grass_trampled(self, hero: Any, pts: int, floor: Any, pos: Any) -> None:
+        """Fire: `hero` trampled high grass at `pos` (SPD HighGrass.trample)."""
+
+    def on_plant_triggered(self, hero: Any, pts: int, floor: Any, pos: Any) -> None:
+        """Fire: a plant at `pos`, within `hero`'s sight, was triggered (SPD Plant.trigger)."""
+
+    def mind_vision_range(self, hero: Any, pts: int, value: int) -> int:
+        """Fold: how far the hero senses mobs through walls (SPD Level.updateFieldOfView)."""
+        return value
+
+    def missile_id_speed(self, hero: Any, pts: int, mult: float) -> float:
+        """Fold: how many uses a hit counts toward identifying a thrown weapon (SPD Talent.itemIDSpeedFactor)."""
+        return mult
+
+    def missile_instant_id(self, hero: Any, pts: int, value: bool) -> bool:
+        """Fold: whether a thrown weapon's hit identifies it at once (SPD MissileWeapon.proc)."""
+        return value
+
+    def missile_uses(self, hero: Any, pts: int, usages: float) -> float:
+        """Fold: how many uses a thrown weapon lasts (SPD MissileWeapon.durabilityPerUse)."""
+        return usages
+
+    def tipped_dart_uses(self, hero: Any, pts: int, per_use: float) -> float:
+        """Fold: the durability a tipped dart loses per use (SPD TippedDart.durabilityPerUse)."""
+        return per_use
+
+    def missile_adjacent_accuracy(self, hero: Any, pts: int, factor: float) -> float:
+        """Fold: a thrown weapon's accuracy factor against an adjacent foe (SPD MissileWeapon.adjacentAccFactor)."""
+        return factor
+
+    def missile_projecting(self, hero: Any, pts: int, bonus: int) -> int:
+        """Fold: extra Projecting range for a thrown weapon (SPD MissileWeapon.throwPos)."""
+        return bonus
+
+    def on_missile_hit(self, hero: Any, pts: int, game: Any, item: Any, defender: Any, hit: Any) -> None:
+        """Fire: a thrown weapon of the hero hit `defender` (SPD MissileWeapon.proc)."""
+
+    def on_bow_cast(self, hero: Any, pts: int, game: Any, cell: Any, target: Any) -> None:
+        """Fire: the hero shoots the Spirit Bow at `cell`, where `target` may stand (SPD SpiritArrow.cast)."""
+
+    def on_missile_landed(self, hero: Any, pts: int, game: Any, cell: Any) -> None:
+        """Fire: a thrown weapon landed on an empty `cell` (SPD MissileWeapon.onThrow)."""
+
+    def dew_shield_fraction(self, hero: Any, pts: int, value: float) -> float:
+        """Fold: the share of the hero's health Dewdrops can shield (SPD Dewdrop.consumeDew)."""
+        return value
+
+    def snipers_mark_level_bonus(self, hero: Any, pts: int, bonus: int, weapon: Any) -> int:
+        """Fold: the weapon levels a Sniper's Mark carries (SPD Hero.attackProc)."""
+        return bonus
+
     def on_artifact_used(self, hero: Any, pts: int, game: Any) -> None:
         """Fire: an artifact's active ability was used (SPD Talent.onArtifactUsed)."""
 
@@ -139,8 +212,9 @@ class TalentType:
         """Fold: the chance a sleeping mob `distance` away notices the hero (SPD Mob.Sleeping.act)."""
         return chance
 
-    def on_potion_used(self, hero: Any, pts: int, game: Any, potion_item: Any) -> None:
-        """Fire: the hero drank `potion_item` (SPD Talent.onPotionUsed)."""
+    def on_potion_used(self, hero: Any, pts: int, game: Any, potion_item: Any, cell: Any, factor: float) -> None:
+        """Fire: the hero drank (or threw, shattering at `cell`) `potion_item`; `factor` is its
+        talent factor (SPD Talent.onPotionUsed)."""
 
     def on_kill(self, hero: Any, pts: int, game: Any, target: Any, floor_id: int) -> None:
         """Fire: the hero killed `target` on `floor_id`."""
@@ -162,8 +236,10 @@ class TalentType:
         """Fold: the armor charge an ability costs (SPD ArmorAbility.chargeUse)."""
         return value
 
-    def on_attack_proc(self, hero: Any, pts: int, dmg: int, enemy: Any, surprise: bool = False) -> int:
-        """Fold: the damage of a hero attack after armor (SPD Talent.onAttackProc); `surprise` says the foe was surprised."""
+    def on_attack_proc(self, hero: Any, pts: int, dmg: int, enemy: Any, surprise: bool = False,
+                       missile: bool = False) -> int:
+        """Fold: the damage of a hero attack after armor (SPD Talent.onAttackProc); `surprise` says the foe
+        was surprised, `missile` that the attack used a missile weapon."""
         return dmg
 
     def on_item_thrown(self, hero: Any, pts: int, game: Any, item: Any, target: Any) -> None:

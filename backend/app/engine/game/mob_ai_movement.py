@@ -127,9 +127,6 @@ class MobAIMovementMixin:
                 target_player = None
             else:
                 stealth = target_player.get_stealth()
-                subclass_info = getattr(target_player, "subclass_info", None)
-                if subclass_info:
-                    stealth += subclass_info.talent_info.level("heightened_senses") * 2
                 detect_chance = 1.0 / max(0.01, dist / 2 + stealth)
                 if random.random() >= detect_chance:
                     target_player = None

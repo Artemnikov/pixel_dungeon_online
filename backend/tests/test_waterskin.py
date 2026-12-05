@@ -93,5 +93,5 @@ def test_shielding_dew_grants_shield_with_excess_drops():
 
     g.execute_item_action("p1", "ws1", Action.DRINK)
 
-    shield = p.get_shield("dew")
+    shield = p.get_shield("barrier")
     assert shield is not None and shield.amount > 0

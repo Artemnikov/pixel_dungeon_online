@@ -154,6 +154,10 @@ class TriggerMomentum(_ClientMessageBase):
     type: Literal["TRIGGER_MOMENTUM"]
 
 
+class TriggerSnipersMark(_ClientMessageBase):
+    type: Literal["TRIGGER_SNIPERS_MARK"]
+
+
 class PreparationStrike(_ClientMessageBase):
     type: Literal["PREPARATION_STRIKE"]
     target_x: int
@@ -459,6 +463,7 @@ ClientMessage = Annotated[
         UseArmorAbility,
         TriggerBerserk,
         TriggerMomentum,
+        TriggerSnipersMark,
         PreparationStrike,
         DuelistFinisher,
         UseWeaponAbility,

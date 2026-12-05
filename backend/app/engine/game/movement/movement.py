@@ -266,6 +266,8 @@ class MovementMixin:
         self._handle_door_transition(entity, floor, floor_id, old_x, old_y)
         break_stationary_plant_buffs(entity)
         self._invalidate_fov_cache()
+        if isinstance(entity, Player):
+            entity.talents.fire("on_cell_occupied", self, floor)
         self._process_cell_press(floor, entity, floor_id)
 
         if isinstance(entity, Player):
@@ -303,7 +305,7 @@ class MovementMixin:
             self.add_event("MOVE_RESULT", res_data, player_id=entity_id)
 
     def _process_cell_press(self, floor, entity, floor_id: int) -> dict:
-        result = press_cell(floor, (entity.pos.x, entity.pos.y), entity)
+        result = press_cell(floor, (entity.pos.x, entity.pos.y), entity, game=self)
         if result["tile_changed"]:
             self.add_event("MAP_PATCH", {"tiles": [{"x": entity.pos.x, "y": entity.pos.y, "tile": floor.grid[entity.pos.y][entity.pos.x]}]}, floor_id=floor_id)
             self.add_event("PLAY_SOUND", {"sound": "STEP_GRASS", "x": entity.pos.x, "y": entity.pos.y}, floor_id=floor_id, source_player_id=entity.id if isinstance(entity, Player) else None)

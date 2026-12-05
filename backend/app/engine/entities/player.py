@@ -726,6 +726,16 @@ class Player(Entity):
 
     @computed_field
     @property
+    def snipers_mark_action(self) -> Optional[str]:
+        """The special shot a Sniper's Mark offers, by the Spirit Bow's augment (SPD `SnipersMark.actionName`)."""
+        from app.engine.game.sniper import spirit_bow
+        bow = spirit_bow(self) if self.buffs.get("snipers_mark") is not None else None
+        if bow is None:
+            return None
+        return {"speed": "volley", "damage": "sniper"}.get(bow.augment, "snapshot")
+
+    @computed_field
+    @property
     def combo_count(self) -> int:
         """The Gladiator's running combo (SPD `Combo.getComboCount`)."""
         buff = self.buffs.get("combo")

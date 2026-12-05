@@ -25,7 +25,10 @@ from app.engine.game.buff_types.warrior import (
     lethal_defense,
     start_berserking,
 )
-from app.engine.game.constants import COMBO_MIN_TIME, COMBO_MOVE_COUNTS, NOURISHED_DURATION_PER_ENERGY, TIME_TO_ABILITY
+from app.engine.game.constants import (
+    COMBO_MIN_TIME, COMBO_MOVE_COUNTS, NOURISHED_DURATION_PER_ENERGY, POTION_TALENT_CHANCE, POTION_TALENT_FACTOR_DOUBLE,
+    TIME_TO_ABILITY,
+)
 from app.engine.systems.combat import _dispel_stealth
 
 class TalentsMixin:
@@ -497,8 +500,13 @@ class TalentsMixin:
 
         player.talents.fire("on_food_eaten", self, food_item)
 
-    def on_potion_drunk(self, player: Player, potion_item) -> None:
-        player.talents.fire("on_potion_used", self, potion_item)
+    def on_potion_drunk(self, player: Player, potion_item, cell=None) -> None:
+        """SPD Potion.apply / shatter: `Talent.onPotionUsed(hero, cell, talentFactor)`."""
+        effect = getattr(potion_item, "effect", "")
+        if random.random() >= POTION_TALENT_CHANCE.get(effect, 1.0):
+            return
+        factor = 2.0 if effect in POTION_TALENT_FACTOR_DOUBLE else 1.0
+        player.talents.fire("on_potion_used", self, potion_item, cell or (player.pos.x, player.pos.y), factor)
 
     def on_kill(self, player: Player, target, floor_mobs: dict, floor_id: int) -> None:
         player.kills_count += 1

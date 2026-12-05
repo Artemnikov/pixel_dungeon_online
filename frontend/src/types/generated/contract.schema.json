@@ -19676,6 +19676,18 @@
           "readOnly": true,
           "type": "integer"
         },
+        "snipers_mark_action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The special shot a Sniper's Mark offers, by the Spirit Bow's augment (SPD `SnipersMark.actionName`).",
+          "readOnly": true
+        },
         "combo_count": {
           "description": "The Gladiator's running combo (SPD `Combo.getComboCount`).",
           "readOnly": true,
@@ -22372,6 +22384,7 @@
         "berserk_power",
         "prep_turns",
         "momentum_stacks",
+        "snipers_mark_action",
         "combo_count",
         "inventory",
         "equipped_weapon",

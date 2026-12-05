@@ -6,7 +6,7 @@ import uuid as _uuid
 import random as _random
 from typing import Annotated, ClassVar, Literal, Optional, List, Dict, Tuple, Union
 
-from pydantic import BaseModel, Field, computed_field, model_validator, SerializeAsAny
+from pydantic import BaseModel, Field, PrivateAttr, computed_field, model_validator, SerializeAsAny
 
 from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent
@@ -15,7 +15,9 @@ from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.wands import Wand
 from app.engine.entities.items.broken_seal import BrokenSeal
-from app.engine.game.constants import ARMOR_GLYPH_LOSS_START
+from app.engine.game.constants import (
+    ARMOR_GLYPH_LOSS_START, MISSILE_BASE_USES, MISSILE_DEFAULT_BASE_USES, MISSILE_MAX_DURABILITY, MISSILE_USES_TO_ID,
+)
 from app.engine.entities.base import _tiered_value, _charm_value
 
 
@@ -384,7 +386,40 @@ class MissileWeapon(KindOfWeapon):
     stackable: ClassVar[bool] = True
     # SPD MissileWeapon.sticky: hits stick in the enemy (PinCushion).
     sticky: ClassVar[bool] = True
+    # SPD TippedDart (Durable Tips): no tipped darts exist in the remake yet.
+    tipped: ClassVar[bool] = False
     DESC: ClassVar[str] = "A thrown weapon. Hurl it at an enemy from afar."
+    # SPD MissileWeapon.durability / usesToID: a stack wears out one weapon at a time.
+    durability: float = Field(default=MISSILE_MAX_DURABILITY, exclude=True)
+    uses_to_id: int = Field(default=MISSILE_USES_TO_ID, exclude=True)
+    uses_left_to_id: float = Field(default=float(MISSILE_USES_TO_ID), exclude=True)
+    available_uses_to_id: float = Field(default=MISSILE_USES_TO_ID / 2, exclude=True)
+    _parent: Optional["MissileWeapon"] = PrivateAttr(default=None)
+
+    def base_uses(self) -> float:
+        return MISSILE_BASE_USES.get(self.name, MISSILE_DEFAULT_BASE_USES)
+
+    def split(self, amount: int) -> Optional["MissileWeapon"]:
+        """SPD MissileWeapon.split: the weapon peeled off is whole, and wears down the stack it left."""
+        self._parent = None
+        clone = super().split(amount)
+        if clone is not None:
+            clone.durability = MISSILE_MAX_DURABILITY
+            clone._parent = self
+        return clone
+
+    def merge(self, other: "MissileWeapon") -> "MissileWeapon":
+        """SPD MissileWeapon.merge: durabilities add up, a worn-out weapon leaves the stack."""
+        super().merge(other)
+        self.durability += other.durability - MISSILE_MAX_DURABILITY
+        while self.durability <= 0:
+            self.quantity -= 1
+            self.durability += MISSILE_MAX_DURABILITY
+        self.level_known = self.level_known or other.level_known
+        self.cursed_known = self.cursed_known or other.cursed_known
+        if not self.enchantment and other.enchantment:
+            self.enchantment = other.enchantment
+        return self
 
     def default_action(self) -> Optional[str]:
         return Action.THROW

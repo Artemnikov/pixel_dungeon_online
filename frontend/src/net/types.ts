@@ -206,6 +206,7 @@ export interface MyStats {
   invisible?: number;
   prepTurns?: number;
   momentumStacks?: number;
+  snipersMarkAction?: string | null;
   comboCount?: number;
   weaponCharge?: number;
   maxWeaponCharges?: number;

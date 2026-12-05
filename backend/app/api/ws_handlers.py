@@ -289,6 +289,13 @@ def handle_trigger_momentum(
     game.trigger_momentum(player_id)
 
 
+@dispatcher.register(msg.TriggerSnipersMark)
+def handle_trigger_snipers_mark(
+    game: GameInstance, player_id: str, message: msg.TriggerSnipersMark
+):
+    game.trigger_snipers_mark(player_id)
+
+
 @dispatcher.register(msg.PreparationStrike)
 def handle_preparation_strike(
     game: GameInstance, player_id: str, message: msg.PreparationStrike

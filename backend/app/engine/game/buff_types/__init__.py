@@ -2,4 +2,4 @@
 #
 """SPD buff classes, registered into `entities.buff_type` on import."""
 
-from app.engine.game.buff_types import lifecycle, expiry, imbues, damage, speed, turns, combat, strikes, dot, warrior, mage, rogue, artifacts  # noqa: F401
+from app.engine.game.buff_types import lifecycle, expiry, imbues, damage, speed, turns, combat, strikes, dot, warrior, mage, rogue, huntress, artifacts  # noqa: F401

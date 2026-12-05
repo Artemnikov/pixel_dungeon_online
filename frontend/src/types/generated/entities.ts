@@ -141,6 +141,10 @@ export interface Player {
    */
   momentum_stacks: number;
   /**
+   * The special shot a Sniper's Mark offers, by the Spirit Bow's augment (SPD `SnipersMark.actionName`).
+   */
+  snipers_mark_action: string | null;
+  /**
    * The Gladiator's running combo (SPD `Combo.getComboCount`).
    */
   combo_count: number;

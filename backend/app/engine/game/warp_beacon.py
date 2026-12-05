@@ -153,7 +153,7 @@ class WarpBeaconArmorAbility(MageArmorAbility):
         game.add_event("TELEPORT", {"player": player.id, "from_x": from_x, "from_y": from_y, "x": x, "y": y},
                        floor_id=floor.floor_id)
         from app.engine.game.terrain_effects import press_cell
-        press_cell(floor, (x, y), player)
+        press_cell(floor, (x, y), player, game=game)
         game._trigger_trap_if_needed(floor, player, floor.floor_id)
 
     def _char_at(self, game: Any, floor, player: Player, x: int, y: int):

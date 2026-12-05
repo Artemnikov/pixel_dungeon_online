@@ -1880,6 +1880,7 @@ export type ClientMessage =
   | { type: 'RAT_KING_CROWN_CHOICE'; npc_id: string; accept: boolean }
   | { type: 'TRIGGER_BERSERK' }
   | { type: 'TRIGGER_MOMENTUM' }
+  | { type: 'TRIGGER_SNIPERS_MARK' }
   | { type: 'PREPARATION_STRIKE'; target_x: number; target_y: number }
   | { type: 'CHOOSE_IMBUE_WAND'; staff_id: string; wand_id: string }
   | { type: 'CHOOSE_SEAL_ARMOR'; seal_id: string; armor_id: string }

@@ -3,11 +3,11 @@ import time
 from typing import Callable, Optional, TYPE_CHECKING
 
 from app.engine.entities.buffs import buff_hooks, fold_buffs
-from app.engine.entities.items.equip import MissileWeapon, Staff
+from app.engine.entities.items.equip import MissileWeapon, SpiritBow, Staff
 from app.engine.entities.talent_enum import Subclass
 from app.engine.game.ascension import asc_mod
 from app.engine.game.constants import (
-    FURY_MULT_PRIORITY, STAFF_MELEE_WAND_CHARGE,
+    FURY_MULT_PRIORITY, MISSILE_ADJACENT_ACCURACY, MISSILE_DISTANT_ACCURACY, STAFF_MELEE_WAND_CHARGE,
 )
 
 if TYPE_CHECKING:
@@ -57,7 +57,6 @@ _UNAWARE_AI_STATES = ("idle", "sleeping", "wandering", "passive")
 
 # Post-DR/accuracy multipliers, named so balance tuning doesn't require
 # hunting through resolve_*_attack for a bare literal.
-POINT_BLANK_BONUS_PER_LEVEL = 0.25          # huntress T3: ranged dmg bonus at close range
 FURY_DAMAGE_MULTIPLIER = 1.5
 VULNERABLE_DAMAGE_MULTIPLIER = 1.33
 DEGRADE_DAMAGE_MULTIPLIER = 0.85
@@ -173,31 +172,7 @@ def _knocked_out(attacker: "Entity", defender: "Entity", ko_hooks) -> bool:
 
 def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False) -> int:
     """Apply talent-based post-DR damage modifiers."""
-    ti = getattr(attacker, "talent_info", None)
-    if ti is None:
-        return effective
-
-    effective = attacker.talents.fold("on_attack_proc", effective, defender, result.get("surprise", False))
-
-    # Followup Strike (Talent.onAttackProc): a thrown/ranged hit marks the
-    # enemy for 5 turns; the next melee hit on it deals +1+points.
-    fs = ti.level("followup_strike")
-    if fs > 0 and defender is not None and defender.is_alive and getattr(defender, "faction", None) != attacker.faction:
-        if is_ranged:
-            attacker.add_buff("followup_strike_tracker", duration=5.0, level=1, source_id=defender.id)
-        else:
-            tracker = attacker.get_buff("followup_strike_tracker")
-            if tracker is not None and tracker.source_id == defender.id:
-                effective += 1 + fs
-                attacker.remove_buff("followup_strike_tracker")
-
-    # Point Blank (huntress T3): extra ranged damage at close range
-    if is_ranged:
-        pb = ti.level("point_blank")
-        if pb > 0:
-            effective = int(effective * (1.0 + pb * POINT_BLANK_BONUS_PER_LEVEL))
-
-    return effective
+    return attacker.talents.fold("on_attack_proc", effective, defender, result.get("surprise", False), is_ranged)
 
 
 def _mob_defense_procs(defender: "Entity", attacker: "Entity", damage: int, game) -> None:
@@ -700,6 +675,15 @@ def resolve_zap(
     return result
 
 
+def _missile_accuracy_factor(attacker: "Entity", defender: "Entity", item) -> float:
+    """`MissileWeapon.accuracyFactor`: clumsy up close, better at range."""
+    if not isinstance(item, (MissileWeapon, SpiritBow)):
+        return 1.0
+    if max(abs(attacker.pos.x - defender.pos.x), abs(attacker.pos.y - defender.pos.y)) > 1:
+        return MISSILE_DISTANT_ACCURACY
+    return attacker.talents.fold("missile_adjacent_accuracy", MISSILE_ADJACENT_ACCURACY)
+
+
 def resolve_ranged_attack(
     attacker: "Entity",
     defender: "Entity",
@@ -712,8 +696,10 @@ def resolve_ranged_attack(
     add_event=None,
     game=None,
     damage_roll: Optional[int] = None,
+    sure_hit: bool = False,
 ) -> dict:
-    """`damage_roll` replaces the attacker's own damage roll."""
+    """`damage_roll` replaces the attacker's own damage roll; `sure_hit` is an
+    accuracy no evasion can beat (a Sniper's damage special)."""
     result = {
         "hit": False,
         "damage": 0,
@@ -735,12 +721,12 @@ def resolve_ranged_attack(
     elif _is_surprise_attack(attacker, defender, is_in_los, weapon=item):
         result["surprise"] = True
         result["hit"] = True
-    elif getattr(attacker, "is_admin", False):
+    elif getattr(attacker, "is_admin", False) or sure_hit:
         result["hit"] = True
     else:
         attack_skill = fold_buffs(attacker, "accuracy", attacker.attack_skill, True)
         def_ev = fold_buffs(defender, "evasion", defender.get_effective_defense_skill(), True)
-        acc_mult = getattr(item, "acc_factor", 1.0)
+        acc_mult = getattr(item, "acc_factor", 1.0) * _missile_accuracy_factor(attacker, defender, item)
         acu_roll = random.random() * attack_skill * acc_mult * asc_mod(attacker)
         def_roll = random.random() * def_ev * asc_mod(defender)
         if acu_roll < def_roll:
@@ -806,6 +792,11 @@ def resolve_ranged_attack(
     _check_kinetic(attacker, raw_damage, defender, hp_before)
 
     add_event_fn = add_event or (getattr(game, "add_event", None) if game is not None else None)
+    if actual_damage > 0 and isinstance(item, MissileWeapon):
+        attacker.talents.fire("on_missile_hit", game, item, defender, {
+            "raw_damage": raw_damage, "actual_damage": actual_damage, "hp_before": hp_before, "result": result,
+            "floor_mobs": floor_mobs, "tile_x": tile_x, "tile_y": tile_y, "floor": floor, "add_event": add_event_fn,
+        })
     if hasattr(attacker, "attack_proc") and actual_damage > 0:
         if game is not None:
             game.run_attack_proc(attacker, defender, floor)

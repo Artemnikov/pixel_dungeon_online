@@ -1,0 +1,96 @@
+# Copyright (C) 2026 ArtemNikov
+#
+"""Thrown weapons wearing out and being identified by use (SPD
+`MissileWeapon.durabilityPerUse`, `decrementDurability`, `proc`, `Weapon.proc`)."""
+
+import math
+
+from app.engine.game.constants import (
+    MISSILE_DURABILITY_EPSILON,
+    MISSILE_MAX_DURABILITY,
+    MISSILE_UNBREAKABLE_USES,
+    MISSILE_USES_LEVEL_FACTOR,
+)
+
+_AUGMENT_DELAY = {"speed": 2.0 / 3.0, "damage": 5.0 / 3.0}
+
+
+def _round(value: float) -> int:
+    return math.floor(value + 0.5)
+
+
+def durability_per_use(item, hero) -> float:
+    """`MissileWeapon.durabilityPerUse()`: 0 for a set that lasts forever."""
+    from app.engine.entities.rings import ring_bonus
+
+    usages = item.base_uses() * MISSILE_USES_LEVEL_FACTOR ** item.level
+    usages = hero.talents.fold("missile_uses", usages)
+    usages /= _AUGMENT_DELAY.get(item.augment, 1.0)
+    usages *= 1.2 ** ring_bonus(hero, "aim")
+    if usages >= MISSILE_UNBREAKABLE_USES:
+        return 0.0
+    per_use = MISSILE_MAX_DURABILITY / _round(usages) + MISSILE_DURABILITY_EPSILON
+    if item.tipped:
+        per_use = hero.talents.fold("tipped_dart_uses", per_use)
+    return per_use
+
+
+def wear_on_hit(game, hero, item) -> bool:
+    """`MissileWeapon.decrementDurability`: a hit wears the stack the weapon was
+    thrown from (or the weapon itself); returns whether the weapon survived."""
+    parent = item._parent
+    if parent is not None:
+        per_use = durability_per_use(parent, hero)
+        if parent.durability <= per_use:
+            item.durability = 0.0
+            parent.durability = MISSILE_MAX_DURABILITY
+            if per_use < MISSILE_MAX_DURABILITY:
+                _message(game, hero, "One of your thrown weapons has broken.", "negative")
+        else:
+            parent.durability -= per_use
+            if 0 < parent.durability <= per_use:
+                _message(game, hero, "Your thrown weapon is about to break.", "warning")
+        item._parent = None
+    else:
+        per_use = durability_per_use(item, hero)
+        item.durability -= per_use
+        if 0 < item.durability <= per_use:
+            _message(game, hero, "Your thrown weapon is about to break.", "warning")
+        elif per_use < MISSILE_MAX_DURABILITY and item.durability <= 0:
+            _message(game, hero, "One of your thrown weapons has broken.", "negative")
+    return item.durability > 0
+
+
+def identify_by_use(game, hero, item) -> None:
+    """`MissileWeapon.proc` / `Weapon.proc`: a hit counts toward identifying the
+    thrown weapon, and its stack (`parent`)."""
+    parent = item._parent
+    item.cursed_known = True
+    if parent is not None:
+        parent.cursed_known = True
+    if hero.talents.fold("missile_instant_id", False):
+        item.uses_left_to_id = min(item.uses_left_to_id, 0.0)
+        item.available_uses_to_id = max(item.uses_left_to_id, 0.0)
+    last_shot = (parent is None and item.durability <= durability_per_use(item, hero))
+    if not last_shot and not item.level_known:
+        uses = min(item.available_uses_to_id, hero.talents.fold("missile_id_speed", 1.0))
+        item.available_uses_to_id -= uses
+        item.uses_left_to_id -= uses
+        if item.uses_left_to_id <= 0:
+            item.level_known = True
+            item.cursed_known = True
+            _message(game, hero, "You are now familiar enough with your thrown weapon to identify it.", "positive")
+    if parent is not None and parent.uses_left_to_id > item.uses_left_to_id:
+        diff = parent.uses_left_to_id - item.uses_left_to_id
+        parent.uses_left_to_id -= diff
+        parent.available_uses_to_id -= diff
+        if item.uses_left_to_id <= 0:
+            parent.level_known = True
+            parent.cursed_known = True
+    elif parent is not None and item.level_known and item.cursed_known and not parent.level_known:
+        parent.level_known = True
+        parent.cursed_known = True
+
+
+def _message(game, hero, text: str, color: str) -> None:
+    game.add_event("MESSAGE", {"text": text, "color": color}, player_id=hero.id)

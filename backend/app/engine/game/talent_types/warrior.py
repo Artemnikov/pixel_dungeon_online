@@ -70,7 +70,7 @@ class ProvokedAnger(TalentType):
     def on_shield_broken(self, hero, pts):
         add_buff(hero.buffs, "provoked_anger_tracker", duration=PROVOKED_ANGER_DURATION, level=1)
 
-    def on_attack_proc(self, hero, pts, dmg, enemy, surprise=False):
+    def on_attack_proc(self, hero, pts, dmg, enemy, surprise=False, missile=False):
         if remove_buff(hero.buffs, "provoked_anger_tracker") is not None:
             return dmg + 1 + 2 * pts
         return dmg
@@ -137,7 +137,7 @@ class LiquidWillpower(TalentType):
     key = Talent.LIQUID_WILLPOWER
     hook_priority = {"on_potion_used": 0}
 
-    def on_potion_used(self, hero, pts, game, potion_item):
+    def on_potion_used(self, hero, pts, game, potion_item, cell, factor):
         shield = java_round(
             hero.get_total_max_hp() * (LIQUID_WILLPOWER_BASE_RATIO + LIQUID_WILLPOWER_RATIO_PER_LEVEL * pts)
         )

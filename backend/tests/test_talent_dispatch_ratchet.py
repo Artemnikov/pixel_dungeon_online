@@ -13,7 +13,6 @@ EXCLUDED = (
     "engine/game/talent_types/",
 )
 ALLOWED = {
-    "engine/entities/items/actions.py": 1,
     "engine/entities/items/artifacts.py": 2,
     "engine/entities/mobs/transmog_rat.py": 1,
     "engine/entities/player.py": 6,
@@ -31,13 +30,12 @@ ALLOWED = {
     "engine/game/huntress_armor_abilities.py": 4,
     "engine/game/mage_ability_base.py": 1,
     "engine/game/mob_ai_movement.py": 1,
-    "engine/game/movement/chest.py": 1,
-    "engine/game/movement/ranged.py": 4,
+    "engine/game/movement/ranged.py": 1,
     "engine/game/ratmogrify.py": 4,
     "engine/game/rogue_armor_abilities.py": 1,
     "engine/game/serialization.py": 1,
     "engine/game/talents.py": 4,
-    "engine/game/tick_steps.py": 2,
+    "engine/game/tick_steps.py": 1,
     "engine/game/warrior_armor_abilities.py": 1,
 }
 

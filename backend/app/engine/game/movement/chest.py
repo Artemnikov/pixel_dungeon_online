@@ -18,6 +18,7 @@ from app.engine.entities.mobs import CrystalMimic, EbonyMimic, GoldenMimic, Mimi
 from app.engine.entities.player import Player
 from app.engine.entities.scroll_actions import _apply_identify, _apply_remove_curse
 from app.engine.game.constants import KEY_TIME_TO_UNLOCK, MAX_FLOOR_ID
+from app.engine.game.dew import consume_dew
 
 
 class ChestMixin:
@@ -130,27 +131,10 @@ class ChestMixin:
             self.add_event("COLLECT_DEW", {"player": player.id, "item": waterskin.id}, floor_id=floor_id)
             return True
 
-        max_hp = player.get_total_max_hp()
-        effect = round(max_hp * 0.05 * dew.quantity)
-        heal = min(max_hp - player.hp, effect)
-
-        shield = 0
-        shielding_dew = player.talent_info.level("shielding_dew")
-        if shielding_dew > 0:
-            max_shield = round(max_hp * 0.2 * shielding_dew)
-            cur_shield = player.get_shield("dew").amount if player.get_shield("dew") else 0
-            shield = min(effect - heal, max_shield - cur_shield)
-
         tile = floor.grid[player.pos.y][player.pos.x]
         force = tile in (TileType.STAIRS_UP, TileType.STAIRS_DOWN)
-        if heal <= 0 and shield <= 0 and not force:
+        if not consume_dew(self, player, dew.quantity, force):
             return False  # already full: leave the drop on the ground
-
-        if heal > 0:
-            player.hp += heal
-            self.add_event("HEAL", {"target": player.id, "amount": heal, "x": player.pos.x, "y": player.pos.y}, floor_id=floor_id)
-        if shield > 0:
-            player.add_shield("dew", shield, priority=0)
         del floor.items[item_id]
         self.add_event("PLAY_SOUND", {"sound": "DEWDROP"}, floor_id=floor_id, source_player_id=player.id)
         return True

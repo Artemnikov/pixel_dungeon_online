@@ -12,7 +12,6 @@ before dispatch, so handlers can assume the action is legal for the item.
 
 Scroll-specific handlers live in scroll_actions.py.
 """
-import math
 import random
 import time
 from typing import Callable, Dict, Optional
@@ -112,42 +111,13 @@ def action_drop(game, player, item, tx=None, ty=None) -> None:
 
 
 def action_drink_waterskin(game, player, item, tx=None, ty=None) -> None:
-    # Mirrors SPD's Waterskin.execute(AC_DRINK): each drop is worth 5% of max HP,
-    # drunk instantly (not a gradual heal like potions). Shielding Dew (Warden T2)
-    # also tops up a "dew" shield, consuming extra drops to do so.
-    max_hp = player.get_total_max_hp()
-    missing_pct = 1.0 - (player.hp / max_hp if max_hp else 1.0)
-    drops_needed = missing_pct / 0.05
-
-    shielding_dew = player.talent_info.level("shielding_dew")
-    shield_drops = 0.0
-    if shielding_dew > 0:
-        max_shield = round(max_hp * 0.2 * shielding_dew)
-        cur_shield = player.get_shield("dew").amount if player.get_shield("dew") else 0
-        if max_shield > 0:
-            missing_shield_pct = (1 - cur_shield / max_shield) * 0.2 * shielding_dew
-            if missing_shield_pct > 0:
-                shield_drops = missing_shield_pct / 0.05
-
-    drops_to_consume = math.ceil(drops_needed + shield_drops - 0.01)
-    drops_to_consume = max(1, min(drops_to_consume, item.volume))
-
-    heal_drops = drops_to_consume
-    shield_amount = 0
-    if shielding_dew > 0 and drops_needed < drops_to_consume:
-        # excess drops (beyond what's needed to fill HP) go to shielding
-        heal_drops = max(0, math.ceil(drops_needed - 0.01))
-        shield_amount = round((drops_to_consume - heal_drops) * 0.05 * max_hp)
-
-    heal = round(heal_drops * 0.05 * max_hp)
-    if heal > 0:
-        player.hp = min(max_hp, player.hp + heal)
-        game.add_event("HEAL", {"target": player.id, "amount": heal, "x": player.pos.x, "y": player.pos.y}, floor_id=player.floor_id)
-    if shield_amount > 0:
-        player.add_shield("dew", shield_amount, priority=0)
-
-    item.volume -= drops_to_consume
-    game.emit_drink(player, "waterskin")
+    # SPD Waterskin.execute(AC_DRINK): drink as many drops as it takes to
+    # heal (and, with Shielding Dew, shield) the hero, all at once.
+    from app.engine.game.dew import consume_dew, drops_to_drink
+    drops = drops_to_drink(player, item.volume)
+    if consume_dew(game, player, drops, True):
+        item.volume -= drops
+        game.emit_drink(player, "waterskin")
 
 
 def action_drink(game, player, item, tx=None, ty=None) -> None:
@@ -267,7 +237,7 @@ def _resolve_seed_placement(game, player, seed: Seed, x: int, y: int, play_sound
 
             if target_entity is not None and (x, y) in floor.plants:
                 plant_obj = floor.plants[(x, y)]
-                _trigger_plant_effect(floor, (x, y), plant_obj, target_entity)
+                _trigger_plant_effect(floor, (x, y), plant_obj, target_entity, game=game)
                 floor.plants.pop((x, y), None)
                 game.add_event("PLAY_SOUND", {"sound": "PLANT_TRIGGER", "x": x, "y": y}, floor_id=player.floor_id)
                 if isinstance(target_entity, Player) and getattr(target_entity, "pending_ascend", False):
@@ -387,7 +357,7 @@ def _action_throw_potion(game, player, item, tx: int, ty: int) -> None:
         return
 
     _proc_improvised_projectiles(game, player, single_potion, game._entity_at(floor, player.floor_id, lx, ly, exclude_id=player.id))
-    game.on_potion_drunk(player, single_potion)
+    game.on_potion_drunk(player, single_potion, (lx, ly))
     game.identify_kind(single_potion, player)
     game.trigger_trap_at(floor, lx, ly, player.floor_id)
 
@@ -437,7 +407,7 @@ def _action_throw_regular_item(game, player, item, tx: int, ty: int) -> None:
             game.add_event("PLAY_SOUND", {"sound": "DOOR_OPEN", "x": lx, "y": ly}, floor_id=player.floor_id)
             game.add_event("MAP_PATCH", {"tiles": [{"x": lx, "y": ly, "tile": TileType.OPEN_DOOR}]}, floor_id=player.floor_id)
 
-        press_cell(floor, (lx, ly), target_entity)
+        press_cell(floor, (lx, ly), target_entity, game=game)
         game.trigger_trap_at(floor, lx, ly, player.floor_id)
         _floor_drop(game, player, single_item, lx, ly)
         game.add_event("DROP", {"player": player.id, "item": single_item.id, "item_name": single_item.name, "item_kind": single_item.kind, "item_type": single_item.type}, floor_id=player.floor_id)

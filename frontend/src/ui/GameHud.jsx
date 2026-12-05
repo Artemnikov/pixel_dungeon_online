@@ -5,6 +5,7 @@ import WndBag from './WndBag';
 import AbilityButton from './AbilityButton';
 import BerserkButton from './BerserkButton';
 import MomentumButton from './MomentumButton';
+import SnipersMarkButton from './SnipersMarkButton';
 import PrepStrikeButton from './PrepStrikeButton';
 import ComboDisplay from './ComboDisplay';
 import DuelistFinisherButton from './DuelistFinisherButton';
@@ -17,7 +18,7 @@ function GameHud({
   assetImages,
   onSearch, onInventory, onQuickBag, onSwap,
   onSlotClick, onSlotDoubleClick, onSlotLongPress, onSlotContextMenu,
-  onUseAbility, onTriggerBerserk, onTriggerMomentum, onPrepStrike, onUseComboMove,
+  onUseAbility, onTriggerBerserk, onTriggerMomentum, onTriggerSnipersMark, onPrepStrike, onUseComboMove,
   onDuelistFinisher,
   onOpenItem, onContextMenu, onDefaultAction,
   onCloseInventory,
@@ -67,6 +68,10 @@ function GameHud({
         subclass={myStats.subclass}
         momentumStacks={myStats.momentumStacks || 0}
         onTriggerMomentum={onTriggerMomentum}
+      />
+      <SnipersMarkButton
+        action={myStats.snipersMarkAction}
+        onTriggerSnipersMark={onTriggerSnipersMark}
       />
       <ComboDisplay
         subclass={myStats.subclass}

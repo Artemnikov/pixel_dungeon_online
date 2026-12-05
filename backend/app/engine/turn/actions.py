@@ -284,6 +284,21 @@ def _build_use_weapon_ability(game, player, message):
     )
 
 
+def _build_trigger_snipers_mark(game, player, message):
+    """The Spirit Bow's special shot costs what its augment says (SPD `SpiritBow.baseDelay`)."""
+    from app.engine.game.sniper import special_delay, spirit_bow
+    bow = spirit_bow(player)
+    if bow is None:
+        return None
+    return TurnAction(
+        special_delay(player, bow.augment),
+        lambda g, p, m: g.trigger_snipers_mark(p.id),
+        "SNIPERS_MARK",
+        message,
+        True,
+    )
+
+
 def _build_equip(game, player, message):
     item = player.belongings.get_item(message.item_id)
     cost = _equip_cost(player, item)
@@ -435,6 +450,7 @@ _BUILDERS: Dict[str, Builder] = {
     ),
     _msg_type(msg.TriggerBerserk): _free(lambda g, p, m: g.trigger_berserk(p.id), "BERSERK"),
     _msg_type(msg.TriggerMomentum): _free(lambda g, p, m: g.trigger_momentum(p.id), "MOMENTUM"),
+    _msg_type(msg.TriggerSnipersMark): _build_trigger_snipers_mark,
     _msg_type(msg.PreparationStrike): lambda g, p, m: TurnAction(
         _attack_cost(g, p),
         lambda gg, pp, mm: gg.preparation_strike(pp.id, mm.target_x, mm.target_y),

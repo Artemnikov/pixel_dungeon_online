@@ -11,7 +11,6 @@ mechanics from app/engine/turn/world.py, once per completed SPD time unit.
 import random
 from typing import List, Tuple
 
-from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import chebyshev_distance
 from app.engine.entities.buff_type import buff_type
 from app.engine.entities.buffs import get_buff
@@ -200,22 +199,10 @@ def run_ascension_upkeep(game, player: Player, is_turn: bool) -> None:
         game._ascension_player_turn(player)
 
 
-def run_barkskin_talent_upkeep(game, player: Player, is_turn: bool) -> None:
-    """SPD Hero.act: the Barkskin talent grants `lvl * points / 2` barkskin
-    (1-turn interval) each turn the hero stands on furrowed grass."""
-    if not is_turn:
-        return
-    pts = player.talent_info.level("barkskin")
-    if pts <= 0:
-        return
-    floor = game.floors.get(player.floor_id)
-    if floor is None:
-        return
-    x, y = player.pos.x, player.pos.y
-    if 0 <= y < len(floor.grid) and 0 <= x < len(floor.grid[0]) \
-            and floor.grid[y][x] == TileType.FURROWED_GRASS:
-        from app.engine.game.barkskin import apply_barkskin
-        apply_barkskin(player, (player.level * pts) // 2, 1)
+def run_hero_act_upkeep(game, player: Player, is_turn: bool) -> None:
+    """SPD Hero.act: the talents that react to the hero's turn."""
+    if is_turn:
+        player.talents.fire("on_hero_act", game)
 
 
 def run_thorns_upkeep(game, player: Player, is_turn: bool) -> None:
@@ -261,7 +248,7 @@ def run_player_turn_upkeep(game, player: Player, is_turn: bool) -> None:
     """The once-per-hero-turn upkeep shared by both game modes."""
     run_chaotic_censer_upkeep(game, player, is_turn)
     run_ascension_upkeep(game, player, is_turn)
-    run_barkskin_talent_upkeep(game, player, is_turn)
+    run_hero_act_upkeep(game, player, is_turn)
     run_thorns_upkeep(game, player, is_turn)
     run_buff_turn_upkeep(game, player, is_turn)
 
