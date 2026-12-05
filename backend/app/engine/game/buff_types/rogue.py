@@ -183,6 +183,9 @@ def dispel_invisibility(entity) -> None:
             cloak.charge -= 1
         remove_buff(entity.buffs, CLOAK_STEALTH)
     remove_buff(entity.buffs, PREPARATION)
+    guard = get_buff(entity.buffs, "guard_tracker")
+    if guard is not None and guard.state.has_blocked:
+        remove_buff(entity.buffs, "guard_tracker")
 
 
 @dataclass(slots=True)

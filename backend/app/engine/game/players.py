@@ -15,6 +15,7 @@ from app.engine.entities.base import Faction, Position
 from app.engine.entities.items.union import Bag, VelvetPouch
 from app.engine.entities.items.artifacts import CloakOfShadows, HolyTome
 from app.engine.entities.items.broken_seal import BrokenSeal
+from app.engine.game.buff_types.duelist import ensure_charger
 from app.engine.game.buff_types.warrior import affect_warrior_shield
 from app.engine.entities.items.consumables import Ankh, Dewdrop, Gold, LostBackpack, Ration, Stone, Waterskin
 from app.engine.entities.items.equip import Bow, ClothArmor, Dagger, SpiritBow, Staff, ThrowingKnife, WornShortsword, MissileWeapon, make_named_melee_weapon
@@ -51,8 +52,8 @@ def _init_warrior(player: Player) -> None:
 
 
 def _init_duelist(player: Player) -> None:
-    player.weapon_charge = float(player.get_max_weapon_charges())
-    player.finisher_ready = True
+    """SPD `HeroClass.initDuelist`: the starting weapon is activated, which gives her the Charger."""
+    ensure_charger(player)
 
 
 _CLASS_POST_INIT: Dict[str, Callable[[Player], None]] = {

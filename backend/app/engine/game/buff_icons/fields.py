@@ -89,49 +89,7 @@ register_field(lambda e: _src() if getattr(e, "locked_floor_left", None) is not 
     "locked_floor", "floor is locked", BI.LOCKED_FLOOR, NEUTRAL, msg="actors.buffs.lockedfloor"))
 
 
-# --- MonkEnergy (Monk) ----------------------------------------------------
-
-def _monk(e):
-    if _subclass(e) != "monk":
-        return None
-    cap = int(e.get_max_monk_energy()) if hasattr(e, "get_max_monk_energy") else 0
-    cooldown = int(getattr(e, "monk_cooldown", 0) or 0)
-    return _src(energy=float(getattr(e, "monk_energy", 0.0) or 0.0), cap=cap, cooldown=cooldown)
-
-
-def _monk_desc(e, s):
-    parts = [("desc", [int(s.energy), s.cap], "")]
-    if s.cooldown > 0:
-        parts.append(("desc_cooldown", [s.cooldown], "\n\n"))
-    return parts
-
-
-register_field(_monk, IconSpec(
-    "monk_energy", "energy", BI.MONK_ENERGY, POSITIVE,
-    lambda e, s: hardlight(0.33, 0.33, 1) if s.cooldown > 0 else None,
-    fade=lambda e, s: gate(s.cooldown / 5.0),
-    text=lambda e, s: str(s.cooldown) if s.cooldown > 0 else "",
-    desc=_monk_desc, msg="actors.buffs.monkenergy"))
-
-
-# --- Duelist / Cleric ability state -----------------------------------------
-
-register_field(lambda e: _src() if getattr(e, "brawler_stance", False) else None, IconSpec(
-    "brawlers_stance", "brawler's stance", BI.DUEL_BRAWL, POSITIVE,
-    msg="items.rings.ringofforce$brawlersstance"))
-
-
-def _duel(e):
-    if not getattr(e, "duel_mode_active", False):
-        return None
-    return _src(left=turns(float(getattr(e, "duel_mode_turns_left", 0.0) or 0.0)))
-
-
-register_field(_duel, IconSpec(
-    "duel_participant", "duel participant", BI.CHALLENGE, NEUTRAL,
-    fade=lambda e, s: max(0.0, (10.0 - s.left) / 10.0), text=lambda e, s: str(s.left),
-    desc_args=lambda e, s: [s.left], msg="actors.hero.abilities.duelist.challenge$duelparticipant"))
-
+# --- Cleric ability state -----------------------------------------
 
 def _ascended(e):
     if not getattr(e, "ascended_form_active", False):
@@ -158,23 +116,6 @@ register_field(_priest_cd, IconSpec(
     fade=lambda e, s: max(0.0, s.remaining / 50.0), text=lambda e, s: str(turns(s.remaining)),
     desc_args=lambda e, s: [turns(s.remaining)],
     msg="actors.hero.spells.guidinglight$guidinglightpriestcooldown"))
-
-
-def _swift_equip(e):
-    left = float(getattr(e, "swift_equip_cooldown", 0.0) or 0.0)
-    return _src(remaining=left, second=int(getattr(e, "swift_equip_charges", 0) or 0) > 0) if left > 0 else None
-
-
-register_field(_swift_equip, IconSpec(
-    "swift_equip_cooldown", "swift equip cooldown", BI.TIME, NEUTRAL,
-    lambda e, s: hardlight(0.85, 0, 1.0) if s.second else hardlight(0.35, 0, 0.7),
-    fade=lambda e, s: gate(s.remaining / 20.0), text=lambda e, s: str(turns(s.remaining)),
-    desc_args=lambda e, s: [turns(s.remaining)], msg="actors.hero.talent$swiftequipcooldown"))
-
-
-register_field(lambda e: _src() if getattr(e, "patient_strike_ready", False) else None, IconSpec(
-    "patient_strike", "patient strike", BI.TIME, POSITIVE, hardlight(0.5, 0, 1),
-    msg="actors.hero.talent$patientstriketracker"))
 
 
 # --- Kinetic.ConservedDamage --------------------------------------------------

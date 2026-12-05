@@ -79,6 +79,14 @@ HOOKS: Tuple[str, ...] = (
     "on_missile_landed",
     "dew_shield_fraction",
     "snipers_mark_level_bonus",
+    "weapon_buffed_lvl",
+    "hero_accuracy",
+    "hero_damage_roll",
+    "on_attack_started",
+    "before_ability_used",
+    "after_ability_used",
+    "on_ability_kill",
+    "equip_time",
 )
 
 
@@ -237,10 +245,39 @@ class TalentType:
         return value
 
     def on_attack_proc(self, hero: Any, pts: int, dmg: int, enemy: Any, surprise: bool = False,
-                       missile: bool = False) -> int:
+                       missile: bool = False, spirit_arrow: bool = False) -> int:
         """Fold: the damage of a hero attack after armor (SPD Talent.onAttackProc); `surprise` says the foe
-        was surprised, `missile` that the attack used a missile weapon."""
+        was surprised, `missile` that the attack used a missile weapon, `spirit_arrow` that it was the
+        Spirit Bow's."""
         return dmg
+
+    def weapon_buffed_lvl(self, hero: Any, pts: int, lvl: int, weapon: Any, other: Any) -> int:
+        """Fold: the level a wielded melee `weapon` counts as, given the `other` one held (SPD MeleeWeapon.buffedLvl)."""
+        return lvl
+
+    def hero_accuracy(self, hero: Any, pts: int, acc: int, ranged: bool) -> int:
+        """Fold: the hero's accuracy for a regular attack (SPD Hero.attackSkill)."""
+        return acc
+
+    def hero_damage_roll(self, hero: Any, pts: int, dmg: int) -> int:
+        """Fold: the damage of a hero's melee roll once her buffs have added to it (SPD Hero.damageRoll)."""
+        return dmg
+
+    def on_attack_started(self, hero: Any, pts: int, game: Any, target: Any) -> None:
+        """Fire: the hero swings at `target` with a regular attack (SPD Hero.actAttack)."""
+
+    def before_ability_used(self, hero: Any, pts: int, game: Any, weapon: Any) -> None:
+        """Fire: a weapon ability of `weapon` is paid for (SPD MeleeWeapon.beforeAbilityUsed)."""
+
+    def after_ability_used(self, hero: Any, pts: int, game: Any, weapon: Any) -> None:
+        """Fire: a weapon ability of `weapon` finished (SPD MeleeWeapon.afterAbilityUsed)."""
+
+    def on_ability_kill(self, hero: Any, pts: int, game: Any, killed: Any) -> None:
+        """Fire: a weapon ability killed `killed` (SPD MeleeWeapon.onAbilityKill)."""
+
+    def equip_time(self, hero: Any, pts: int, value: float, item: Any) -> float:
+        """Fold: the turns equipping the weapon `item` takes (SPD KindOfWeapon.timeToEquip)."""
+        return value
 
     def on_item_thrown(self, hero: Any, pts: int, game: Any, item: Any, target: Any) -> None:
         """Fire: the hero threw `item`, which landed on `target` (SPD Item.cast)."""

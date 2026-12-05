@@ -19441,156 +19441,6 @@
           "default": 0.0,
           "type": "number"
         },
-        "weapon_charge": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "finisher_ready": {
-          "default": false,
-          "type": "boolean"
-        },
-        "duel_mode_active": {
-          "default": false,
-          "type": "boolean"
-        },
-        "duel_mode_target_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "duel_mode_taken_damage": {
-          "default": 0,
-          "type": "integer"
-        },
-        "duel_mode_turns_left": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "last_duel_ended_turn": {
-          "default": -100,
-          "type": "integer"
-        },
-        "last_weapon_enchant": {
-          "default": "",
-          "type": "string"
-        },
-        "monk_energy": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "brawler_stance": {
-          "default": false,
-          "type": "boolean"
-        },
-        "brawler_stance_turns": {
-          "default": 0,
-          "type": "integer"
-        },
-        "last_weapon_ability_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "last_weapon_ability_weapon_name": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "last_monk_ability_id": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "last_weapon_ability_turn": {
-          "default": 0,
-          "type": "integer"
-        },
-        "last_monk_ability_turn": {
-          "default": 0,
-          "type": "integer"
-        },
-        "swift_equip_charges": {
-          "default": 0,
-          "type": "integer"
-        },
-        "swift_equip_cooldown": {
-          "default": 0.0,
-          "type": "number"
-        },
-        "patient_strike_tile": {
-          "anyOf": [
-            {
-              "maxItems": 2,
-              "minItems": 2,
-              "prefixItems": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "integer"
-                }
-              ],
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "patient_strike_ready": {
-          "default": false,
-          "type": "boolean"
-        },
-        "feint_afterimage_pos": {
-          "anyOf": [
-            {
-              "maxItems": 2,
-              "minItems": 2,
-              "prefixItems": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "integer"
-                }
-              ],
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "feint_cooldown_refund_ready": {
-          "default": false,
-          "type": "boolean"
-        },
         "spell_cooldowns": {
           "additionalProperties": {
             "type": "number"
@@ -19660,6 +19510,33 @@
             }
           ],
           "default": null
+        },
+        "weapon_charge": {
+          "description": "The Charger's charges plus its partial charge (SPD `MeleeWeapon.Charger`).",
+          "readOnly": true,
+          "type": "number"
+        },
+        "finisher_ready": {
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "monk_energy": {
+          "description": "The Monk's energy (SPD `MonkEnergy.energy`).",
+          "readOnly": true,
+          "type": "number"
+        },
+        "monk_cooldown": {
+          "readOnly": true,
+          "type": "integer"
+        },
+        "brawler_stance": {
+          "description": "Whether Brawler's Stance is active (SPD `RingOfForce.BrawlersStance.active`).",
+          "readOnly": true,
+          "type": "boolean"
+        },
+        "patient_strike_ready": {
+          "readOnly": true,
+          "type": "boolean"
         },
         "berserk_power": {
           "description": "The Berserker's rage while it can still be spent (SPD `Berserk.power`).",
@@ -22348,28 +22225,6 @@
         "armor_ability",
         "warp_beacon",
         "hunger",
-        "weapon_charge",
-        "finisher_ready",
-        "duel_mode_active",
-        "duel_mode_target_id",
-        "duel_mode_taken_damage",
-        "duel_mode_turns_left",
-        "last_duel_ended_turn",
-        "last_weapon_enchant",
-        "monk_energy",
-        "brawler_stance",
-        "brawler_stance_turns",
-        "last_weapon_ability_id",
-        "last_weapon_ability_weapon_name",
-        "last_monk_ability_id",
-        "last_weapon_ability_turn",
-        "last_monk_ability_turn",
-        "swift_equip_charges",
-        "swift_equip_cooldown",
-        "patient_strike_tile",
-        "patient_strike_ready",
-        "feint_afterimage_pos",
-        "feint_cooldown_refund_ready",
         "spell_cooldowns",
         "cleric_quick_spell",
         "guiding_light_priest_cd",
@@ -22381,6 +22236,12 @@
         "divine_intervention_used",
         "powered_ally_id",
         "last_used_inscription",
+        "weapon_charge",
+        "finisher_ready",
+        "monk_energy",
+        "monk_cooldown",
+        "brawler_stance",
+        "patient_strike_ready",
         "berserk_power",
         "prep_turns",
         "momentum_stacks",

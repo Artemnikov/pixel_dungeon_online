@@ -399,6 +399,8 @@ class RangedAttackMixin:
                     sure_hit=special is not None and special.augment == "damage",
                 )
                 player.damage_min, player.damage_max = old_min, old_max
+                if not result["missed"] and target_entity.faction != player.faction:
+                    self.on_duelist_hit(player)
             if result["missed"]:
                 self.add_event("MISS", {"source": player.id, "target": target_entity.id, "defense_verb": result.get("defense_verb", "dodged")}, floor_id=floor_id)
             damage_dealt = result["damage"]

@@ -116,7 +116,7 @@ class FollowupStrike(TalentType):
 
     key = Talent.FOLLOWUP_STRIKE
 
-    def on_attack_proc(self, hero, pts, dmg, enemy, surprise=False, missile=False):
+    def on_attack_proc(self, hero, pts, dmg, enemy, surprise=False, missile=False, spirit_arrow=False):
         if not enemy.is_alive or enemy.faction == hero.faction:
             return dmg
         if missile:

@@ -127,38 +127,38 @@ DUELIST_TALENT_TITLES: Dict[str, str] = {
 
 DUELIST_TALENT_DESCRIPTIONS: Dict[str, str] = {
     # Tier 1
-    Talent.STRENGTHENING_MEAL: "Eating food grants bonus damage on your next few melee attacks.",
-    Talent.ADVENTURERS_INTUITION: "Identifies weapons and armor faster in combat. At max rank, instantly identifies weapons upon equipping.",
-    Talent.PATIENT_STRIKE: "Waiting in place grants bonus damage on your next melee attack.",
-    Talent.AGGRESSIVE_BARRIER: "Using a weapon ability when below 50% HP grants a protective barrier.",
+    Talent.STRENGTHENING_MEAL: "Eating gives +3 damage on the next 2/3 hits",
+    Talent.ADVENTURERS_INTUITION: "Weapons identify 2.5x faster, armor 1.75x; +2: weapons on equip, armor 2.5x",
+    Talent.PATIENT_STRIKE: "Waiting before a melee attack: +1-2/+2 damage",
+    Talent.AGGRESSIVE_BARRIER: "Using a weapon ability at half health or less: 3/5 shielding",
 
     # Tier 2
-    Talent.FOCUSED_MEAL: "Eating food takes only 1 turn and instantly restores weapon charge.",
-    Talent.LIQUID_AGILITY: "Using potions grants massive evasion and accuracy on your next action.",
-    Talent.WEAPON_RECHARGING: "Gains weapon charge over time while under Wand or Artifact Recharging buffs.",
-    Talent.LETHAL_HASTE: "Killing an enemy with a weapon ability grants greater haste for several turns.",
-    Talent.SWIFT_EQUIP: "Switching or equipping weapons takes 0 turns periodically.",
+    Talent.FOCUSED_MEAL: "Eating takes 1 turn and gives 0.67/1 weapon charge",
+    Talent.LIQUID_AGILITY: "Potions: 3x/infinite evasion, and 3x/infinite accuracy on the next attack",
+    Talent.WEAPON_RECHARGING: "While wands or artifacts recharge: a weapon charge every 15/10 turns",
+    Talent.LETHAL_HASTE: "Killing with a weapon ability: 3/5 turns of instant movement",
+    Talent.SWIFT_EQUIP: "Switch weapons instantly once/twice every 20 turns",
 
     # Tier 3
-    Talent.PRECISE_ASSAULT: "After using a weapon ability, your next melee attack within 5 turns gains significantly higher accuracy.",
-    Talent.DEADLY_FOLLOWUP: "Hitting an enemy with a thrown weapon increases melee damage dealt to them for 5 turns.",
-    Talent.VARIED_CHARGE: "Using two different weapon abilities sequentially restores weapon charge.",
-    Talent.TWIN_UPGRADES: "Lower-level equipped weapon shares the upgrade level of your higher-level weapon based on tier difference.",
-    Talent.COMBINED_LETHALITY: "Attacking with a weapon after using another weapon's ability executes low-health enemies.",
-    Talent.UNENCUMBERED_SPIRIT: "Lighter tier equipment grants higher Monk energy multipliers. Max rank grants free identified starter gear.",
-    Talent.MONASTIC_VIGOR: "Lowers the energy threshold required for empowered Monk abilities.",
-    Talent.COMBINED_ENERGY: "Using a weapon ability and a high-cost Monk ability sequentially restores 1 energy.",
+    Talent.PRECISE_ASSAULT: "After a weapon ability, next melee attack: 2x/5x/infinite accuracy",
+    Talent.DEADLY_FOLLOWUP: "A thrown hit makes melee hits on that foe deal +10/20/30% for 5 turns",
+    Talent.VARIED_CHARGE: "Two different weapon abilities in a row restore 0.17/0.33/0.5 charge",
+    Talent.TWIN_UPGRADES: "A weapon 2/1/0 tiers lower takes on the other weapon's level",
+    Talent.COMBINED_LETHALITY: "A different weapon's attack after an ability executes foes below 13/27/40% HP",
+    Talent.UNENCUMBERED_SPIRIT: "More energy per kill from light gear (tier 3/2/1 or lower); +3: free cloth armor and gloves",
+    Talent.MONASTIC_VIGOR: "Abilities are empowered at 100/80/60% energy",
+    Talent.COMBINED_ENERGY: "A weapon ability and a 4+/3+/2+ energy ability within 5 turns refund 1 energy",
 
     # Tier 4
-    Talent.CLOSE_THE_GAP: "Hero leaps towards the target upon initiating Challenge.",
-    Talent.INVIGORATING_VICTORY: "Defeating the challenged foe heals the hero and restores health based on damage taken during the duel.",
-    Talent.ELIMINATION_MATCH: "Challenging another foe shortly after a duel ends reduces armor charge cost.",
-    Talent.ELEMENTAL_REACH: "Increases the cone range and angle of Elemental Strike.",
-    Talent.STRIKING_FORCE: "Increases the power and duration of Elemental Strike effects.",
-    Talent.DIRECTED_POWER: "Primary melee strike gains bonus enchantment power for each enemy caught in the cone.",
-    Talent.FEIGNED_RETREAT: "Hero gains Haste when an enemy attacks the afterimage.",
-    Talent.EXPOSE_WEAKNESS: "Enemies that strike the afterimage become Vulnerable and Weakened.",
-    Talent.COUNTER_ABILITY: "Using a weapon ability shortly after the afterimage is struck restores weapon charge.",
+    Talent.CLOSE_THE_GAP: "Challenge blinks up to 2/3/4/5 tiles toward the foe",
+    Talent.INVIGORATING_VICTORY: "Winning a duel heals 5/10/15/20 HP plus 30/50/65/75% of damage taken",
+    Talent.ELIMINATION_MATCH: "Challenging again within 3 turns of a duel costs 16/30/40/50% less",
+    Talent.ELEMENTAL_REACH: "Elemental Strike range 5-8 tiles, width 75-105 degrees",
+    Talent.STRIKING_FORCE: "Elemental Strike effects +30/60/90/120% stronger",
+    Talent.DIRECTED_POWER: "The strike's enchantment gains +30/60/90/120% per enemy in range",
+    Talent.FEIGNED_RETREAT: "An attacked afterimage hastes you for 2/4/6/8 turns",
+    Talent.EXPOSE_WEAKNESS: "Foes attacking the afterimage are weak and vulnerable for 2/4/6/8 turns",
+    Talent.COUNTER_ABILITY: "A weapon ability within 3 turns of an attacked afterimage refunds 0.38/0.77/1.13/1.5 charge",
 }
 
 # Legacy alias mapping dict for backward-compatibility migrations

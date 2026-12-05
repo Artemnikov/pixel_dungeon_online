@@ -1309,7 +1309,6 @@ def test_equip_and_drop_costs_match_spd(turn_game):
     dagger = Dagger(id="dag2")
     hero.belongings.backpack.collect(dagger)
     hero.talent_info.talents[Talent.SWIFT_EQUIP] = 1
-    hero.swift_equip_charges = 1
     equip_dag = build_turn_action(turn_game, hero, msg.EquipItem(type="EQUIP_ITEM", item_id="dag2"))
     assert equip_dag is not None
     assert equip_dag.cost == 0.0

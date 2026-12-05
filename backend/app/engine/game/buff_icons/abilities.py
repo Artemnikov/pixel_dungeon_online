@@ -20,7 +20,7 @@ from app.engine.game.constants import (
 from app.engine.game.buff_icons.registry import register_buff
 from app.engine.systems.rogue_prep import PREP_LEVELS, prep_blink_range, prep_ko_threshold, prep_level
 from app.engine.game.buff_icons.spec import (
-    BI, NEUTRAL, POSITIVE, IconSpec, brightness, flavour, gate, hardlight, hardlight_rgb, invert, turns, vc,
+    BI, NEUTRAL, POSITIVE, IconSpec, brightness, flavour, gate, hardlight, hardlight_rgb, invert, tint, turns, vc,
 )
 
 
@@ -63,7 +63,46 @@ def _sai_icon(e, b) -> int:
     return BI.NONE
 
 
+def _duel_left(e, b) -> int:
+    return int(b.state.left)
+
+
+def _swift_tint(e, b):
+    return hardlight(0.85, 0, 1.0) if b.state.second_use else hardlight(0.35, 0, 0.7)
+
+
+def _monk_fade(e, b) -> float:
+    return gate(b.state.cooldown / 5.0)
+
+
+def _monk_desc(e, b):
+    parts = [("desc", [int(b.state.energy), e.get_max_monk_energy()], "")]
+    if b.state.cooldown > 0:
+        parts.append(("desc_cooldown", [b.state.cooldown], "\n\n"))
+    return parts
+
+
+def _guard_tint(e, b):
+    return tint(0x651F66, 0.5) if b.state.has_blocked else None
+
+
 SPECS = [
+    # Duelist: MonkEnergy, Challenge, Brawler's Stance and the talent trackers
+    (IconSpec("monk_energy", "energy", BI.MONK_ENERGY, POSITIVE,
+              lambda e, b: hardlight(0.33, 0.33, 1) if b.state.cooldown > 0 else None, fade=_monk_fade,
+              text=lambda e, b: str(b.state.cooldown) if b.state.cooldown > 0 else "", desc=_monk_desc,
+              msg="actors.buffs.monkenergy"),),
+    (IconSpec("brawlers_stance", "brawler's stance", lambda e, b: BI.DUEL_BRAWL if b.state.active else BI.NONE,
+              POSITIVE, msg="items.rings.ringofforce$brawlersstance"),),
+    (IconSpec("duel_participant", "duel participant", lambda e, b: BI.CHALLENGE if b.source_id is None else BI.NONE,
+              NEUTRAL, fade=lambda e, b: max(0.0, (10.0 - _duel_left(e, b)) / 10.0),
+              text=lambda e, b: str(_duel_left(e, b)), desc_args=lambda e, b: [_duel_left(e, b)],
+              msg="actors.hero.abilities.duelist.challenge$duelparticipant"),),
+    (IconSpec("swift_equip_cooldown", "swift equip cooldown", BI.TIME, NEUTRAL, _swift_tint,
+              fade=lambda e, b: gate(vc(b) / 20.0), text=lambda e, b: str(turns(vc(b))),
+              desc_args=lambda e, b: [turns(vc(b))], msg="actors.hero.talent$swiftequipcooldown"),),
+    (IconSpec("patient_strike", "patient strike", BI.TIME, POSITIVE, hardlight(0.5, 0, 1),
+              msg="actors.hero.talent$patientstriketracker"), "patient_strike_tracker"),
     # Talent.* inner buffs
     (flavour("improvised_projectile_cooldown", "improvised projectiles cooldown", BI.TIME, None, NEUTRAL,
              hardlight(0.15, 0.2, 0.5), "actors.hero.talent$improvisedprojectilecooldown",
@@ -106,8 +145,8 @@ SPECS = [
     # Duelist weapon abilities
     (flavour("cleave_tracker", "cleave", BI.DUEL_CLEAVE, 5, POSITIVE,
              msg="items.weapon.melee.sword$cleavetracker"),),
-    (flavour("guard_tracker", "guarding", BI.DUEL_GUARD, 5, POSITIVE,
-             msg="items.weapon.melee.roundshield$guardtracker"),),
+    (flavour("guard_tracker", "guarding", BI.DUEL_GUARD, 5, POSITIVE, _guard_tint,
+             "items.weapon.melee.roundshield$guardtracker"),),
     (flavour("spin_tracker", "spinning", BI.DUEL_SPIN, 3, POSITIVE, _spin_tint,
              "items.weapon.melee.flail$spinabilitytracker",
              desc_args=lambda e, b: [round(int(b.level) / 3.0 * 100.0), turns(vc(b))]),),

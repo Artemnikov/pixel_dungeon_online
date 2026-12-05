@@ -9,7 +9,7 @@ from typing import Annotated, Any, ClassVar, Literal, Optional, List, Dict, Tupl
 if TYPE_CHECKING:
     from app.engine.game.movement.controller import PlayerMovementController
 
-from pydantic import BaseModel, Field, computed_field, model_validator, SerializeAsAny
+from pydantic import BaseModel, Field, PrivateAttr, computed_field, model_validator, SerializeAsAny
 
 from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff, is_immobilized, fold_buffs
 from app.engine.game.constants import (
@@ -103,6 +103,11 @@ class Belongings(BaseModel):
     secondary_weapon: Optional[AnyItem] = None
 
     _EQUIP_SLOT_NAMES = ("weapon", "armor", "artifact", "misc", "ring", "secondary_weapon")
+    _ability_weapon: Optional[Any] = PrivateAttr(default=None)
+
+    def attacking_weapon(self) -> Optional["ItemBase"]:
+        """SPD `Belongings.attackingWeapon`: the weapon whose ability is in use, else the wielded one."""
+        return self._ability_weapon if self._ability_weapon is not None else self.weapon
 
     def equipped_slots(self) -> List[Optional["ItemBase"]]:
         return [self.weapon, self.armor, self.artifact, self.misc, self.ring, self.secondary_weapon]
@@ -556,91 +561,59 @@ class Player(Entity):
     hunger: float = 0.0
 
     # --- Duelist --------------------------------------------------------------
-    # Weapon charge: fractional/integer capacity scaling with level and subclass.
-    weapon_charge: float = 0.0
-    # Finisher eligibility: True once weapon_charge >= 1 for Duelist.
-    finisher_ready: bool = False
-    # Duel mode: set while Challenge armor ability 1v1 is active.
-    duel_mode_active: bool = False
-    duel_mode_target_id: Optional[str] = None
-    duel_mode_taken_damage: int = 0
-    duel_mode_turns_left: float = 0.0
-    last_duel_ended_turn: int = -100
-    # Elemental strike last weapon kind (for enchant cone bonus).
-    last_weapon_enchant: str = ""
-    # Monk Energy (0-20)
-    monk_energy: float = 0.0
-    # Stances and trackers
-    brawler_stance: bool = False
-    brawler_stance_turns: int = 0
-    last_weapon_ability_id: Optional[str] = None
-    last_weapon_ability_weapon_name: Optional[str] = None
-    last_monk_ability_id: Optional[str] = None
-    last_weapon_ability_turn: int = 0
-    last_monk_ability_turn: int = 0
-    swift_equip_charges: int = 0
-    swift_equip_cooldown: float = 0.0
-    patient_strike_tile: Optional[Tuple[int, int]] = None
-    patient_strike_ready: bool = False
-    feint_afterimage_pos: Optional[Tuple[int, int]] = None
-    feint_cooldown_refund_ready: bool = False
+    # Weapon charges, Monk energy, Swift Equip and the rest of the Duelist's
+    # state live in her buffs (game/buff_types/duelist.py); these are views.
+    @computed_field
+    @property
+    def weapon_charge(self) -> float:
+        """The Charger's charges plus its partial charge (SPD `MeleeWeapon.Charger`)."""
+        from app.engine.game.buff_types.duelist import charge_total
+        return charge_total(self)
+
+    @computed_field
+    @property
+    def finisher_ready(self) -> bool:
+        from app.engine.game.buff_types.duelist import charge_total
+        return charge_total(self) >= 1.0
+
+    @computed_field
+    @property
+    def monk_energy(self) -> float:
+        """The Monk's energy (SPD `MonkEnergy.energy`)."""
+        from app.engine.game.buff_types.duelist import monk_energy_value
+        return monk_energy_value(self)
+
+    @computed_field
+    @property
+    def monk_cooldown(self) -> int:
+        buff = self.buffs.get("monk_energy")
+        return buff.state.cooldown if buff is not None else 0
+
+    @computed_field
+    @property
+    def brawler_stance(self) -> bool:
+        """Whether Brawler's Stance is active (SPD `RingOfForce.BrawlersStance.active`)."""
+        buff = self.buffs.get("brawlers_stance")
+        return buff is not None and buff.state.active
+
+    @computed_field
+    @property
+    def patient_strike_ready(self) -> bool:
+        return self.buffs.get("patient_strike_tracker") is not None
 
     def get_max_weapon_charges(self) -> int:
-        """SPD-faithful max weapon charges calculation."""
-        subclass = getattr(self.subclass_info, "subclass", None)
-        if subclass == Subclass.CHAMPION:
-            return min(10, 4 + (self.level - 1) // 3)
-        return min(8, 2 + (self.level - 1) // 3)
+        """SPD `Charger.chargeCap`."""
+        from app.engine.game.buff_types.duelist import charge_cap
+        return charge_cap(self)
 
     def get_max_monk_energy(self) -> int:
-        """SPD-faithful max monk energy calculation."""
-        return max(10, 5 + self.level // 2)
+        """SPD `MonkEnergy.energyCap`."""
+        from app.engine.game.buff_types.duelist import energy_cap
+        return energy_cap(self)
 
     def is_monk_empowered(self) -> bool:
-        vigor = self.talent_info.level(Talent.MONASTIC_VIGOR)
-        threshold_pct = max(0.40, 1.00 - 0.20 * vigor)
-        max_e = max(1, self.get_max_monk_energy())
-        return (self.monk_energy / max_e) >= threshold_pct
-
-    def can_swift_equip(self) -> bool:
-        """Whether Duelist Swift Equip can be used for instant 0-delay weapon equip."""
-        se_level = self.talent_info.level(Talent.SWIFT_EQUIP)
-        return se_level > 0 and self.swift_equip_charges > 0
-
-    def consume_swift_equip_charge(self) -> bool:
-        """Consume a Swift Equip charge and trigger/maintain 20-turn cooldown."""
-        if not self.can_swift_equip():
-            return False
-        self.swift_equip_charges -= 1
-        if self.swift_equip_cooldown <= 0.0:
-            self.swift_equip_cooldown = 20.0
-        return True
-
-    def gain_weapon_charge(self, amount: float) -> None:
-        """Add weapon charge up to max capacity."""
-        max_c = float(self.get_max_weapon_charges())
-        self.weapon_charge = min(max_c, self.weapon_charge + amount)
-        self.finisher_ready = self.weapon_charge >= 1.0
-
-    def spend_weapon_charge(self, amount: float) -> bool:
-        """Deduct weapon charge if available. Returns True if spent."""
-        if self.weapon_charge >= amount:
-            self.weapon_charge = max(0.0, self.weapon_charge - amount)
-            self.finisher_ready = self.weapon_charge >= 1.0
-            return True
-        return False
-
-    def gain_monk_energy(self, amount: float) -> None:
-        """Add monk energy up to max capacity."""
-        max_e = float(self.get_max_monk_energy())
-        self.monk_energy = min(max_e, self.monk_energy + amount)
-
-    def spend_monk_energy(self, amount: float) -> bool:
-        """Deduct monk energy if available. Returns True if spent."""
-        if self.monk_energy >= amount:
-            self.monk_energy = max(0.0, self.monk_energy - amount)
-            return True
-        return False
+        from app.engine.game.buff_types.duelist import abilities_empowered
+        return abilities_empowered(self)
 
     # --- Cleric ---------------------------------------------------------------
     spell_cooldowns: Dict[str, float] = Field(default_factory=dict)
@@ -775,8 +748,9 @@ class Player(Entity):
             self.talents.fire("on_shield_broken")
 
         # Duel mode damage tracking for Invigorating Victory
-        if getattr(self, "duel_mode_active", False):
-            self.duel_mode_taken_damage += amount
+        duel = self.buffs.get("duel_participant")
+        if duel is not None:
+            duel.state.taken_dmg += amount
 
         self.hp -= amount
         if self.hp <= 0:
@@ -800,31 +774,34 @@ class Player(Entity):
         return self.attack + bonus
 
     def get_effective_weapon_level(self, weapon: Optional[KindOfWeapon]) -> int:
+        """SPD `MeleeWeapon.buffedLvl`: the weapon's level, as Twin Upgrades raises it."""
         if weapon is None:
             return 0
         lvl = getattr(weapon, "level", 0)
-        subclass = getattr(self.subclass_info, "subclass", None)
-        if subclass != Subclass.CHAMPION:
+        belongings = self.belongings
+        if weapon is belongings.weapon:
+            other = belongings.secondary_weapon
+        elif weapon is belongings.secondary_weapon:
+            other = belongings.weapon
+        else:
             return lvl
-        tu = self.talent_info.level(Talent.TWIN_UPGRADES)
-        if tu <= 0:
-            return lvl
-        other = self.belongings.secondary_weapon if weapon is self.belongings.weapon else self.belongings.weapon
-        if other is None:
-            return lvl
-        other_lvl = getattr(other, "level", 0)
-        if other_lvl <= lvl:
-            return lvl
-        w_tier = getattr(weapon, "tier", 1)
-        o_tier = getattr(other, "tier", 1)
-        tier_deficit = o_tier - w_tier
-        required_deficit = 3 - tu
-        if tier_deficit >= required_deficit:
-            return other_lvl
-        return lvl
+        return self.talents.fold("weapon_buffed_lvl", lvl, weapon, other)
+
+    def fighting_unarmed(self) -> bool:
+        """SPD `RingOfForce.fightingUnarmed`: bare hands, or a Monk's unarmed ability."""
+        return self.belongings.attacking_weapon() is None or self.has_buff("unarmed_ability_tracker")
+
+    def _unarmed_range(self) -> Tuple[int, int]:
+        """SPD `RingOfForce.damageRoll`: the ring's damage, or 1 to STR-8 without one."""
+        from app.engine.entities.rings.ring_mechanics import using_force, force_damage_range
+        if using_force(self):
+            return force_damage_range(self)
+        return 1, max(self.get_effective_strength() - 8, 1)
 
     def get_damage_min(self) -> int:
-        w = self.belongings.weapon
+        w = self.belongings.attacking_weapon()
+        if self.has_buff("unarmed_ability_tracker"):
+            return self._unarmed_range()[0]
         if isinstance(w, MeleeWeapon):
             lvl = self.get_effective_weapon_level(w)
             return w.dmg_min(lvl)
@@ -836,7 +813,9 @@ class Player(Entity):
         return self.damage_min
 
     def get_damage_max(self) -> int:
-        w = self.belongings.weapon
+        w = self.belongings.attacking_weapon()
+        if self.has_buff("unarmed_ability_tracker"):
+            return self._unarmed_range()[1]
         if isinstance(w, MeleeWeapon):
             lvl = self.get_effective_weapon_level(w)
             return w.dmg_max(lvl)
@@ -848,7 +827,7 @@ class Player(Entity):
         return self.damage_max
 
     def get_surprise_damage_floor(self) -> float:
-        w = self.belongings.weapon
+        w = self.belongings.attacking_weapon()
         if isinstance(w, KindOfWeapon):
             return w.surprise_damage_floor
         return 0.0
@@ -1017,9 +996,10 @@ class Player(Entity):
         item.on_equip(self)
         item.cursed_known = True
         self.talents.fire("on_item_equipped", item)
-        # Adventurer's Intuition (Duelist T1): rank 2 auto-identifies weapon on equip
-        if isinstance(item, KindOfWeapon) and self.talent_info.level(Talent.ADVENTURERS_INTUITION) >= 2:
-            item.level_known = True
+        if isinstance(item, MeleeWeapon):
+            from app.engine.game.buff_types.duelist import ensure_charger, is_duelist
+            if is_duelist(self):
+                ensure_charger(self)
         return True
 
     def count_worn_unidentified(self) -> int:
@@ -1047,14 +1027,7 @@ class Player(Entity):
         return True
 
     def attack_proc(self, target) -> None:
-        # Hero.attack: Aggressive Barrier for non-Duelists, 50-turn cooldown.
-        ab = self.talent_info.level("aggressive_barrier")
-        if (ab > 0 and self.class_type != CharacterClass.DUELIST
-                and not self.has_buff("aggressive_barrier_cooldown")
-                and self.hp / max(1, self.get_total_max_hp()) <= 0.5):
-            from app.engine.game.charm import set_barrier
-            set_barrier(self, 1 + 2 * ab)
-            add_buff(self.buffs, "aggressive_barrier_cooldown", duration=50.0, level=1)
+        """SPD `Hero.attackProc` effects that need no talent; talents run in `on_attack_proc`."""
 
     def defense_proc(self, raw_damage: int, attacker, floor_mobs: dict, tile_x: int, tile_y: int, **kwargs) -> int:
         if raw_damage > 0 and self.subclass_info.subclass == Subclass.BERSERKER and self.buffs.get("berserk") is None:
@@ -1204,7 +1177,7 @@ class Player(Entity):
         """SPD Hero.attackDelay(): base 1.0, scaled by weapon delay factor,
         strength encumbrance, weapon augment, Ring of Furor, and buffs."""
         delay = 1.0
-        weapon = self.equipped_weapon
+        weapon = None if self.has_buff("unarmed_ability_tracker") else self.belongings.attacking_weapon()
         if weapon is not None:
             delay = getattr(weapon, "attack_cooldown", 1.0)
             aug = getattr(weapon, "augment", None)

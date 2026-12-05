@@ -51,21 +51,6 @@ class DefensiveStance(BuffType):
 
 
 @register
-class LiquidAgilityEvasion(BuffType):
-    key = "liquid_agility_evasion"
-    hook_priority = {"evasion": 2, "parry": 2}
-
-    def evasion(self, defender, buff, ev, ranged):
-        return int(ev * 3.0) if not ranged and buff.level == 1 else ev
-
-    def parry(self, defender, buff):
-        if buff.level < 2:
-            return None
-        defender.remove_buff(self.key)
-        return "dodged"
-
-
-@register
 class Weakness(BuffType):
     key = "weakness"
 

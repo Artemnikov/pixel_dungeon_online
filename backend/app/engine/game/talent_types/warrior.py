@@ -70,7 +70,7 @@ class ProvokedAnger(TalentType):
     def on_shield_broken(self, hero, pts):
         add_buff(hero.buffs, "provoked_anger_tracker", duration=PROVOKED_ANGER_DURATION, level=1)
 
-    def on_attack_proc(self, hero, pts, dmg, enemy, surprise=False, missile=False):
+    def on_attack_proc(self, hero, pts, dmg, enemy, surprise=False, missile=False, spirit_arrow=False):
         if remove_buff(hero.buffs, "provoked_anger_tracker") is not None:
             return dmg + 1 + 2 * pts
         return dmg

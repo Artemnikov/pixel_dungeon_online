@@ -124,32 +124,33 @@ def test_parry_hooks_run_in_order_and_consume():
     rat.add_buff("focus_parry_buff", duration=10.0)
     assert _melee(p, rat)["defense_verb"] == "parried"
     assert not rat.has_buff("focus_parry_buff")
-    assert _melee(p, rat)["defense_verb"] == "blocked"
+    assert _melee(p, rat)["defense_verb"] == "guarded"
+    assert rat.get_buff("guard_tracker").state.has_blocked
     rat.remove_buff("guard_tracker")
     rat.add_buff("liquid_agility_evasion", duration=10.0, level=2)
     assert _melee(p, rat)["defense_verb"] == "dodged"
-    assert not rat.has_buff("liquid_agility_evasion")
+    assert rat.has_buff("liquid_agility_evasion")
 
 
 def test_sure_hit_trackers_land_and_are_spent():
     _, p, rat = _game_with_rat()
     rat.defense_skill = 10 ** 6
     p.add_buff("precise_assault_tracker", duration=5.0, level=3)
-    p.add_buff("charged_shot", duration=5.0)
     assert _melee(p, rat)["hit"]
-    assert not p.has_buff("precise_assault_tracker") and not p.has_buff("charged_shot")
+    assert not p.has_buff("precise_assault_tracker")
 
 
 def test_spin_and_physical_empower_add_flat_melee_damage():
     from app.engine.game.physical_empower import set_physical_empower
     _, p, rat = _game_with_rat()
+    from app.engine.entities.items.equip import make_named_melee_weapon
+    p.belongings.weapon = make_named_melee_weapon("Flail")
     p.add_buff("spin_tracker", duration=5.0, level=2)
     set_physical_empower(p, 3, 1)
     bonus = 0
     for _p, _s, bt, buff in tuple(p.buffs.hooked("melee_bonus")):
         bonus = bt.melee_bonus(p, buff, bonus)
-    weapon_level = getattr(getattr(p.belongings, "weapon", None), "level", 0)
-    assert bonus == 2 * (8 + 2 * weapon_level) + 3
+    assert bonus == 2 * (8 + 2 * p.belongings.weapon.level) + 3
     assert not p.has_buff("spin_tracker") and not p.has_buff("physical_empower")
 
 

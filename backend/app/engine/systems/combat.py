@@ -75,7 +75,7 @@ def _can_surprise_attack(attacker: "Entity", weapon=None) -> bool:
     if not hasattr(attacker, "belongings"):
         return True
     if weapon is None:
-        weapon = attacker.belongings.weapon
+        weapon = attacker.belongings.attacking_weapon()
     if weapon is None:
         return True
     if getattr(weapon, "name", "") == "Flail":
@@ -178,7 +178,8 @@ def _knocked_out(attacker: "Entity", defender: "Entity", ko_hooks) -> bool:
 
 def _apply_talent_multipliers(effective: int, attacker: "Entity", defender: "Entity", result: dict, is_ranged: bool = False) -> int:
     """Apply talent-based post-DR damage modifiers."""
-    return attacker.talents.fold("on_attack_proc", effective, defender, result.get("surprise", False), is_ranged)
+    return attacker.talents.fold("on_attack_proc", effective, defender, result.get("surprise", False), is_ranged,
+                                 result.get("spirit_arrow", False))
 
 
 def _mob_defense_procs(defender: "Entity", attacker: "Entity", damage: int, game) -> None:
@@ -362,7 +363,17 @@ def proc_weapon_enchantment(name, weapon, attacker, defender, raw_damage, actual
                            floor_mobs, tile_x, tile_y, floor, add_event=add_event)
 
 
-def resolve_melee_attack(
+def resolve_melee_attack(attacker: "Entity", defender: "Entity", *args, **kwargs) -> dict:
+    """`Char.attack` (see `_resolve_melee_attack`), then a hero's `Hero.attack`
+    clean-up: the trackers a regular attack spends, hit or miss."""
+    result = _resolve_melee_attack(attacker, defender, *args, **kwargs)
+    if hasattr(attacker, "belongings"):
+        for _p, _s, bt, buff in tuple(buff_hooks(attacker, "hero_attack_done")):
+            bt.hero_attack_done(attacker, buff)
+    return result
+
+
+def _resolve_melee_attack(
     attacker: "Entity",
     defender: "Entity",
     floor_mobs: dict,
@@ -377,9 +388,13 @@ def resolve_melee_attack(
     game=None,
     acc_multi: float = 1.0,
     round_damage: bool = False,
+    flat_bonus: int = 0,
+    surprise_check: bool = False,
 ) -> dict:
     """`round_damage` rounds the scaled roll half up as SPD's `Char.attack` does,
-    instead of truncating it."""
+    instead of truncating it; `flat_bonus` is SPD's `dmgBonus`, added after the
+    roll is scaled by `dmg_multi`; `surprise_check` lets a guaranteed hit still
+    be a surprise attack (SPD `Mob.surprisedBy`)."""
     result = {
         "hit": False,
         "damage": 0,
@@ -418,6 +433,11 @@ def resolve_melee_attack(
 
     if guaranteed_hit or defender.has_buff("illuminated") or _sure_hit(attacker):
         result["hit"] = True
+        if surprise_check and (
+            (getattr(attacker, "invisible", 0) > 0 and _can_surprise_attack(attacker))
+            or _is_surprise_attack(attacker, defender, is_in_los)
+        ):
+            result["surprise"] = True
     elif getattr(attacker, "invisible", 0) > 0 and _can_surprise_attack(attacker):
         result["surprise"] = True
         result["hit"] = True
@@ -429,6 +449,7 @@ def resolve_melee_attack(
         result["hit"] = True
     else:
         atk_acc = fold_buffs(attacker, "accuracy", attacker.attack_skill, False)
+        atk_acc = attacker.talents.fold("hero_accuracy", atk_acc, False)
 
         def_ev = fold_buffs(defender, "evasion", defender.get_effective_defense_skill(), False)
 
@@ -456,45 +477,8 @@ def resolve_melee_attack(
 
     ko_hooks = tuple(buff_hooks(attacker, "attack_ko"))
 
-    # Champion Combined Lethality: Execute non-boss enemies below threshold
-    subclass_info = getattr(attacker, "subclass_info", None)
-    if subclass_info is not None and getattr(subclass_info, "subclass", None) == Subclass.CHAMPION:
-        ti = getattr(attacker, "talent_info", None)
-        cl_level = ti.level("combined_lethality") if ti else 0
-        if cl_level > 0 and getattr(attacker, "last_weapon_ability_weapon_name", None):
-            weapon = getattr(getattr(attacker, "belongings", None), "weapon", None)
-            w_name = getattr(weapon, "name", "")
-            if attacker.last_weapon_ability_weapon_name != w_name and not getattr(defender, "is_boss", False):
-                turns_diff = (getattr(game, "turns", 0) - getattr(attacker, "last_weapon_ability_turn", 0)) if game else 0
-                if 0 <= turns_diff <= 5:
-                    threshold = 0.40 * (cl_level / 3.0) * defender.max_hp
-                    if defender.hp <= threshold:
-                        hp_before = defender.hp
-                        defender.take_damage(max(1, defender.hp))
-                        result["damage"] = hp_before
-                        result["ko"] = True
-                        _dispel_stealth(attacker)
-                        return result
-
     for _p, _s, bt, buff in tuple(buff_hooks(attacker, "melee_bonus")):
         dmg_bonus = bt.melee_bonus(attacker, buff, dmg_bonus)
-
-    # Duelist Patient Strike: bonus damage on melee attack after waiting
-    if getattr(attacker, "patient_strike_ready", False):
-        pos = getattr(attacker, "pos", None)
-        ps_tile = getattr(attacker, "patient_strike_tile", None)
-        if pos is not None and ps_tile is not None and (pos.x, pos.y) == ps_tile:
-            ti = getattr(attacker, "talent_info", None)
-            ps_level = ti.level("patient_strike") if ti else 0
-            if ps_level > 0:
-                dmg_bonus += random.randint(1, 2) if ps_level == 1 else 2
-        attacker.patient_strike_ready = False
-
-    # Duelist Deadly Followup: +10%/+20%/+30% damage on targets hit by missiles
-    if hasattr(defender, "get_buff") and defender.has_buff("deadly_followup_tracker"):
-        df_buff = defender.get_buff("deadly_followup_tracker")
-        if df_buff and df_buff.level > 0:
-            dmg_multi *= (1.0 + 0.10 * df_buff.level)
 
     dmg_roll = _roll_damage(attacker, result, defender=defender)
     # ThirteenLeafClover trinket: alters damage roll toward extremes
@@ -507,7 +491,7 @@ def resolve_melee_attack(
                 dmg_roll = attacker.get_damage_max()
             else:
                 dmg_roll = attacker.get_damage_min()
-    scaled = (dmg_roll + dmg_bonus) * dmg_multi
+    scaled = attacker.talents.fold("hero_damage_roll", dmg_roll + dmg_bonus) * dmg_multi + flat_bonus
     dmg_roll = math.floor(scaled + 0.5) if round_damage else int(scaled)
     dmg_roll = fold_buffs(attacker, "damage_roll", dmg_roll, defender)
     dmg_roll = int(dmg_roll * asc_mod(attacker))
@@ -515,6 +499,9 @@ def resolve_melee_attack(
     dr_roll = round(defender.dr_roll() * asc_mod(defender))
     for _p, _s, bt, buff in buff_hooks(defender, "dr_bonus"):
         dr_roll += bt.dr_bonus(defender, buff)
+    unarmed_ability = attacker.has_buff("unarmed_ability_tracker")
+    if unarmed_ability:
+        dr_roll = 0
 
     # Char.attack: multipliers, enemy.defenseProc, then armor.
     dmg_roll = attack_multipliers(attacker, defender, dmg_roll, game)
@@ -535,7 +522,10 @@ def resolve_melee_attack(
             explosion_dmg = getattr(attacker, "level", 1) + 5
             raw_damage += explosion_dmg
 
-    weapon = getattr(getattr(attacker, "belongings", None), "weapon", None)
+    belongings = getattr(attacker, "belongings", None)
+    weapon = belongings.attacking_weapon() if belongings is not None else None
+    if unarmed_ability and not attacker.has_buff("flurry_empower_tracker"):
+        weapon = None
 
     # Polarized curse: replaces the hit with either 1.5x or 0x damage.
     if weapon is not None and weapon.cursed and weapon.enchantment == "polarized" and raw_damage > 0:
@@ -653,7 +643,7 @@ def resolve_melee_attack(
     add_event_fn = add_event or (getattr(game, "add_event", None) if game is not None else None)
 
     if actual_damage > 0:
-        apply_attack_buff_procs(attacker, defender, actual_damage, is_ranged=False, add_event=add_event_fn)
+        apply_attack_buff_procs(attacker, defender, actual_damage, is_ranged=False, add_event=add_event_fn, floor=floor)
 
     return result
 
@@ -769,6 +759,7 @@ def resolve_ranged_attack(
 
     ko_hooks = tuple(buff_hooks(attacker, "attack_ko"))
     own_weapon = item if isinstance(item, (MissileWeapon, SpiritBow)) else None
+    result["spirit_arrow"] = isinstance(item, SpiritBow)
     if damage_roll is None:
         dmg_roll = _roll_damage(attacker, result, item=own_weapon)
         if own_weapon is not None:
@@ -846,11 +837,5 @@ def resolve_ranged_attack(
 
     if actual_damage > 0:
         apply_attack_buff_procs(attacker, defender, actual_damage, is_ranged=True, add_event=add_event_fn)
-
-    # Deadly Followup (Duelist T3): Thrown weapon hit boosts melee attack against target
-    ti = getattr(attacker, "talent_info", None)
-    df_level = ti.level("deadly_followup") if ti else 0
-    if df_level > 0 and actual_damage > 0 and hasattr(defender, "add_buff"):
-        defender.add_buff("deadly_followup_tracker", duration=5.0, level=df_level)
 
     return result

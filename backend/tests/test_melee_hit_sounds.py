@@ -187,12 +187,12 @@ def test_turn_based_every_attack_outcome_matches_its_sound(seed):
 
 
 def test_duelist_ability_hit_sounds_reach_attacker():
-    from app.engine.game.duelist_weapon_skills import WeaponSkill
+    from app.engine.game.duelist_weapon_skills import _emit_attack_events
 
     game, hero, observer, rat = _realtime_duel()
     res = {"missed": False, "damage": 1, "surprise": False, "grim_proc": False}
-    WeaponSkill._emit_attack_events(None, game, hero, rat, res, hero.belongings.weapon, hit_sound="HIT_STAB")
+    _emit_attack_events(game, hero, rat, res, hero.belongings.weapon, True)
     events = game.flush_events()
     mine = _sounds(game.filter_events_for_player(events, hero.id))
-    assert mine == ["HIT_STAB", "HIT_STRONG"]
+    assert mine == [hero.belongings.weapon.hit_sound, "HIT_STRONG"]
     assert _sounds(game.filter_events_for_player(events, observer.id)) == mine

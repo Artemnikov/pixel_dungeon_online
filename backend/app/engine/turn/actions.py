@@ -163,10 +163,8 @@ def _attack_cost(game, player) -> float:
 
 
 def _equip_cost(player, item) -> float:
-    if item is not None and (getattr(item, "type", "") == "weapon" or getattr(item, "slot_type", None) == "weapon"):
-        if hasattr(player, "can_swift_equip") and player.can_swift_equip():
-            return 0.0
-    return TIME_TO_EQUIP
+    """SPD `KindOfWeapon.timeToEquip`: Swift Equip makes a weapon free to take up."""
+    return player.talents.fold("equip_time", TIME_TO_EQUIP, item)
 
 
 def _is_targeted_scroll_action(item, action: str) -> bool:

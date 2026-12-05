@@ -88,7 +88,7 @@ class LingeringMagic(TalentType):
     def on_wand_used(self, hero, pts, game, wand, in_staff):
         add_buff(hero.buffs, LINGERING_MAGIC_TRACKER, duration=LINGERING_MAGIC_DURATION, level=1, stack_mode="extend")
 
-    def on_attack_proc(self, hero, pts, dmg, enemy, surprise=False, missile=False):
+    def on_attack_proc(self, hero, pts, dmg, enemy, surprise=False, missile=False, spirit_arrow=False):
         if remove_buff(hero.buffs, LINGERING_MAGIC_TRACKER) is not None:
             return dmg + random.randint(pts, LINGERING_MAGIC_MAX_BONUS)
         return dmg

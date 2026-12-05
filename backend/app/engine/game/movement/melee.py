@@ -113,6 +113,7 @@ class MeleeCombatMixin:
 
             if isinstance(entity, Player):
                 entity._last_action = ""
+                entity.talents.fire("on_attack_started", self, target_entity)
             next_attack_in_ms = round(max(0.0, entity.last_attack_time + cooldown - time.time()) * 1000)
             result = resolve_melee_attack(
                 entity, target_entity,
@@ -173,9 +174,8 @@ class MeleeCombatMixin:
 
             self._maybe_trigger_dm300_supercharge(target_entity, floor, floor_id, entity.pos)
 
-            if isinstance(entity, Player) and dmg > 0:
-                if entity.class_type == CharacterClass.DUELIST:
-                    self.on_duelist_hit(entity)
+            if isinstance(entity, Player):
+                self.on_duelist_hit(entity)
 
             if not target_entity.is_alive:
                 self._finish_kill(entity, target_entity, floor, floor_id)
@@ -210,8 +210,8 @@ class MeleeCombatMixin:
         attacker_is_player = isinstance(attacker, Player)
         if attacker_is_player:
             self.on_kill(attacker, target_entity, floor.mobs, floor_id)
-            if hasattr(self, "on_duelist_kill"):
-                self.on_duelist_kill(attacker, target_entity)
+            if target_is_mob:
+                self.on_monk_kill(attacker, target_entity)
         self.add_event("DEATH", {"target": target_entity.id}, floor_id=floor_id)
         if target_is_mob:
             # die() must run before handle_mob_death(): some death hooks

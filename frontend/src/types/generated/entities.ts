@@ -91,28 +91,6 @@ export interface Player {
   armor_ability: string;
   warp_beacon: WarpBeaconPlacement | null;
   hunger: number;
-  weapon_charge: number;
-  finisher_ready: boolean;
-  duel_mode_active: boolean;
-  duel_mode_target_id: string | null;
-  duel_mode_taken_damage: number;
-  duel_mode_turns_left: number;
-  last_duel_ended_turn: number;
-  last_weapon_enchant: string;
-  monk_energy: number;
-  brawler_stance: boolean;
-  brawler_stance_turns: number;
-  last_weapon_ability_id: string | null;
-  last_weapon_ability_weapon_name: string | null;
-  last_monk_ability_id: string | null;
-  last_weapon_ability_turn: number;
-  last_monk_ability_turn: number;
-  swift_equip_charges: number;
-  swift_equip_cooldown: number;
-  patient_strike_tile: [unknown, unknown] | null;
-  patient_strike_ready: boolean;
-  feint_afterimage_pos: [unknown, unknown] | null;
-  feint_cooldown_refund_ready: boolean;
   spell_cooldowns: {
     [k: string]: number;
   };
@@ -128,6 +106,21 @@ export interface Player {
   last_used_inscription: {
     [k: string]: unknown;
   } | null;
+  /**
+   * The Charger's charges plus its partial charge (SPD `MeleeWeapon.Charger`).
+   */
+  weapon_charge: number;
+  finisher_ready: boolean;
+  /**
+   * The Monk's energy (SPD `MonkEnergy.energy`).
+   */
+  monk_energy: number;
+  monk_cooldown: number;
+  /**
+   * Whether Brawler's Stance is active (SPD `RingOfForce.BrawlersStance.active`).
+   */
+  brawler_stance: boolean;
+  patient_strike_ready: boolean;
   /**
    * The Berserker's rage while it can still be spent (SPD `Berserk.power`).
    */

@@ -116,6 +116,8 @@ class MobDeathMixin:
         from app.engine.entities.wandmaker_quest import NewbornFireElemental, RotHeart
         from app.engine.entities.wands.wandmaker_quest_items import Embers, RotberrySeed
 
+        from app.engine.game.buff_types.duelist_armor import end_duel_of_dead_foe
+        end_duel_of_dead_foe(self, mob)
         self._process_sacrifice_fire_death(mob, floor, floor_id)
         self.process_ascension_enemy_kill(mob, floor_id)
         soul_mark_died(self, mob, floor, floor_id)

@@ -82,7 +82,7 @@ class SuckerPunch(TalentType):
 
     key = Talent.SUCKER_PUNCH
 
-    def on_attack_proc(self, hero, pts, dmg, enemy, surprise=False, missile=False):
+    def on_attack_proc(self, hero, pts, dmg, enemy, surprise=False, missile=False, spirit_arrow=False):
         if surprise and enemy.get_buff(SUCKER_PUNCH_TRACKER) is None:
             add_buff(enemy.buffs, SUCKER_PUNCH_TRACKER, PERMANENT_BUFF_DURATION)
             return dmg + random.randint(pts, SUCKER_PUNCH_MAX_BONUS)

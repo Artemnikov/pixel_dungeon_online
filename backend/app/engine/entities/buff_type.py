@@ -60,6 +60,7 @@ HOOKS: Tuple[str, ...] = (
     "deathmarked",
     "mob_act",
     "missile_damage_roll",
+    "hero_attack_done",
 )
 
 
@@ -230,6 +231,9 @@ class BuffType:
     def missile_damage_roll(self, attacker: Any, buff: Any, dmg: int) -> int:
         """Fold: the damage roll of a hero's thrown weapon (SPD MissileWeapon.damageRoll)."""
         return dmg
+
+    def hero_attack_done(self, attacker: Any, buff: Any) -> None:
+        """A hero's melee attack finished, hit or miss (SPD Hero.attack)."""
 
     def mob_act(self, game: Any, mob: Any, buff: Any, floor: Any, floor_id: int) -> None:
         """Every upkeep of a mob carrying this buff (SPD Buff.act)."""

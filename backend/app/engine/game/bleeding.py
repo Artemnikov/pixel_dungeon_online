@@ -67,7 +67,10 @@ def tick_bleeding(game, entity, floor_id) -> None:
         game.add_event("DAMAGE", {"target": entity.id, "amount": taken if isinstance(taken, int) else dmg,
                                   "bleed": True}, floor_id=floor_id)
         if not entity.is_alive:
+            source = buff.source_id or ""
             _detach(entity)
             if getattr(entity, "type", None) != "player":
                 finish_dot_kill(game, entity, floor_id)
+                if source.startswith("harvest:") and source[8:] in game.players:
+                    game.players[source[8:]].talents.fire("on_ability_kill", game, entity)
             return

@@ -15,8 +15,7 @@ from app.engine.entities.base import chebyshev_distance
 from app.engine.entities.buff_type import buff_type
 from app.engine.entities.buffs import get_buff
 from app.engine.entities.items.consumables import Gold
-from app.engine.entities.player import CharacterClass, Player
-from app.engine.entities.talent_enum import Talent
+from app.engine.entities.player import Player
 from app.engine.game.buff_types.warrior import hold_fast_factor
 from app.engine.game.bleeding import tick_bleeding
 from app.engine.game.blobs import tick_blob_areas
@@ -168,20 +167,14 @@ def run_armor_charge_upkeep(player: Player, is_turn: bool) -> None:
 def run_class_tick_upkeep(game, player: Player, dt: float, moved: bool) -> None:
     game.tick_rogue(player, dt, moved=moved)
     game.tick_artifacts(player, dt)
-    game.tick_duelist(player, dt)
     game.tick_cleric(player, dt)
 
 
 def run_stationary_upkeep(player: Player, moved: bool, ticks: int = 1) -> None:
     if moved:
         player.stationary_ticks = 0
-        if getattr(player, "patient_strike_tile", None) != (player.pos.x, player.pos.y):
-            player.patient_strike_ready = False
     else:
         player.stationary_ticks += ticks
-        if player.class_type == CharacterClass.DUELIST and player.talent_info.level(Talent.PATIENT_STRIKE) > 0:
-            player.patient_strike_tile = (player.pos.x, player.pos.y)
-            player.patient_strike_ready = True
 
 
 def roll_hold_fast(player: Player) -> Tuple[float, bool]:
