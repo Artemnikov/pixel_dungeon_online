@@ -185,8 +185,9 @@ def test_a_thrown_knife_counts_toward_identifying_itself(either):
 def proc_spy(monkeypatch):
     calls = []
 
-    def spy(attacker, defender, weapon, *args, **kwargs):
+    def spy(weapon, attacker, defender, damage, ctx):
         calls.append(weapon)
+        return damage
 
     monkeypatch.setitem(weapon_enchants._PROC_HANDLERS, "blazing", spy)
     return calls

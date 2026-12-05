@@ -188,8 +188,9 @@ class TalentType:
         """Fold: extra Projecting range for a thrown weapon (SPD MissileWeapon.throwPos)."""
         return bonus
 
-    def on_missile_hit(self, hero: Any, pts: int, game: Any, item: Any, defender: Any, hit: Any) -> None:
-        """Fire: a thrown weapon of the hero hit `defender` (SPD MissileWeapon.proc)."""
+    def on_missile_hit(self, hero: Any, pts: int, damage: int, game: Any, item: Any, defender: Any, ctx: Any) -> int:
+        """Fold: the damage of a thrown weapon of the hero about to hit `defender` (SPD MissileWeapon.proc)."""
+        return damage
 
     def on_bow_cast(self, hero: Any, pts: int, game: Any, cell: Any, target: Any) -> None:
         """Fire: the hero shoots the Spirit Bow at `cell`, where `target` may stand (SPD SpiritArrow.cast)."""

@@ -105,3 +105,84 @@ def test_the_bottom_floor_has_nowhere_to_fall(room):
     g.move_entity(p.id, 1, 0)
     run_buff_upkeep(g, p, deep, MAX_FLOOR_ID, True, 25.0)
     assert p.floor_id == MAX_FLOOR_ID
+
+
+def _expire(g, ch, floor, is_player=True):
+    run_buff_upkeep(g, ch, floor, 1, is_player, 25.0)
+
+
+def test_levitation_ending_on_a_trap_springs_it(room):
+    from app.engine.dungeon.models import TrapInfo
+    g, floor, p = room
+    floor.grid[3][3] = TileType.TRAP
+    floor.traps[(3, 3)] = TrapInfo(x=3, y=3, trap_type="burning_trap", hidden=False, active=True)
+    p.add_buff("levitation", duration=20.0)
+    g._trigger_trap_if_needed(floor, p, 1)
+    assert floor.traps[(3, 3)].active
+    _expire(g, p, floor)
+    assert not floor.traps[(3, 3)].active
+    assert len(_events(g, "TRAP_TRIGGERED")) == 1
+
+
+def test_levitation_ending_on_a_plant_triggers_it(room):
+    g, floor, p = room
+    floor.plants[(3, 3)] = {"pos": (3, 3), "plant_type": "firebloom", "triggered": False}
+    p.add_buff("levitation", duration=20.0)
+    g._process_cell_press(floor, p, 1)
+    assert (3, 3) in floor.plants
+    _expire(g, p, floor)
+    assert (3, 3) not in floor.plants
+    assert len(_events(g, "PLANT_TRIGGERED")) == 1
+
+
+def _mob_at(g, floor, x, y):
+    from app.engine.entities.mobs import Rat
+    mob = Rat(id="m", pos=Position(x=x, y=y), hp=10, max_hp=10, faction="dungeon", ai_state="hunting")
+    floor.mobs["m"] = mob
+    g.mobs["m"] = mob
+    return mob
+
+
+def test_a_levitating_mob_flies_and_lands_when_it_ends(room):
+    g, floor, p = room
+    mob = _mob_at(g, floor, 1, 1)
+    assert not mob.flying
+    mob.add_buff("levitation", duration=5.0)
+    assert mob.flying
+    _expire(g, mob, floor, False)
+    assert not mob.flying and mob.is_alive
+
+
+def test_a_mob_whose_levitation_ends_over_a_chasm_falls(room):
+    g, floor, p = room
+    mob = _mob_at(g, floor, 4, 3)
+    mob.add_buff("levitation", duration=5.0)
+    g.flush_events()
+    _expire(g, mob, floor, False)
+    assert not mob.is_alive
+    assert len(_events(g, "MOB_CHASM_FALL")) == 1
+
+
+def test_a_natural_flier_stays_a_flier_after_levitation(room):
+    g, floor, p = room
+    mob = _mob_at(g, floor, 4, 3)
+    mob.flying = True
+    mob.add_buff("levitation", duration=5.0)
+    _expire(g, mob, floor, False)
+    assert mob.flying and mob.is_alive
+
+
+def test_a_mob_that_lands_on_a_hidden_trap_leaves_it_be(room):
+    from app.engine.dungeon.models import TrapInfo
+    g, floor, p = room
+    mob = _mob_at(g, floor, 1, 1)
+    floor.grid[1][1] = TileType.SECRET_TRAP
+    floor.traps[(1, 1)] = TrapInfo(x=1, y=1, trap_type="burning_trap", hidden=True, active=True)
+    mob.add_buff("levitation", duration=5.0)
+    _expire(g, mob, floor, False)
+    assert floor.traps[(1, 1)].active
+    floor.grid[1][1] = TileType.TRAP
+    floor.traps[(1, 1)].hidden = False
+    mob.add_buff("levitation", duration=5.0)
+    _expire(g, mob, floor, False)
+    assert not floor.traps[(1, 1)].active

@@ -58,9 +58,9 @@ def test_elastic_chance_formula():
     assert elastic_chance(5) == 6 / 10
 
 
-def test_grim_chance_capped_at_one():
+def test_grim_chance_is_half_plus_five_percent_a_level():
     assert grim_chance(0) == 0.5
-    assert grim_chance(20) == 1.0
+    assert grim_chance(20) == 1.5
 
 
 def test_polarized_roll_only_returns_known_values():
@@ -225,7 +225,7 @@ def test_sacrificial_curse_costs_attacker_hp(monkeypatch):
     assert p.hp <= hp_before
 
 
-def test_annoying_curse_makes_mobs_hunt_attacker(monkeypatch):
+def test_annoying_curse_beckons_every_mob_to_the_attacker(monkeypatch):
     g = GameInstance("t")
     p = _warrior(g)
     p.belongings.weapon.enchantment = "annoying"
@@ -240,9 +240,9 @@ def test_annoying_curse_makes_mobs_hunt_attacker(monkeypatch):
     floor.mobs[other.id] = other
 
     monkeypatch.setattr(random, "random", lambda: 0.0)
-    resolve_melee_attack(p, target, floor.mobs, p.pos.x, p.pos.y, floor=floor)
-    assert other.ai_state == "hunting"
-    assert other.target_id == p.id
+    resolve_melee_attack(p, target, floor.mobs, p.pos.x, p.pos.y, floor=floor, game=g)
+    assert other.ai_state == "wandering"
+    assert g._mob_wander_targets[other.id] == (p.pos.x, p.pos.y)
 
 
 # --- DR bonus wiring -----------------------------------------------------------

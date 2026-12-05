@@ -39,6 +39,7 @@ from app.engine.game.constants import (
     ENDURE_TURNS,
     HOLD_FAST_DECAY_FACTOR,
     PERMANENT_BUFF_DURATION,
+    STRIKING_WAVE_FULL_POWER_BONUS,
 )
 from app.engine.game.locked_floor import regen_on
 
@@ -119,6 +120,16 @@ class WarriorFoodImmunity(BuffType):
 
 
 # --- Lethal Momentum ---------------------------------------------------------
+
+@register
+class StrikingWaveTracker(BuffType):
+    """`Talent.StrikingWaveTracker` at +4: a Shockwave strike's weapon enchantment is 20% stronger."""
+
+    key = "striking_wave_tracker"
+
+    def enchant_factor(self, attacker, buff, chance):
+        return chance + STRIKING_WAVE_FULL_POWER_BONUS
+
 
 @register
 class LethalMomentumTracker(BuffType):

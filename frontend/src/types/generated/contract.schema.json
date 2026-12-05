@@ -20278,8 +20278,8 @@
           "type": "number"
         },
         "conserved_damage": {
-          "default": 0,
-          "type": "integer"
+          "default": 0.0,
+          "type": "number"
         },
         "has_fury": {
           "default": false,
@@ -21642,8 +21642,8 @@
           "type": "number"
         },
         "conserved_damage": {
-          "default": 0,
-          "type": "integer"
+          "default": 0.0,
+          "type": "number"
         },
         "has_fury": {
           "default": false,

@@ -195,13 +195,7 @@ class RingOfMight(Ring):
     )
 
     def on_equip(self, player: "Player") -> None:
-        old_max = player.get_total_max_hp()
-        player.max_hp = int(player.max_hp * might_ht_multiplier(player))
-        player.hp += player.get_total_max_hp() - old_max
-
-    def on_unequip(self, player: "Player") -> None:
-        player.max_hp = int(player.max_hp / might_ht_multiplier(player))
-        player.hp = min(player.hp, player.get_total_max_hp())
+        player.update_ht()
 
     def _info_lines(self, player: Optional["Player"] = None) -> list[str]:
         lines: list[str] = []

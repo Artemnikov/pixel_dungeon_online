@@ -97,6 +97,21 @@ class BleedState:
     ticks: int = 0
 
 
+@dataclass(slots=True)
+class HealState:
+    left: float = 0.0
+    percent: float = 0.0
+    flat: float = 0.0
+    ticks: int = 0
+
+
+@register
+class MobHealing(BuffType):
+    """`Healing` on a character without the hero's heal fields (`game/mob_healing.py`)."""
+    key = "mob_healing"
+    State = HealState
+
+
 @register
 class Bleeding(BuffType):
     key = "bleeding"

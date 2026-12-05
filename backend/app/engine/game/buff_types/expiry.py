@@ -4,9 +4,12 @@
 `act()` in SPD). An `expire_*` hook returning True means the character left
 play, so the caller stops its upkeep."""
 
+from dataclasses import dataclass
+
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import is_immune
 from app.engine.entities.buff_type import BuffType, Immobilizing, register
+from app.engine.entities.player import Player
 from app.engine.game.constants import MAGICAL_SLEEP_DURATION, MAX_FLOOR_ID, POWER_OF_MANY_MULT_PRIORITY
 
 
@@ -44,18 +47,54 @@ class Frost(Immobilizing):
     expire_mob = expire_player
 
 
+@dataclass(slots=True)
+class LevitationState:
+    was_flying: bool = False
+
+
 @register
 class Levitation(BuffType):
     key = "levitation"
     state_effect = "levitation"
+    State = LevitationState
+
+    def on_attach(self, entity, buff):
+        """`Levitation.attachTo`: a mob lifts off the ground (a hero's `flying` follows the buff)."""
+        if not isinstance(entity, Player):
+            buff.state.was_flying = entity.flying
+            entity.flying = True
+
+    def on_detach(self, entity, buff):
+        if not isinstance(entity, Player):
+            entity.flying = buff.state.was_flying
 
     def expire_player(self, game, player, buff, floor, floor_id):
-        """Levitation.detach -> Level.occupyCell: a hero left hovering over a chasm falls (Chasm.heroFall)."""
-        x, y = player.pos.x, player.pos.y
-        if not player.is_alive or floor.grid[y][x] != TileType.CHASM or floor_id >= MAX_FLOOR_ID:
+        """`Levitation.detach` -> `Level.occupyCell`: a hero left hovering over a chasm falls
+        (`Chasm.heroFall`), otherwise she presses the trap or plant under her."""
+        if not player.is_alive:
             return False
-        game._perform_chasm_fall(player, floor_id, x, y)
-        return True
+        x, y = player.pos.x, player.pos.y
+        if floor.grid[y][x] == TileType.CHASM and floor_id < MAX_FLOOR_ID:
+            game._perform_chasm_fall(player, floor_id, x, y)
+            return True
+        game._process_cell_press(floor, player, floor_id)
+        game._trigger_trap_if_needed(floor, player, floor_id)
+        return False
+
+    def expire_mob(self, game, mob, buff, floor, floor_id):
+        """`Level.occupyCell` for a mob: over a chasm it falls (`Chasm.mobFall`); else a 'soft'
+        press triggers plants and visible traps but not hidden ones."""
+        if not mob.is_alive or mob.flying:
+            return False
+        x, y = mob.pos.x, mob.pos.y
+        if floor.grid[y][x] == TileType.CHASM:
+            from app.engine.game.world import mob_chasm_fall
+            mob_chasm_fall(game, mob, floor, floor_id)
+            return True
+        game._process_cell_press(floor, mob, floor_id)
+        if floor.grid[y][x] != TileType.SECRET_TRAP:
+            game._trigger_trap_if_needed(floor, mob, floor_id)
+        return False
 
 
 @register

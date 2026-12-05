@@ -109,7 +109,8 @@ def _healing(game, hero, defender, floor, floor_id, charged, same_side) -> Follo
     if hasattr(defender, "set_heal"):
         defender.set_heal(float(amount), HEALING_DART_PERCENT_PER_TICK, 0.0)
     else:
-        defender.hp = min(_max_hp(defender), defender.hp + amount)
+        from app.engine.game.mob_healing import set_heal
+        set_heal(defender, amount, HEALING_DART_PERCENT_PER_TICK, 0.0)
     return None
 
 

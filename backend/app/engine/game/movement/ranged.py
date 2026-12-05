@@ -183,11 +183,7 @@ class RangedAttackMixin:
         if special is not None:
             cooldown = 0.0
         else:
-            extra_speed = 0.0
-            if isinstance(item, SpiritBow) and player.has_buff("natures_power"):
-                from app.engine.game.huntress_armor_abilities import natures_power_bow_bonus
-                extra_speed = natures_power_bow_bonus(player)
-            cooldown = cast_delay(self, player, item, cooldown, target_x, target_y, target_entity_id, extra_speed)
+            cooldown = cast_delay(self, player, item, cooldown, target_x, target_y, target_entity_id)
         # Shuriken.castDelay: instant while no ShurikenInstantTracker is up;
         # the instant throw starts a 20-turn tracker (1 less: it was instant).
         shuriken_instant = isinstance(item, Shuriken) and not player.has_buff("shuriken_instant_tracker")

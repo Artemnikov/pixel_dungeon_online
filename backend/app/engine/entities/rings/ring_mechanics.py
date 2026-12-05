@@ -95,6 +95,11 @@ def using_force(player: Player) -> bool:
     return _spirit_form_ring_bonus(player, "force", buffed=False) > 0
 
 
+def armed_damage_bonus(player: Player) -> int:
+    """SPD `RingOfForce.armedDamageBonus`: the ring's buffed level added to an armed hero's non-missile damage roll."""
+    return ring_buffed_bonus(player, "force")
+
+
 def brawler_damage_bonus(player: Player) -> int:
     """SPD `RingOfForce.damageRoll` Brawler's Stance bonus: round(3 + tier + level * (4 + 2 * tier) / 8)."""
     level = ring_buffed_bonus(player, "force")

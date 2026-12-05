@@ -31,7 +31,8 @@ from app.engine.game.constants import (
 from app.engine.game.huntress_ability_base import HuntressArmorAbility, pts
 from app.engine.game.sniper import spirit_bow
 from app.engine.mechanics.cone_aoe import ConeAOE
-from app.engine.systems.combat import _dispel_stealth, proc_weapon_enchantment, resolve_melee_attack
+from app.engine.entities.weapons.weapon_enchants import ProcContext
+from app.engine.systems.combat import _dispel_stealth, deal_attack_damage, proc_weapon_enchantment, resolve_melee_attack
 from app.engine.systems.spd_ballistica import WONT_STOP, Ballistica, char_lookup
 
 SPIRIT_BLADES_TRACKER = "spirit_blades_tracker"
@@ -163,11 +164,10 @@ def _spirit_blades_proc(game: Any, player: Player, floor, target, damage: int, h
     if bow is None or not bow.enchantment or player.has_buff("magic_immune"):
         return
     add_buff(player.buffs, SPIRIT_BLADES_TRACKER, 1.0, level=points)
+    ctx = ProcContext(floor.mobs, target.pos.x, target.pos.y, floor,
+                      lambda t, d, **kw: game.add_event(t, d, floor_id=player.floor_id, **kw), game)
     try:
-        proc_weapon_enchantment(
-            bow.enchantment, bow, player, target, damage, damage, hp_before, result,
-            floor.mobs, target.pos.x, target.pos.y, floor,
-            lambda t, d, **kw: game.add_event(t, d, floor_id=player.floor_id, **kw),
-        )
+        proc_weapon_enchantment(bow, player, target, damage, ctx)
+        deal_attack_damage(target, 0, player, ctx, result)
     finally:
         remove_buff(player.buffs, SPIRIT_BLADES_TRACKER)

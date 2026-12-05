@@ -6,7 +6,7 @@
 import math
 
 from app.engine.entities.items.equip import MissileWeapon, SpiritBow
-from app.engine.game.buff_types.weapon_abilities import CHARGED_SHOT, augment_delay
+from app.engine.game.buff_types.weapon_abilities import CHARGED_SHOT, SWORD_DANCE, augment_delay
 from app.engine.game.darts import dart_damage_range, tipped_durability_per_use
 from app.engine.game.mage_ability_base import hero_damage_int_range
 
@@ -14,6 +14,7 @@ from app.engine.entities.items.darts import Dart
 from app.engine.entities.rings import furor_multiplier
 from app.engine.game.constants import (
     ENCUMBRANCE_DELAY_FACTOR,
+    SWORD_DANCE_SPEED_BONUS,
     MISSILE_DURABILITY_EPSILON,
     MISSILE_MAX_DURABILITY,
     MISSILE_UNBREAKABLE_USES,
@@ -37,21 +38,31 @@ def required_strength(item) -> int:
     return item.strength_requirement if isinstance(item, SpiritBow) else item.str_req()
 
 
-def delay_factor(player, item, extra_speed: float = 0.0) -> float:
+def speed_multiplier(player, item) -> float:
+    """`Weapon.speedMultiplier`: Ring of Furor plus Sword Dance's 0.6, and for the Spirit Bow Nature's Power."""
+    speed = furor_multiplier(player)
+    if player.has_buff(SWORD_DANCE):
+        speed += SWORD_DANCE_SPEED_BONUS
+    if isinstance(item, SpiritBow) and player.has_buff("natures_power"):
+        from app.engine.game.huntress_armor_abilities import natures_power_bow_bonus
+        speed += natures_power_bow_bonus(player)
+    return speed
+
+
+def delay_factor(player, item) -> float:
     """`Weapon.delayFactor`: the augmented delay, slowed 1.2x per point of
-    strength the hero lacks and sped by Ring of Furor (`extra_speed` adds to the multiplier)."""
+    strength the hero lacks and sped by the weapon's speed multiplier."""
     delay = augment_delay(item, item.attack_cooldown)
     encumbrance = required_strength(item) - player.get_effective_strength()
     if encumbrance > 0:
         delay *= ENCUMBRANCE_DELAY_FACTOR ** encumbrance
-    return delay / (furor_multiplier(player) + extra_speed)
+    return delay / speed_multiplier(player, item)
 
 
-def cast_delay(game, player, item, base: float, tx: int, ty: int, target_entity_id=None,
-               extra_speed: float = 0.0) -> float:
+def cast_delay(game, player, item, base: float, tx: int, ty: int, target_entity_id=None) -> float:
     """`MissileWeapon.castDelay`: a shot at a character takes the weapon's delay factor, any other throw `base`."""
     if isinstance(item, (SpiritBow, MissileWeapon)) and aims_at_char(game, player, tx, ty, target_entity_id):
-        return delay_factor(player, item, extra_speed)
+        return delay_factor(player, item)
     return base
 
 

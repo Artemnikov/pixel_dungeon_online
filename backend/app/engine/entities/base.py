@@ -170,10 +170,11 @@ class Entity(BaseModel):
 
     # Crit / surprise-attack damage bonus multiplier (e.g. 0.5 = +50%)
     crit_damage_bonus: float = 0.0
-    # Grim enchantment: max execute chance at 0 HP
+    # `Grim.GrimTracker.maxChance` on a character a Grim weapon just hit; spent as the blow lands
     grim_max_chance: float = 0.0
-    # Kinetic enchantment: overflow damage carried to next hit
-    conserved_damage: int = 0
+    # Kinetic enchantment: overflow damage carried to next hit (`ConservedDamage.preservedDamage`)
+    conserved_damage: float = 0.0
+    conserved_ticks: int = Field(default=0, exclude=True)
     # Fury buff: flat 1.5x damage multiplier
     has_fury: bool = False
     # Set while a Char's attack deals damage: `Char.attack` already ran the pre-armor buff reductions

@@ -98,7 +98,7 @@ export class StaffClickHandler implements IToolbarClickHandler {
 
 export class DuelistWeaponClickHandler implements IToolbarClickHandler {
   public canHandle(item: ToolbarItem, ctx: ToolbarClickContext): boolean {
-    return item.type === 'weapon' && ctx.myStats?.classType === 'duelist';
+    return item.type === 'weapon' && item.throw_behavior !== 'missile' && ctx.myStats?.classType === 'duelist';
   }
 
   public handle(item: ToolbarItem, ctx: ToolbarClickContext): boolean {

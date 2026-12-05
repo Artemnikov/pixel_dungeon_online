@@ -170,6 +170,7 @@ class SerializationMixin:
     def _serialize_player(self, p, known=None) -> dict:
         d = p.model_dump()
         d.pop("discovered_kinds", None)
+        d["max_hp"] = p.get_total_max_hp()
         d["appearance_class"] = p.appearance_class()
         if known is None:
             known = self.identified_kinds
@@ -271,7 +272,7 @@ class SerializationMixin:
             "is_downed": p.is_downed,
             "is_afk": p.is_afk,
             "hp": p.hp,
-            "max_hp": p.max_hp,
+            "max_hp": p.get_total_max_hp(),
             "shields": [s.model_dump() for s in p.shields],
             "invisible": p.invisible,
             "class_type": p.class_type,

@@ -255,6 +255,15 @@ def _trap_explosive(game, floor, player, floor_id, is_player, patches):
     return damage, dealt
 
 
+def mob_chasm_fall(game, mob, floor, floor_id) -> None:
+    """`Chasm.mobFall`: a mob over a pit falls to its death (the DEATH event
+    plays the client's death animation alongside the fall VFX)."""
+    mob.is_alive = False
+    game.add_event("MOB_CHASM_FALL", {"mob": mob.id, "x": mob.pos.x, "y": mob.pos.y}, floor_id=floor_id)
+    game.add_event("DEATH", {"target": mob.id}, floor_id=floor_id)
+    game.handle_mob_death(mob, floor, floor_id)
+
+
 def _trap_pitfall(game, floor, player, floor_id, is_player, patches):
     """SPD PitfallTrap: opens a 3x3 pit around the trap cell; mobs on those
     cells fall to their death (Chasm.mobFall) and the hero falls to the next
@@ -297,15 +306,7 @@ def _trap_pitfall(game, floor, player, floor_id, is_player, patches):
         for mob in list(floor.mobs.values()):
             if mob.is_alive and mob.pos.x == cx and mob.pos.y == cy:
                 if not mob.flying and mob.faction != Faction.PLAYER:
-                    mob.is_alive = False
-                    game.add_event("MOB_CHASM_FALL",
-                        {"mob": mob.id, "x": cx, "y": cy},
-                        floor_id=floor_id)
-                    # DEATH event so the client's death animation
-                    # triggers alongside the fall VFX.
-                    game.add_event("DEATH", {"target": mob.id},
-                        floor_id=floor_id)
-                    game.handle_mob_death(mob, floor, floor_id)
+                    mob_chasm_fall(game, mob, floor, floor_id)
 
     # Hero falls last (SPD: "process hero falling last").
     if is_player and not player.flying:
@@ -321,12 +322,7 @@ def _trap_pitfall(game, floor, player, floor_id, is_player, patches):
         return None
     # Non-player entity falls to death in the pit.
     elif not is_player and not player.flying:
-        player.is_alive = False
-        game.add_event("MOB_CHASM_FALL",
-            {"mob": player.id, "x": player.pos.x, "y": player.pos.y},
-            floor_id=floor_id)
-        game.add_event("DEATH", {"target": player.id}, floor_id=floor_id)
-        game.handle_mob_death(player, floor, floor_id)
+        mob_chasm_fall(game, player, floor, floor_id)
     return 0, dealt
 
 
@@ -631,9 +627,10 @@ def _trap_grim(game, floor, player, floor_id, is_player, patches):
     char in LOS") only fires when Actor.findChar(pos) finds nobody there,
     which can't happen given this engine's trigger model, so it's dropped
     rather than ported."""
-    dmg = round(player.max_hp / 2.0 + player.hp / 2.0)
+    max_hp = player.get_total_max_hp() if isinstance(player, Player) else player.max_hp
+    dmg = round(max_hp / 2.0 + player.hp / 2.0)
     if isinstance(player, Player):
-        dmg = min(dmg, int(player.max_hp * 0.9))
+        dmg = min(dmg, int(max_hp * 0.9))
     # GrimTrap is in AntiMagic.RESISTS: Arcane Armor reduces it.
     dealt = player.take_magic_damage(dmg)
     return dmg, dealt

@@ -242,7 +242,7 @@ def test_fan_of_blades_cone_widens_with_points(either, monkeypatch):
 def test_blades_proc_the_melee_weapons_enchantment(either, monkeypatch):
     g, floor, p = either
     calls = []
-    monkeypatch.setitem(weapon_enchants._PROC_HANDLERS, "blazing", lambda *a, **kw: calls.append(a[2]))
+    monkeypatch.setitem(weapon_enchants._PROC_HANDLERS, "blazing", lambda weapon, att, d, damage, ctx: (calls.append(weapon), damage)[1])
     p.belongings.weapon.enchantment = "blazing"
     mob = _mob(g, floor, x=9)
     _cast(g, p, BLADES, 9, 5)
@@ -256,8 +256,9 @@ def _bow(p):
 def _spy_bow_procs(monkeypatch):
     calls = []
 
-    def spy(attacker, defender, weapon, *args, **kw):
+    def spy(weapon, attacker, defender, damage, ctx):
         calls.append((weapon, weapon_enchants.generic_proc_chance_multiplier(attacker)))
+        return damage
 
     monkeypatch.setitem(weapon_enchants._PROC_HANDLERS, "chilling", spy)
     return calls

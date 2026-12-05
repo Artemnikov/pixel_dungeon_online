@@ -96,6 +96,9 @@ class Degrade(BuffType):
     def on_attach(self, entity, buff):
         if hasattr(entity, "belongings"):
             degrade.track(entity)
+            entity.update_ht()
 
     def on_detach(self, entity, buff):
         degrade.untrack(entity)
+        if hasattr(entity, "belongings"):
+            entity.update_ht()

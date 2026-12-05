@@ -7,6 +7,7 @@ from app.engine.entities.buffs import buff_hooks, fold_buffs
 from app.engine.entities.items.darts import Dart
 from app.engine.entities.items.equip import MeleeWeapon, MissileWeapon, SpiritBow, Staff
 from app.engine.entities.talent_enum import Subclass
+from app.engine.entities.weapons.weapon_enchants import ProcContext, generic_proc_chance_multiplier
 from app.engine.game.ascension import asc_mod
 from app.engine.game.constants import (
     FURY_MULT_PRIORITY, MISSILE_ADJACENT_ACCURACY, MISSILE_DISTANT_ACCURACY, STAFF_MELEE_WAND_CHARGE,
@@ -61,7 +62,6 @@ _UNAWARE_AI_STATES = ("idle", "sleeping", "wandering", "passive")
 # hunting through resolve_*_attack for a bare literal.
 FURY_DAMAGE_MULTIPLIER = 1.5
 VULNERABLE_DAMAGE_MULTIPLIER = 1.33
-GRIM_EXECUTE_FRACTION = 0.5                 # fraction of current HP dealt on a Grim proc
 HEX_ACCURACY_MULTIPLIER = 0.75
 DAZE_ACCURACY_MULTIPLIER = 0.5
 HEX_DEFENSE_MULTIPLIER = 0.75
@@ -171,8 +171,14 @@ def _roll_damage(attacker: "Entity", result: dict, defender: Optional["Entity"] 
     from app.engine.game.buff_types.weapon_abilities import augment_damage
     weapon = item if item is not None else _wielded_melee_weapon(attacker)
 
+    armed_bonus = 0
+    if hasattr(attacker, "belongings") and (item is None or isinstance(item, SpiritBow)) and not attacker.fighting_unarmed():
+        from app.engine.entities.rings.ring_mechanics import armed_damage_bonus
+        armed_bonus = armed_damage_bonus(attacker)
+
     def reroll() -> int:
-        return attacker.adjust_damage_roll(augment_damage(weapon, random.randint(dmg_min, dmg_max)))
+        roll = attacker.adjust_damage_roll(augment_damage(weapon, random.randint(dmg_min, dmg_max)))
+        return max(0, roll + armed_bonus)
 
     dmg_roll = reroll()
     for _p, _s, bt, buff in tuple(buff_hooks(attacker, "attack_damage_roll")):
@@ -186,11 +192,6 @@ def _roll_damage(attacker: "Entity", result: dict, defender: Optional["Entity"] 
         ti = getattr(attacker, "talent_info", None)
         if ti is not None and ti.level("searing_light") > 0:
             dmg_roll += 3 if ti.level("searing_light") == 1 else 5
-
-    # Kinetic conserved damage
-    if attacker.conserved_damage > 0:
-        dmg_roll += attacker.conserved_damage
-        attacker.conserved_damage = 0
 
     return dmg_roll
 
@@ -329,14 +330,55 @@ def _apply_post_dr_multipliers(raw_damage: int, attacker: "Entity", defender: "E
     return fold_buffs(attacker, "damage_dealt_mult", effective)
 
 
-def deal_attack_damage(defender: "Entity", damage: int) -> int:
+def deal_attack_damage(defender: "Entity", damage: int, attacker: Optional["Entity"] = None,
+                       ctx=None, result: Optional[dict] = None) -> int:
     """`Char.damage` for a Char's attack, whose pre-armor buff reductions
-    `Char.attack` already ran."""
+    `Char.attack` already ran. A Grim proc's tracker (`defender.grim_max_chance`) and a Kinetic
+    proc's (`ctx.kinetic_used`) are settled here, once the true damage is known."""
     defender._hit_by_attack = True
+    hp_before = defender.hp
     try:
-        return defender.take_damage(max(0, damage))
+        dealt = defender.take_damage(max(0, damage))
     finally:
         defender._hit_by_attack = False
+    max_chance, defender.grim_max_chance = defender.grim_max_chance, 0.0
+    if max_chance > 0 and defender.hp > 0:
+        dealt += _grim_execution(defender, max_chance, result)
+    if ctx is not None and ctx.kinetic_used is not None and attacker is not None:
+        _conserve_overkill(attacker, defender, dealt, hp_before, ctx.kinetic_used)
+    return dealt
+
+
+def _grim_execution(defender: "Entity", max_chance: float, result: Optional[dict]) -> int:
+    """`Char.damage` with a `GrimTracker`: the chance climbs with the foe's missing HP and the
+    blow takes all it has left (halved for a boss or a statue)."""
+    ht = _total_max_hp(defender)
+    if random.random() >= max_chance * ((ht - defender.hp) / ht) ** 2:
+        return 0
+    resists = "BOSS" in (getattr(defender, "properties", None) or ()) or type(defender).__name__ in ("Statue", "ArmoredStatue")
+    extra = math.floor(defender.hp * (0.5 if resists else 1.0) + 0.5)
+    defender.hp -= extra
+    if defender.hp <= 0:
+        defender.hp = 0
+        defender.is_alive = defender.is_deathmarked()
+    if result is not None:
+        result["grim_proc"] = True
+    return extra
+
+
+def _conserve_overkill(attacker: "Entity", defender: "Entity", dealt: int, hp_before: int, used: int) -> None:
+    """`Char.damage` with a `KineticTracker`: what a blow on an enemy overkills, less the damage it already
+    carried, is conserved for the next blow."""
+    if defender.faction == attacker.faction:
+        return
+    overkill = dealt - hp_before - used
+    overkill = math.floor(overkill * generic_proc_chance_multiplier(attacker) + 0.5)
+    if overkill > 0:
+        attacker.conserved_damage = float(overkill)
+
+
+def _total_max_hp(entity: "Entity") -> int:
+    return entity.get_total_max_hp() if hasattr(entity, "get_total_max_hp") else entity.max_hp
 
 
 def deal_zap_damage(defender: "Entity", damage: int) -> int:
@@ -345,49 +387,13 @@ def deal_zap_damage(defender: "Entity", damage: int) -> int:
     return defender.take_magic_damage(max(0, damage))
 
 
-def _check_grim(attacker: "Entity", defender: "Entity", result: dict):
-    """Grim enchantment: % max-HP execute scaling with missing HP."""
-    grim_chance = attacker.grim_max_chance * fold_buffs(attacker, "enchant_factor", 1.0)
-
-    if grim_chance <= 0 or not defender.is_alive:
-        return 0
-    hp_ratio = defender.hp / max(defender.max_hp, 1)
-    final_chance = grim_chance * (1 - hp_ratio) ** 2
-    if random.random() < final_chance:
-        extra_dmg = int(defender.hp * GRIM_EXECUTE_FRACTION)
-        if extra_dmg > 0:
-            defender.hp -= extra_dmg
-            result["grim_proc"] = True
-            if defender.hp <= 0:
-                defender.hp = 0
-                defender.is_alive = False
-            return extra_dmg
-    return 0
-
-
-def _check_kinetic(attacker: "Entity", raw_damage: int, defender: "Entity", hp_before: int):
-    """Kinetic enchantment: overflow damage beyond fatality is conserved."""
-    if not defender.is_alive and hp_before > 0:
-        overflow = raw_damage - hp_before
-        if overflow > 0:
-            attacker.conserved_damage += int(overflow)
-
-
-def proc_weapon_enchantment(name, weapon, attacker, defender, raw_damage, actual_damage, hp_before, result,
-                            floor_mobs, tile_x, tile_y, floor=None, add_event=None) -> None:
-    """`Weapon.Enchantment.proc` of a thrown weapon or bow: Grim and Kinetic act on the
-    hit itself, every other enchantment through its own handler."""
-    if name == "grim":
-        from app.engine.entities.weapons.weapon_enchants import grim_chance
-        attacker.grim_max_chance = grim_chance(weapon.buffed_lvl())
-        _check_grim(attacker, defender, result)
-        attacker.grim_max_chance = 0.0
-    elif name == "kinetic":
-        _check_kinetic(attacker, raw_damage, defender, hp_before)
-    else:
-        from app.engine.entities.weapons.weapon_enchants import apply_enchant_proc
-        apply_enchant_proc(name, attacker, defender, weapon, raw_damage, actual_damage, hp_before, result,
-                           floor_mobs, tile_x, tile_y, floor, add_event=add_event)
+def proc_weapon_enchantment(weapon, attacker: "Entity", defender: "Entity", damage: int, ctx) -> int:
+    """`Weapon.proc` of a weapon, thrown weapon or bow: its enchantment's effect, and the damage the hit
+    goes on to deal. A character under Magic Immune gets no enchantment."""
+    if weapon is None or not weapon.enchantment or attacker.has_buff("magic_immune"):
+        return damage
+    from app.engine.entities.weapons.weapon_enchants import apply_enchant_proc
+    return apply_enchant_proc(weapon.enchantment, attacker, defender, weapon, damage, ctx)
 
 
 def resolve_melee_attack(attacker: "Entity", defender: "Entity", *args, **kwargs) -> dict:
@@ -553,11 +559,6 @@ def _resolve_melee_attack(
     if hasattr(attacker, "fighting_unarmed") and attacker.fighting_unarmed() and not attacker.unarmed_gets_weapon_enchantment():
         weapon = None
 
-    # Polarized curse: replaces the hit with either 1.5x or 0x damage.
-    if weapon is not None and weapon.cursed and weapon.enchantment == "polarized" and raw_damage > 0:
-        from app.engine.entities.weapons.weapon_enchants import polarized_roll
-        raw_damage = int(raw_damage * polarized_roll())
-
     # Post-DR multipliers (melee = not ranged)
     effective_damage = _apply_post_dr_multipliers(raw_damage, attacker, defender, result, is_ranged=False)
     if isinstance(weapon, Staff):
@@ -568,8 +569,15 @@ def _resolve_melee_attack(
         from app.engine.entities.rings import tenacity_multiplier
         effective_damage = int(effective_damage * tenacity_multiplier(defender))
 
-    hp_before = defender.hp
-    actual_damage = deal_attack_damage(defender, effective_damage)
+    # Mirror image weapon proc delegation: images have no belongings, but the hero's weapon
+    # enchantment still procs through them (SPD MirrorImage.attackProc -> hero.belongings.weapon().proc).
+    delegated = getattr(attacker, "delegated_weapon", None)
+    proc_weapon = weapon if weapon is not None else (delegated() if delegated is not None else None)
+    proc_ctx = ProcContext(floor_mobs, tile_x, tile_y, floor, add_event, game)
+    effective_damage = proc_weapon_enchantment(proc_weapon, attacker, defender, effective_damage, proc_ctx)
+
+    # `Char.attack`: an enemy the enchantment killed takes no blow.
+    actual_damage = deal_attack_damage(defender, effective_damage, attacker, proc_ctx, result) if defender.is_alive else 0
     if _knocked_out(attacker, defender, ko_hooks):
         actual_damage += defender.take_damage(max(1, defender.hp))
         result["ko"] = True
@@ -593,17 +601,6 @@ def _resolve_melee_attack(
         defender.aggro_target_id = attacker.id
         defender.ai_state = "hunting"
 
-    # Grim enchant: % max-HP execute scaling with missing HP.
-    if weapon is not None and weapon.enchantment == "grim" and actual_damage > 0:
-        from app.engine.entities.weapons.weapon_enchants import grim_chance
-        attacker.grim_max_chance = grim_chance(weapon.buffed_lvl())
-        _check_grim(attacker, defender, result)
-        attacker.grim_max_chance = 0.0
-
-    # Kinetic enchant: overflow damage beyond fatality is conserved.
-    if weapon is not None and weapon.enchantment == "kinetic":
-        _check_kinetic(attacker, raw_damage, defender, hp_before)
-
     if hasattr(attacker, "attack_proc") and actual_damage > 0:
         if game is not None:
             game.run_attack_proc(attacker, defender, floor)
@@ -614,17 +611,6 @@ def _resolve_melee_attack(
             add_event("PLAY_SOUND", {"sound": pending}, floor_id=getattr(attacker, "floor_id", 0))
             attacker._pending_sound = None
 
-    # Other weapon enchants/curses (vampiric, blocking, elastic, shocking,
-    # sacrificial, displacing, annoying, unstable).
-    if weapon is not None and weapon.enchantment and actual_damage > 0:
-        from app.engine.entities.weapons.weapon_enchants import apply_enchant_proc
-        apply_enchant_proc(
-            weapon.enchantment, attacker, defender, weapon,
-            raw_damage, actual_damage, hp_before, result,
-            floor_mobs, tile_x, tile_y, floor,
-            add_event=add_event,
-        )
-
     # Weapon hit-to-ID (SPD Weapon.proc usesLeftToID)
     if weapon is not None and hasattr(attacker, "subclass_info") and not weapon.level_known and actual_damage > 0:
         base_use = attacker.talents.fold("weapon_id_speed", 1.0)
@@ -634,20 +620,6 @@ def _resolve_melee_attack(
         if weapon.uses_left_to_id <= 0:
             weapon.level_known = True
             weapon.cursed_known = True
-
-    # Mirror image weapon proc delegation: images have no belongings, but the
-    # hero's weapon enchantment should still proc through them (SPD
-    # MirrorImage.attackProc delegates to hero.belongings.weapon().proc).
-    delegated = getattr(attacker, "delegated_weapon", None)
-    owner_weapon = delegated() if delegated is not None else None
-    if owner_weapon is not None and owner_weapon.enchantment and actual_damage > 0:
-        from app.engine.entities.weapons.weapon_enchants import apply_enchant_proc
-        apply_enchant_proc(
-            owner_weapon.enchantment, attacker, defender, owner_weapon,
-            raw_damage, actual_damage, hp_before, result,
-            floor_mobs, tile_x, tile_y, floor,
-            add_event=add_event,
-        )
 
     # SPD MagesStaff.proc: a Battlemage's staff hit charges the imbued wand
     # and triggers its onHit; an Empowered Strike is then spent.
@@ -839,8 +811,17 @@ def resolve_ranged_attack(
     if getattr(attacker, "is_admin", False):
         effective_damage *= 4
 
-    hp_before = defender.hp
-    actual_damage = deal_attack_damage(defender, effective_damage)
+    add_event_fn = add_event or (getattr(game, "add_event", None) if game is not None else None)
+    proc_ctx = ProcContext(floor_mobs, tile_x, tile_y, floor, add_event_fn, game)
+    crossbow = crossbow_of(attacker) if dart is not None else None
+    if crossbow is not None:
+        effective_damage = proc_weapon_enchantment(crossbow, attacker, defender, effective_damage, proc_ctx)
+    if isinstance(item, MissileWeapon):
+        effective_damage = attacker.talents.fold("on_missile_hit", effective_damage, game, item, defender, proc_ctx)
+    if dart is None:
+        effective_damage = proc_weapon_enchantment(own_weapon, attacker, defender, effective_damage, proc_ctx)
+
+    actual_damage = deal_attack_damage(defender, effective_damage, attacker, proc_ctx, result) if defender.is_alive else 0
     if _knocked_out(attacker, defender, ko_hooks):
         actual_damage += defender.take_damage(max(1, defender.hp))
         result["ko"] = True
@@ -854,15 +835,6 @@ def resolve_ranged_attack(
         if getattr(attacker, "is_player", False) or hasattr(attacker, "belongings"):
             game.qualified_for_boss_challenge = False
 
-    if attacker.grim_max_chance > 0 and actual_damage > 0:
-        _check_grim(attacker, defender, result)
-
-    add_event_fn = add_event or (getattr(game, "add_event", None) if game is not None else None)
-    if actual_damage > 0 and isinstance(item, MissileWeapon):
-        attacker.talents.fire("on_missile_hit", game, item, defender, {
-            "raw_damage": raw_damage, "actual_damage": actual_damage, "hp_before": hp_before, "result": result,
-            "floor_mobs": floor_mobs, "tile_x": tile_x, "tile_y": tile_y, "floor": floor, "add_event": add_event_fn,
-        })
     if hasattr(attacker, "attack_proc") and actual_damage > 0:
         if game is not None:
             game.run_attack_proc(attacker, defender, floor)
@@ -872,17 +844,6 @@ def resolve_ranged_attack(
         if pending and add_event_fn:
             add_event_fn("PLAY_SOUND", {"sound": pending}, floor_id=getattr(attacker, "floor_id", 0))
             attacker._pending_sound = None
-
-    proc_weapon = own_weapon
-    if dart is not None:
-        bow = crossbow_of(attacker)
-        if bow is not None and not attacker.has_buff("magic_immune"):
-            proc_weapon = bow
-    if proc_weapon is not None and proc_weapon.enchantment and actual_damage > 0:
-        proc_weapon_enchantment(
-            proc_weapon.enchantment, proc_weapon, attacker, defender, raw_damage, actual_damage, hp_before,
-            result, floor_mobs, tile_x, tile_y, floor, add_event_fn,
-        )
 
     if actual_damage > 0:
         apply_attack_buff_procs(attacker, defender, actual_damage, is_ranged=True, add_event=add_event_fn)

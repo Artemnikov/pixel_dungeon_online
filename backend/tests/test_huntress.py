@@ -20,6 +20,7 @@ from app.engine.entities.items.equip import MissileWeapon, Shuriken, SpiritBow
 from app.engine.entities.items.potions import PotionOfStrength
 from app.engine.entities.mobs import Rat
 from app.engine.entities.subclasses import Subclass, Talent
+from app.engine.entities.weapons.weapon_enchants import ProcContext
 from app.engine.game.barkskin import barkskin_level
 from app.engine.game.buff_types.huntress import (
     FOLLOWUP_STRIKE_TRACKER,
@@ -813,7 +814,7 @@ def test_shared_enchantment_procs_the_bows_enchantment_on_a_thrown_hit(either, m
     g, floor, p = either
     seen = []
     monkeypatch.setattr("app.engine.entities.weapons.weapon_enchants.apply_enchant_proc",
-                        lambda name, *a, **kw: seen.append(name))
+                        lambda name, att, d, w, damage, ctx: (seen.append(name), damage)[1])
     monkeypatch.setattr(random, "randrange", lambda n: 0)
     _enchanted_bow(p)
     _pts(p, **{Talent.SHARED_ENCHANTMENT: 1})
@@ -829,16 +830,15 @@ def test_shared_enchantment_chance_is_a_third_per_point(room, monkeypatch):
     _enchanted_bow(p)
     seen = []
     monkeypatch.setattr("app.engine.entities.weapons.weapon_enchants.apply_enchant_proc",
-                        lambda name, *a, **kw: seen.append(name))
-    hit = dict(raw_damage=5, actual_damage=5, hp_before=10, result={}, floor_mobs={}, tile_x=8, tile_y=5,
-               floor=floor, add_event=None)
+                        lambda name, att, d, w, damage, ctx: (seen.append(name), damage)[1])
+    ctx = ProcContext({}, 8, 5, floor)
     knife = _knife(p)
     for pts, rolls, procs in ((1, (0, 1, 2), 1), (2, (0, 1, 2), 2), (3, (0, 1, 2), 3)):
         seen.clear()
         _pts(p, **{Talent.SHARED_ENCHANTMENT: pts})
         for roll in rolls:
             monkeypatch.setattr(random, "randrange", lambda n, r=roll: r)
-            p.talents.fire("on_missile_hit", g, knife, mob, hit)
+            p.talents.fold("on_missile_hit", 5, g, knife, mob, ctx)
         assert len(seen) == procs
 
 
@@ -848,16 +848,15 @@ def test_shared_enchantment_needs_an_enchanted_bow_and_no_magic_immunity(room, m
     monkeypatch.setattr(random, "randrange", lambda n: 0)
     seen = []
     monkeypatch.setattr("app.engine.entities.weapons.weapon_enchants.apply_enchant_proc",
-                        lambda name, *a, **kw: seen.append(name))
+                        lambda name, att, d, w, damage, ctx: (seen.append(name), damage)[1])
     _pts(p, **{Talent.SHARED_ENCHANTMENT: 3})
-    hit = dict(raw_damage=5, actual_damage=5, hp_before=10, result={}, floor_mobs={}, tile_x=8, tile_y=5,
-               floor=floor, add_event=None)
+    ctx = ProcContext({}, 8, 5, floor)
     knife = _knife(p)
-    p.talents.fire("on_missile_hit", g, knife, mob, hit)
+    p.talents.fold("on_missile_hit", 5, g, knife, mob, ctx)
     assert seen == []
     _enchanted_bow(p)
     add_buff(p.buffs, "magic_immune", 10.0, level=1)
-    p.talents.fire("on_missile_hit", g, knife, mob, hit)
+    p.talents.fold("on_missile_hit", 5, g, knife, mob, ctx)
     assert seen == []
 
 

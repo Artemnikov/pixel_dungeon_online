@@ -113,7 +113,7 @@ class PlayerRegenMixin:
             rate *= _SaltCube.hunger_gain_multiplier(lvl)
         player.hunger = min(self._HUNGER_STARVING + 50, player.hunger + rate)
         if player.hunger >= self._HUNGER_STARVING:
-            dmg = max(1, player.max_hp // 100)
+            dmg = max(1, player.get_total_max_hp() // 100)
             player.take_damage(dmg)
 
     # SPD WellFed.act(): +1 HP every 18 turns, independent of the normal

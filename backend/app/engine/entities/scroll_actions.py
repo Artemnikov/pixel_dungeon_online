@@ -201,7 +201,7 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         # already-hunting mobs. Send IDs so the frontend can force-show the ! icon.
         _extra_event_data["beckoned_ids"] = beckoned_ids
     elif effect == "scroll_of_retribution":
-        max_hp = max(1, player.max_hp)
+        max_hp = max(1, player.get_total_max_hp())
         power = min(4.0, 4.45 * (max_hp - player.hp) / max_hp)
 
         floor = game._get_or_create_floor(player.floor_id)

@@ -255,7 +255,7 @@ def test_elemental_strike_unstable_procs_a_random_enchantment(room, monkeypatch)
     p, near, side = _es_setup(g, floor, "unstable")
     called = []
     import app.engine.entities.weapons.weapon_enchants as we
-    monkeypatch.setattr(we, "apply_enchant_proc", lambda name, att, d, *a, **k: called.append((name, d.id)))
+    monkeypatch.setattr(we, "apply_enchant_proc", lambda name, att, d, w, damage, ctx: (called.append((name, d.id)), damage)[1])
     _es(g, p, 6, 5)
     assert called.count(("unstable", "b")) == 1 and called.count(("unstable", "a")) == 1
 

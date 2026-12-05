@@ -289,7 +289,7 @@ def test_shadow_blade_enchantment_procs_through_a_clone_hit(room, monkeypatch):
     clone.pos = Position(x=3, y=5)
     procs = []
     monkeypatch.setattr(weapon_enchants, "apply_enchant_proc",
-                        lambda name, attacker, defender, weapon, *rest, **kw: procs.append((name, attacker, defender)))
+                        lambda name, attacker, defender, weapon, damage, ctx: (procs.append((name, attacker, defender)), damage)[1])
     resolve_melee_attack(clone, rat, floor.mobs, rat.pos.x, rat.pos.y, guaranteed_hit=True, floor=floor, game=g)
     assert procs == [("vampiric", clone, rat)]
 

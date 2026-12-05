@@ -360,10 +360,10 @@ class ElementalStrikeArmorAbility(DuelistArmorAbility):
             elif enchant == "unstable":
                 weapon = player.belongings.weapon
                 if ch is not primary and weapon is not None:
-                    from app.engine.entities.weapons.weapon_enchants import apply_enchant_proc
+                    from app.engine.entities.weapons.weapon_enchants import ProcContext, apply_enchant_proc
                     roll = random.randint(player.get_damage_min(), player.get_damage_max())
-                    apply_enchant_proc("unstable", player, ch, weapon, roll, roll, ch.hp, {}, floor.mobs,
-                                       ch.pos.x, ch.pos.y, floor, add_event=game.add_event)
+                    apply_enchant_proc("unstable", player, ch, weapon, roll,
+                                       ProcContext(floor.mobs, ch.pos.x, ch.pos.y, floor, game.add_event, game))
             elif enchant == "corrupting":
                 if (ch is not primary and isinstance(ch, Mob) and not has_buff(ch.buffs, "corruption")
                         and not is_immune(ch, "corruption")):

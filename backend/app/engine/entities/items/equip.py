@@ -18,8 +18,8 @@ from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.wands import Wand
 from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.game.constants import (
-    ARMOR_GLYPH_LOSS_START, MISSILE_BASE_USES, MISSILE_DEFAULT_BASE_USES, MISSILE_MAX_DURABILITY, MISSILE_STR_REQ_DISCOUNT,
-    MISSILE_USES_TO_ID, THROWING_KNIFE_SURPRISE_FLOOR,
+    ARMOR_GLYPH_LOSS_START, EXPLOSIVE_CURSE_DURABILITY, MISSILE_BASE_USES, MISSILE_DEFAULT_BASE_USES,
+    MISSILE_MAX_DURABILITY, MISSILE_STR_REQ_DISCOUNT, MISSILE_USES_TO_ID, THROWING_KNIFE_SURPRISE_FLOOR,
 )
 from app.engine.entities.base import _tiered_value, _charm_value
 
@@ -78,6 +78,7 @@ class KindOfWeapon(EquipableItem):
     uses_to_id: int = Field(default=20, exclude=True)
     uses_left_to_id: float = Field(default=20.0, exclude=True)
     available_uses_to_id: float = Field(default=10.0, exclude=True)
+    _explosive_durability: int = PrivateAttr(default=EXPLOSIVE_CURSE_DURABILITY)
 
     def buffed_lvl(self) -> int:
         # SPD's weapon.buffedLvl(): proc formulas never see a negative
@@ -432,6 +433,10 @@ class MissileWeapon(KindOfWeapon):
         if not self.enchantment and other.enchantment:
             self.enchantment = other.enchantment
         return self
+
+    def actions(self, player: Optional["Player"] = None) -> List[str]:
+        """`MissileWeapon.actions`: a thrown weapon is never equipped."""
+        return [a for a in super().actions(player) if a not in (Action.EQUIP, Action.UNEQUIP)]
 
     def default_action(self) -> Optional[str]:
         return Action.THROW

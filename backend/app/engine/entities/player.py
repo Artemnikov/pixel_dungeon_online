@@ -2,6 +2,7 @@
 #
 from __future__ import annotations
 
+import math
 import uuid as _uuid
 import random as _random
 from typing import Annotated, Any, ClassVar, Literal, Optional, List, Dict, Tuple, Union, Set, TYPE_CHECKING
@@ -14,6 +15,7 @@ from pydantic import BaseModel, Field, PrivateAttr, computed_field, model_valida
 from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff, is_immobilized, fold_buffs
 from app.engine.game.constants import (
     PERMANENT_BUFF_DURATION,
+    SWORD_DANCE_SPEED_BONUS,
 )
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent, Subclass
 from app.engine.entities.talent_list import ReplacementMap, TalentList, TalentPoints
@@ -976,8 +978,13 @@ class Player(Entity):
         return int(buff.level * per / 5.0 + 0.5)
 
     def get_total_max_hp(self) -> int:
+        """SPD `Hero.updateHT`: Ring of Might scales the base HT, then Elixir of Might's boost is added."""
         from app.engine.entities.rings import might_ht_multiplier
-        return int((self.max_hp + self.ht_boost()) * might_ht_multiplier(self))
+        return math.floor(self.max_hp * might_ht_multiplier(self) + 0.5) + self.ht_boost()
+
+    def update_ht(self) -> None:
+        """SPD `Hero.updateHT(false)`: HP never exceeds a lowered HT."""
+        self.hp = min(self.hp, self.get_total_max_hp())
 
     def add_to_inventory(self, item: ItemBase) -> bool:
         ok = self.belongings.backpack.collect(item)
@@ -1078,6 +1085,7 @@ class Player(Entity):
         setattr(self.belongings, slot, None)
         self.belongings.backpack.collect(cur)
         self._drop_charged_shot_without_crossbow()
+        self.update_ht()
         return True
 
     def attack_proc(self, target) -> None:
@@ -1247,7 +1255,7 @@ class Player(Entity):
         from app.engine.entities.rings import furor_multiplier
         speed = furor_multiplier(self)
         if self.has_buff("sword_dance"):
-            speed += 0.6
+            speed += SWORD_DANCE_SPEED_BONUS
         if self.has_buff("adrenaline"):
             speed *= 1.5
         from app.engine.entities.char_speed import time_scale

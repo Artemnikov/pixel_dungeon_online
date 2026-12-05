@@ -143,6 +143,14 @@ def roll_drops(
         if wd.max_global > 0:
             drop_counters[wd.item_kind] = drop_counters.get(wd.item_kind, 0) + count
 
+    # Lucky enchantment (SPD Mob.die: a LuckProc buff drops `genLoot()`)
+    if mob.has_buff("luck_proc"):
+        lucky = _random_wealth_consumable()
+        if lucky is not None:
+            lucky.id = str(uuid.uuid4())
+            lucky.pos = Position(x=death_x, y=death_y)
+            items.append(lucky)
+
     # Ring of Wealth bonus drops (SPD RingOfWealth.genConsumableDrop)
     if players:
         for p in players:

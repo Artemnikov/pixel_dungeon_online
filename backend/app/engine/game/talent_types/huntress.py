@@ -283,14 +283,12 @@ class SharedEnchantment(TalentType):
             return bonus + SHARED_ENCHANTMENT_PROJECTING_REACH
         return bonus
 
-    def on_missile_hit(self, hero, pts, game, item, defender, hit):
+    def on_missile_hit(self, hero, pts, damage, game, item, defender, ctx):
         bow = _spirit_bow(hero)
-        if (random.randrange(SHARED_ENCHANTMENT_ODDS) < pts and bow is not None and bow.enchantment
-                and not hero.has_buff("magic_immune")):
+        if random.randrange(SHARED_ENCHANTMENT_ODDS) < pts and bow is not None:
             from app.engine.systems.combat import proc_weapon_enchantment
-            proc_weapon_enchantment(bow.enchantment, bow, hero, defender, hit["raw_damage"], hit["actual_damage"],
-                                    hit["hp_before"], hit["result"], hit["floor_mobs"], hit["tile_x"], hit["tile_y"],
-                                    hit["floor"], hit["add_event"])
+            return proc_weapon_enchantment(bow, hero, defender, damage, ctx)
+        return damage
 
 
 @register

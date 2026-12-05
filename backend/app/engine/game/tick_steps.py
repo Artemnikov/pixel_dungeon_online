@@ -18,6 +18,8 @@ from app.engine.entities.items.consumables import Gold
 from app.engine.entities.player import Player
 from app.engine.game.buff_types.warrior import hold_fast_factor
 from app.engine.game.bleeding import tick_bleeding
+from app.engine.game.conserved_damage import tick_conserved_damage
+from app.engine.game.mob_healing import tick_healing
 from app.engine.game.blobs import tick_blob_areas
 from app.engine.game.deferred_damage import tick_deferred_damage
 from app.engine.entities.rings import energy_armor_charge_multiplier
@@ -55,6 +57,8 @@ def run_buff_upkeep(game, entity, floor, floor_id: int, is_player: bool, dt: flo
         for _p, _s, bt, buff in tuple(entity.buffs.hooked("mob_act")):
             bt.mob_act(game, entity, buff, floor, floor_id)
     tick_bleeding(game, entity, floor_id)
+    tick_healing(game, entity, floor_id)
+    tick_conserved_damage(game, entity)
     tick_deferred_damage(game, entity, floor_id)
     tick_barrier(entity, dt)
     if not entity.is_alive:

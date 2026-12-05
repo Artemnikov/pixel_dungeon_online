@@ -86,9 +86,12 @@ def _refresh_mirror_image_stats(
     clone.damage_min = max(1, (owner.get_damage_min() + 1) // 2)
     clone.damage_max = max(1, (owner.get_damage_max() + 1) // 2)
 
-    # --- attack skill: 9 + hero.lvl, benefits from Ring of Accuracy ---
+    # --- attack skill: 9 + hero.lvl, Ring of Accuracy, then the attacking weapon's ACC (no strength penalty for an ally) ---
     from app.engine.entities.rings import accuracy_multiplier
     clone.attack_skill = int(owner.attack_skill * accuracy_multiplier(owner))
+    attacking = owner.belongings.attacking_weapon()
+    if attacking is not None:
+        clone.attack_skill = int(clone.attack_skill * getattr(attacking, "acc_factor", 1.0))
 
     # --- defense skill: 50/50 blend of base + hero evasion (incl. Ring of Evasion) ---
     from app.engine.entities.rings import evasion_multiplier

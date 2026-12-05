@@ -263,6 +263,7 @@ def _detach_item_for_throw(player, item):
             setattr(player.belongings, slot, None)
             player.quickslot.clear_item(cur.id)
             player._drop_charged_shot_without_crossbow()
+            player.update_ht()
             return cur
     return _consume_item(player, item)
 

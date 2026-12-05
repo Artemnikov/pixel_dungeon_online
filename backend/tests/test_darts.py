@@ -88,6 +88,18 @@ def _events(g, kind):
     return [e for e in g.flush_events() if e["type"] == kind]
 
 
+def _heal_over_turns(g, ch, turns=None):
+    """Runs `mob_healing` upkeep one SPD turn at a time until the buff is spent (or `turns` have passed)."""
+    from types import SimpleNamespace
+    from app.engine.game.constants import TICKS_PER_TURN
+    from app.engine.game.mob_healing import tick_healing
+    game = SimpleNamespace(sim_ticks=TICKS_PER_TURN, add_event=g.add_event)
+    for _ in range(turns or 60):
+        if not ch.has_buff("mob_healing"):
+            break
+        tick_healing(game, ch, 1)
+
+
 def _floor_darts(floor):
     return [i for i in floor.items.values() if isinstance(i, Dart)]
 
@@ -249,7 +261,8 @@ def test_a_crossbows_enchantment_procs_on_its_darts(room, monkeypatch):
     seen = []
     import app.engine.systems.combat as combat
     real = combat.proc_weapon_enchantment
-    monkeypatch.setattr(combat, "proc_weapon_enchantment", lambda name, weapon, *a, **k: (seen.append(weapon), real(name, weapon, *a, **k)))
+    monkeypatch.setattr(combat, "proc_weapon_enchantment",
+                        lambda weapon, *a, **k: (seen.append(weapon), real(weapon, *a, **k))[1])
     _throw(g, p, _give(p, Dart(quantity=2)))
     assert seen == [bow]
 
@@ -377,7 +390,9 @@ def test_healing_darts_heal_allies_and_cure_them(room):
     ally.hp = 10
     ally.add_buff("poison", duration=10.0, level=1)
     _throw(g, p, _give(p, tipped_dart_for("sungrass", 2)))
-    assert ally.hp == 90 and not ally.has_buff("poison")
+    assert ally.hp == 10 and not ally.has_buff("poison") and ally.has_buff("mob_healing")
+    _heal_over_turns(g, ally)
+    assert ally.hp == 90
 
 
 def test_healing_darts_heal_a_player_ally_over_time_without_hurting_them(room):
@@ -390,12 +405,60 @@ def test_healing_darts_heal_a_player_ally_over_time_without_hurting_them(room):
     assert other.hp == 10 and other.heal_left == pytest.approx(80.0)
 
 
+def _other_player(g, x=8, y=5):
+    other = g.add_player("o", "Other", "mage")
+    other.pos = Position(x=x, y=y)
+    other.floor_id = 1
+    other.hp, other.max_hp = 50, 100
+    return other
+
+
+def test_adrenaline_darts_rush_another_player_without_hurting_them(room):
+    g, floor, p = room
+    other = _other_player(g)
+    _throw(g, p, _give(p, tipped_dart_for("swiftthistle", 2)))
+    assert other.has_buff("adrenaline") and not other.has_buff("cripple") and other.hp == 50
+
+
+def test_cleansing_darts_cleanse_another_player_without_hurting_them(room):
+    g, floor, p = room
+    other = _other_player(g)
+    other.add_buff("poison", duration=10.0, level=1)
+    _throw(g, p, _give(p, tipped_dart_for("mageroyal", 2)))
+    assert not other.has_buff("poison") and other.has_buff("cleanse") and other.hp == 50
+
+
+def test_holy_darts_bless_another_player_without_hurting_them(room):
+    g, floor, p = room
+    other = _other_player(g)
+    _throw(g, p, _give(p, tipped_dart_for("starflower", 2)))
+    assert other.has_buff("bless") and other.hp == 50
+
+
+def test_a_beneficial_dart_at_an_allied_mob_does_no_damage_and_spends_a_use(room):
+    g, floor, p = room
+    ally = _mob(g, floor, x=8, faction=Faction.PLAYER)
+    stack = _give(p, tipped_dart_for("starflower", 2))
+    _throw(g, p, stack)
+    assert ally.has_buff("bless") and ally.hp == 500
+
+
+def test_a_harmful_dart_never_lands_on_another_player(room):
+    g, floor, p = room
+    other = _other_player(g)
+    _throw(g, p, _give(p, tipped_dart_for("firebloom", 2)))
+    assert not other.has_buff("burning") and other.hp == 50
+
+
 def test_healing_darts_also_heal_the_enemy_they_hit(room):
     g, floor, p = room
     mob = _mob(g, floor, x=8, hp=100)
     mob.hp = 50
     _throw(g, p, _give(p, tipped_dart_for("sungrass", 2)))
-    assert mob.hp > 50
+    hit_hp = mob.hp
+    assert mob.has_buff("mob_healing")
+    _heal_over_turns(g, mob)
+    assert mob.hp == min(100, hit_hp + 80)
 
 
 def test_chilling_darts_chill_for_six_turns_or_ten_in_water(room):
@@ -532,6 +595,10 @@ def test_a_charged_healing_dart_heals_the_target_and_allies_nearby_but_not_other
     p.hp = 20
     p.add_buff("charged_shot", duration=999.0)
     _throw(g, p, _give(p, tipped_dart_for("sungrass", 2)), x=4)
+    assert target.has_buff("mob_healing") and ally.has_buff("mob_healing")
+    assert not other.has_buff("mob_healing")
+    _heal_over_turns(g, target)
+    _heal_over_turns(g, ally)
     assert target.hp > 40
     assert ally.hp > 40
     assert other.hp == 40

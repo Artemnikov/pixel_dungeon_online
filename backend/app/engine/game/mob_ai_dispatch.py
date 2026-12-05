@@ -216,11 +216,12 @@ class MobAIDispatchMixin:
         mhp = 20 if rose is None else 20 + 8 * rose.level
         mob.max_hp = mhp
         mob.hp = min(mob.hp, mhp)
-        mob.defense_skill = owner.lvl + 4
-        mob.attack_skill = owner.lvl + 9
+        mob.defense_skill = owner.level + 4
+        mob.attack_skill = owner.level + 9
         if rose and rose.weapon:
-            mob.damage_min = rose.weapon.damage_min
-            mob.damage_max = rose.weapon.damage_max
+            mob.attack_skill = int(mob.attack_skill * getattr(rose.weapon, "acc_factor", 1.0))
+            mob.damage_min = rose.weapon.dmg_min(rose.weapon.level)
+            mob.damage_max = rose.weapon.dmg_max(rose.weapon.level)
         else:
             mob.damage_min = 0
             mob.damage_max = 5
