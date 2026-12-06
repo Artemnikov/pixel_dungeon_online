@@ -26,6 +26,12 @@ from app.engine.systems.combat import _dispel_stealth
 COST_RATMOGRIFY = 50
 RATLOMACY_ADRENALINE_PER_POINT = 2.0
 
+
+
+def _pts(player: Player, talent: str) -> int:
+    return player.talents.points(talent)
+
+
 _MESSAGES: Dict[str, str] = {
     "no_target": "There's nothing to target there!",
     "self_target": "You can't target yourself!",
@@ -57,14 +63,14 @@ class RatmogrifyArmorAbility(ArmorAbilityBase):
         if target is None or (tx, ty) not in player_fov(game, player):
             return "no_target", None
         if target is player:
-            if player.talent_info.level(Talent.RATFORCEMENTS) <= 0:
+            if _pts(player, Talent.RATFORCEMENTS) <= 0:
                 return "self_target", None
             return None, target
         if (not isinstance(target, Mob) or target.faction != Faction.DUNGEON
                 or isinstance(target, SpdRat) or getattr(target, "disguised", False)):
             return "cant_transform", None
         if isinstance(target, TransmogRat):
-            if target.allied or player.talent_info.level(Talent.RATLOMACY) <= 0:
+            if target.allied or _pts(player, Talent.RATLOMACY) <= 0:
                 return "cant_transform", None
             return None, target
         if is_boss_or_miniboss(target):
@@ -103,7 +109,7 @@ class RatmogrifyArmorAbility(ArmorAbilityBase):
         occupied = {(p.pos.x, p.pos.y) for p in game._players_on_floor(floor_id) if p.is_alive}
         spawn_points = [c for c in _free_neighbour_cells(floor, player.pos.x, player.pos.y)
                         if c not in occupied]
-        rats_to_spawn = player.talent_info.level(Talent.RATFORCEMENTS)
+        rats_to_spawn = _pts(player, Talent.RATFORCEMENTS)
         while rats_to_spawn > 0 and spawn_points:
             cx, cy = spawn_points.pop(random.randrange(len(spawn_points)))
             rat = _spawn_mob_at(game, floor, floor_id, Rat, cx, cy,
@@ -116,7 +122,7 @@ class RatmogrifyArmorAbility(ArmorAbilityBase):
         rat.make_ally()
         game.add_event("RATLOMACY", {"mob": rat.id, "x": rat.pos.x, "y": rat.pos.y}, floor_id=floor_id)
         game.add_event("PLAY_SOUND", {"sound": "TELEPORT", "x": rat.pos.x, "y": rat.pos.y}, floor_id=floor_id)
-        points = player.talent_info.level(Talent.RATLOMACY)
+        points = _pts(player, Talent.RATLOMACY)
         if points > 1:
             rat.add_buff("adrenaline", duration=RATLOMACY_ADRENALINE_PER_POINT * (points - 1), level=1)
 

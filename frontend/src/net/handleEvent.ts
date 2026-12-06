@@ -57,6 +57,7 @@ export function handleEvent(event: GameEvent, ctx: HandlerCtx): void {
     onSealPrompt: ctx.onSealPrompt,
     onMetamorphOpen: ctx.onMetamorphOpen,
     onMetamorphOptions: ctx.onMetamorphOptions,
+    onDivineInspiration: ctx.onDivineInspiration,
     onGooFightStarted: ctx.onGooFightStarted,
     onTenguFightStarted: ctx.onTenguFightStarted,
     onChasmPrompt: ctx.onChasmPrompt,

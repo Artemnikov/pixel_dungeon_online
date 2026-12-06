@@ -11,7 +11,6 @@ import time
 import uuid
 from typing import Optional
 
-from app.engine.entities.player import CharacterClass
 from app.engine.entities.base import Position, consume_backpack_item
 from app.engine.entities.buffs import add_buff, get_buff, remove_buff
 from app.engine.entities.wands.cursed_dispatcher import fire_cursed_wand

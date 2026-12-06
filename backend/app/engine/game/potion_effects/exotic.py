@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 
+from app.engine.entities.base import consume_backpack_item as _consume_item
 from app.engine.game.potion_effects.base import PotionEffect, register
 from app.engine.game.terrain_primitives import _create_gas
 
@@ -156,8 +157,13 @@ class StormClouds(PotionEffect):
 
 @register
 class DivineInspiration(PotionEffect):
-    # Stub: grant 1 talent point to all tiers
+    """`PotionOfDivineInspiration.drink`: no time passes and the potion is not used up until a tier is picked."""
+
     key = "divine_inspiration"
 
-    def apply(self, game, player, item, tx, ty):
-        game.add_event("DIVINE_INSPIRATION", {"player": player.id}, floor_id=player.floor_id, player_id=player.id)
+    def drink(self, game, player, item, tx=None, ty=None):
+        by_id = item.kind not in game.identified_kinds
+        game.identify_kind(item, player)
+        if by_id:
+            _consume_item(player, item)
+        game.begin_divine_inspiration(player, item, by_id)

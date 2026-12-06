@@ -275,7 +275,7 @@ def test_monster_class_creation():
     assert gnoll.subclass_info.talent_points[1] > 0
     ok = game.upgrade_talent("g1", Talent.HEARTY_MEAL)
     assert ok is True
-    assert gnoll.subclass_info.talent_info.level(Talent.HEARTY_MEAL) == 1
+    assert gnoll.talents.points(Talent.HEARTY_MEAL) == 1
     
     skeleton = game.add_player("s1", "Skelly", class_type=CharacterClass.SKELETON, faction=Faction.DUNGEON)
     assert skeleton.class_type == "skeleton"

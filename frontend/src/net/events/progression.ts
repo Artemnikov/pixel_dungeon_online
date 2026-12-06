@@ -121,7 +121,7 @@ export function createProgressionEventHandlers(): IGameEventHandler[] {
       eventType: 'METAMORPH_OPEN',
       handle(event: Extract<GameEvent, { type: 'METAMORPH_OPEN' }>, ctx: GameEventContext) {
         if (event.data.player === ctx.myPlayerId) {
-          ctx.ui.metamorphOpen();
+          ctx.ui.metamorphOpen(event.data);
         }
         return true;
       },
@@ -131,6 +131,15 @@ export function createProgressionEventHandlers(): IGameEventHandler[] {
       handle(event: Extract<GameEvent, { type: 'METAMORPH_OPTIONS' }>, ctx: GameEventContext) {
         if (event.data.player === ctx.myPlayerId) {
           ctx.ui.metamorphOptions(event.data);
+        }
+        return true;
+      },
+    },
+    {
+      eventType: 'DIVINE_INSPIRATION',
+      handle(event: Extract<GameEvent, { type: 'DIVINE_INSPIRATION' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) {
+          ctx.ui.divineInspiration(event.data);
         }
         return true;
       },

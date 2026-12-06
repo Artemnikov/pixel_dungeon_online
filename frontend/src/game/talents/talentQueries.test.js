@@ -6,6 +6,7 @@ import {
   hasAvailablePoints,
   findTalentDef,
   canUpgradeTalent,
+  isMetamorphed,
 } from './talentQueries.js';
 
 const mockTalentDefs = {
@@ -76,4 +77,13 @@ test('canUpgradeTalent: checks points and max points limit', () => {
     canUpgradeTalent('unknown', mockTalentDefs, {}, { 1: 1 }),
     false,
   );
+});
+
+test('isMetamorphed: true only for a talent that replaced another', () => {
+  const replaced = { iron_will: 'sucker_punch' };
+  assert.equal(isMetamorphed(replaced, 'sucker_punch'), true);
+  assert.equal(isMetamorphed(replaced, 'iron_will'), false);
+  assert.equal(isMetamorphed({}, 'sucker_punch'), false);
+  assert.equal(isMetamorphed(null, 'sucker_punch'), false);
+  assert.equal(isMetamorphed(replaced, null), false);
 });

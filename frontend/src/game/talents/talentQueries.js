@@ -25,3 +25,7 @@ export function canUpgradeTalent(talentId, talentDefs, talentLevels, talentPoint
   const tierPts = talentPoints?.[def.tier] || 0;
   return currentLvl < maxPts && tierPts > 0;
 }
+
+export function isMetamorphed(metamorphedTalents, talentId) {
+  return !!talentId && Object.values(metamorphedTalents || {}).includes(talentId);
+}

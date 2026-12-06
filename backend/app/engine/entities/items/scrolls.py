@@ -59,7 +59,7 @@ class ScrollOfRage(Scroll):
 class ScrollOfMetamorphosis(Scroll):
     kind: Literal["scroll_of_metamorphosis"] = "scroll_of_metamorphosis"
     name: str = "Scroll of Metamorphosis"
-    DESC: ClassVar[str] = "A scroll that lets you replace one of your talents with a talent from another class."
+    DESC: ClassVar[str] = "This scroll contains powerful transmutation magic, which will apply to the caster instead of to an item. The magic of this scroll will let you select one talent, and replace it with one of five talents of the same tier from different hero classes!\n\nThis effect can only apply to class talents, not talents gained from subclasses or armor abilities."
 
     def actions(self, player: Optional["Player"] = None) -> List[str]:
         return [Action.READ, Action.THROW, Action.DROP]

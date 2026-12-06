@@ -15,7 +15,7 @@ import pytest
 from app.engine.dungeon.constants import TileType
 from app.engine.entities import degrade
 from app.engine.entities.base import Faction, Position
-from app.engine.entities.items.equip import MissileWeapon, SpiritBow, ThrowingKnife
+from app.engine.entities.items.equip import SpiritBow, ThrowingKnife
 from app.engine.entities.mobs import Bat, Rat
 from app.engine.entities.mobs.npcs import GhostHeroMob
 from app.engine.entities.trinkets import WondrousResin
@@ -24,7 +24,6 @@ from app.engine.entities.wands import cursed_dispatcher
 from app.engine.game import terrain_effects
 from app.engine.game.ally_pathing import ally_step_to
 from app.engine.game.buff_types.weapon_abilities import augment_damage
-from app.engine.game.floor_state import FloorState
 from app.engine.manager import GameInstance
 from app.engine.systems.combat import _roll_damage
 from app.engine.turn.actions import build_turn_action
@@ -221,8 +220,8 @@ def test_a_flying_mob_does_not_set_off_a_trap():
     from app.engine.game.floor_state import TrapInfo
     g, floor = _room()
     _hero(g)
-    bat = _mob(g, floor, x=5, mid="bat", cls=Bat)
-    rat = _mob(g, floor, x=5, y=7, mid="rat")
+    _mob(g, floor, x=5, mid="bat", cls=Bat)
+    _mob(g, floor, x=5, y=7, mid="rat")
     for x, y in ((6, 5), (6, 7)):
         floor.grid[y][x] = TileType.TRAP
         floor.traps[(x, y)] = TrapInfo(x=x, y=y, trap_type="burning_trap", hidden=False, active=True)
@@ -336,7 +335,7 @@ def test_the_ghost_hero_attacks_through_the_shared_ally_update():
     _hero(g, x=1)
     ghost = _ally(g, floor, 3, cls=GhostHeroMob)
     ghost.pos = Position(x=3, y=5)
-    enemy = _mob(g, floor, x=9)
+    _mob(g, floor, x=9)
     g.tick_mob_timer = 0
     g._update_shadow_ally(ghost, floor, 1)
     assert ghost.pos.x == 4

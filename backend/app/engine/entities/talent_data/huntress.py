@@ -1,56 +1,7 @@
-from typing import Dict, Optional
+from typing import Dict
 
-from app.engine.entities.talent_enum import Subclass, Talent
+from app.engine.entities.talent_enum import Talent
 
-
-# Maps talent name → (max_points, tier, subclass_required_or_None)
-HUNTRESS_TALENT_DEFS: Dict[str, tuple[int, int, Optional[str]]] = {
-    # Tier 1
-    Talent.NATURES_BOUNTY: (2, 1, None),
-    Talent.SURVIVALISTS_INTUITION: (2, 1, None),
-    Talent.FOLLOWUP_STRIKE: (2, 1, None),
-    Talent.NATURES_AID: (2, 1, None),
-    # Tier 2
-    Talent.INVIGORATING_MEAL: (2, 2, None),
-    Talent.LIQUID_NATURE: (2, 2, None),
-    Talent.REJUVENATING_STEPS: (2, 2, None),
-    Talent.HEIGHTENED_SENSES: (2, 2, None),
-    Talent.DURABLE_PROJECTILES: (2, 2, None),
-    # Tier 3 — class
-    Talent.POINT_BLANK: (3, 3, None),
-    Talent.SEER_SHOT: (3, 3, None),
-    # Tier 3 — Sniper
-    Talent.FARSIGHT: (3, 3, Subclass.SNIPER),
-    Talent.SHARED_ENCHANTMENT: (3, 3, Subclass.SNIPER),
-    Talent.SHARED_UPGRADES: (3, 3, Subclass.SNIPER),
-    # Tier 3 — Warden
-    Talent.DURABLE_TIPS: (3, 3, Subclass.WARDEN),
-    Talent.BARKSKIN: (3, 3, Subclass.WARDEN),
-    Talent.SHIELDING_DEW: (3, 3, Subclass.WARDEN),
-    # Tier 4 — Spectral Blades
-    Talent.FAN_OF_BLADES: (4, 4, None),
-    Talent.PROJECTING_BLADES: (4, 4, None),
-    Talent.SPIRIT_BLADES: (4, 4, None),
-    # Tier 4 — Natures Power
-    Talent.GROWING_POWER: (4, 4, None),
-    Talent.NATURES_WRATH: (4, 4, None),
-    Talent.WILD_MOMENTUM: (4, 4, None),
-    # Tier 4 — Spirit Hawk
-    Talent.EAGLE_EYE: (4, 4, None),
-    Talent.GO_FOR_THE_EYES: (4, 4, None),
-    Talent.SWIFT_SPIRIT: (4, 4, None),
-}
-
-HUNTRESS_TALENT_CLASS_REQ: Dict[str, str] = {
-    Talent.NATURES_BOUNTY: "huntress", Talent.SURVIVALISTS_INTUITION: "huntress",
-    Talent.FOLLOWUP_STRIKE: "huntress", Talent.NATURES_AID: "huntress",
-    Talent.INVIGORATING_MEAL: "huntress", Talent.LIQUID_NATURE: "huntress",
-    Talent.REJUVENATING_STEPS: "huntress", Talent.HEIGHTENED_SENSES: "huntress", Talent.DURABLE_PROJECTILES: "huntress",
-    Talent.POINT_BLANK: "huntress", Talent.SEER_SHOT: "huntress",
-    Talent.FAN_OF_BLADES: "huntress", Talent.PROJECTING_BLADES: "huntress", Talent.SPIRIT_BLADES: "huntress",
-    Talent.GROWING_POWER: "huntress", Talent.NATURES_WRATH: "huntress", Talent.WILD_MOMENTUM: "huntress",
-    Talent.EAGLE_EYE: "huntress", Talent.GO_FOR_THE_EYES: "huntress", Talent.SWIFT_SPIRIT: "huntress",
-}
 
 HUNTRESS_TALENT_TITLES: Dict[str, str] = {
     Talent.NATURES_BOUNTY: "Nature's Bounty",

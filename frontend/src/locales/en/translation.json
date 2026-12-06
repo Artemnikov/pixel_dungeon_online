@@ -643,7 +643,8 @@
     "stormvine_seed": "Stormvine Seed",
     "blindweed_seed": "Blindweed Seed",
     "swiftthistle_seed": "Swiftthistle Seed",
-    "seed": "Seed"
+    "seed": "Seed",
+    "potion_of_divine_inspiration": "Potion of Divine Inspiration"
   },
   "plant": {
     "sungrass": "Sungrass",
@@ -816,7 +817,6 @@
   },
   "talent": {
     "title": "Talents",
-    "replaceTitle": "Replace a talent",
     "loading": "Loading talent data…",
     "error": "Failed to load talents: {{error}}",
     "chooseSubclass": "Choose Subclass",
@@ -824,7 +824,6 @@
     "levelUpAdmin": "Level Up",
     "tier": "Tier {{tier}}",
     "tierPoints": "T{{tier}}: {{pts}}",
-    "metamorphHint": "Tap a talent to replace it",
     "blocker1": "Reach level 7 to unlock more talents",
     "blocker2": "Reach level 13 to unlock more talents",
     "blocker3": "Reach level 21 to unlock more talents",
@@ -837,27 +836,10 @@
     "descriptions": {
       "iron_will": "Armor DR +2 per point",
       "iron_stomach": "Food heals +33% per point",
-      "restored_strength": "+1 max HP per upgrade spent",
-      "light_armor": "Armor penalty reduced",
-      "berserk_restoration": "Berserk heal on kill",
       "deathless_fury": "Berserk prevents death",
       "enraged_catalyst": "Take damage → berserk power",
-      "berserk_rush": "Berserk gives speed burst",
-      "combo_shield": "Combo grants shielding",
-      "combo_restoration": "Combo heals on finisher",
-      "slow_combo": "Combo timer decays slower",
-      "lethal_hit": "Combo finishers crit",
       "endless_rage": "Berserk lasts longer",
-      "imposing_presence": "Nearby enemies weakened",
       "enhanced_combo": "Combo max +2 per point",
-      "combo_surge": "Fury at max combo",
-      "sub_atk": "+1 attack per point",
-      "sub_def": "+1 defense per point",
-      "risk_reward": "Low HP = more damage",
-      "berserk_duration": "Berserk lasts much longer",
-      "rampage": "Kills stack damage buff",
-      "combo_aura": "Combo deals AOE damage",
-      "savage_capacity": "Combo max +2 per point",
       "strengthening_meal": "Eating gives +3 damage on the next 2/3 hits",
       "adventurers_intuition": "Weapons identify 2.5x faster, armor 1.75x; +2: weapons on equip, armor 2.5x",
       "patient_strike": "Waiting before a melee attack: +1-2/+2 damage",
@@ -979,7 +961,46 @@
       "beaming_ray": "Spell: teleport the Light Ally through walls",
       "life_link": "Spell: share damage and spells with the Light Ally",
       "stasis": "Spell: store the Light Ally out of the dungeon"
-    }
+    },
+    "metaDescriptions": {
+      "iron_will": "If this talent is gained by a different hero it will passively grant a 1 or 2 max shield version of the Warrior's broken seal effect.",
+      "runic_transference": "If this talent is gained by a different hero it will instead help glyphs on your armor resist being removed by scrolls of upgrade. Glyphs will begin to be lost when upgrading from level 6(up from 4) at +1, or level 7(up from 4) at +2. The level where glyphs are guaranteed to be lost is unchanged at +8.",
+      "backup_barrier": "If this talent is gained by a different hero it will instead trigger from the hero's highest level wand.",
+      "wand_preservation": "If this talent is gained by a different hero it will instead increase the amount of arcane resin gained when putting a wand into an alchemy pot by 1 at +1, or by 2 at +2.",
+      "wide_search": "If this talent is gained by a different hero it will instead increase their search radius from a 3x3 square to a 5x5 circle at +1, or a 5x5 square at +2.",
+      "light_cloak": "If this talent is gained by a different hero it will instead increase the charging speed of all artifacts by 7/13/20% at +1/+2/+3.",
+      "seer_shot": "If this talent is gained by a different hero it will trigger from any thrown weapon.",
+      "aggressive_barrier": "If this talent is gained by a different hero it will instead grant shielding when making a melee attack at low health, with a 50 turn cooldown.",
+      "focused_meal": "If this talent is gained by a different hero it will instead grant bonus damage to their next hit equal to their level/3 at +1, or level/2 at +2.",
+      "weapon_recharging": "If this talent is gained by a different hero it will instead cause them to deal +5% melee damage while recharging at +1, or +7.5% melee damage while recharging at +2.",
+      "lethal_haste": "If this talent is gained by a different hero it will instead trigger with regular weapon attacks, with a 100 turn cooldown.",
+      "precise_assault": "If this talent is gained by a different hero it will instead increase melee accuracy by 10% at +1, 20% at +2, or 30% at +3.",
+      "satiated_spells": "If this talent is gained by a different hero it will instead grant shielding immediately, which will start to decay normally after 10 turns.",
+      "holy_intuition": "If this talent is gained by a different hero it will instead let the hero identify the curse status on a cursed item just before equipping it, 15% of the time at +1 or 25% of the time at +2.",
+      "searing_light": "If this talent is gained by a different hero it will instead grant its bonus damage after a wand or artifact is used on an enemy, with a 20 turn cooldown.",
+      "shield_of_light": "If this talent is gained by a different hero it will instead reduce physical damage taken from your targeted enemy by 1, 33% of the time at +1 or 50% of the time at +2.",
+      "enlightening_meal": "If this talent is gained by a different hero it will instead grant 2 turns of wand and artifact recharging at +1, or 3 turns at +2. This cannot be used to let the horn of plenty recharge itself.",
+      "recall_inscription": "If this talent is gained by a different hero it will instead refund any scroll or runestone 10% of the time at +1 or 15% of the time at +2. Scrolls of Upgrade are exempt from this effect.",
+      "sunray": "If this talent is gained by a different hero it will instead cause wands and artifacts to blind enemies for 4 turns, 15% of the time at +1 or 25% of the time at +2.",
+      "divine_sense": "If this talent is gained by a different hero it will instead grant them mind vision for a brief moment after using a wand or artifact with a range of 3 tiles at +1 or 5 tiles at +2.",
+      "bless": "If this talent is gained by a different hero it will instead boost accuracy and evasion for the hero and all allies by 3% at +1 or 5% at +2.",
+      "cleanse": "If this talent is gained by a different hero it will instead cleanse negative status effects on the hero after using a wand or artifact, 10/20/30% of the time at +1/+2/+3.",
+      "light_reading": "If this talent is gained by a different hero it will instead increase the recharging speed of all wands by 7/13/20% at +1/+2/+3."
+    },
+    "metamorph": {
+      "chooseDesc": "Choose a talent to metamorphose.",
+      "replaceDesc": "Choose a new talent to replace your metamorphosed talent with.",
+      "cancelWarn": "Cancelling will still consume your scroll of metamorphosis, are you sure?",
+      "action": "Metamorphose talent",
+      "idWarning": "Do you really want to cancel this scroll usage? The scroll wasn't previously identified, so it will be consumed anyway.",
+      "yes": "Yes, I'm positive",
+      "no": "No, I changed my mind"
+    },
+    "divine": {
+      "selectTier": "Select a talent tier to gain two bonus points in. You must have unlocked the tier to be able to spend the points."
+    },
+    "divineInspirationBonus": "+2 Talent Points!",
+    "divineInspirationNoMore": "You can't gain any more bonus talent points."
   },
   "subclass": {
     "title": "Choose a Subclass",

@@ -141,7 +141,7 @@ def test_upgrade_spends_a_point_and_stops_at_max(game):
     assert game.upgrade_talent(hero.id, Talent.HEARTY_MEAL)
     assert game.upgrade_talent(hero.id, Talent.HEARTY_MEAL)
     assert not game.upgrade_talent(hero.id, Talent.HEARTY_MEAL)
-    assert hero.talent_info.level(Talent.HEARTY_MEAL) == 2
+    assert hero.talents.points(Talent.HEARTY_MEAL) == 2
     assert game.talent_points_available(hero, 1) == 3
 
 
@@ -166,7 +166,7 @@ def test_metamorphed_talent_can_be_upgraded(game):
     hero.subclass_info.metamorphed_talents[Talent.IRON_WILL] = Talent.SUCKER_PUNCH
     assert not game.upgrade_talent(hero.id, Talent.IRON_WILL)
     assert game.upgrade_talent(hero.id, Talent.SUCKER_PUNCH)
-    assert hero.talent_info.level(Talent.SUCKER_PUNCH) == 1
+    assert hero.talents.points(Talent.SUCKER_PUNCH) == 1
 
 
 def test_upgrade_runs_on_upgraded_of_that_talent_only(game):

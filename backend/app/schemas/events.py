@@ -428,19 +428,32 @@ class SealPromptData(_EventData):
 
 class MetamorphOpenData(_EventData):
     player: str
+    by_id: bool
+    choices: List[List[str]]
+    """The class talents that can be metamorphosed, per unlocked tier."""
 
 
 class MetamorphOptionsData(_EventData):
     player: str
     old_talent: str
-    options: List[dict]
-    """[{id, name, tier, subclass, max_pts, description}] eligible replacements."""
+    tier: int
+    options: List[str]
+    """The replacement talents to pick from."""
 
 
 class TalentMetamorphData(_EventData):
     player: str
     old_talent: str
     new_talent: str
+    tier: int
+
+
+class DivineInspirationData(_EventData):
+    player: str
+    item: str
+    by_id: bool
+    enabled: List[int]
+    """The talent tiers that can still be boosted."""
 
 
 class BossSlainData(_EventData):
@@ -973,6 +986,7 @@ EVENT_MODELS = {
     "METAMORPH_OPEN": MetamorphOpenData,
     "METAMORPH_OPTIONS": MetamorphOptionsData,
     "TALENT_METAMORPHED": TalentMetamorphData,
+    "DIVINE_INSPIRATION": DivineInspirationData,
     "BOSS_SLAIN": BossSlainData,
     "TENGU_BADGE_QUALIFIED": TenguBadgeQualifiedData,
     "GOO_BADGE_QUALIFIED": GooBadgeQualifiedData,

@@ -45,7 +45,7 @@ from app.engine.game.cleric_spell_base import (
     life_linked_ally,
     register_spell,
 )
-from app.engine.game.cleric_spell_util import bolt, char_at, hero_damage, hurt, refuse
+from app.engine.game.cleric_spell_util import char_at, hero_damage, hurt, refuse
 from app.engine.game.cleric_spells_t1 import illuminate
 from app.engine.game.constants import (
     TICKS_PER_TURN,

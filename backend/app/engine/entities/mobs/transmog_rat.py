@@ -111,7 +111,7 @@ class TransmogRat(MobEntity):
         caster = self._caster
         if self.allied or caster is None:
             return roll
-        points = caster.talent_info.level(Talent.RATSISTANCE)
+        points = caster.talents.points(Talent.RATSISTANCE)
         if points <= 0:
             return roll
         return int(roll * RATSISTANCE_FACTOR ** points)

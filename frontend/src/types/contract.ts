@@ -862,17 +862,22 @@ export interface ShieldEvent {
 /** Every event the server can place in `STATE_UPDATE.events`. */
 export interface MetamorphOpenEvent {
   type: 'METAMORPH_OPEN';
-  data: { player: string };
+  data: { player: string; by_id: boolean; choices: string[][] };
 }
 
 export interface MetamorphOptionsEvent {
   type: 'METAMORPH_OPTIONS';
-  data: { player: string; old_talent: string; options: string[] };
+  data: { player: string; old_talent: string; tier: number; options: string[] };
 }
 
 export interface TalentMetamorphedEvent {
   type: 'TALENT_METAMORPHED';
-  data: { player: string; old_talent: string; new_talent: string };
+  data: { player: string; old_talent: string; new_talent: string; tier: number };
+}
+
+export interface DivineInspirationEvent {
+  type: 'DIVINE_INSPIRATION';
+  data: { player: string; item: string; by_id: boolean; enabled: number[] };
 }
 
 /** Scroll item-selector flow: server asks the player to pick a target item
@@ -1663,6 +1668,7 @@ export type GameEvent =
   | SealPromptEvent
   | ImbueWandDoneEvent
   | MetamorphOpenEvent
+  | DivineInspirationEvent
   | MetamorphOptionsEvent
   | TalentMetamorphedEvent
   | ScrollSelectTargetEvent
@@ -1980,6 +1986,9 @@ export type ClientMessage =
   | { type: 'EQUIP_GHOST_ITEM'; rose_id: string; slot: 'weapon' | 'armor'; item_id?: string }
   | { type: 'METAMORPH_CHOOSE'; talent: string }
   | { type: 'METAMORPH_REPLACE'; old_talent: string; new_talent: string }
+  | { type: 'METAMORPH_CANCEL' }
+  | { type: 'CHOOSE_DIVINE_INSPIRATION_TIER'; tier: number }
+  | { type: 'CANCEL_DIVINE_INSPIRATION' }
   | { type: 'ADMIN_TELEPORT'; target_floor: number }
   | { type: 'ADMIN_LEVEL_UP' }
   | { type: 'ADMIN_GIVE_ITEM'; item_kind: string; level?: number; cursed?: boolean; enchant?: string }

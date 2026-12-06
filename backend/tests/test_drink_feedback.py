@@ -25,7 +25,12 @@ _PRE_EXISTING_BROKEN = {
 }
 
 
-@pytest.mark.parametrize("key", [pytest.param(k, marks=_PRE_EXISTING_BROKEN.get(k, ())) for k in sorted(_EFFECTS)])
+# Divine Inspiration drinks only once its tier window is answered (tests/test_divine_inspiration.py).
+_DRINKS_AFTER_A_CHOICE = {"divine_inspiration"}
+
+
+@pytest.mark.parametrize("key", [pytest.param(k, marks=_PRE_EXISTING_BROKEN.get(k, ()))
+                                 for k in sorted(_EFFECTS) if k not in _DRINKS_AFTER_A_CHOICE])
 def test_every_potion_effect_echoes_drink_to_drinker(game, key):
     player = game.add_player("p1", "Bob")
     potion = PotionOfHaste(id="pot")

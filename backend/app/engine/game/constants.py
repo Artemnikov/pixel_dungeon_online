@@ -973,3 +973,9 @@ SPIRIT_FORM_ARTIFACT_BASE_LEVEL = 2
 SPIRIT_FORM_ARTIFACT_LEVEL_PER_POINT = 2
 TRINITY_WRAITH_BASE_HP = 20
 TRINITY_WRAITH_HP_PER_LEVEL = 8
+
+# SPD Hero.bonusTalentPoints / PotionOfDivineInspiration: bonus points per boosted tier.
+DIVINE_INSPIRATION_BONUS_POINTS = 2
+
+# SPD ScrollOfMetamorphosis.talentFactor.
+METAMORPH_TALENT_FACTOR = 2.0

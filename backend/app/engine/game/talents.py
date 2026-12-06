@@ -5,18 +5,12 @@ from app.engine.game.barkskin import apply_barkskin
 from app.engine.entities.player import Player
 from app.engine.entities.buffs import add_buff, fold_buffs, get_buff, remove_buff
 from app.engine.entities.items.consumables import KingsCrown
-from app.engine.entities.subclasses import (
-    Talent,
-    TALENT_DEFS,
-    TALENT_CLASS_REQ,
-    CLASS_SUBCLASSES,
-    CLASS_TALENT_BASE,
-)
-from app.engine.entities.talent_data.tree import TIER_MAX_POINTS, TIER_THRESHOLDS
+from app.engine.entities.talent_data.tree import CLASS_SUBCLASSES, CLASS_TALENT_BASE, TIER_THRESHOLDS
 from app.engine.game.buff_types.warrior import (
     berserk_buff,
     warrior_shield_buff,
     can_use_combo_move,
+    clobber_enhanced,
     combo_buff,
     combo_hit,
     combo_reach,
@@ -29,31 +23,38 @@ from app.engine.game.constants import (
     COMBO_MIN_TIME, COMBO_MOVE_COUNTS, NOURISHED_DURATION_PER_ENERGY, POTION_TALENT_CHANCE, POTION_TALENT_FACTOR_DOUBLE,
     TIME_TO_ABILITY,
 )
+from app.engine.game.buff_types.divine_inspiration import bonus_talent_points
 from app.engine.systems.combat import _dispel_stealth
 
 class TalentsMixin:
 
     MILESTONE_LEVELS: List[int] = [2, 7, 13, 21]
 
+    @staticmethod
+    def _tier_unlocked(player: Player, tier: int) -> bool:
+        """The level and subclass / armor ability gate of SPD `Hero.talentPointsAvailable`."""
+        return not (player.level < TIER_THRESHOLDS[tier] - 1
+                    or (tier == 3 and player.subclass_info.subclass is None)
+                    or (tier == 4 and not player.armor_ability))
+
     def talent_points_available(self, player: Player, tier: int) -> int:
         """SPD Hero.talentPointsAvailable: one point per level inside the
-        tier's level range (5/6/8/10 once the next tier begins)."""
-        lvl = player.level
-        info = player.subclass_info
-        if (lvl < TIER_THRESHOLDS[tier] - 1
-                or (tier == 3 and info.subclass is None)
-                or (tier == 4 and not player.armor_ability)):
+        tier's level range (5/6/8/10 once the next tier begins), plus
+        `Hero.bonusTalentPoints`."""
+        if not self._tier_unlocked(player, tier):
             return 0
+        lvl = player.level
         if lvl >= TIER_THRESHOLDS[tier + 1]:
             earned = TIER_THRESHOLDS[tier + 1] - TIER_THRESHOLDS[tier]
         else:
             earned = 1 + lvl - TIER_THRESHOLDS[tier]
-        bonus = info.bonus_talent_points.get(tier, 0)
-        return earned - player.talents.points_spent(tier) + bonus
+        return earned - player.talents.points_spent(tier) + bonus_talent_points(player, tier, True)
 
     def _recompute_talent_points(self, player: Player) -> None:
         info = player.subclass_info
         info.talent_points = {t: self.talent_points_available(player, t) for t in (1, 2, 3, 4)}
+        info.bonus_talent_points = {
+            t: bonus_talent_points(player, t, self._tier_unlocked(player, t)) for t in (1, 2, 3, 4)}
 
     def on_talent_level_up(self, player: Player) -> None:
         self._recompute_talent_points(player)
@@ -149,28 +150,25 @@ class TalentsMixin:
                 self.add_event("ARMOR_ABILITY_CHOICE_AVAILABLE", {
                     "player": player.id, "options": options,
                 }, floor_id=player.floor_id, player_id=player.id)
+        self.reemit_pending_metamorph(player)
+        self.reemit_pending_divine_inspiration(player)
 
     def upgrade_talent(self, player_id: str, talent_name: str) -> bool:
         player = self.players.get(player_id)
         if not player:
             return False
-        info = player.subclass_info
         # SPD Hero.upgradeTalent / TalentButton: only a talent in the hero's
         # tree, below its max, with a point free in that tier.
         tier = player.talents.tier_of(talent_name)
-        if tier == 0:
+        if tier == 0 or self.talent_points_available(player, tier) <= 0:
             return False
-        current = info.talent_info.get(talent_name)
-        if current >= TIER_MAX_POINTS[tier]:
+        points = player.talents.upgrade(talent_name)
+        if points is None:
             return False
-        if self.talent_points_available(player, tier) <= 0:
-            return False
-
-        info.talent_info.talents[talent_name] = current + 1
         self._recompute_talent_points(player)
-        player.talents.impl(talent_name).on_upgraded(player, current + 1, self)
+        player.talents.impl(talent_name).on_upgraded(player, points, self)
 
-        self.add_event("TALENT_UPGRADED", {"player": player.id, "talent": talent_name, "level": current + 1}, player_id=player.id)
+        self.add_event("TALENT_UPGRADED", {"player": player.id, "talent": talent_name, "level": points}, player_id=player.id)
         return True
 
     def trigger_berserk(self, player_id: str) -> bool:
@@ -245,7 +243,7 @@ class TalentsMixin:
 
     def _combo_knockback(self, player: Player, target, floor, count: int) -> None:
         """Clobber's throw: 2 tiles (3 and Vertigo with Enhanced Combo)."""
-        enhanced = player.talents.points(Talent.ENHANCED_COMBO) >= 1 and count >= 7
+        enhanced = clobber_enhanced(player, count)
         dx = (target.pos.x > player.pos.x) - (target.pos.x < player.pos.x)
         dy = (target.pos.y > player.pos.y) - (target.pos.y < player.pos.y)
         for _ in range(3 if enhanced else 2):
@@ -326,84 +324,6 @@ class TalentsMixin:
         is_in_los = lambda a, b: self._is_in_los(a, b, floor_id=floor_id)
         self._combo_strike(player, attacker, floor, floor_id, "parry", is_in_los=is_in_los)
         combo_hit(self, player, attacker)
-
-    # ------------------------------------------------------------------
-    # Metamorphosis (Scroll of Metamorphosis)
-    # ------------------------------------------------------------------
-
-    def _eligible_replacements(self, player, old_talent: str) -> list:
-        """Return list of talent IDs that can replace `old_talent` via metamorphosis."""
-        def_ = TALENT_DEFS.get(old_talent)
-        if not def_:
-            return []
-        _, tier, _ = def_
-        owned = set(player.subclass_info.talent_info.talents.keys())
-        meta_replaced = set(player.subclass_info.metamorphed_talents.values())
-        player_class = CLASS_TALENT_BASE.get(player.class_type, player.class_type)
-
-        def _belongs_to_class(tid):
-            c = TALENT_CLASS_REQ.get(tid)
-            return c is not None and c == player_class
-
-        eligible = []
-        for tid, (mpts, tt, sreq) in TALENT_DEFS.items():
-            if tt != tier:
-                continue
-            if _belongs_to_class(tid):
-                continue
-            if tid in owned:
-                continue
-            if tid in meta_replaced:
-                continue
-            if sreq is not None and player.subclass_info.subclass != sreq:
-                continue
-            eligible.append(tid)
-        return eligible
-
-    def metamorph_choose(self, player_id: str, old_talent: str) -> bool:
-        """Player selected a talent to replace via metamorphosis."""
-        player = self.players.get(player_id)
-        if not player:
-            return False
-        owned = player.subclass_info.talent_info.level(old_talent)
-        if owned <= 0:
-            return False  # player doesn't have this talent
-        options = self._eligible_replacements(player, old_talent)
-        if not options:
-            return False
-        self.add_event("METAMORPH_OPTIONS", {
-            "player": player.id, "old_talent": old_talent, "options": options,
-        }, player_id=player.id)
-        return True
-
-    def metamorph_replace(self, player_id: str, old_talent: str, new_talent: str) -> bool:
-        """Swap old_talent for new_talent via metamorphosis."""
-        player = self.players.get(player_id)
-        if not player:
-            return False
-        info = player.subclass_info
-        old_lvl = info.talent_info.level(old_talent)
-        if old_lvl <= 0:
-            return False
-        if new_talent not in self._eligible_replacements(player, old_talent):
-            return False
-        new_def = TALENT_DEFS.get(new_talent)
-        if not new_def:
-            return False
-        max_new = new_def[0]
-        # Transfer points, capped at new talent's max
-        transfer = min(old_lvl, max_new)
-        # Remove old talent
-        del info.talent_info.talents[old_talent]
-        # Add new talent at transferred level
-        info.talent_info.talents[new_talent] = transfer
-        # Record metamorphosis
-        info.metamorphed_talents[old_talent] = new_talent
-        self._recompute_talent_points(player)
-        self.add_event("TALENT_METAMORPHED", {
-            "player": player.id, "old_talent": old_talent, "new_talent": new_talent,
-        }, player_id=player.id)
-        return True
 
     # ------------------------------------------------------------------
     # Talent effect callbacks — called from item_actions, combat, tick

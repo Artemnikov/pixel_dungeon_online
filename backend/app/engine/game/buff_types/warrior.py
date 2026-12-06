@@ -454,6 +454,11 @@ def combo_reach(player, count: int) -> int:
     return 1 + count // 3 if _pts(player, Talent.ENHANCED_COMBO) >= 3 else 1
 
 
+def clobber_enhanced(player, count: int) -> bool:
+    """Clobber throws further and dazes (Enhanced Combo +1 at 7 hits)."""
+    return _pts(player, Talent.ENHANCED_COMBO) >= 1 and count >= 7
+
+
 def distance_to(player, target) -> int:
     return chebyshev_distance(player.pos.x, player.pos.y, target.pos.x, target.pos.y)
 

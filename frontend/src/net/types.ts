@@ -226,6 +226,7 @@ export interface MyStats {
   talentLevels?: Record<string, number>;
   talentPoints?: Record<string, number>;
   bonusTalentPoints?: Record<string, number>;
+  metamorphedTalents?: Record<string, string>;
   talentTree?: string[][];
   pos?: { x: number; y: number } | null;
   keys?: Player['keys'];
@@ -315,8 +316,9 @@ export interface HookProps {
   onImbueWandChoiceAvailable?: (data: { staff_id: string; candidates: string[] }) => void;
   onSealAffixChoiceAvailable?: (data: { seal_id: string; candidates: string[] }) => void;
   onSealPrompt?: (data: { prompt: string; armor_glyph: string; seal_glyph: string }) => void;
-  onMetamorphOpen?: () => void;
-  onMetamorphOptions?: (data: { old_talent: string; options: string[] }) => void;
+  onMetamorphOpen?: (data: { by_id: boolean; choices: string[][] }) => void;
+  onMetamorphOptions?: (data: { old_talent: string; tier: number; options: string[] }) => void;
+  onDivineInspiration?: (data: { item: string; by_id: boolean; enabled: number[] }) => void;
   onGooFightStarted?: (data: { mob: string }) => void;
   onTenguFightStarted?: (data: { mob: string }) => void;
   onTenguJoinPrompt?: (data: { initiator_id: string; initiator_name: string }) => void;
@@ -410,6 +412,7 @@ export type HandlerCtx = Pick<
   onSealPrompt?: HookProps['onSealPrompt'];
   onMetamorphOpen?: HookProps['onMetamorphOpen'];
   onMetamorphOptions?: HookProps['onMetamorphOptions'];
+  onDivineInspiration?: HookProps['onDivineInspiration'];
   onGooFightStarted?: HookProps['onGooFightStarted'];
   onTenguFightStarted?: HookProps['onTenguFightStarted'];
   onTenguJoinPrompt?: HookProps['onTenguJoinPrompt'];

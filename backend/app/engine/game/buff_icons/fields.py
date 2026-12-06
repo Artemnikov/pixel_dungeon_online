@@ -12,7 +12,7 @@ from app.engine.game.buff_icons.core import max_hp
 from app.engine.game.constants import BLOCKING_SHIELD_TURNS
 from app.engine.game.buff_icons.registry import register_field
 from app.engine.game.buff_icons.spec import (
-    BI, NEUTRAL, POSITIVE, IconSpec, brightness, gate, hardlight,
+    BI, NEUTRAL, POSITIVE, IconSpec, brightness, hardlight,
     turns,
 )
 

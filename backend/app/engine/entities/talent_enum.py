@@ -1,10 +1,8 @@
 """Shared talent identifiers and enums.
 
 The full Talent enum is a single registry on purpose: talent IDs are
-cross-cutting (serialization, API, engine gating), and a duplicate id between
-two classes silently overwrote a TALENT_DEFS entry in the past (see
-PRIEST_EMPOWERED_STRIKE). Per-class *data* (definitions, requirements, titles,
-descriptions) lives in talent_data/.
+cross-cutting (serialization, API, engine gating). The trees live in
+talent_data/tree.py; per-class titles and descriptions in talent_data/.
 """
 
 from enum import StrEnum

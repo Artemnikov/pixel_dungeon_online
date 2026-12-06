@@ -19,6 +19,7 @@ from pydantic_core import core_schema
 
 from app.engine.entities.talent_data.tree import (
     SPD_ORDER,
+    TIER_MAX_POINTS,
     Tree,
     base_class,
     build_tree,
@@ -143,6 +144,16 @@ class TalentList:
     def tier_of(self, tid: str) -> int:
         """The tier slot `tid` occupies in this hero's tree, 0 if absent."""
         return self._tier_of.get(tid, 0)
+
+    def upgrade(self, tid: str) -> Optional[int]:
+        """SPD `Hero.upgradeTalent`: one more point in a talent of the tree
+        that is below its maximum; its new points, or None."""
+        tier = self._tier_of.get(tid, 0)
+        pts = self._points.get(tid, 0)
+        if tier == 0 or pts >= TIER_MAX_POINTS[tier]:
+            return None
+        self._points[tid] = pts + 1
+        return pts + 1
 
     def points_spent(self, tier: int) -> int:
         if not 1 <= tier <= len(self._tree):

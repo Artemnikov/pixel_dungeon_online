@@ -412,7 +412,7 @@ def test_mind_form_wand_zaps_at_the_talent_level_and_costs_charge(room):
 
 def test_mind_form_thrown_weapon_hits_and_is_not_kept(room):
     g, floor, p, spent = room
-    mob = _mob(g, floor)
+    _mob(g, floor)
     _imbue(p, mind="dart")
     assert g.use_armor_ability(p.id, TRINITY, 7, 5, "mind") is True
     assert p.armor_charge == 75

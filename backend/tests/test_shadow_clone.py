@@ -6,11 +6,11 @@ Copy swap, in real-time and turn rooms."""
 import pytest
 
 from app.engine.dungeon.constants import TileType
-from app.engine.entities.base import Faction, Position
+from app.engine.entities.base import Position
 from app.engine.entities.mobs import Rat, ShadowClone
 from app.engine.entities.talent_enum import Talent
 from app.engine.game.buff_types.warrior import java_round
-from app.engine.game.constants import ACTOR_TICK, TICK_DURATION
+from app.engine.game.constants import TICK_DURATION
 from app.engine.manager import GameInstance
 from app.engine.turn.instance import TurnBasedGameInstance
 

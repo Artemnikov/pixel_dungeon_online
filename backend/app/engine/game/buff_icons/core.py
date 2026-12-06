@@ -14,8 +14,7 @@ from app.engine.game.buff_icons.spec import (
 
 
 def talent(e, name: str) -> int:
-    info = getattr(e, "talent_info", None)
-    return info.level(name) if info is not None else 0
+    return e.talents.points(name)
 
 
 def hero_lvl(e) -> int:

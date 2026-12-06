@@ -149,14 +149,14 @@ def action_read(game, player, item, tx=None, ty=None, recalled: bool = False) ->
         return
 
     # SPD onScrollUsed: every successful scroll read procs talent effects (not one Recall Inscription replays).
-    if not recalled:
+    if not recalled and effect != "scroll_of_metamorphosis":
         player.talents.fire("on_scroll_used", game, 2.0 if effect in SCROLL_TALENT_FACTOR_DOUBLE else 1.0)
         if effect != "scroll_of_upgrade":
             player.talents.fire("on_scroll_item_used", game, item)
 
+    was_unidentified = item.kind not in game.identified_kinds
     if effect in PREDICATE:
         candidates = [it.id for it in player_inventory_items(player) if it.id != item.id and PREDICATE[effect](it, game)]
-        was_unidentified = item.kind not in game.identified_kinds
         game.identify_kind(item, player)
         if was_unidentified:
             # SPD: reading an unidentified scroll consumes it immediately,
@@ -282,14 +282,9 @@ def action_read(game, player, item, tx=None, ty=None, recalled: bool = False) ->
         game.add_event("MIRROR_IMAGE", {"player": player.id, "clones": clone_data}, floor_id=player.floor_id)
         _consume_item(player, item)
     elif effect == "scroll_of_metamorphosis":
-        _consume_item(player, item)
-        sound = _SCROLL_SOUNDS.get(effect, "READ")
-        visual = _SCROLL_VISUALS.get(effect)
-        read_data: dict = {"player": player.id, "item": item.id, "sound": sound}
-        if visual:
-            read_data["visual"] = visual
-        game.add_event("READ", read_data, floor_id=player.floor_id)
-        game.add_event("METAMORPH_OPEN", {"player": player.id}, floor_id=player.floor_id)
+        if was_unidentified:
+            _consume_item(player, item)
+        game.begin_metamorph(player, item, was_unidentified, anonymous=recalled)
         return
     elif effect == "scroll_of_anti_magic":
         player.add_buff("magic_immune", duration=20.0)

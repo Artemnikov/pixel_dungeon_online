@@ -17,7 +17,7 @@ from app.engine.entities.items.catalog import make_catalog_item, TRANSMUTE_GROUP
 from app.engine.entities.items.consumables import Seed
 from app.engine.entities.items.darts import (
     AdrenalineDart, BlindingDart, ChillingDart, CleansingDart, Dart, DisplacingDart, HealingDart, HolyDart,
-    IncendiaryDart, ParalyticDart, PoisonDart, RotDart, ShockingDart, TIPPED_DARTS, TippedDart, tipped_dart_for,
+    IncendiaryDart, ParalyticDart, PoisonDart, RotDart, ShockingDart, TIPPED_DARTS, tipped_dart_for,
 )
 from app.engine.entities.items.equip import MissileWeapon, make_named_melee_weapon
 from app.engine.entities.items.union import AnyItem
@@ -257,7 +257,7 @@ def test_a_crossbows_enchantment_procs_on_its_darts(room, monkeypatch):
     g, floor, p = room
     bow = _wield_crossbow(p, 0)
     bow.enchantment = "vampiric"
-    mob = _mob(g, floor, x=8)
+    _mob(g, floor, x=8)
     seen = []
     import app.engine.systems.combat as combat
     real = combat.proc_weapon_enchantment
@@ -607,7 +607,7 @@ def test_a_charged_healing_dart_heals_the_target_and_allies_nearby_but_not_other
 
 def test_a_charged_tipped_dart_lasts_longer(room):
     g, floor, p = room
-    bow = _wield_crossbow(p, 2)
+    _wield_crossbow(p, 2)
     dart = tipped_dart_for("sorrowmoss")
     assert 100 / durability_per_use(dart, p) == pytest.approx(1.0, abs=0.01)
     p.add_buff("charged_shot", duration=999.0)

@@ -94,6 +94,7 @@ export class HeroStateSync {
       talentLevels: sp.subclass_info?.talent_info?.talents || {},
       talentPoints: sp.subclass_info?.talent_points || {},
       bonusTalentPoints: sp.subclass_info?.bonus_talent_points || {},
+      metamorphedTalents: sp.subclass_info?.metamorphed_talents || {},
       talentTree: (sp as { talent_tree?: string[][] }).talent_tree || [],
       keys: sp.keys || [],
       guidePages: sp.guide_pages || [],

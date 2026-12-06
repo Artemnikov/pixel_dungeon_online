@@ -376,6 +376,27 @@ def handle_metamorph_replace(
     game.metamorph_replace(player_id, message.old_talent, message.new_talent)
 
 
+@dispatcher.register(msg.MetamorphCancel)
+def handle_metamorph_cancel(
+    game: GameInstance, player_id: str, message: msg.MetamorphCancel
+):
+    game.metamorph_cancel(player_id)
+
+
+@dispatcher.register(msg.ChooseDivineInspirationTier)
+def handle_choose_divine_inspiration_tier(
+    game: GameInstance, player_id: str, message: msg.ChooseDivineInspirationTier
+):
+    game.choose_divine_inspiration_tier(player_id, message.tier)
+
+
+@dispatcher.register(msg.CancelDivineInspiration)
+def handle_cancel_divine_inspiration(
+    game: GameInstance, player_id: str, message: msg.CancelDivineInspiration
+):
+    game.cancel_divine_inspiration(player_id)
+
+
 @dispatcher.register(msg.AdminTeleport)
 def handle_admin_teleport(
     game: GameInstance, player_id: str, message: msg.AdminTeleport

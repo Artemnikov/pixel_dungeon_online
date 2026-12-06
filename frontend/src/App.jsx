@@ -102,6 +102,7 @@ function App() {
     talentLevels: {},
     talentPoints: {},
     bonusTalentPoints: {},
+    metamorphedTalents: {},
     pos: null,
     keys: [],
     guidePages: [],

@@ -14,7 +14,7 @@ from app.engine.entities.buffs import get_buff
 from app.engine.entities.items.consumables import Gold
 from app.engine.entities.items.potions import RevivingPotion
 from app.engine.entities.mobs import DM300, Goo, Shopkeeper
-from app.engine.entities.player import CharacterClass, Mob as MobEntity, Player, hurt_warning_sound
+from app.engine.entities.player import Mob as MobEntity, Player, hurt_warning_sound
 from app.engine.entities.quest_bosses import Ghost
 from app.engine.entities.rings import furor_multiplier
 from app.engine.game.ai_goo import _goo_add_locked_floor_time

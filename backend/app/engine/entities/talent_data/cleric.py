@@ -1,75 +1,7 @@
-from typing import Dict, Optional
+from typing import Dict
 
-from app.engine.entities.talent_enum import Subclass, Talent
+from app.engine.entities.talent_enum import Talent
 
-
-# Maps talent name → (max_points, tier, subclass_required_or_None)
-CLERIC_TALENT_DEFS: Dict[str, tuple[int, int, Optional[str]]] = {
-    # Tier 1
-    Talent.SATIATED_SPELLS: (2, 1, None),
-    Talent.HOLY_INTUITION: (2, 1, None),
-    Talent.SEARING_LIGHT: (2, 1, None),
-    Talent.SHIELD_OF_LIGHT: (2, 1, None),
-    # Tier 2
-    Talent.ENLIGHTENING_MEAL: (2, 2, None),
-    Talent.RECALL_INSCRIPTION: (2, 2, None),
-    Talent.SUNRAY: (2, 2, None),
-    Talent.DIVINE_SENSE: (2, 2, None),
-    Talent.BLESS: (2, 2, None),
-    # Tier 3 — class
-    Talent.CLEANSE: (3, 3, None),
-    Talent.LIGHT_READING: (3, 3, None),
-    # Tier 3 — Priest
-    Talent.HOLY_LANCE: (3, 3, Subclass.PRIEST),
-    Talent.HALLOWED_GROUND: (3, 3, Subclass.PRIEST),
-    Talent.MNEMONIC_PRAYER: (3, 3, Subclass.PRIEST),
-    # Tier 3 — Paladin
-    Talent.LAY_ON_HANDS: (3, 3, Subclass.PALADIN),
-    Talent.AURA_OF_PROTECTION: (3, 3, Subclass.PALADIN),
-    Talent.WALL_OF_LIGHT: (3, 3, Subclass.PALADIN),
-    # Armor ability unlocking talents
-    # Tier 4 — Ascended Form
-    Talent.DIVINE_INTERVENTION: (4, 4, None),
-    Talent.JUDGEMENT: (4, 4, None),
-    Talent.FLASH: (4, 4, None),
-    # Tier 4 — Trinity
-    Talent.BODY_FORM: (4, 4, None),
-    Talent.MIND_FORM: (4, 4, None),
-    Talent.SPIRIT_FORM: (4, 4, None),
-    # Tier 4 — Power of Many
-    Talent.BEAMING_RAY: (4, 4, None),
-    Talent.LIFE_LINK: (4, 4, None),
-    Talent.STASIS: (4, 4, None),
-}
-
-CLERIC_TALENT_CLASS_REQ: Dict[str, str] = {
-    Talent.SATIATED_SPELLS: "cleric",
-    Talent.HOLY_INTUITION: "cleric",
-    Talent.SEARING_LIGHT: "cleric",
-    Talent.SHIELD_OF_LIGHT: "cleric",
-    Talent.ENLIGHTENING_MEAL: "cleric",
-    Talent.RECALL_INSCRIPTION: "cleric",
-    Talent.SUNRAY: "cleric",
-    Talent.DIVINE_SENSE: "cleric",
-    Talent.BLESS: "cleric",
-    Talent.CLEANSE: "cleric",
-    Talent.LIGHT_READING: "cleric",
-    Talent.HOLY_LANCE: "cleric",
-    Talent.HALLOWED_GROUND: "cleric",
-    Talent.MNEMONIC_PRAYER: "cleric",
-    Talent.LAY_ON_HANDS: "cleric",
-    Talent.AURA_OF_PROTECTION: "cleric",
-    Talent.WALL_OF_LIGHT: "cleric",
-    Talent.DIVINE_INTERVENTION: "cleric",
-    Talent.JUDGEMENT: "cleric",
-    Talent.FLASH: "cleric",
-    Talent.BODY_FORM: "cleric",
-    Talent.MIND_FORM: "cleric",
-    Talent.SPIRIT_FORM: "cleric",
-    Talent.BEAMING_RAY: "cleric",
-    Talent.LIFE_LINK: "cleric",
-    Talent.STASIS: "cleric",
-}
 
 CLERIC_TALENT_TITLES: Dict[str, str] = {
     Talent.SATIATED_SPELLS: "Satiated Spells",

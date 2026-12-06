@@ -157,6 +157,10 @@ _TARGETED_STONES = frozenset(
 )
 
 
+# Items whose window is answered later; the answer pays the time (see the choose/replace builders).
+_DEFERRED_TIME_KINDS = frozenset({"scroll_of_metamorphosis", "potion_of_divine_inspiration"})
+
+
 def _item_action_cost(action: str) -> float:
     return _ITEM_ACTION_COSTS.get(action, TIME_TO_ABILITY)
 
@@ -190,6 +194,8 @@ def _resolve_item_action_cost(player, item, action_name: str) -> float:
     if action_name == "DROP":
         return TIME_TO_DROP
     if _is_targeted_scroll_action(item, action_name) or _is_targeted_stone_action(item, action_name):
+        return 0.0
+    if getattr(item, "kind", "") in _DEFERRED_TIME_KINDS:
         return 0.0
     return _item_action_cost(action_name)
 
@@ -488,6 +494,21 @@ _BUILDERS: Dict[str, Builder] = {
         "BREW",
     ),
     _msg_type(msg.RangedAttack): _build_ranged_attack,
+    _msg_type(msg.MetamorphReplace): _refusable(
+        TIME_TO_READ,
+        lambda g, p, m: g.metamorph_replace(p.id, m.old_talent, m.new_talent),
+        "READ",
+    ),
+    _msg_type(msg.MetamorphCancel): _refusable(
+        TIME_TO_READ,
+        lambda g, p, m: g.metamorph_cancel(p.id),
+        "READ",
+    ),
+    _msg_type(msg.ChooseDivineInspirationTier): _refusable(
+        TIME_TO_DRINK,
+        lambda g, p, m: g.choose_divine_inspiration_tier(p.id, m.tier),
+        "DRINK",
+    ),
     _msg_type(msg.SelectScrollTarget): _action(
         TIME_TO_READ,
         lambda g, p, m: g.select_scroll_target(p.id, m.scroll_id, m.item_id),
@@ -549,9 +570,9 @@ _FREE_MENUS: Dict[str, tuple] = {
         lambda g, p, m: g.metamorph_choose(p.id, m.talent),
         "METAMORPH",
     ),
-    _msg_type(msg.MetamorphReplace): (
-        lambda g, p, m: g.metamorph_replace(p.id, m.old_talent, m.new_talent),
-        "METAMORPH",
+    _msg_type(msg.CancelDivineInspiration): (
+        lambda g, p, m: g.cancel_divine_inspiration(p.id),
+        "DRINK",
     ),
     _msg_type(msg.ChooseSealArmor): (
         lambda g, p, m: g.choose_seal_armor(p.id, m.seal_id, m.armor_id),

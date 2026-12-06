@@ -1,56 +1,7 @@
-from typing import Dict, Optional
+from typing import Dict
 
-from app.engine.entities.talent_enum import Subclass, Talent
+from app.engine.entities.talent_enum import Talent
 
-
-# Maps talent name → (max_points, tier, subclass_required_or_None)
-ROGUE_TALENT_DEFS: Dict[str, tuple[int, int, Optional[str]]] = {
-    # Tier 1
-    Talent.CACHED_RATIONS: (2, 1, None),
-    Talent.THIEFS_INTUITION: (2, 1, None),
-    Talent.SUCKER_PUNCH: (2, 1, None),
-    Talent.PROTECTIVE_SHADOWS: (2, 1, None),
-    # Tier 2
-    Talent.MYSTICAL_MEAL: (2, 2, None),
-    Talent.INSCRIBED_STEALTH: (2, 2, None),
-    Talent.WIDE_SEARCH: (2, 2, None),
-    Talent.SILENT_STEPS: (2, 2, None),
-    Talent.ROGUES_FORESIGHT: (2, 2, None),
-    # Tier 3 — class
-    Talent.ENHANCED_RINGS: (3, 3, None),
-    Talent.LIGHT_CLOAK: (3, 3, None),
-    # Tier 3 — Assassin
-    Talent.ENHANCED_LETHALITY: (3, 3, Subclass.ASSASSIN),
-    Talent.ASSASSINS_REACH: (3, 3, Subclass.ASSASSIN),
-    Talent.BOUNTY_HUNTER: (3, 3, Subclass.ASSASSIN),
-    # Tier 3 — Freerunner
-    Talent.EVASIVE_ARMOR: (3, 3, Subclass.FREERUNNER),
-    Talent.PROJECTILE_MOMENTUM: (3, 3, Subclass.FREERUNNER),
-    Talent.SPEEDY_STEALTH: (3, 3, Subclass.FREERUNNER),
-    # Tier 4 — Smoke Bomb
-    Talent.HASTY_RETREAT: (4, 4, None),
-    Talent.BODY_REPLACEMENT: (4, 4, None),
-    Talent.SHADOW_STEP: (4, 4, None),
-    # Tier 4 — Death Mark
-    Talent.FEAR_THE_REAPER: (4, 4, None),
-    Talent.DEATHLY_DURABILITY: (4, 4, None),
-    Talent.DOUBLE_MARK: (4, 4, None),
-    # Tier 4 — Shadow Clone
-    Talent.SHADOW_BLADE: (4, 4, None),
-    Talent.CLONED_ARMOR: (4, 4, None),
-    Talent.PERFECT_COPY: (4, 4, None),
-}
-
-ROGUE_TALENT_CLASS_REQ: Dict[str, str] = {
-    Talent.CACHED_RATIONS: "rogue", Talent.THIEFS_INTUITION: "rogue",
-    Talent.SUCKER_PUNCH: "rogue", Talent.PROTECTIVE_SHADOWS: "rogue",
-    Talent.MYSTICAL_MEAL: "rogue", Talent.INSCRIBED_STEALTH: "rogue",
-    Talent.WIDE_SEARCH: "rogue", Talent.SILENT_STEPS: "rogue", Talent.ROGUES_FORESIGHT: "rogue",
-    Talent.ENHANCED_RINGS: "rogue", Talent.LIGHT_CLOAK: "rogue",
-    Talent.HASTY_RETREAT: "rogue", Talent.BODY_REPLACEMENT: "rogue", Talent.SHADOW_STEP: "rogue",
-    Talent.FEAR_THE_REAPER: "rogue", Talent.DEATHLY_DURABILITY: "rogue", Talent.DOUBLE_MARK: "rogue",
-    Talent.SHADOW_BLADE: "rogue", Talent.CLONED_ARMOR: "rogue", Talent.PERFECT_COPY: "rogue",
-}
 
 ROGUE_TALENT_TITLES: Dict[str, str] = {
     Talent.CACHED_RATIONS: "Cached Rations",

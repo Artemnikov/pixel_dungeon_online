@@ -1,56 +1,7 @@
-from typing import Dict, Optional
+from typing import Dict
 
-from app.engine.entities.talent_enum import Subclass, Talent
+from app.engine.entities.talent_enum import Talent
 
-
-# Maps talent name → (max_points, tier, subclass_required_or_None)
-MAGE_TALENT_DEFS: Dict[str, tuple[int, int, Optional[str]]] = {
-    # Tier 1
-    Talent.EMPOWERING_MEAL: (2, 1, None),
-    Talent.SCHOLARS_INTUITION: (2, 1, None),
-    Talent.LINGERING_MAGIC: (2, 1, None),
-    Talent.BACKUP_BARRIER: (2, 1, None),
-    # Tier 2
-    Talent.ENERGIZING_MEAL: (2, 2, None),
-    Talent.INSCRIBED_POWER: (2, 2, None),
-    Talent.WAND_PRESERVATION: (2, 2, None),
-    Talent.ARCANE_VISION: (2, 2, None),
-    Talent.SHIELD_BATTERY: (2, 2, None),
-    # Tier 3 — class
-    Talent.DESPERATE_POWER: (3, 3, None),
-    Talent.ALLY_WARP: (3, 3, None),
-    # Tier 3 — Battlemage
-    Talent.EMPOWERED_STRIKE: (3, 3, Subclass.BATTLEMAGE),
-    Talent.MYSTICAL_CHARGE: (3, 3, Subclass.BATTLEMAGE),
-    Talent.EXCESS_CHARGE: (3, 3, Subclass.BATTLEMAGE),
-    # Tier 3 — Warlock
-    Talent.SOUL_EATER: (3, 3, Subclass.WARLOCK),
-    Talent.SOUL_SIPHON: (3, 3, Subclass.WARLOCK),
-    Talent.NECROMANCERS_MINIONS: (3, 3, Subclass.WARLOCK),
-    # Tier 4 — Elemental Blast
-    Talent.BLAST_RADIUS: (4, 4, None),
-    Talent.ELEMENTAL_POWER_TALENT: (4, 4, None),
-    Talent.REACTIVE_BARRIER: (4, 4, None),
-    # Tier 4 — Wild Magic
-    Talent.WILD_POWER: (4, 4, None),
-    Talent.FIRE_EVERYTHING: (4, 4, None),
-    Talent.CONSERVED_MAGIC: (4, 4, None),
-    # Tier 4 — Warp Beacon
-    Talent.TELEFRAG: (4, 4, None),
-    Talent.REMOTE_BEACON: (4, 4, None),
-    Talent.LONGRANGE_WARP: (4, 4, None),
-}
-
-MAGE_TALENT_CLASS_REQ: Dict[str, str] = {
-    Talent.EMPOWERING_MEAL: "mage", Talent.SCHOLARS_INTUITION: "mage",
-    Talent.LINGERING_MAGIC: "mage", Talent.BACKUP_BARRIER: "mage",
-    Talent.ENERGIZING_MEAL: "mage", Talent.INSCRIBED_POWER: "mage",
-    Talent.WAND_PRESERVATION: "mage", Talent.ARCANE_VISION: "mage", Talent.SHIELD_BATTERY: "mage",
-    Talent.DESPERATE_POWER: "mage", Talent.ALLY_WARP: "mage",
-    Talent.BLAST_RADIUS: "mage", Talent.ELEMENTAL_POWER_TALENT: "mage", Talent.REACTIVE_BARRIER: "mage",
-    Talent.WILD_POWER: "mage", Talent.FIRE_EVERYTHING: "mage", Talent.CONSERVED_MAGIC: "mage",
-    Talent.TELEFRAG: "mage", Talent.REMOTE_BEACON: "mage", Talent.LONGRANGE_WARP: "mage",
-}
 
 MAGE_TALENT_TITLES: Dict[str, str] = {
     Talent.EMPOWERING_MEAL: "Empowering Meal",

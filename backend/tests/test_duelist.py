@@ -245,7 +245,7 @@ def test_patient_strike_is_spent_by_moving_and_ignores_missiles():
 def test_aggressive_barrier_duelist_shields_on_ability_below_half_health():
     g, floor = _room()
     p = _duelist(g, weapon="Sword")
-    mob = _mob(g, floor)
+    _mob(g, floor)
     _pts(p, aggressive_barrier=2)
     p.hp = p.get_total_max_hp() // 2
     assert g.use_weapon_ability("d", 6, 5)
@@ -581,7 +581,7 @@ def test_abilities_refuse_without_a_target_enough_strength_or_charge():
 
 def test_only_duelists_use_weapon_abilities():
     g, floor = _room()
-    w = _duelist(g, cls="warrior", weapon="Sword")
+    _duelist(g, cls="warrior", weapon="Sword")
     _mob(g, floor)
     assert g.use_weapon_ability("d", 6, 5) is False
 
@@ -622,7 +622,7 @@ def test_heavy_blow_dazes_a_survivor():
 
 def test_spike_needs_distance_and_shoves_its_target_back(attacks):
     g, floor = _room()
-    p = _duelist(g, weapon="Spear")
+    _duelist(g, weapon="Spear")
     near = _mob(g, floor, hp=10000)
     assert g.use_weapon_ability("d", 6, 5) is False
     near.pos = Position(x=7, y=5)
@@ -648,7 +648,7 @@ def test_combo_strike_grows_with_recent_hits(name, boost, attacks):
 
 def test_sickle_turns_the_blow_into_bleeding():
     g, floor = _room()
-    p = _duelist(g, weapon=_wep("Sickle", level=2))
+    _duelist(g, weapon=_wep("Sickle", level=2))
     mob = _mob(g, floor, hp=1000)
     assert g.use_weapon_ability("d", 6, 5)
     assert mob.hp == 1000
@@ -667,7 +667,7 @@ def test_war_scythe_bleed_scales_with_level():
 def test_lunge_leaps_beside_a_foe_two_cells_away_and_strikes(attacks):
     g, floor = _room()
     p = _duelist(g, weapon="Rapier")
-    mob = _mob(g, floor, x=7, y=5, hp=10000)
+    _mob(g, floor, x=7, y=5, hp=10000)
     _see(g)
     assert g.use_weapon_ability("d", 7, 5)
     assert (p.pos.x, p.pos.y) == (6, 5)
@@ -764,7 +764,7 @@ def test_defensive_stance_triples_evasion_and_sword_dance_raises_accuracy_and_sp
 
 def test_whip_lashes_every_enemy_in_reach():
     g, floor = _room()
-    p = _duelist(g, weapon="Whip")
+    _duelist(g, weapon="Whip")
     near = _mob(g, floor, "a", 6, 5, hp=10000)
     far = _mob(g, floor, "b", 8, 5, hp=10000)
     too_far = _mob(g, floor, "c", 15, 15, hp=10000)
@@ -854,7 +854,7 @@ def test_greataxe_retribution_needs_less_than_half_health(attacks):
     g, floor = _room()
     p = _duelist(g, weapon=_wep("Greataxe", level=1))
     p.strength = 30
-    mob = _mob(g, floor, hp=10000)
+    _mob(g, floor, hp=10000)
     assert g.use_weapon_ability("d", 6, 5) is False
     p.hp = p.get_total_max_hp() // 4
     assert g.use_weapon_ability("d", 6, 5)
@@ -1029,7 +1029,7 @@ def test_flurry_refuses_without_target_or_energy_and_keeps_the_energy():
     g, floor = _room()
     p = _monk(g)
     _energy(p, 0)
-    mob = _mob(g, floor)
+    _mob(g, floor)
     assert g.use_monk_ability("d", "flurry", 6, 5) is False
     _energy(p, 5)
     assert g.use_monk_ability("d", "flurry", 9, 9) is False
@@ -1041,7 +1041,7 @@ def test_flurry_empowered_procs_the_weapon_enchantment():
     p = _monk(g, weapon="Sword")
     _pts(p, monastic_vigor=1)
     _energy(p, 10)
-    mob = _mob(g, floor, hp=100000)
+    _mob(g, floor, hp=100000)
     seen = []
     from app.engine.entities.weapons import weapon_enchants
     monkeypatch_target = weapon_enchants.apply_enchant_proc
@@ -1132,7 +1132,7 @@ def test_empowered_dragon_kick_flings_every_adjacent_enemy():
     p = _monk(g)
     _pts(p, monastic_vigor=1)
     _energy(p, 10)
-    a = _mob(g, floor, "a", 6, 5, hp=100000)
+    _mob(g, floor, "a", 6, 5, hp=100000)
     b = _mob(g, floor, "b", 5, 6, hp=100000)
     assert g.use_monk_ability("d", "dragon_kick", 6, 5)
     assert b.pos.y > 6 and get_buff(b.buffs, "paralysis") is not None
@@ -1565,7 +1565,7 @@ def test_a_bump_attack_fires_aggressive_barrier_and_patient_strike_reads_the_res
     _pts(p, aggressive_barrier=2)
     p.hp = 5
     p.attack_skill = 1000
-    mob = _mob(g, floor, hp=10000)
+    _mob(g, floor, hp=10000)
     g.move_entity("d", 1, 0)
     assert p.get_shield("barrier").amount == 5
     assert has_buff(p.buffs, "aggressive_barrier_cooldown")
@@ -1578,7 +1578,7 @@ def test_patient_strike_after_waiting_adds_damage_to_a_bump_attack():
     p.attack_skill = 1000
     p.talents.fire("on_rest", g)
     assert has_buff(p.buffs, "patient_strike_tracker")
-    mob = _mob(g, floor, hp=10000)
+    _mob(g, floor, hp=10000)
     g.move_entity("d", 1, 0)
     assert not has_buff(p.buffs, "patient_strike_tracker")
 

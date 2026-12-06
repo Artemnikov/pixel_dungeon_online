@@ -9,7 +9,7 @@ import random
 import pytest
 
 from app.engine.dungeon.constants import TileType
-from app.engine.entities.base import Faction, Position
+from app.engine.entities.base import Position
 from app.engine.entities.mobs import Rat
 from app.engine.entities.player import CharacterClass
 from app.engine.entities.talent_enum import ArmorAbilityType as A, Talent
@@ -291,7 +291,8 @@ def test_wild_magic_fire_everything_adds_third_shots(monkeypatch):
     g, floor = _room()
     p = _mage(g, A.WILD_MAGIC, **{Talent.FIRE_EVERYTHING: 3})
     _mob(g, floor, "m", 12, 8)
-    wands = [_give(p, WandOfMagicMissile(id=f"w{i}"), charges=5) for i in range(2)]
+    for i in range(2):
+        _give(p, WandOfMagicMissile(id=f"w{i}"), charges=5)
     monkeypatch.setattr(wild_magic.random, "randrange", lambda n: 0)
     assert len(wild_magic.pick_wands(p)) == 7 - 1
 

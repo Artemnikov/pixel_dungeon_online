@@ -21,8 +21,9 @@ export interface GameCallbacksConfig {
   onImbueWandChoiceAvailable?: (data: { staff_id: string; candidates: string[] }) => void;
   onSealAffixChoiceAvailable?: (data: { seal_id: string; candidates: string[] }) => void;
   onSealPrompt?: (data: { prompt: string; armor_glyph: string; seal_glyph: string }) => void;
-  onMetamorphOpen?: () => void;
-  onMetamorphOptions?: (data: { old_talent: string; options: string[] }) => void;
+  onMetamorphOpen?: (data: { by_id: boolean; choices: string[][] }) => void;
+  onMetamorphOptions?: (data: { old_talent: string; tier: number; options: string[] }) => void;
+  onDivineInspiration?: (data: { item: string; by_id: boolean; enabled: number[] }) => void;
   onGooFightStarted?: (data: { mob: string }) => void;
   onTenguFightStarted?: (data: { mob: string }) => void;
   onTenguJoinPrompt?: (data: { initiator_id: string; initiator_name: string }) => void;
@@ -120,12 +121,16 @@ export class GameCallbacks {
     this.config.onSealPrompt?.(data);
   }
 
-  public metamorphOpen(): void {
-    this.config.onMetamorphOpen?.();
+  public metamorphOpen(data: { by_id: boolean; choices: string[][] }): void {
+    this.config.onMetamorphOpen?.(data);
   }
 
-  public metamorphOptions(data: { old_talent: string; options: string[] }): void {
+  public metamorphOptions(data: { old_talent: string; tier: number; options: string[] }): void {
     this.config.onMetamorphOptions?.(data);
+  }
+
+  public divineInspiration(data: { item: string; by_id: boolean; enabled: number[] }): void {
+    this.config.onDivineInspiration?.(data);
   }
 
   public gooFightStarted(data: { mob: string }): void {

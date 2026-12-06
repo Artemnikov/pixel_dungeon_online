@@ -40,7 +40,6 @@ from app.engine.entities.wands import (
     WandOfMagicMissile,
 )
 from app.engine.game.artifact_charge import charge_artifacts
-from app.engine.game.constants import TICK_DURATION
 from app.engine.game.movement import ranged
 from app.engine.game.tick_steps import run_buff_turn_upkeep
 from app.engine.manager import GameInstance

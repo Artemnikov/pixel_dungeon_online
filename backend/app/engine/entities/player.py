@@ -12,12 +12,12 @@ if TYPE_CHECKING:
 
 from pydantic import BaseModel, Field, PrivateAttr, computed_field, model_validator, SerializeAsAny
 
-from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff, is_immobilized, fold_buffs
+from app.engine.entities.buffs import Buff, add_buff, remove_buff, get_buff, is_immobilized, fold_buffs
 from app.engine.game.constants import (
     PERMANENT_BUFF_DURATION,
     SWORD_DANCE_SPEED_BONUS,
 )
-from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent, Subclass
+from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Subclass
 from app.engine.entities.talent_list import ReplacementMap, TalentList, TalentPoints
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 
@@ -576,6 +576,8 @@ class Player(Entity):
     _talent_key: Tuple[Any, ...] = ()
 
     _pending_seal: Optional[Dict[str, Any]] = None
+    _pending_metamorph: Optional[Dict[str, Any]] = None
+    _pending_divine_inspiration: Optional[Dict[str, Any]] = None
 
     # Hunger: 0=full, 300=hungry warning, 450=starving (takes damage)
     hunger: float = 0.0

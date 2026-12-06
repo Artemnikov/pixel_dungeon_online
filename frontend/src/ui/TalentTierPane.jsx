@@ -12,8 +12,6 @@ export default function TalentTierPane({
   effects,
   onUpgradeTalent,
   onInfo,
-  metamorphMode,
-  onMetamorphChoose,
 }) {
   const { t } = useTranslation();
   const [showShuffle, setShowShuffle] = useState(false);
@@ -48,23 +46,21 @@ export default function TalentTierPane({
 
   return (
     <div className="tier-pane">
-      {!metamorphMode && (
-        <div className="tier-pane-header">
-          <div className="tier-title">{t('talent.tier', { tier })}</div>
-          {ptsAvailable > 0 && (
-            <span className="tier-pts-badge">{ptsAvailable}</span>
-          )}
-          {ptsAvailable > 0 && (
-            <button
-              className="tier-random-btn"
-              title={t('talent.randomTooltip')}
-              onClick={() => setShowShuffle(true)}
-            >
-              ↻
-            </button>
-          )}
-        </div>
-      )}
+      <div className="tier-pane-header">
+        <div className="tier-title">{t('talent.tier', { tier })}</div>
+        {ptsAvailable > 0 && (
+          <span className="tier-pts-badge">{ptsAvailable}</span>
+        )}
+        {ptsAvailable > 0 && (
+          <button
+            className="tier-random-btn"
+            title={t('talent.randomTooltip')}
+            onClick={() => setShowShuffle(true)}
+          >
+            ↻
+          </button>
+        )}
+      </div>
       <div className="tier-buttons">
         {talents.map((t) => {
           const currentLevel = talentLevels?.[t.id] || 0;
@@ -77,11 +73,8 @@ export default function TalentTierPane({
               currentLevel={currentLevel}
               maxPoints={t.max_pts}
               pointsAvailable={ptsAvailable}
-              locked={metamorphMode && currentLevel === 0}
               onInfo={onInfo}
               effects={effects}
-              metamorphMode={metamorphMode}
-              onMetamorphChoose={onMetamorphChoose}
             />
           );
         })}

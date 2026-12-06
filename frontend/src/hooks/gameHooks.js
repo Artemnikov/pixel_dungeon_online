@@ -234,6 +234,7 @@ export default function useGameHooks(state) {
     onYogFinalPhase: () => setBossBleeding(true),
     onMetamorphOpen: talent.onMetamorphOpen,
     onMetamorphOptions: talent.onMetamorphOptions,
+    onDivineInspiration: talent.onDivineInspiration,
     onShopOpen: modals.onShopOpen,
     onImpDialogue: modals.onImpDialogue,
     onRatKingDialogue: modals.onRatKingDialogue,

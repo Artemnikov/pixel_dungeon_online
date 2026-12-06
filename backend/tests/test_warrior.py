@@ -10,7 +10,8 @@ from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.entities.items.equip import Armor
 from app.engine.game.buff_types.warrior import warrior_shield_buff
 from app.engine.entities.player import Mob as MobEntity
-from app.engine.entities.subclasses import Subclass, Talent, ArmorAbilityType, CLASS_ABILITIES
+from app.engine.entities.subclasses import Subclass, Talent, ArmorAbilityType
+from app.engine.entities.talent_data.tree import CLASS_ABILITIES
 from app.engine.systems.loot import _make_item
 
 

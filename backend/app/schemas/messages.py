@@ -176,6 +176,19 @@ class MetamorphReplace(_ClientMessageBase):
     new_talent: str
 
 
+class MetamorphCancel(_ClientMessageBase):
+    type: Literal["METAMORPH_CANCEL"]
+
+
+class ChooseDivineInspirationTier(_ClientMessageBase):
+    type: Literal["CHOOSE_DIVINE_INSPIRATION_TIER"]
+    tier: int
+
+
+class CancelDivineInspiration(_ClientMessageBase):
+    type: Literal["CANCEL_DIVINE_INSPIRATION"]
+
+
 class AdminTeleport(_ClientMessageBase):
     type: Literal["ADMIN_TELEPORT"]
     target_floor: int
@@ -501,6 +514,9 @@ ClientMessage = Annotated[
         YogStartDecision,
         MetamorphChoose,
         MetamorphReplace,
+        MetamorphCancel,
+        ChooseDivineInspirationTier,
+        CancelDivineInspiration,
         AdminTeleport,
         AdminLevelUp,
         AdminGiveItem,

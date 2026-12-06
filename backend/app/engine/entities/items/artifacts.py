@@ -57,12 +57,15 @@ class CloakOfShadows(Artifact):
         "guaranteed, more powerful surprise attack."
     )
 
+    @staticmethod
+    def light_cloak(hero) -> bool:
+        return hero.talents.has("light_cloak")
+
     def actions(self, player: Optional["Player"] = None) -> List[str]:
         base = super().actions(player)
         if player is None:
             return base
-        light_cloak = player.talents.has("light_cloak")
-        usable = (player.belongings.is_equipped(self.id) or light_cloak) and not self.cursed
+        usable = (player.belongings.is_equipped(self.id) or self.light_cloak(player)) and not self.cursed
         has_charge = self.charge > 0 or player.has_buff("cloak_stealth")
         if usable and has_charge and not player.has_buff("magic_immune"):
             return [Action.STEALTH] + base

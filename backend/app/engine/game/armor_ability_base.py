@@ -16,7 +16,8 @@ from typing import Any, ClassVar, Optional, Tuple
 
 from app.engine.entities.base import find_mob_at
 from app.engine.entities.player import Player
-from app.engine.entities.subclasses import heroic_energy_mult, CLASS_TALENT_BASE
+from app.engine.entities.subclasses import heroic_energy_mult
+from app.engine.entities.talent_data.tree import CLASS_TALENT_BASE
 
 
 def resolve_target_entity(game: Any, player: Player, floor: Any, tx: int, ty: int) -> Optional[Any]:

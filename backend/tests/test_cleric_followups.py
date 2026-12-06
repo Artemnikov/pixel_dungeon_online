@@ -10,7 +10,6 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Faction, Position
 from app.engine.entities.buffs import add_buff, get_buff, has_buff
 from app.engine.entities.items.equip import ArmorEnchantment, ClothArmor, WornShortsword
-from app.engine.entities.items.scrolls import ScrollOfIdentify
 from app.engine.entities.player import CharacterClass, Mob
 from app.engine.entities.runestones import StoneOfDetectMagic, StoneOfEnchantment
 from app.engine.entities.subclasses import ArmorAbilityType, Subclass
@@ -155,7 +154,7 @@ def test_ethereal_chains_pull_procs_the_enemy(game, monkeypatch):
     from app.engine.entities.artifact_actions import action_cast_chains
     from app.engine.entities.items.artifacts import EtherealChains
     p = _hero(game)
-    mob = _mob(game, x=9)
+    _mob(game, x=9)
     seen = []
     from app.engine.game import artifact_proc as module
     monkeypatch.setattr(module, "artifact_proc", lambda g, hero, target: seen.append(target.id))
@@ -191,7 +190,7 @@ def test_foreign_shield_of_light_lightens_hits_of_the_targeted_foe(game, monkeyp
 def test_a_ranged_attack_marks_the_heros_current_target(game):
     from app.engine.entities.items.darts import Dart
     p = _hero(game, CharacterClass.WARRIOR, pid="w")
-    mob = _mob(game, x=6)
+    _mob(game, x=6)
     dart = Dart(id="d", quantity=3)
     p.belongings.backpack.collect(dart)
     game.perform_ranged_attack(p.id, "d", 6, 3)

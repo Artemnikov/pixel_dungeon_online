@@ -229,7 +229,7 @@ class PotionOfDivineInspiration(Potion):
     kind: Literal["potion_of_divine_inspiration"] = "potion_of_divine_inspiration"
     name: str = "Potion of Divine Inspiration"
     effect: str = "divine_inspiration"
-    DESC: ClassVar[str] = "Grants a powerful one-time boost to all your talents."
+    DESC: ClassVar[str] = "The power of holy energy reduced to liquid form, this draught will imbue the drinker with divine power, granting them two bonus talent points in a tier of their choosing.\n\nThis potion can only be used once for each talent tier."
 
 
 # ── Elixirs ───────────────────────────────────────────────────────────────────

@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import TalentTierPane from './TalentTierPane';
 import WndInfoTalent from './WndInfoTalent';
+import { isMetamorphed } from '../game/talents/talentQueries';
 
 const TIER_THRESHOLDS = [0, 2, 7, 13, 21, 31];
 const MAX_TALENT_TIERS = 4;
@@ -27,6 +28,7 @@ export default function TalentPane({
   talentTree,
   talentLevels,
   talentPoints,
+  metamorphedTalents,
   level,
   subclass,
   armorAbility,
@@ -35,8 +37,6 @@ export default function TalentPane({
   onClose,
   loading,
   error,
-  metamorphMode,
-  onMetamorphChoose,
   isAdmin,
   onAdminLevelUp,
   embedded,
@@ -121,22 +121,22 @@ export default function TalentPane({
   const pane = (
     <>
       <div className="talent-header">
-        <h2 className="talent-title">{metamorphMode ? t('talent.replaceTitle') : t('talent.title')}</h2>
-        {!metamorphMode && <span className="talent-level-badge">Lv.{level}</span>}
-        {!metamorphMode && isAdmin && (
+        <h2 className="talent-title">{t('talent.title')}</h2>
+        <span className="talent-level-badge">Lv.{level}</span>
+        {isAdmin && (
           <button className="admin-level-btn" onClick={onAdminLevelUp}>{t('talent.levelUpAdmin')}</button>
         )}
-        {!metamorphMode && subclass && (
+        {subclass && (
           <span className="talent-badge subclass-badge" title={subclass}>
             {subclass}
           </span>
         )}
-        {!metamorphMode && armorAbility && (
+        {armorAbility && (
           <span className="talent-badge ability-badge" title={armorAbility.replace(/_/g, ' ')}>
             {armorAbility.replace(/_/g, ' ')}
           </span>
         )}
-        {!metamorphMode && hasTalentPoints && (
+        {hasTalentPoints && (
           <span className="talent-pts-badge">
             {Object.entries(talentPoints || {})
               .filter(([, pts]) => pts > 0)
@@ -144,9 +144,6 @@ export default function TalentPane({
                 <span key={tier} className="talent-tier-pts">{t('talent.tierPoints', { tier, pts })}</span>
               ))}
           </span>
-        )}
-        {metamorphMode && (
-          <span className="talent-metamorph-hint">{t('talent.metamorphHint')}</span>
         )}
         {!embedded && <button className="talent-close" onClick={onClose}>&times;</button>}
       </div>
@@ -167,8 +164,6 @@ export default function TalentPane({
                 effects={effects}
                 onUpgradeTalent={onUpgradeTalent}
                 onInfo={handleInfo}
-                metamorphMode={metamorphMode}
-                onMetamorphChoose={onMetamorphChoose}
               />
             </div>
           );
@@ -195,6 +190,7 @@ export default function TalentPane({
           name={info.name}
           armorAbility={armorAbility}
           desc={info.desc}
+          metamorphed={isMetamorphed(metamorphedTalents, info.talentId)}
           currentLevel={info.currentLevel}
           maxPoints={info.maxPoints}
           canUpgrade={info.canUpgrade}
@@ -215,6 +211,7 @@ export default function TalentPane({
           name={info.name}
           armorAbility={armorAbility}
           desc={info.desc}
+          metamorphed={isMetamorphed(metamorphedTalents, info.talentId)}
           currentLevel={info.currentLevel}
           maxPoints={info.maxPoints}
           canUpgrade={info.canUpgrade}

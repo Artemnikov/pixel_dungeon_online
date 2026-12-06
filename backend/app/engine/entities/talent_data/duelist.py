@@ -1,93 +1,11 @@
 # Copyright (C) 2026 ArtemNikov
 #
-"""Duelist talent definitions, requirements, titles, and descriptions."""
-from typing import Dict, Optional
+"""Duelist talent titles and descriptions."""
 
-from app.engine.entities.talent_enum import Subclass, Talent
+from typing import Dict
 
+from app.engine.entities.talent_enum import Talent
 
-# Maps talent name → (max_points, tier, subclass_required_or_None)
-DUELIST_TALENT_DEFS: Dict[str, tuple[int, int, Optional[str]]] = {
-    # Tier 1 (2 max points, tier 1)
-    Talent.STRENGTHENING_MEAL: (2, 1, None),
-    Talent.ADVENTURERS_INTUITION: (2, 1, None),
-    Talent.PATIENT_STRIKE: (2, 1, None),
-    Talent.AGGRESSIVE_BARRIER: (2, 1, None),
-
-    # Tier 2 (2 max points, tier 2)
-    Talent.FOCUSED_MEAL: (2, 2, None),
-    Talent.LIQUID_AGILITY: (2, 2, None),
-    Talent.WEAPON_RECHARGING: (2, 2, None),
-    Talent.LETHAL_HASTE: (2, 2, None),
-    Talent.SWIFT_EQUIP: (2, 2, None),
-
-    # Tier 3 — Class Universal (3 max points, tier 3)
-    Talent.PRECISE_ASSAULT: (3, 3, None),
-    Talent.DEADLY_FOLLOWUP: (3, 3, None),
-
-    # Tier 3 — Champion Subclass (3 max points, tier 3)
-    Talent.VARIED_CHARGE: (3, 3, Subclass.CHAMPION),
-    Talent.TWIN_UPGRADES: (3, 3, Subclass.CHAMPION),
-    Talent.COMBINED_LETHALITY: (3, 3, Subclass.CHAMPION),
-
-    # Tier 3 — Monk Subclass (3 max points, tier 3)
-    Talent.UNENCUMBERED_SPIRIT: (3, 3, Subclass.MONK),
-    Talent.MONASTIC_VIGOR: (3, 3, Subclass.MONK),
-    Talent.COMBINED_ENERGY: (3, 3, Subclass.MONK),
-
-    # Tier 3 — Armor Ability Unlocks
-
-    # Tier 4 — Challenge Talents (4 max points, tier 4)
-    Talent.CLOSE_THE_GAP: (4, 4, None),
-    Talent.INVIGORATING_VICTORY: (4, 4, None),
-    Talent.ELIMINATION_MATCH: (4, 4, None),
-
-    # Tier 4 — Elemental Strike Talents (4 max points, tier 4)
-    Talent.ELEMENTAL_REACH: (4, 4, None),
-    Talent.STRIKING_FORCE: (4, 4, None),
-    Talent.DIRECTED_POWER: (4, 4, None),
-
-    # Tier 4 — Feint Talents (4 max points, tier 4)
-    Talent.FEIGNED_RETREAT: (4, 4, None),
-    Talent.EXPOSE_WEAKNESS: (4, 4, None),
-    Talent.COUNTER_ABILITY: (4, 4, None),
-}
-
-DUELIST_TALENT_CLASS_REQ: Dict[str, str] = {
-    # Tier 1
-    Talent.STRENGTHENING_MEAL: "duelist",
-    Talent.ADVENTURERS_INTUITION: "duelist",
-    Talent.PATIENT_STRIKE: "duelist",
-    Talent.AGGRESSIVE_BARRIER: "duelist",
-
-    # Tier 2
-    Talent.FOCUSED_MEAL: "duelist",
-    Talent.LIQUID_AGILITY: "duelist",
-    Talent.WEAPON_RECHARGING: "duelist",
-    Talent.LETHAL_HASTE: "duelist",
-    Talent.SWIFT_EQUIP: "duelist",
-
-    # Tier 3
-    Talent.PRECISE_ASSAULT: "duelist",
-    Talent.DEADLY_FOLLOWUP: "duelist",
-    Talent.VARIED_CHARGE: "duelist",
-    Talent.TWIN_UPGRADES: "duelist",
-    Talent.COMBINED_LETHALITY: "duelist",
-    Talent.UNENCUMBERED_SPIRIT: "duelist",
-    Talent.MONASTIC_VIGOR: "duelist",
-    Talent.COMBINED_ENERGY: "duelist",
-
-    # Tier 4
-    Talent.CLOSE_THE_GAP: "duelist",
-    Talent.INVIGORATING_VICTORY: "duelist",
-    Talent.ELIMINATION_MATCH: "duelist",
-    Talent.ELEMENTAL_REACH: "duelist",
-    Talent.STRIKING_FORCE: "duelist",
-    Talent.DIRECTED_POWER: "duelist",
-    Talent.FEIGNED_RETREAT: "duelist",
-    Talent.EXPOSE_WEAKNESS: "duelist",
-    Talent.COUNTER_ABILITY: "duelist",
-}
 
 DUELIST_TALENT_TITLES: Dict[str, str] = {
     # Tier 1
@@ -161,28 +79,3 @@ DUELIST_TALENT_DESCRIPTIONS: Dict[str, str] = {
     Talent.COUNTER_ABILITY: "A weapon ability within 3 turns of an attacked afterimage refunds 0.38/0.77/1.13/1.5 charge",
 }
 
-# Legacy alias mapping dict for backward-compatibility migrations
-DUELIST_LEGACY_TALENT_MAP: Dict[str, str] = {
-    "aggressive_approach": Talent.STRENGTHENING_MEAL,
-    "lightweight_combat": Talent.ADVENTURERS_INTUITION,
-    "duelist_lethal_momentum": Talent.PATIENT_STRIKE,
-    "stick_and_move": Talent.AGGRESSIVE_BARRIER,
-    "dual_strike": Talent.FOCUSED_MEAL,
-    "circle_of_slaughter": Talent.LIQUID_AGILITY,
-    "finisher": Talent.WEAPON_RECHARGING,
-    "ferocity": Talent.LETHAL_HASTE,
-    "charged_attack": Talent.PRECISE_ASSAULT,
-    "champion_power": Talent.VARIED_CHARGE,
-    "champion_endurance": Talent.TWIN_UPGRADES,
-    "champion_reach": Talent.COMBINED_LETHALITY,
-    "monks_spirit": Talent.COMBINED_ENERGY,
-    "lasting_challenge": Talent.CLOSE_THE_GAP,
-    "heightened_challenge": Talent.INVIGORATING_VICTORY,
-    "dual_challenge": Talent.ELIMINATION_MATCH,
-    "searing_strike": Talent.ELEMENTAL_REACH,
-    "chilling_strike": Talent.STRIKING_FORCE,
-    "charged_strike": Talent.DIRECTED_POWER,
-    "shadow_feint": Talent.FEIGNED_RETREAT,
-    "reactive_feint": Talent.EXPOSE_WEAKNESS,
-    "phantasmal_feint": Talent.COUNTER_ABILITY,
-}

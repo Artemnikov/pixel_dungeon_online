@@ -48,6 +48,8 @@ from app.engine.game.rogue import RogueMixin
 from app.engine.game.sniper import SniperMixin
 from app.engine.game.serialization import SerializationMixin
 from app.engine.game.talents import TalentsMixin
+from app.engine.game.metamorphosis import MetamorphosisMixin
+from app.engine.game.divine_inspiration import DivineInspirationMixin
 from app.engine.game.tengu_arena import PrisonBossMixin
 from app.engine.game.ai_tengu import TenguAIMixin
 from app.engine.game.player_tick import PlayerTickMixin
@@ -101,6 +103,8 @@ class GameInstance(
     TickMixin,
     ArmorAbilitiesMixin,
     TalentsMixin,
+    MetamorphosisMixin,
+    DivineInspirationMixin,
     RogueMixin,
     SniperMixin,
     ArtifactsMixin,

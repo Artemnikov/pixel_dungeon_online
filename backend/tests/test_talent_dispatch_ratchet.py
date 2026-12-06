@@ -1,4 +1,6 @@
-"""Inline talent reads outside the talent layer may only go down."""
+"""Inline talent reads outside the talent layer live only in the one accessor of the
+mechanic that owns the talent (SPD `hero.pointsInTalent` / `hasTalent` in that class).
+Everything else goes through `talents.fold` / `talents.fire` hooks."""
 
 import re
 from pathlib import Path
@@ -12,35 +14,28 @@ EXCLUDED = (
     "engine/entities/talent_data/",
     "engine/game/talent_types/",
 )
-ALLOWED = {
-    "engine/entities/items/artifacts.py": 2,
-    "engine/entities/mobs/transmog_rat.py": 1,
-    "engine/entities/player.py": 1,
-    "engine/entities/rings/rings.py": 1,
-    "engine/game/artifacts.py": 2,
-    "engine/game/buff_types/expiry.py": 1,
-    "engine/game/buff_types/mage.py": 1,
-    "engine/game/buff_types/rogue.py": 1,
-    "engine/game/buff_types/warrior.py": 1,
-    "engine/game/cleric_blobs.py": 1,
-    "engine/game/cleric_spells_ascended.py": 1,
-    "engine/game/cleric_spells_power.py": 1,
-    "engine/game/cleric_spells_t1.py": 1,
-    "engine/game/cleric_spells_t2.py": 1,
-    "engine/game/cleric_spells_t3.py": 1,
-    "engine/game/buff_types/cleric_trinity.py": 1,
-    "engine/game/buff_types/duelist.py": 1,
-    "engine/game/buff_types/duelist_armor.py": 1,
-    "engine/game/duelist_armor_abilities.py": 1,
-    "engine/game/huntress_ability_base.py": 1,
-    "engine/game/huntress_armor_abilities.py": 4,
-    "engine/game/mage_ability_base.py": 1,
-    "engine/game/movement/ranged.py": 1,
-    "engine/game/ratmogrify.py": 4,
-    "engine/game/rogue_armor_abilities.py": 1,
-    "engine/game/serialization.py": 1,
-    "engine/game/talents.py": 4,
-    "engine/game/warrior_armor_abilities.py": 1,
+ACCESSORS = {
+    "engine/entities/items/artifacts.py": ("CloakOfShadows.light_cloak", "HolyTome.light_reading"),
+    "engine/entities/mobs/transmog_rat.py": ("TransmogRat.adjust_damage_roll",),
+    "engine/game/buff_icons/core.py": ("buff icon specs (Buff.icon / Buff.desc)",),
+    "engine/game/buff_types/cleric_trinity.py": ("Trinity forms (BodyForm, MindForm, SpiritForm)",),
+    "engine/game/buff_types/duelist.py": ("Duelist buffs (Charger, Challenge, Patient Strike, ...)",),
+    "engine/game/buff_types/duelist_armor.py": ("Duelist armor ability buffs",),
+    "engine/game/buff_types/mage.py": ("Mage buffs (WandEmpower, ScrollEmpower, SoulMark, ...)",),
+    "engine/game/buff_types/rogue.py": ("Rogue buffs (Preparation, Momentum, Cloak, ...)",),
+    "engine/game/buff_types/warrior.py": ("Warrior buffs (Berserk, Combo, HoldFast, ...)",),
+    "engine/game/cleric_blobs.py": ("WallOfLight.LightWall, HallowedGround.HallowedTerrain",),
+    "engine/game/cleric_spells_ascended.py": ("Ascended Form spells",),
+    "engine/game/cleric_spells_power.py": ("Power of Many spells",),
+    "engine/game/cleric_spells_t1.py": ("Tier 1 Holy Tome spells",),
+    "engine/game/cleric_spells_t2.py": ("Tier 2 Holy Tome spells",),
+    "engine/game/cleric_spells_t3.py": ("Tier 3 Holy Tome spells",),
+    "engine/game/duelist_armor_abilities.py": ("Challenge, Elemental Strike, Feint",),
+    "engine/game/huntress_ability_base.py": ("Huntress armor abilities",),
+    "engine/game/mage_ability_base.py": ("Mage armor abilities",),
+    "engine/game/ratmogrify.py": ("Ratmogrify",),
+    "engine/game/rogue_armor_abilities.py": ("Smoke Bomb, Death Mark, Shadow Clone",),
+    "engine/game/warrior_armor_abilities.py": ("Heroic Leap, Shockwave, Endure",),
 }
 
 
@@ -56,9 +51,10 @@ def _counts():
     return counts
 
 
-def test_no_new_inline_talent_checks():
-    over = {}
-    for rel, n in _counts().items():
-        if n > ALLOWED.get(rel, 0):
-            over[rel] = (n, ALLOWED.get(rel, 0))
-    assert not over, f"inline talent checks grew (found, allowed): {over}"
+def test_inline_talent_reads_are_only_the_owning_mechanics_accessors():
+    found = _counts()
+    allowed = {rel: len(owners) for rel, owners in ACCESSORS.items()}
+    over = {rel: (n, allowed.get(rel, 0)) for rel, n in found.items() if n > allowed.get(rel, 0)}
+    assert not over, f"inline talent reads outside the owning accessors (found, allowed): {over}"
+    stale = {rel: (found.get(rel, 0), n) for rel, n in allowed.items() if found.get(rel, 0) < n}
+    assert not stale, f"an accessor is gone, shrink ACCESSORS (found, allowed): {stale}"

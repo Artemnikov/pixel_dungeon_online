@@ -10,7 +10,6 @@ import pytest
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.buffs import add_buff, get_buff, has_buff
-from app.engine.entities.items.equip import Ring
 from app.engine.entities.rings.ring_mechanics import RingOfForce
 from app.engine.entities.subclasses import ArmorAbilityType, Subclass
 from app.engine.game.buff_types.duelist import ensure_monk_energy
@@ -117,7 +116,7 @@ def test_brawlers_stance_toggles_with_a_weapon_equipped(room):
 
 def test_brawlers_stance_without_ring_is_refused(room):
     g, _ = room
-    p = _duelist(g, weapon="Sword")
+    _duelist(g, weapon="Sword")
     assert not g.use_weapon_ability("d", use_ring=True)
 
 

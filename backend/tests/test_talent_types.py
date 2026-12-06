@@ -1,4 +1,3 @@
-import pytest
 from app.engine.manager import GameInstance
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import _IMPLS, TalentType, register

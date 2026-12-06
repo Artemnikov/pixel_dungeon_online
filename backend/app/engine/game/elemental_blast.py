@@ -17,7 +17,7 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.buffs import add_buff, remove_buff
 from app.engine.entities.items.equip import Staff
 from app.engine.entities.player import Player
-from app.engine.entities.talent_enum import ArmorAbilityType, Talent
+from app.engine.entities.talent_enum import Talent
 from app.engine.game.blobs import seed_fire
 from app.engine.game.buff_types.warrior import java_round
 from app.engine.game.charm import apply_charm, set_barrier

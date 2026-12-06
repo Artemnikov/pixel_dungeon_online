@@ -786,7 +786,7 @@ def _wear_tengu_mask(game, player, item) -> None:
     """TengusMask: open subclass selection (SPD: WndChooseSubclass). The item
     is only consumed once a subclass is actually picked (SPD TengusMask.choose);
     dismissing the window keeps it so the choice can be re-opened by re-wearing."""
-    from app.engine.entities.subclasses import CLASS_SUBCLASSES
+    from app.engine.entities.talent_data.tree import CLASS_SUBCLASSES
     if player.subclass_info.subclass is not None:
         return  # already chosen
     options = list(CLASS_SUBCLASSES.get(player.class_type, ()))
