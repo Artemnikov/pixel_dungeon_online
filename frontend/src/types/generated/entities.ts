@@ -2509,6 +2509,10 @@ export interface MeleeWeapon {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface Dagger {
   kind: "dagger";
@@ -2541,6 +2545,10 @@ export interface Dagger {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface WornShortsword {
   kind: "worn_shortsword";
@@ -2573,6 +2581,10 @@ export interface WornShortsword {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface Bow {
   kind: "bow";
@@ -2604,6 +2616,10 @@ export interface Bow {
   dr_bonus_per_lvl: number;
   hit_sound: string;
   hit_sound_pitch: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface SpiritBow {
   kind: "spirit_bow";
@@ -2636,6 +2652,10 @@ export interface SpiritBow {
   hit_sound: string;
   hit_sound_pitch: number;
   bones: boolean;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface Staff {
   kind: "staff";
@@ -2671,6 +2691,10 @@ export interface Staff {
   magic_damage: number;
   imbued_wand: Wand | null;
   bones: boolean;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
   charges: number;
   max_charges: number;
 }
@@ -2734,6 +2758,10 @@ export interface MissileWeapon {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 /**
  * SPD Shuriken: tier 2, max 8 + 2/level; the first throw in 20 turns is
@@ -2770,6 +2798,10 @@ export interface Shuriken {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 /**
  * SPD ThrowingKnife: tier 1, max 6 + 2/level, surprise rolls the top quarter of its range.
@@ -2805,6 +2837,10 @@ export interface ThrowingKnife {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface Dart {
   kind: "dart";
@@ -2837,6 +2873,10 @@ export interface Dart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface RotDart {
   kind: "rot_dart";
@@ -2869,6 +2909,10 @@ export interface RotDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface IncendiaryDart {
   kind: "incendiary_dart";
@@ -2901,6 +2945,10 @@ export interface IncendiaryDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface AdrenalineDart {
   kind: "adrenaline_dart";
@@ -2933,6 +2981,10 @@ export interface AdrenalineDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface HealingDart {
   kind: "healing_dart";
@@ -2965,6 +3017,10 @@ export interface HealingDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface ChillingDart {
   kind: "chilling_dart";
@@ -2997,6 +3053,10 @@ export interface ChillingDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface ShockingDart {
   kind: "shocking_dart";
@@ -3029,6 +3089,10 @@ export interface ShockingDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface PoisonDart {
   kind: "poison_dart";
@@ -3061,6 +3125,10 @@ export interface PoisonDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface CleansingDart {
   kind: "cleansing_dart";
@@ -3093,6 +3161,10 @@ export interface CleansingDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface ParalyticDart {
   kind: "paralytic_dart";
@@ -3125,6 +3197,10 @@ export interface ParalyticDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface HolyDart {
   kind: "holy_dart";
@@ -3157,6 +3233,10 @@ export interface HolyDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface DisplacingDart {
   kind: "displacing_dart";
@@ -3189,6 +3269,10 @@ export interface DisplacingDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface BlindingDart {
   kind: "blinding_dart";
@@ -3221,6 +3305,10 @@ export interface BlindingDart {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface Armor {
   kind: "armor";

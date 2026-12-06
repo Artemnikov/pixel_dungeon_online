@@ -7,6 +7,7 @@ from typing import Callable, Optional
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import EntityType, Position, normal_int_range
 from app.engine.entities.buffs import break_stationary_plant_buffs, is_rooted
+from app.engine.systems.spd_ballistica import MAGIC_BOLT, PROJECTILE, STOP_TARGET, WONT_STOP, Ballistica, char_lookup
 
 
 def throw_char(game, floor, floor_id: int, char, trajectory, power: int, close_doors: bool,
@@ -59,3 +60,38 @@ def _occupy_cell(game, floor, floor_id: int, char) -> None:
         return
     game._process_cell_press(floor, char, floor_id)
     game._trigger_trap_if_needed(floor, char, floor_id)
+
+
+def _finder(game, floor, floor_id: int):
+    """`Actor.findChar` for a `Ballistica`: the floor's live characters."""
+    if game is not None:
+        return char_lookup(game, floor, floor_id)
+    occupied = {(m.pos.x, m.pos.y): m for m in floor.mobs.values() if m.is_alive}
+    return lambda x, y: occupied.get((x, y))
+
+
+def throw_along(game, floor, floor_id: int, char, dst, power: int, close_doors: bool, collide_dmg: bool,
+                add_event: Optional[Callable] = None, params: int = MAGIC_BOLT):
+    """`throwChar(ch, new Ballistica(ch.pos, dst, params), ...)`; returns the trajectory."""
+    trajectory = Ballistica((char.pos.x, char.pos.y), dst, params, floor, _finder(game, floor, floor_id))
+    throw_char(game, floor, floor_id, char, trajectory, power, close_doors, collide_dmg, add_event)
+    return trajectory
+
+
+def throw_past(game, floor, floor_id: int, char, src, power: int, close_doors: bool, collide_dmg: bool,
+               add_event: Optional[Callable] = None):
+    """Elastic's throw: trace `src` -> `char` (extended past it), keep the part beyond `char`, and throw
+    it along that. Returns the trajectory."""
+    finder = _finder(game, floor, floor_id)
+    to_target = Ballistica(src, (char.pos.x, char.pos.y), STOP_TARGET, floor, finder)
+    trajectory = Ballistica(to_target.collision_pos, to_target.path[-1], PROJECTILE, floor, finder)
+    throw_char(game, floor, floor_id, char, trajectory, power, close_doors, collide_dmg, add_event)
+    return trajectory
+
+
+def throw_away_wont_stop(game, floor, floor_id: int, char, src, power: int, close_doors: bool,
+                         collide_dmg: bool, add_event: Optional[Callable] = None):
+    """Elemental Strike / Blast: throw `char` to the far end of the line from `src` through it."""
+    aim = Ballistica(src, (char.pos.x, char.pos.y), WONT_STOP, floor)
+    return throw_along(game, floor, floor_id, char, aim.collision_pos, power, close_doors, collide_dmg,
+                       add_event)

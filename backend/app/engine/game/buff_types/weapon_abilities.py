@@ -100,9 +100,9 @@ class ChargedShot(BuffType):
         remove_buff(attacker.buffs, self.key)
         if floor is None or not defender.is_alive:
             return
-        from app.engine.entities.wands.base import knockback_char
-        knockback_char(floor, defender, defender.pos.x - attacker.pos.x, defender.pos.y - attacker.pos.y,
-                       CROSSBOW_KNOCKBACK, add_event=add_event, floor_id=attacker.floor_id)
+        from app.engine.game.throw_char import throw_past
+        throw_past(kwargs.get("game"), floor, attacker.floor_id, defender, (attacker.pos.x, attacker.pos.y),
+                   CROSSBOW_KNOCKBACK, True, True, add_event)
 
 
 @register

@@ -11,7 +11,7 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import factions_hostile, is_immune, normal_int_range
 from app.engine.entities.buffs import add_buff, fold_buffs, remove_buff
 from app.engine.game.constants import (
-    BLINDNESS_DURATION, BLOCKING_SHIELD_TURNS, BURNING_DURATION, CHARM_DURATION, EXPLOSIVE_CURSE_DURABILITY,
+    BLINDNESS_DURATION, BLOCKING_SHIELD_PRIORITY, BLOCKING_SHIELD_TURNS, BURNING_DURATION, CHARM_DURATION, EXPLOSIVE_CURSE_DURABILITY,
     EXPLOSIVE_CURSE_HOT_DURABILITY, EXPLOSIVE_CURSE_WARM_DURABILITY, EXPLOSIVE_CURSE_WEAPON_DAMAGE,
     WAYWARD_DURATION,
 )
@@ -254,6 +254,8 @@ def _proc_blazing(weapon, attacker, defender, damage, ctx):
         power = max(1.0, chance)
         if not defender.has_buff("burning"):
             add_buff(defender.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
+            from app.engine.game.dot_death import tag_dot_source
+            tag_dot_source(defender, attacker.id, "burning")
             power -= 1
         if power > 0:
             burn = normal_int_range(1, 3 + _scaling_depth(ctx, defender) // 4)
@@ -388,7 +390,7 @@ def _proc_blocking(weapon, attacker, defender, damage, ctx):
     chance = blocking_chance(lvl) * generic_proc_chance_multiplier(attacker)
     if random.random() < chance:
         shield = math.floor(max(1.0, chance) * (2 + weapon.buffed_lvl()) + 0.5)
-        block = attacker.get_shield("block") or attacker.set_shield("block", 0, priority=0, decay=0)
+        block = attacker.get_shield("block") or attacker.set_shield("block", 0, priority=BLOCKING_SHIELD_PRIORITY, decay=0)
         block.amount = max(block.amount, shield)
         block.left = BLOCKING_SHIELD_TURNS
         ctx.emit("BLOCKING_PROC", {"source": attacker.id, "shield": shield})
@@ -615,7 +617,8 @@ def _explode(weapon, attacker, defender, ctx) -> None:
     x, y = best if best is not None else (defender.pos.x, defender.pos.y)
     from app.engine.entities.base import Position
     from app.engine.entities.items.bombs import Bomb
-    ctx.game.explode_bomb(floor, getattr(attacker, "floor_id", 1), Bomb(pos=Position(x=x, y=y)))
+    ctx.game.explode_bomb(floor, getattr(attacker, "floor_id", 1),
+                          Bomb(pos=Position(x=x, y=y), thrower_id=attacker.id))
     ctx.emit("EXPLOSIVE_PROC", {"x": x, "y": y, "radius": 2})
     from app.engine.entities.items.equip import MissileWeapon
     if isinstance(weapon, MissileWeapon) and hasattr(attacker, "belongings"):

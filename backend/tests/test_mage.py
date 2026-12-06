@@ -215,7 +215,7 @@ def test_backup_barrier_is_the_barrier_buff_and_decays():
     _staff(p).imbued_wand.charges = 1
     _zap(g, p)
     shield = p.get_shield("barrier")
-    assert (shield.amount, shield.priority, shield.decay) == (3, 1, 0)
+    assert (shield.amount, shield.priority, shield.decay) == (3, 0, 0)
 
 
 def test_metamorphed_backup_barrier_follows_the_highest_level_wand():

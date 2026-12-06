@@ -12,6 +12,7 @@ import uuid
 
 from app.engine.entities.base import Faction, Position, chebyshev_distance
 from app.engine.entities.items.consumables import Key
+from app.engine.entities.player import Player
 from app.engine.game.buff_types.mage import soul_mark_died
 from app.engine.game.floor_state import FloorState
 from app.engine.game.run_score import QUEST_GHOST, QUEST_WANDMAKER
@@ -41,6 +42,12 @@ def _sacrifice_exp_value(mob) -> int:
 
 
 class MobDeathMixin:
+    def kill_credit(self, attacker):
+        """The hero credited with a kill: the attacker, or the owner of an allied summon; None otherwise."""
+        if isinstance(attacker, Player):
+            return attacker
+        return self.players.get(getattr(attacker, "owner_id", None) or "")
+
     def _handle_kill_event(self, player, mob, floor) -> None:
         """Shared kill post-processing for effects that can kill a mob
         outright (duelist finishers, blast/retribution scrolls, runestones):
@@ -51,7 +58,8 @@ class MobDeathMixin:
         self.add_event("DEATH", {"target": mob.id}, floor_id=player.floor_id)
         self.handle_mob_death(mob, floor, player.floor_id)
         for drop in roll_drops(mob, self.drop_counters, mob.pos.x, mob.pos.y,
-                               players=list(self._players_on_floor(player.floor_id)), run_state=self.run_state):
+                               players=list(self._players_on_floor(player.floor_id)), run_state=self.run_state,
+                               killer=player):
             floor.items[drop.id] = drop
 
     def _process_sacrifice_fire_death(self, mob, floor: FloorState, floor_id: int) -> None:

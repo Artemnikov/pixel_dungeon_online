@@ -153,6 +153,8 @@ class WandOfFireblast(DamageWand):
                         from app.engine.entities.buffs import add_buff
                         from app.engine.game.constants import BURNING_DURATION
                         add_buff(ch.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
+                        from app.engine.game.dot_death import tag_dot_source
+                        tag_dot_source(ch, ctx.attacker.id, "burning")
                         if charges >= 2:
                             add_buff(ch.buffs, "cripple", duration=4.0, level=1)
                         if charges >= 3:

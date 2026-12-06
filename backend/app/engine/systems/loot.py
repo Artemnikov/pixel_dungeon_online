@@ -11,7 +11,7 @@ from app.engine.entities.items.equip import ClothArmor, LeatherArmor, MailArmor,
 from app.engine.entities.items.potions import HealthPotion, Potion
 from app.engine.entities.player import DropEntry, Mob
 from app.engine.entities.weapons.weapon_enchants import roll_weapon_level, roll_weapon_enchant
-from app.engine.systems.wealth_drops import lucky_loot, try_for_bonus_drop
+from app.engine.systems.wealth_drops import drop_chance_multiplier, lucky_loot, try_for_bonus_drop
 from app.engine.entities.armors.armor_glyphs import roll_armor_glyph
 
 TIER2_WEAPONS = [
@@ -92,21 +92,25 @@ def roll_drops(
     death_y: int,
     players: Optional[List] = None,
     run_state=None,
+    killer=None,
 ) -> List[ItemBase]:
+    """`killer` is the hero credited with the kill (the attacker, or an ally's owner); only that hero's
+    Ring of Wealth and Bounty Hunter apply. None when no hero was involved."""
     items: List[ItemBase] = []
     party_mult = 1.0
     if players:
         alive_n = sum(1 for p in players if getattr(p, "is_alive", True))
         party_mult = party_loot_multiplier(alive_n)
 
-    loot_bonus = 1.0 + sum(fold_buffs(p, "loot_chance", 0.0) for p in players or ())
+    loot_bonus = 1.0
+    if killer is not None:
+        loot_bonus += fold_buffs(killer, "loot_chance", 0.0) + drop_chance_multiplier(killer) - 1.0
 
     for entry in mob.loot_table:
         if entry.max_global > 0 and drop_counters.get(entry.item_kind, 0) >= entry.max_global:
             continue
         # chance can exceed 1.0 once party-scaled; each whole point is a
-        # guaranteed copy and the remainder is one more Bernoulli trial (same
-        # accumulator idiom as the CrackedSpyglass bonus below).
+        # guaranteed copy and the remainder is one more Bernoulli trial.
         base_chance = entry.chance if entry.chance > 1.0 else min(1.0, entry.chance * loot_bonus)
         chance = base_chance * party_mult if entry.item_kind in _PARTY_SCALED_KINDS else base_chance
         if entry.decay_key is not None:
@@ -148,8 +152,8 @@ def roll_drops(
     # Ring of Wealth logic (SPD Mob.rollToDropLoot): each ring wearer's own counters pace the bonus drops
     props = getattr(mob, "properties", None) or ()
     rolls = 15 if "BOSS" in props else 5 if "MINIBOSS" in props else 1
-    for p in players or ():
-        for item in try_for_bonus_drop(p, rolls, run_state):
+    if killer is not None:
+        for item in try_for_bonus_drop(killer, rolls, run_state):
             _place(item, death_x, death_y, items)
 
     # Lucky enchantment logic (SPD Mob.rollToDropLoot: a LuckProc buff drops `genLoot()`)
@@ -158,23 +162,6 @@ def roll_drops(
         attacker = next((p for p in players or () if p.id == luck.source_id), None)
         depth = attacker.floor_id if attacker is not None else getattr(mob, "floor_id", 1)
         _place(lucky_loot(attacker, depth, luck.level), death_x, death_y, items)
-
-    # CrackedSpyglass trinket: extra loot chance from defeated enemies
-    if players:
-        for p in players:
-            from app.engine.entities.trinkets import CrackedSpyglass as _CS
-            from app.engine.entities.trinkets import trinket_level
-            cs_lvl = trinket_level(p, "cracked_spyglass")
-            if cs_lvl >= 0:
-                chance = _CS.extra_loot_chance(cs_lvl)
-                while chance > 0:
-                    if random.random() < min(chance, 1.0):
-                        bonus_item = _random_wealth_consumable()
-                        if bonus_item:
-                            bonus_item.id = str(uuid.uuid4())
-                            bonus_item.pos = Position(x=death_x, y=death_y)
-                            items.append(bonus_item)
-                    chance -= 1.0
 
     # ShardOfOblivion trinket: loot multiplier based on worn unidentified items
     if players:
@@ -204,11 +191,6 @@ def _place(item: ItemBase, x: int, y: int, items: List[ItemBase]) -> None:
     item.id = str(uuid.uuid4())
     item.pos = Position(x=x, y=y)
     items.append(item)
-
-
-def _random_wealth_consumable() -> Optional[ItemBase]:
-    kind = random.choice(["seed", "health_potion", "mystery_meat", "potion"])
-    return _make_item(kind)
 
 
 def _weighted_choice(weights: List[float]) -> int:

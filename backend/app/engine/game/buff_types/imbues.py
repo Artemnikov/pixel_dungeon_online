@@ -34,6 +34,8 @@ class FireImbue(BuffType):
     def attack_proc(self, attacker, buff, defender, damage, add_event=None, **kwargs):
         if hasattr(defender, "add_buff") and random.randint(0, 1) == 0:
             defender.add_buff("burning", duration=8.0, level=1, stack_mode="extend")
+            from app.engine.game.dot_death import tag_dot_source
+            tag_dot_source(defender, attacker.id, "burning")
 
 
 @register
@@ -45,3 +47,5 @@ class ToxicImbue(BuffType):
     def attack_proc(self, attacker, buff, defender, damage, add_event=None, **kwargs):
         if damage > 0 and hasattr(defender, "add_buff"):
             defender.add_buff("poison", duration=3.0, level=1, stack_mode="extend")
+            from app.engine.game.dot_death import tag_dot_source
+            tag_dot_source(defender, attacker.id, "poison")

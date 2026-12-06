@@ -10,8 +10,8 @@ from app.engine.dungeon.spd_levelgen.geom import Rect
 from app.engine.entities.base import Position
 from app.engine.entities.mobs import DM300, Pylon
 from app.engine.entities.player import Mob as MobEntity, Player
-from app.engine.entities.wands.base import knockback_char
-from app.engine.game.constants import AUTO_MOVE_INTERVAL, GAME_LOOP_HZ, GAME_TURN_TICKS
+from app.engine.game.throw_char import throw_along
+from app.engine.game.constants import AUTO_MOVE_INTERVAL, BARRIER_SHIELD_PRIORITY, GAME_LOOP_HZ, GAME_TURN_TICKS
 from app.engine.game.floor_state import FloorState
 from app.engine.systems.ballistica import ballistica_path
 from app.engine.entities.buffs import is_rooted
@@ -169,23 +169,17 @@ def _dm300_drop_rocks(game, mob: DM300, target, floor: FloorState, floor_id: int
     dist = game._get_distance(mob.pos, target.pos)
 
     if dist <= 1:
-        dx = target.pos.x - mob.pos.x
-        dy = target.pos.y - mob.pos.y
-        lx, ly = knockback_char(
-            floor, target, dx, dy, power=2, damage_on_collision=False,
-            add_event=game.add_event,
-            floor_id=floor_id,
+        trajectory = throw_along(
+            game, floor, floor_id, target, (2 * target.pos.x - mob.pos.x, 2 * target.pos.y - mob.pos.y), 2,
+            False, False, game.add_event,
         )
-        rock_center = (lx, ly)
+        rock_center = trajectory.path[min(trajectory.dist, 2)]
     elif dist == 2 and game._is_in_los(mob.pos, target.pos, floor_id=floor_id):
-        dx = target.pos.x - mob.pos.x
-        dy = target.pos.y - mob.pos.y
-        lx, ly = knockback_char(
-            floor, target, dx, dy, power=1, damage_on_collision=False,
-            add_event=game.add_event,
-            floor_id=floor_id,
+        trajectory = throw_along(
+            game, floor, floor_id, target, (2 * target.pos.x - mob.pos.x, 2 * target.pos.y - mob.pos.y), 1,
+            False, False, game.add_event,
         )
-        rock_center = (lx, ly)
+        rock_center = trajectory.path[min(trajectory.dist, 1)]
     else:
         rock_center = (target.pos.x, target.pos.y)
 
@@ -380,7 +374,7 @@ def _check_dm300_trap_step(game, mob: DM300, floor: FloorState, floor_id: int) -
     existing_barrier = mob.get_shield("dm300_barrier")
     had_barrier = existing_barrier is not None and existing_barrier.amount > 0
     shield_amt = 30 + (mob.max_hp - mob.hp) // 10
-    mob.set_shield("dm300_barrier", shield_amt, priority=0, decay=0)
+    mob.set_shield("dm300_barrier", shield_amt, priority=BARRIER_SHIELD_PRIORITY, decay=0)
     game.add_event("PLAY_SOUND", {"sound": "LIGHTNING", "x": mob.pos.x, "y": mob.pos.y}, floor_id=floor_id)
     game.add_event("DM300_TRAP_STEP", {
         "mob": mob.id,

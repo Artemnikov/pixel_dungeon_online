@@ -334,7 +334,7 @@ def seed_gas(floor: FloorState, gas_type: str, cell: Tuple[int, int], amount: in
         volume[cell] = volume.get(cell, 0) + amount
 
 
-def _fire_burn(floor: FloorState, cx: int, cy: int, players: Dict[str, Entity]) -> bool:
+def _fire_burn(floor: FloorState, cx: int, cy: int, players: Dict[str, Entity], owner=None) -> bool:
     """SPD `Fire.burn(pos)`: reignite a char, burn the heap, wither the plant."""
     burned = False
     for p in players.values():
@@ -347,6 +347,8 @@ def _fire_burn(floor: FloorState, cx: int, cy: int, players: Dict[str, Entity]) 
         if m.is_alive and m.pos.x == cx and m.pos.y == cy and not is_immune(m, "burning") \
                 and not is_immune(m, "fire"):
             add_buff(m.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
+            from app.engine.game.dot_death import tag_dot_source
+            tag_dot_source(m, owner, "burning")
             burned = True
     if (cx, cy) in floor.plants:
         del floor.plants[(cx, cy)]
@@ -398,7 +400,7 @@ def _fire_turn(
         if here > 0:
             if floor.grid[cy][cx] == TileType.FLOOR_WATER:
                 continue
-            burned = _fire_burn(floor, cx, cy, players) or burned
+            burned = _fire_burn(floor, cx, cy, players, blob.get("owner")) or burned
             fire = here - 1
             if fire <= 0 and is_flamable:
                 tile = floor.grid[cy][cx]
@@ -407,7 +409,7 @@ def _fire_turn(
                 destroyed_tiles.append((cx, cy, new_tile))
         elif is_flamable and any(cur.get((cx + dx, cy + dy), 0) > 0 for dx, dy in _FIRE_CARDINALS):
             fire = _FIRE_IGNITE_STRENGTH
-            burned = _fire_burn(floor, cx, cy, players) or burned
+            burned = _fire_burn(floor, cx, cy, players, blob.get("owner")) or burned
         else:
             fire = 0
         if fire > 0:

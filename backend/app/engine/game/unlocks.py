@@ -65,7 +65,7 @@ class PendingUnlocksMixin:
         chest = floor.items.pop(entry.get("chest_id"), None)
         if chest is None:
             return
-        self._drop_chest_contents(floor, chest, x, y)
+        self._drop_chest_contents(floor, chest, x, y, self.players.get(entry.get("player")))
         self.add_event("OPEN_CHEST",
                        {"player": entry.get("player"), "x": x, "y": y,
                         "chest_type": chest.chest_type},

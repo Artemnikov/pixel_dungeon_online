@@ -32,7 +32,7 @@ def gravity_chaos_turn(game, player) -> None:
     if buff.state.wait > 0:
         buff.state.wait -= 1
         return
-    from app.engine.entities.wands.base import knockback_char
+    from app.engine.game.throw_char import throw_along
     floor = game._get_or_create_floor(player.floor_id)
     dx, dy = random.choice(_NEIGHBOURS8)
     positive_only = buff.source_id == "positive"
@@ -44,8 +44,8 @@ def gravity_chaos_turn(game, player) -> None:
     for ch in chars:
         if getattr(ch, "ai_state", None) == "sleeping":
             ch.ai_state = "wandering"
-        knockback_char(floor, ch, dx, dy, 3, damage_on_collision=False,
-                       add_event=game.add_event, floor_id=player.floor_id)
+        throw_along(game, floor, player.floor_id, ch, (ch.pos.x + dx, ch.pos.y + dy), 3, False, False,
+                    game.add_event)
     buff.level -= 1
     if buff.level <= 0:
         remove_buff(player.buffs, "gravity_chaos")

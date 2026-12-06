@@ -333,10 +333,9 @@ class SpikeAbility(WeaponAbility):
             res = hero_attack(game, player, floor, enemy, weapon, 1.0, boost)
             if res.get("hit") and not res.get("missed"):
                 if enemy.is_alive and (enemy.pos.x, enemy.pos.y) == old_pos:
-                    from app.engine.entities.wands.base import knockback_char
-                    knockback_char(floor, enemy, enemy.pos.x - player.pos.x, enemy.pos.y - player.pos.y,
-                                   SPIKE_KNOCKBACK, damage_on_collision=False, add_event=game.add_event,
-                                   floor_id=player.floor_id)
+                    from app.engine.game.throw_char import throw_past
+                    throw_past(game, floor, player.floor_id, enemy, (player.pos.x, player.pos.y),
+                               SPIKE_KNOCKBACK, True, False, game.add_event)
                 elif not enemy.is_alive:
                     self.killed(game, player, floor, enemy)
             _spend(game, player, player.get_attack_delay())

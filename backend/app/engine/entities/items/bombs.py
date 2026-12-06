@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import Any, ClassVar, List, Literal, Optional
 
+from pydantic import Field
+
 from app.engine.entities.base import Action, ItemBase
 from app.engine.game.constants import GAME_TURN_TICKS
 
@@ -16,6 +18,7 @@ class Bomb(ItemBase):
     cursed_known: bool = True
     fuse_ticks: Optional[int] = None
     armed: bool = False
+    thrower_id: Optional[str] = Field(default=None, exclude=True)
 
     EXPLOSION_RANGE: ClassVar[int] = 1
     DESTRUCTIVE: ClassVar[bool] = True

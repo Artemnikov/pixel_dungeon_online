@@ -504,6 +504,9 @@ class RunState:
         # Heroes with the Cached Rations talent, set around each floor build.
         self.cached_rations: List[CachedRationsSlot] = []
 
+        # CrackedSpyglass.extraLootChance of the hero generating the floor, set around each floor build.
+        self.extra_loot_chance: float = 0.0
+
         # Generator's persistent state (categoryProbs/usingFirstDeck/per-
         # category decks incl. POTION/SCROLL for CrystalPathRoom rolls and
         # everything createItems/createMobs need), threaded across the run.

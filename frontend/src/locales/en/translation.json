@@ -682,6 +682,7 @@
     "trample_plant": "You trample the {{plant}}",
     "refreshed": "You feel refreshed.",
     "teleported": "In a blink of an eye you were teleported to another location of the level.",
+    "explosive_desc_cool": "Your weapon is currently cool to the touch.",
     "explosive_desc_warm": "Your weapon is building energy and getting warm...",
     "explosive_desc_hot": "Your weapon is hot! It's about to explode!"
   },

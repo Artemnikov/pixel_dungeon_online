@@ -64,9 +64,12 @@ class DragonsBreath(PotionEffect):
             for mob in floor.mobs.values():
                 if mob.is_alive and mob.pos.x == nx and mob.pos.y == ny:
                     mob.add_buff("burning", duration=8.0, level=1, stack_mode="extend")
+                    from app.engine.game.dot_death import tag_dot_source
+                    tag_dot_source(mob, player.id, "burning")
         if fire_cells:
             blob_id = f"fire_breath_{player.id}"
-            floor.blob_areas[blob_id] = {"type": "fire", "cells": fire_cells, "volume": fire_vol}
+            floor.blob_areas[blob_id] = {"type": "fire", "cells": fire_cells, "volume": fire_vol,
+                                           "owner": player.id}
             game.add_event("FLAME_BURST", {"x": player.pos.x, "y": player.pos.y}, floor_id=player.floor_id)
 
 

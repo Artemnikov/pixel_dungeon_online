@@ -46,6 +46,7 @@ from app.engine.game.constants import (
     ROOTS_DURATION,
 )
 from app.engine.game.corrosion import apply_corrosion
+from app.engine.game.dot_death import tag_dot_source
 from app.engine.game.mage_ability_base import MageArmorAbility, hero_damage_int_range, pts
 from app.engine.mechanics.cone_aoe import ConeAOE
 from app.engine.systems.combat import deal_zap_damage
@@ -184,17 +185,19 @@ def _char_effect(game, floor, player: Player, kind: str, ch, multi: float, radiu
     elif kind == "wand_fireblast":
         if alive_enemy:
             add_buff(ch.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
+            tag_dot_source(ch, player.id, "burning")
     elif kind == "wand_corrosion":
         if alive_enemy:
             apply_corrosion(ch, ELEMENTAL_BLAST_CORROSION_TURNS, java_round(ELEMENTAL_BLAST_CORROSION_DAMAGE * multi))
+            tag_dot_source(ch, player.id, "corrosion")
             hit = 1
     elif kind == "wand_blast_wave":
         if enemy and ch.is_alive:
-            from app.engine.entities.wands.base import knockback_char
+            from app.engine.game.throw_char import throw_away_wont_stop
             dist = math.hypot(ch.pos.x - player.pos.x, ch.pos.y - player.pos.y)
             knockback = int((radius + 1 - int(dist)) * multi)
-            knockback_char(floor, ch, ch.pos.x - player.pos.x, ch.pos.y - player.pos.y, knockback,
-                           add_event=game.add_event, floor_id=floor.floor_id)
+            throw_away_wont_stop(game, floor, floor.floor_id, ch, (player.pos.x, player.pos.y), knockback,
+                                 True, True, game.add_event)
     elif kind == "wand_frost":
         if alive_enemy:
             add_buff(ch.buffs, "frost", duration=multi * FROST_DURATION, level=1, stack_mode="extend")

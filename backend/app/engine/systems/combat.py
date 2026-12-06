@@ -277,7 +277,7 @@ def defense_proc_stage(defender: "Entity", attacker: "Entity", dmg: int, floor_m
         if dmg <= 0:
             return 0
         if ward and (armor is None or not defender.has_buff("magic_immune")):
-            dmg -= _holy_ward_block(defender)
+            dmg -= _holy_ward_block(defender, game)
 
     floor_depth = getattr(floor, "floor_id", 1)
     dmg = _apply_earthroot_armor(
@@ -288,6 +288,9 @@ def defense_proc_stage(defender: "Entity", attacker: "Entity", dmg: int, floor_m
     if not hasattr(defender, "belongings"):
         for _p, _s, bt, buff in tuple(buff_hooks(defender, "defense_proc")):
             dmg = bt.defense_proc(defender, buff, dmg, attacker)
+        if game is not None and dmg > 0 and getattr(defender, "mob_type", None) != "prismatic_image":
+            from app.engine.game.cleric_spells_t3 import aura_holy_ward_block
+            dmg = max(0, dmg - aura_holy_ward_block(game, defender))
     return dmg
 
 
@@ -313,12 +316,12 @@ def _glyph_survives_ward(defender: "Entity", glyph: Optional[str]) -> bool:
     return get_cleric_subclass_strategy(defender).paladin or glyph in CURSE_GLYPHS
 
 
-def _holy_ward_block(defender: "Entity") -> int:
+def _holy_ward_block(defender: "Entity", game=None) -> int:
     """`damage -= round(blocking * Glyph.genericProcChanceMultiplier(defender))`."""
-    from app.engine.entities.armors.armor_glyphs import _arcana_mult
+    from app.engine.entities.armors.armor_glyphs import glyph_proc_chance_multiplier
     from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
     base = get_cleric_subclass_strategy(defender).holy_ward_block
-    return math.floor(base * _arcana_mult(defender) + 0.5)
+    return math.floor(base * glyph_proc_chance_multiplier(defender, game) + 0.5)
 
 
 def _parry(defender: "Entity") -> Optional[str]:
@@ -722,7 +725,7 @@ def _resolve_melee_attack(
     add_event_fn = add_event or (getattr(game, "add_event", None) if game is not None else None)
 
     if actual_damage > 0:
-        apply_attack_buff_procs(attacker, defender, actual_damage, is_ranged=False, add_event=add_event_fn, floor=floor)
+        apply_attack_buff_procs(attacker, defender, actual_damage, is_ranged=False, add_event=add_event_fn, floor=floor, game=game)
 
     return result
 

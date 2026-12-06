@@ -79,6 +79,9 @@ def action_prick(game, player, item, tx=None, ty=None) -> None:
     if player.has_buff("time_stasis"):   # SPD: unavailable while invulnerable
         return
     damage = _roll_prick_damage(item.level)
+    if player.has_buff("magic_immune") and player.has_buff("holy_ward"):
+        from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
+        damage -= get_cleric_subclass_strategy(player).holy_ward_block
     damage -= player.dr_roll()  # drRoll
     if damage < 1:
         damage = 1

@@ -7,7 +7,36 @@ from app.engine.entities.items.consumables import Gold
 from app.engine.systems.loot import roll_drops
 
 
-def finish_dot_kill(game, mob, floor_id: int) -> None:
+DOT_KEYS = ("burning", "poison", "bleeding", "corrosion", "ooze", "deferred_damage")
+
+
+def tag_dot_source(entity, hero_id, *keys: str) -> None:
+    """Record the hero who applied the damage-over-time buffs `keys`, so a kill they cause is credited to her."""
+    if hero_id is None:
+        return
+    for key in keys:
+        buff = entity.buffs.get(key)
+        if buff is not None:
+            buff.source_id = hero_id
+
+
+def _dot_killer(game, mob, floor, source_id=None):
+    """The hero a DoT kill is credited to: the owner of the recorded source (a hero, or the owner of her ally)."""
+    sources = [source_id] + [getattr(mob.buffs.get(k), "source_id", None) for k in DOT_KEYS]
+    for source in sources:
+        if not source:
+            continue
+        source = source.split(":")[-1]
+        hero = game.players.get(source)
+        if hero is None:
+            ally = floor.mobs.get(source)
+            hero = game.players.get(getattr(ally, "owner_id", None) or "")
+        if hero is not None:
+            return hero
+    return None
+
+
+def finish_dot_kill(game, mob, floor_id: int, source_id=None) -> None:
     floor = game._get_or_create_floor(floor_id)
     if mob.id not in floor.mobs:
         return
@@ -17,7 +46,8 @@ def finish_dot_kill(game, mob, floor_id: int) -> None:
     mob.die(floor_mobs=floor.mobs, tile_x=mob.pos.x, tile_y=mob.pos.y, players=players)
     game.add_event("DEATH", {"target": mob.id}, floor_id=floor_id)
     game.handle_mob_death(mob, floor, floor_id)
-    drops = roll_drops(mob, game.drop_counters, mob.pos.x, mob.pos.y, players=players, run_state=game.run_state)
+    drops = roll_drops(mob, game.drop_counters, mob.pos.x, mob.pos.y, players=players, run_state=game.run_state,
+                       killer=_dot_killer(game, mob, floor, source_id))
     for item in drops:
         floor.items[item.id] = item
     if any(isinstance(d, Gold) for d in drops):

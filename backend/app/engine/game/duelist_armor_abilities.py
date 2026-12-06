@@ -325,7 +325,7 @@ class ElementalStrikeArmorAbility(DuelistArmorAbility):
     @staticmethod
     def _chars(game, player, floor, affected, primary, old_pos, enchant, power, stored_kinetic: int = 0) -> None:
         """`perCharEffect`: what the enchantment does to every character in the cone."""
-        from app.engine.entities.wands.base import knockback_char
+        from app.engine.game.throw_char import throw_away_wont_stop
 
         def hurt(ch, dmg: int) -> None:
             ch.take_damage(max(0, dmg))
@@ -337,7 +337,10 @@ class ElementalStrikeArmorAbility(DuelistArmorAbility):
         if enchant == "explosive" and affected and random.random() < 0.5 * power:
             from app.engine.entities.items.bombs import Bomb
             exploding = random.choice(affected)
-            game.explode_bomb(floor, player.floor_id, Bomb(pos=Position(x=exploding.pos.x, y=exploding.pos.y)))
+            game.explode_bomb(floor, player.floor_id,
+                              Bomb(pos=Position(x=exploding.pos.x, y=exploding.pos.y), thrower_id=player.id))
+        if enchant == "elastic":
+            affected = sorted(affected, key=lambda c: max(abs(c.pos.x - player.pos.x), abs(c.pos.y - player.pos.y)))
         for ch in affected:
             if not ch.is_alive:
                 continue
@@ -385,8 +388,8 @@ class ElementalStrikeArmorAbility(DuelistArmorAbility):
             elif enchant == "elastic":
                 if ch is primary and old_pos != (ch.pos.x, ch.pos.y):
                     continue
-                knockback_char(floor, ch, ch.pos.x - player.pos.x, ch.pos.y - player.pos.y, java_round(5 * power),
-                               add_event=game.add_event, floor_id=player.floor_id)
+                throw_away_wont_stop(game, floor, player.floor_id, ch, (player.pos.x, player.pos.y),
+                                     java_round(5 * power), True, True, game.add_event)
             elif enchant == "projecting" and ch is not primary:
                 hurt(ch, java_round(random.randint(player.get_damage_min(), player.get_damage_max()) * 0.3 * power))
             elif enchant == "grim" and ch is not primary:
@@ -402,6 +405,8 @@ class ElementalStrikeArmorAbility(DuelistArmorAbility):
             elif enchant == "sacrificial":
                 from app.engine.game.bleeding import apply_bleeding
                 apply_bleeding(ch, 12.0 * power)
+                from app.engine.game.dot_death import tag_dot_source
+                tag_dot_source(ch, player.id, "bleeding")
             elif enchant == "wayward":
                 if random.random() < 0.5 * power:
                     add_buff(ch.buffs, "hex", 6.0, stack_mode="extend")

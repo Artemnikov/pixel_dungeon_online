@@ -7,7 +7,7 @@ import random as _random
 from typing import ClassVar, Literal, Optional, List
 
 from app.engine.entities.base import *  # noqa: F401,F403
-from app.engine.entities.wands.base import Wand, DamageWand, ZapContext, knockback_char
+from app.engine.entities.wands.base import Wand, DamageWand, ZapContext
 
 
 class WandOfMagicMissile(DamageWand):
@@ -122,22 +122,21 @@ class WandOfBlastWave(DamageWand):
                 add_event("PLAY_SOUND", {"sound": "BLAST"}, floor_id=getattr(defender, "floor_id", 0))
 
     def handle_zap(self, ctx):
-        from app.engine.systems.ballistica import bresenham as _bresenham
         from app.engine.dungeon.constants import TrapType
         lvl = self.buffed_lvl()
         tx, ty = ctx.target_x, ctx.target_y
         floor = ctx.floor
         if floor is None:
             return
-        # Centre push direction: bolt's last step (SPD bolt.path.get(bolt.dist+1))
-        path = _bresenham(ctx.attacker.pos.x, ctx.attacker.pos.y, tx, ty)
-        if len(path) >= 2:
-            prev_x, prev_y = path[-2]
-            bolt_dx = (tx > prev_x) - (tx < prev_x)
-            bolt_dy = (ty > prev_y) - (ty < prev_y)
+        from app.engine.game.throw_char import throw_along
+        from app.engine.systems.spd_ballistica import PROJECTILE, Ballistica, char_lookup
+        if ctx.game is not None:
+            finder = char_lookup(ctx.game, floor, ctx.floor_id)
         else:
-            bolt_dx = (tx > ctx.attacker.pos.x) - (tx < ctx.attacker.pos.x)
-            bolt_dy = (ty > ctx.attacker.pos.y) - (ty < ctx.attacker.pos.y)
+            occupied = {(m.pos.x, m.pos.y): m for m in ctx.floor_mobs.values() if m.is_alive}
+            finder = lambda x, y: occupied.get((x, y))
+        bolt = Ballistica((ctx.attacker.pos.x, ctx.attacker.pos.y), (tx, ty), PROJECTILE, floor, finder)
+        bolt_at = bolt.path.index((tx, ty)) if (tx, ty) in bolt.path else bolt.dist
         # Press all 9 cells (grass/plants), skipping Tengu dart traps.
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
@@ -156,18 +155,19 @@ class WandOfBlastWave(DamageWand):
             if getattr(p, "is_alive", True) and abs(p.pos.x - tx) <= 1 and abs(p.pos.y - ty) <= 1:
                 chars.append(p)
         ctx.add_event("PLAY_SOUND", {"sound": "BLAST"}, floor_id=ctx.floor_id)
-        for ch in chars:
+        centre = [(c, True) for c in chars if c.pos.x == tx and c.pos.y == ty]
+        around = [(c, False) for c in chars if not (c.pos.x == tx and c.pos.y == ty)]
+        for ch, at_center in around + centre:
             ctx.proc(ch)
-            at_center = (ch.pos.x == tx and ch.pos.y == ty)
             # SPD: neighbours take damageRoll() if not ally
             is_enemy = ch.faction != ctx.attacker.faction
             if at_center:
-                kdx, kdy = bolt_dx, bolt_dy
                 power = lvl + 3
                 # Centre char always takes the zap's damage once (SPD: unconditional);
                 # the engine's zap resolution already dealt it to a hostile target.
                 if not (ch is ctx.target_entity and ctx.hit):
                     ch.take_damage(self.damage_roll(lvl))
+                dest = bolt.path[bolt_at + 1] if len(bolt.path) > bolt_at + 1 else None
             else:
                 kdx, kdy = ch.pos.x - tx, ch.pos.y - ty
                 # Java Math.round(1.5f + lvl/2f) for non-negative integers
@@ -175,18 +175,17 @@ class WandOfBlastWave(DamageWand):
                 if is_enemy:
                     wand_dmg = self.damage_roll(lvl)
                     ch.take_damage(wand_dmg)
+                dest = (ch.pos.x + kdx, ch.pos.y + kdy)
             # SPD: skip push if char died over a pit, or moved from damage
-            expected_x = tx if at_center else tx + kdx
-            expected_y = ty if at_center else ty + kdy
-            on_pit = (floor.flags and floor.flags.pit[expected_y][expected_x])
+            on_pit = (floor.flags and floor.flags.pit[ch.pos.y][ch.pos.x])
             alive_or_safe = ch.is_alive or getattr(ch, "flying", False) or not on_pit
-            if not alive_or_safe:
+            if not alive_or_safe or dest is None:
                 continue
-            if ch.pos.x != expected_x or ch.pos.y != expected_y:
+            if at_center and (ch.pos.x, ch.pos.y) != (tx, ty):
                 continue
-            knockback_char(floor, ch, kdx, kdy, power,
-                           damage_on_collision=True,
-                           add_event=ctx.add_event, floor_id=ctx.floor_id)
+            if not at_center and (ch.pos.x, ch.pos.y) != (tx + kdx, ty + kdy):
+                continue
+            throw_along(ctx.game, floor, ctx.floor_id, ch, dest, power, False, True, ctx.add_event)
 
 
 class WandOfTransfusion(DamageWand):

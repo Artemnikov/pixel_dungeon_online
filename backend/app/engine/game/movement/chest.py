@@ -9,6 +9,7 @@ dew drops and small positioning utilities.
 import random
 import time
 import uuid
+from typing import Optional
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Faction, Position
@@ -87,9 +88,11 @@ class ChestMixin:
             floor.mobs[wid] = wraith
             self.add_event("SPAWN_MOB", {"mob": wraith.model_dump()}, floor_id=floor_id)
 
-    def _drop_chest_contents(self, floor, chest: Chest, x: int, y: int) -> None:
-        for contained in chest.contents:
-            item = contained.model_copy(deep=True)
+    def _drop_chest_contents(self, floor, chest: Chest, x: int, y: int, opener: Optional[Player] = None) -> None:
+        """`Heap.open`: the contents drop, led by the opener's Ring of Wealth bonus drops."""
+        from app.engine.systems.wealth_drops import try_for_bonus_drop
+        bonus = try_for_bonus_drop(opener, 1, self.run_state) if opener is not None else []
+        for item in [*bonus, *(c.model_copy(deep=True) for c in chest.contents)]:
             item.id = str(uuid.uuid4())
             item.pos = Position(x=x, y=y)
             item.dropped_at = time.time()
@@ -199,7 +202,7 @@ class ChestMixin:
             self.add_event("PLAY_SOUND", {"sound": "BONES", "x": x, "y": y}, floor_id=floor_id)
         else:
             self.add_event("PLAY_SOUND", {"sound": "UNLOCK"}, floor_id=floor_id)
-        self._drop_chest_contents(floor, chest, x, y)
+        self._drop_chest_contents(floor, chest, x, y, player)
         self.add_event("OPEN_CHEST", {"player": player.id, "x": x, "y": y, "chest_type": chest.chest_type}, floor_id=floor_id)
         self._queue_chest_respawn(floor, chest)
         return True

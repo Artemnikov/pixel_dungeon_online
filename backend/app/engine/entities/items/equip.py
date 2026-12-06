@@ -18,7 +18,8 @@ from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.wands import Wand
 from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.game.constants import (
-    ARMOR_GLYPH_LOSS_START, EXPLOSIVE_CURSE_DURABILITY, MISSILE_BASE_USES, MISSILE_DEFAULT_BASE_USES,
+    ARMOR_GLYPH_LOSS_START, EXPLOSIVE_CURSE_DURABILITY, EXPLOSIVE_CURSE_HOT_DURABILITY,
+    EXPLOSIVE_CURSE_WARM_DURABILITY, MISSILE_BASE_USES, MISSILE_DEFAULT_BASE_USES,
     MISSILE_MAX_DURABILITY, MISSILE_STR_REQ_DISCOUNT, MISSILE_USES_TO_ID, THROWING_KNIFE_SURPRISE_FLOOR,
 )
 from app.engine.entities.base import _tiered_value, _charm_value
@@ -79,6 +80,16 @@ class KindOfWeapon(EquipableItem):
     uses_left_to_id: float = Field(default=20.0, exclude=True)
     available_uses_to_id: float = Field(default=10.0, exclude=True)
     _explosive_durability: int = PrivateAttr(default=EXPLOSIVE_CURSE_DURABILITY)
+
+    @computed_field
+    @property
+    def explosive_heat(self) -> Optional[Literal["cool", "warm", "hot"]]:
+        """`Explosive.desc`: how close a known Explosive curse is to going off."""
+        if self.enchantment != "explosive" or not self.cursed_known:
+            return None
+        if self._explosive_durability > EXPLOSIVE_CURSE_WARM_DURABILITY:
+            return "cool"
+        return "warm" if self._explosive_durability > EXPLOSIVE_CURSE_HOT_DURABILITY else "hot"
 
     def buffed_lvl(self) -> int:
         # SPD's weapon.buffedLvl(): proc formulas never see a negative

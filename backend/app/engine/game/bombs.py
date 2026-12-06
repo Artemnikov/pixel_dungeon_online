@@ -98,13 +98,15 @@ class BombsMixin:
                         self.handle_mob_death(ch, floor, floor_id)
                         for drop in roll_drops(ch, self.drop_counters, ch.pos.x, ch.pos.y,
                                                 players=list(self._players_on_floor(floor_id)),
-                                        run_state=self.run_state):
+                                        run_state=self.run_state,
+                                        killer=self.players.get(bomb.thrower_id or "")):
                             floor.items[drop.id] = drop
 
         self._bomb_effect(floor, floor_id, bomb, cells, victims)
 
         for other in chained:
             if other.id in floor.items:
+                other.thrower_id = other.thrower_id or bomb.thrower_id
                 self.explode_bomb(floor, floor_id, other)
 
     def _explosion_victims(self, floor, floor_id: int, cells):
@@ -172,6 +174,7 @@ class BombsMixin:
         floor.blob_areas[f"firebomb_{bomb.id}"] = {
             "type": "fire", "cells": set(open_cells),
             "volume": {c: 10 for c in open_cells},
+            "owner": bomb.thrower_id,
         }
         self.add_event("PLAY_SOUND", {"sound": "BURNING"}, floor_id=floor_id)
 
@@ -234,7 +237,8 @@ class BombsMixin:
                 self.handle_mob_death(ch, floor, floor_id)
                 for drop in roll_drops(ch, self.drop_counters, ch.pos.x, ch.pos.y,
                                         players=list(self._players_on_floor(floor_id)),
-                                        run_state=self.run_state):
+                                        run_state=self.run_state,
+                                        killer=self.players.get(bomb.thrower_id or "")):
                     floor.items[drop.id] = drop
         self.add_event("PLAY_SOUND", {"sound": "READ"}, floor_id=floor_id)
 
@@ -293,7 +297,8 @@ class BombsMixin:
                 self.handle_mob_death(ch, floor, floor_id)
                 for drop in roll_drops(ch, self.drop_counters, ch.pos.x, ch.pos.y,
                                         players=list(self._players_on_floor(floor_id)),
-                                        run_state=self.run_state):
+                                        run_state=self.run_state,
+                                        killer=self.players.get(bomb.thrower_id or "")):
                     floor.items[drop.id] = drop
         self.add_event("PLAY_SOUND", {"sound": "LIGHTNING",
                                       "x": bomb.pos.x, "y": bomb.pos.y}, floor_id=floor_id)
@@ -402,6 +407,7 @@ class BombsMixin:
         unit = bomb_cls_instance
         unit.id = unit.id or str(_uuid.uuid4())
         unit.pos = Position(x=tx, y=ty)
+        unit.thrower_id = player.id
         unit.fuse_ticks = unit.FUSE_TICKS
         floor.items[unit.id] = unit
         self.add_event("BOMB_LIT", {"x": tx, "y": ty, "kind": unit.kind},

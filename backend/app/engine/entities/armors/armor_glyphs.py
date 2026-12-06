@@ -121,6 +121,15 @@ def _arcana_mult(entity: "Entity") -> float:
     return 1.0
 
 
+def glyph_proc_chance_multiplier(entity: "Entity", game=None) -> float:
+    """`Armor.Glyph.genericProcChanceMultiplier`: Ring of Arcana, plus the Aura of Protection's share."""
+    mult = _arcana_mult(entity)
+    if game is not None:
+        from app.engine.game.cleric_spells_t3 import aura_of_protection_glyph_bonus
+        mult += aura_of_protection_glyph_bonus(game, entity)
+    return mult
+
+
 def _power_mult(proc_chance: float) -> float:
     return max(1.0, proc_chance)
 
@@ -645,8 +654,5 @@ def apply_glyph_proc(
     handler = _GLYPH_PROC_HANDLERS.get(name)
     if handler is None:
         return raw_damage
-    a_mult = _arcana_mult(defender)
-    if game is not None:
-        from app.engine.game.cleric_spells_t3 import aura_of_protection_glyph_bonus
-        a_mult += aura_of_protection_glyph_bonus(game, defender)
+    a_mult = glyph_proc_chance_multiplier(defender, game)
     return handler(defender, attacker, armor, raw_damage, floor_mobs, tile_x, tile_y, floor, add_event=add_event, arcana_mult=a_mult, game=game)

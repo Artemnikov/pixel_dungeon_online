@@ -58,5 +58,6 @@ export function statLines(item, t) {
       lines.push(isWeapon ? `Enchantment of ${glyphLabel}` : `Glyph of ${glyphLabel}`);
     }
   }
+  if (item.explosive_heat) lines.push(t(`log.explosive_desc_${item.explosive_heat}`));
   return lines;
 }

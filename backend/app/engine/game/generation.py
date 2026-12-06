@@ -75,7 +75,7 @@ class GenerationMixin:
         state = {}
         for name in ("rat_skull", "petrified_seed", "exotic_crystals",
                      "mossy_clump", "dimensional_sundial", "trap_mechanism",
-                     "mimic_tooth", "parchment_scrap", "wondrous_resin"):
+                     "mimic_tooth", "parchment_scrap", "wondrous_resin", "cracked_spyglass"):
             state[name] = -1
         if not self.players:
             return state
@@ -223,9 +223,12 @@ class GenerationMixin:
         else:
             slots = self._cached_rations_slots()
             self.run_state.cached_rations = [slot for _hero, slot in slots]
+            from app.engine.entities.trinkets import CrackedSpyglass
+            self.run_state.extra_loot_chance = CrackedSpyglass.extra_loot_chance(state["cracked_spyglass"])
             gen_level, _rooms = build_floor(rng, depth, self.run_state,
                                             mossy_chance, trap_chance)
             self.run_state.cached_rations = []
+            self.run_state.extra_loot_chance = 0.0
             for hero, slot in slots:
                 if slot.dropped > cached_rations_dropped(hero):
                     cached_rations_count_up(hero, slot.dropped - cached_rations_dropped(hero))

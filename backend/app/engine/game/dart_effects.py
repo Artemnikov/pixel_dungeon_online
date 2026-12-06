@@ -73,6 +73,7 @@ def _hostile_or_plain(charged: bool, same_side: bool) -> bool:
 
 def _rot(game, hero, defender, floor, floor_id, charged, same_side) -> Followup:
     from app.engine.game.corrosion import apply_corrosion
+    from app.engine.game.dot_death import tag_dot_source
 
     if charged and same_side:
         return None
@@ -82,12 +83,15 @@ def _rot(game, hero, defender, floor, floor_id, charged, same_side) -> Followup:
         apply_corrosion(defender, ROT_DART_BOSS_DURATION, depth // 3)
     else:
         apply_corrosion(defender, ROT_DART_DURATION, depth)
+    tag_dot_source(defender, hero.id, "corrosion")
     return None
 
 
 def _incendiary(game, hero, defender, floor, floor_id, charged, same_side) -> Followup:
+    from app.engine.game.dot_death import tag_dot_source
     if _hostile_or_plain(charged, same_side):
         add_buff(defender.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
+        tag_dot_source(defender, hero.id, "burning")
     return None
 
 
@@ -123,9 +127,11 @@ def _chilling(game, hero, defender, floor, floor_id, charged, same_side) -> Foll
 
 
 def _poison(game, hero, defender, floor, floor_id, charged, same_side) -> Followup:
+    from app.engine.game.dot_death import tag_dot_source
     if _hostile_or_plain(charged, same_side):
         add_buff(defender.buffs, "poison", duration=POISON_DART_BASE + _depth(game, floor_id) // 2, level=1,
                  stack_mode="extend")
+        tag_dot_source(defender, hero.id, "poison")
     return None
 
 

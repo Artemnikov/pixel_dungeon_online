@@ -157,9 +157,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -190,8 +206,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "AlchemistsToolkit": {
       "properties": {
@@ -8030,9 +8048,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -8063,8 +8097,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "BlizzardBrew": {
       "properties": {
@@ -8555,9 +8591,25 @@
         "hit_sound_pitch": {
           "default": 1.0,
           "type": "number"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -8587,8 +8639,10 @@
         "dr_bonus_base",
         "dr_bonus_per_lvl",
         "hit_sound",
-        "hit_sound_pitch"
-      ]
+        "hit_sound_pitch",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "BrokenSeal": {
       "properties": {
@@ -10617,9 +10671,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -10650,8 +10720,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "CleansingDart": {
       "properties": {
@@ -10810,9 +10882,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -10843,8 +10931,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "CloakOfShadows": {
       "properties": {
@@ -11645,9 +11735,25 @@
         "tier": {
           "default": 1,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -11678,8 +11784,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "DamageWand": {
       "description": "Base for wands that deal direct damage to a target.\n\nSubclasses define *min(lvl)* and *max(lvl)*; *damage_roll(lvl)* returns a\nrandom integer in that range.",
@@ -12010,9 +12118,25 @@
         "tier": {
           "default": 1,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -12043,8 +12167,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "Dewdrop": {
       "properties": {
@@ -12407,9 +12533,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -12440,8 +12582,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "DriedRose": {
       "properties": {
@@ -15489,9 +15633,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -15522,8 +15682,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "HealthPotion": {
       "properties": {
@@ -15908,9 +16070,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -15941,8 +16119,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "HolyTome": {
       "properties": {
@@ -16387,9 +16567,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -16420,8 +16616,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "InfernalBrew": {
       "properties": {
@@ -19740,9 +19938,25 @@
         "tier": {
           "default": 1,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -19773,8 +19987,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "MetalShard": {
       "properties": {
@@ -20137,9 +20353,25 @@
         "tier": {
           "default": 1,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -20170,8 +20402,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "Mob": {
       "properties": {
@@ -20943,9 +21177,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -20976,8 +21226,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "ParchmentScrap": {
       "properties": {
@@ -24945,9 +25197,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -24978,8 +25246,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "Position": {
       "properties": {
@@ -30815,9 +31085,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -30848,8 +31134,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "RotberrySeed": {
       "description": "plants/Rotberry.java's Seed inner class -- the Rotberry quest's\nturn-in item, dropped by RotHeart on death (see wandmaker_quest.py /\nworld.py's handle_mob_death).",
@@ -35421,9 +35709,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -35454,8 +35758,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "ShrapnelBomb": {
       "properties": {
@@ -35734,9 +36040,25 @@
         "tier": {
           "default": 2,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -35767,8 +36089,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "SkeletonKey": {
       "properties": {
@@ -36268,9 +36592,25 @@
         "bones": {
           "default": false,
           "type": "boolean"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -36301,8 +36641,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "bones"
-      ]
+        "bones",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "Staff": {
       "properties": {
@@ -36474,6 +36816,23 @@
           "default": false,
           "type": "boolean"
         },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
+        },
         "charges": {
           "readOnly": true,
           "type": "integer"
@@ -36517,6 +36876,7 @@
         "magic_damage",
         "imbued_wand",
         "bones",
+        "explosive_heat",
         "charges",
         "max_charges"
       ],
@@ -38734,9 +39094,25 @@
         "tier": {
           "default": 1,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -38767,8 +39143,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     },
     "TimekeepersHourglass": {
       "properties": {
@@ -43291,9 +43669,25 @@
         "tier": {
           "default": 1,
           "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
         }
       },
-      "type": "object",
       "required": [
         "kind",
         "id",
@@ -43324,8 +43718,10 @@
         "dr_bonus_per_lvl",
         "hit_sound",
         "hit_sound_pitch",
-        "tier"
-      ]
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
     }
   },
   "description": "Wrapper whose fields drag every referenced entity model into `$defs`.\n\nPlayer transitively pulls in Belongings, QuickSlot, Effect, Position, and the\nfull AnyItem discriminated union (every item variant), so listing Player + Mob\nhere is enough to emit the whole entity graph.",

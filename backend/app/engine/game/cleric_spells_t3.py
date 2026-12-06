@@ -345,6 +345,21 @@ def aura_of_protection_glyph_bonus(game: Any, ch: Any) -> float:
     return AURA_OF_PROTECTION_GLYPH_BASE + AURA_OF_PROTECTION_GLYPH_PER_POINT * pts
 
 
+def aura_holy_ward_block(game: Any, ch: Any) -> int:
+    """`Armor.proc` for an ally the Aura covers (`Char.defenseProc`): the hero's Holy Ward still blocks for it."""
+    from app.engine.entities.armors.armor_glyphs import glyph_proc_chance_multiplier
+    from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
+    if ch.has_buff("magic_immune"):
+        return 0
+    multiplier = glyph_proc_chance_multiplier(ch, game)
+    block = 0
+    for hero in _aura_bearers(game, ch):
+        if hero is ch or hero.belongings.armor is None or not hero.has_buff("holy_ward"):
+            continue
+        block = max(block, math.floor(get_cleric_subclass_strategy(hero).holy_ward_block * multiplier + 0.5))
+    return block
+
+
 @register_spell
 class AuraOfProtection(ClericSpell):
     id = "aura_of_protection"
@@ -451,12 +466,10 @@ class WallOfLight(ClericSpell):
         ch = _living_chars_by_cell(game, hero, floor).get(cell)
         if ch is None or not _enemy_of(hero, ch) or ch.faction == "neutral":
             return
-        dest = (cell[0] + knock[0], cell[1] + knock[1])
-        if (0 <= dest[0] < floor.width and 0 <= dest[1] < floor.height and floor.flags.passable[dest[1]][dest[0]]
-                and dest not in _living_chars_by_cell(game, hero, floor)):
-            from app.engine.entities.wands.base import knockback_char
-            knockback_char(floor, ch, knock[0], knock[1], 1, damage_on_collision=False,
-                           add_event=game.add_event, floor_id=hero.floor_id)
+        from app.engine.game.throw_char import throw_along
+        from app.engine.systems.spd_ballistica import PROJECTILE
+        throw_along(game, floor, hero.floor_id, ch, (cell[0] + knock[0], cell[1] + knock[1]), 1, False, False,
+                    game.add_event, params=PROJECTILE)
         add_buff(ch.buffs, "paralysis", 1.0, stack_mode="stack")
 
 
@@ -649,6 +662,10 @@ def _extend_pools(ch: Any, extension: float) -> None:
     elif "healing" not in done:
         ch.heal_left += int(extension)
         done.add("healing")
+    mob_heal = ch.buffs.get("mob_healing")
+    if mob_heal is not None and not mob_heal.mnemonic_extended:
+        mob_heal.state.left += int(extension)
+        mob_heal.mnemonic_extended = True
     if getattr(ch, "aqua_heal_left", 0) <= 0:
         done.discard("aqua")
     elif "aqua" not in done:

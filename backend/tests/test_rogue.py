@@ -504,11 +504,11 @@ def test_bounty_hunter_scales_the_loot_roll_of_the_hero_who_struck(room, monkeyp
     mob.loot_table = [loot.DropEntry(item_kind="gold", chance=0.5)]
     seen = []
     monkeypatch.setattr(loot.random, "random", lambda: seen.append(1) or 0.52)
-    assert loot.roll_drops(mob, {}, 0, 0, players=[p]) == []
+    assert loot.roll_drops(mob, {}, 0, 0, players=[p], killer=p) == []
     tracker = add_buff(p.buffs, "bounty_hunter_tracker", 0.0)
     tracker.state.attack_level = 3
     _pts(p, **{Talent.BOUNTY_HUNTER: 1})
-    drops = loot.roll_drops(mob, {}, 0, 0, players=[p])
+    drops = loot.roll_drops(mob, {}, 0, 0, players=[p], killer=p)
     assert len(drops) == 1
 
 

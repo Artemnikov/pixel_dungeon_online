@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Dict, Optional
 
 from app.engine.entities.buffs import add_buff, has_buff, remove_buff
-from app.engine.entities.wands.base import knockback_char
+from app.engine.game.throw_char import throw_past
 from app.engine.game.buff_types.duelist import (
     FLURRY_COOLDOWN_TRACKER,
     FLURRY_EMPOWER_TRACKER,
@@ -191,14 +191,14 @@ class DragonKickAbility(MonkAbility):
             if not enemy.is_alive:
                 game._finish_kill(player, enemy, floor, player.floor_id)
             elif (enemy.pos.x, enemy.pos.y) == old_pos:
-                self._fling(game, player, floor, enemy)
+                self._fling(game, player, floor, enemy, enemy)
             _spend(game, player, player.get_attack_delay())
         finally:
             remove_buff(player.buffs, UNARMED_ABILITY_TRACKER)
         ability_used(player, self.energy_cost(player))
         if empowered:
             for ch in self._adjacent_enemies(game, player, floor, enemy):
-                self._fling(game, player, floor, ch)
+                self._fling(game, player, floor, ch, enemy)
         game.add_event("DRAGON_KICK", {"player": player.id, "hit_count": 1, "empowered": empowered},
                        floor_id=player.floor_id, source_player_id=player.id)
         return True
@@ -210,13 +210,14 @@ class DragonKickAbility(MonkAbility):
                 and max(abs(ch.pos.x - player.pos.x), abs(ch.pos.y - player.pos.y)) == 1]
 
     @staticmethod
-    def _fling(game, player, floor, ch) -> None:
-        before = (ch.pos.x, ch.pos.y)
-        knockback_char(floor, ch, ch.pos.x - player.pos.x, ch.pos.y - player.pos.y, MONK_DRAGON_KICK_KNOCKBACK,
-                       damage_on_collision=False, add_event=game.add_event, floor_id=player.floor_id)
-        moved = max(abs(ch.pos.x - before[0]), abs(ch.pos.y - before[1]))
-        if moved > 0 and ch.is_alive:
-            add_buff(ch.buffs, "paralysis", float(min(MONK_DRAGON_KICK_KNOCKBACK, moved)), level=1, stack_mode="extend")
+    def _fling(game, player, floor, ch, kicked) -> None:
+        """`DragonKick`: throw along the line past `ch`, then paralyse it for the trajectory's length.
+        As in SPD, the empowered fling of the others checks whether the kicked foe is still active."""
+        trajectory = throw_past(game, floor, player.floor_id, ch, (player.pos.x, player.pos.y),
+                                MONK_DRAGON_KICK_KNOCKBACK, True, False, game.add_event)
+        if trajectory.dist > 0 and kicked.is_alive:
+            add_buff(ch.buffs, "paralysis", float(min(MONK_DRAGON_KICK_KNOCKBACK, trajectory.dist)), level=1,
+                     stack_mode="extend")
 
 
 class MeditateAbility(MonkAbility):

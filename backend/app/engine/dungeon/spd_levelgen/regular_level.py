@@ -533,7 +533,7 @@ def create_items(rng: SPDRandom, level: GenLevel, run_state: RunState) -> None:
     # pages / ebony mimics / spyglass loot are all gated false on the
     # fresh-game baseline (challenges off, no bones file, no DriedRose item,
     # no talent, ADVENTURERS_GUIDE not yet fully read, MimicTooth.ebonyMimicChance
-    # == 0, CrackedSpyglass.extraLootChance == 0) -- each consumes its seed
+    # == 0) -- each consumes its seed
     # Long() (and any zero-RNG-gated draws inside) and produces nothing.
 
     rng.push_generator(rng.Long())  # DARKNESS challenge torch -- gated false
@@ -578,6 +578,11 @@ def create_items(rng: SPDRandom, level: GenLevel, run_state: RunState) -> None:
     rng.Float()
     rng.pop_generator()
 
-    rng.push_generator(rng.Long())  # extra spyglass loot -- extraLootChance == 0
-    rng.Float()
+    rng.push_generator(rng.Long())  # extra spyglass loot (CrackedSpyglass.extraLootChance)
+    for _ in range(int(rng.Float() + run_state.extra_loot_chance)):
+        cell = random_drop_cell(rng, level)
+        if cell == -1:
+            continue
+        _ungrass(level, cell)
+        level.drop(gen.generator_random_using_defaults(state, rng, depth), cell).hidden = True
     rng.pop_generator()

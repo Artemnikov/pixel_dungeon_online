@@ -27,7 +27,7 @@ from app.engine.entities.rings.rings import solo_buffed_bonus
 from app.engine.entities.weapons.weapon_enchants import CURSES, ENCHANT_RARITY, roll_weapon_enchant
 from app.engine.game.constants import (
     WEALTH_CONSUMABLE_LOW_CHANCE, WEALTH_CONSUMABLE_LOW_CHANCE_PER_LEVEL,
-    WEALTH_CONSUMABLE_MID_CHANCE_PER_LEVEL, WEALTH_CONSUMABLE_MID_THRESHOLD,
+    WEALTH_CONSUMABLE_MID_CHANCE_PER_LEVEL, WEALTH_CONSUMABLE_MID_THRESHOLD, WEALTH_DROP_CHANCE_BASE,
 )
 
 _RING_KINDS = (
@@ -238,6 +238,12 @@ def gen_equipment_drop(level: int, depth: int, run_state=None) -> ItemBase:
     result.cursed = False
     result.cursed_known = True
     return result
+
+
+def drop_chance_multiplier(hero) -> float:
+    """`RingOfWealth.dropChanceMultiplier`: 1.2 per level of the hero's Wealth rings, on a mob's loot chance."""
+    from app.engine.entities.rings.rings import ring_buffed_bonus
+    return WEALTH_DROP_CHANCE_BASE ** ring_buffed_bonus(hero, "wealth")
 
 
 def try_for_bonus_drop(hero, tries: int, run_state=None) -> List[ItemBase]:

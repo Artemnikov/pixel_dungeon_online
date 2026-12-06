@@ -196,7 +196,7 @@ def test_a_boss_makes_fifteen_tries_and_a_miniboss_five(room, monkeypatch):
     monkeypatch.setattr(wealth_drops, "gen_consumable_drop", lambda level, depth, hero: Gold(quantity=1))
     for props, spent in (([], 1), (["MINIBOSS"], 5), (["BOSS"], 15)):
         p._wealth_tries_to_drop, p._wealth_drops_to_equip = 100.0, 5.0
-        roll_drops(_mob(g, floor, properties=props), {}, 3, 3, players=[p])
+        roll_drops(_mob(g, floor, properties=props), {}, 3, 3, players=[p], killer=p)
         assert p._wealth_tries_to_drop == 100.0 - spent
 
 
@@ -232,9 +232,9 @@ def test_each_hero_keeps_their_own_counters(room, monkeypatch):
     monkeypatch.setattr(wealth_drops, "gen_consumable_drop", lambda level, depth, hero: Gold(quantity=hero.name == "Hero"))
     p._wealth_tries_to_drop, p._wealth_drops_to_equip = 1.0, 5.0
     other._wealth_tries_to_drop, other._wealth_drops_to_equip = 50.0, 5.0
-    drops = roll_drops(_mob(g, floor), {}, 3, 3, players=[p, other])
+    drops = roll_drops(_mob(g, floor), {}, 3, 3, players=[p, other], killer=p)
     assert [d.quantity for d in drops] == [1]
-    assert (p._wealth_tries_to_drop, other._wealth_tries_to_drop) == (20.0, 49.0)
+    assert (p._wealth_tries_to_drop, other._wealth_tries_to_drop) == (20.0, 50.0)
 
 
 def test_a_cursed_ring_and_magic_immunity_stop_the_drops(room):
