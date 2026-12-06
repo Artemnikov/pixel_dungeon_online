@@ -114,6 +114,12 @@ class PlayersMixin:
             belongings.weapon.update_wand(False)
             class_starting_quickslots.append((0, belongings.weapon))
 
+            belongings.armor = ClothArmor(
+                id=str(uuid.uuid4()),
+                level_known=True,
+                cursed_known=True,
+            )
+
             # HeroClass.initMage(): Scroll of Upgrade + Potion of Liquid Flame
             # (both auto-identified).
             soi = ScrollOfUpgrade(id=str(uuid.uuid4()), level_known=True, cursed_known=True)

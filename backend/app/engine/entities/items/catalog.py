@@ -16,7 +16,7 @@ from app.engine.entities.items.artifacts import CloakOfShadows, DriedRose, Petal
 from app.engine.entities.items.consumables import Amulet, Ankh, Berry, Blandfruit, Boomerang, ChargrilledMeat, CorpseDust, Dewdrop, DwarfToken, EnergyCrystal, Food, FrozenCarpaccio, GooBlob, Gold, Key, KingsCrown, LostBackpack, MeatPie, MysteryMeat, Pasty, PhantomMeat, Ration, Seed, SmallRation, Stone, StewedMeat, SupplyRation, Throwable, TenguMask, Waterskin, ArcaneStylus, MagicalInfusion
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle, Embers, RotberrySeed
 from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Artifact, Bow, SpiritBow, Dagger, MeleeWeapon, Ring, Shuriken, ThrowingKnife, Staff, WornShortsword
-from app.engine.entities.items.potions import ElixirOfAquaticRejuvenation, FuryPotion, HealthPotion, Potion, PotionOfExperience, PotionOfFrost, PotionOfHaste, PotionOfInvisibility, PotionOfLevitation, PotionOfLiquidFlame, PotionOfMindVision, PotionOfParalyticGas, PotionOfPurity, PotionOfStrength, PotionOfToxicGas, RevivingPotion
+from app.engine.entities.items.potions import ElixirOfAquaticRejuvenation, FuryPotion, HealthPotion, Potion, PotionOfDivineInspiration, PotionOfExperience, PotionOfFrost, PotionOfHaste, PotionOfInvisibility, PotionOfLevitation, PotionOfLiquidFlame, PotionOfMindVision, PotionOfParalyticGas, PotionOfPurity, PotionOfStrength, PotionOfToxicGas, RevivingPotion
 from app.engine.entities.items.scrolls import Scroll, ScrollOfIdentify, ScrollOfLullaby, ScrollOfMagicMapping, ScrollOfMetamorphosis, ScrollOfMirrorImage, ScrollOfRage, ScrollOfRecharging, ScrollOfRemoveCurse, ScrollOfRetribution, ScrollOfTeleportation, ScrollOfTerror, ScrollOfTransmutation, ScrollOfUpgrade, ScrollOfEnchantment, ExoticScrollOfEnchantment
 from app.engine.entities.wands import Wand, WandOfMagicMissile, WandOfFireblast, WandOfFrost, WandOfLightning, WandOfDisintegration, WandOfPrismaticLight, WandOfBlastWave, WandOfTransfusion, WandOfCorrosion, WandOfCorruption, WandOfRegrowth, WandOfWarding, WandOfLivingEarth
 from app.engine.entities.items.darts import (
@@ -163,6 +163,7 @@ _CATALOG: List[tuple] = [
     ("potion_of_paralytic_gas", "Potion of Paralytic Gas", "potion", lambda: PotionOfParalyticGas()),
     ("potion_of_purity", "Potion of Purity", "potion", lambda: PotionOfPurity()),
     ("potion_of_experience", "Potion of Experience", "potion", lambda: PotionOfExperience()),
+    ("potion_of_divine_inspiration", "Potion of Divine Inspiration", "potion", lambda: PotionOfDivineInspiration()),
     ("elixir_aqua_rejuv", "Elixir of Aquatic Rejuvenation", "potion", lambda: ElixirOfAquaticRejuvenation()),
     ("potion", "Potion", "potion", lambda: Potion(name="Potion")),
 

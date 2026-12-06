@@ -905,3 +905,18 @@ def test_endure_banks_half_then_pays_it_back_on_the_next_hits():
     assert fold_buffs(p, "attack_mult", 10, _mob()) == 10 + 5
     assert fold_buffs(p, "attack_mult", 10, _mob()) == 10 + 5
     assert not p.has_buff("endure_tracker")
+
+
+def test_mage_starts_with_identified_cloth_armor_and_can_use_crown():
+    g = GameInstance("t")
+    p = g.add_player("m", "Mage", "mage")
+    armor = p.belongings.armor
+    assert armor is not None and armor.kind == "cloth_armor"
+    assert armor.level_known and armor.cursed_known
+
+    crown = KingsCrown(id="crown", name="King's Crown")
+    p.belongings.backpack.collect(crown)
+    g.execute_item_action(p.id, crown.id, Action.WEAR)
+    events = [e for e in g.flush_events() if e["type"] == "ARMOR_ABILITY_CHOICE_AVAILABLE"]
+    assert len(events) == 1
+    assert events[0]["data"]["options"] == list(CLASS_ABILITIES.get(p.class_type, ()))

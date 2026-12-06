@@ -293,3 +293,12 @@ def test_admin_set_hp_resets_is_downed():
     assert p.death_processed is False
 
 
+
+
+def test_admin_give_potion_of_divine_inspiration():
+    game = GameInstance("test-admin-give-divine-inspiration")
+    pid = str(uuid.uuid4())
+    p = game.add_player(pid, "Admin", is_admin=True)
+    game.admin_give_item(pid, "potion_of_divine_inspiration")
+    kinds = [item.kind for item in p.belongings.backpack.items]
+    assert "potion_of_divine_inspiration" in kinds

@@ -30,7 +30,7 @@ function weaponComparison(item, equipped, t) {
 
   if (item.tier != null && equipped.tier != null) {
     rows.push({
-      label: t('ui.tier'),
+      label: t('ui.tier', { tier: item.tier }),
       itemVal: `${item.tier}`,
       eqVal: `${equipped.tier}`,
     });
@@ -44,7 +44,7 @@ function weaponComparison(item, equipped, t) {
 
   if (item.strength_requirement != null && equipped.strength_requirement != null) {
     rows.push({
-      label: t('ui.strengthReq'),
+      label: t('ui.strengthReq', { str: item.strength_requirement }),
       itemVal: `${item.strength_requirement}`,
       eqVal: `${equipped.strength_requirement}`,
     });
@@ -61,7 +61,7 @@ function armorComparison(item, equipped, t) {
 
   if (item.tier != null && equipped.tier != null) {
     rows.push({
-      label: t('ui.tier'),
+      label: t('ui.tier', { tier: item.tier }),
       itemVal: `${item.tier}`,
       eqVal: `${equipped.tier}`,
     });
@@ -77,7 +77,7 @@ function armorComparison(item, equipped, t) {
 
   if (item.strength_requirement != null && equipped.strength_requirement != null) {
     rows.push({
-      label: t('ui.strengthReq'),
+      label: t('ui.strengthReq', { str: item.strength_requirement }),
       itemVal: `${item.strength_requirement}`,
       eqVal: `${equipped.strength_requirement}`,
     });
