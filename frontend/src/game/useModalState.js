@@ -17,6 +17,7 @@ export default function useModalState() {
   const [intuitionGuessData, setIntuitionGuessData] = useState(null);
   const [augmentSelectData, setAugmentSelectData] = useState(null);
   const [enchantChoiceData, setEnchantChoiceData] = useState(null);
+  const [trinityData, setTrinityData] = useState(null);
   const [imbueWandData, setImbueWandData] = useState(null);
   const [sealAffixData, setSealAffixData] = useState(null);
   const [sealPromptData, setSealPromptData] = useState(null);
@@ -65,6 +66,8 @@ export default function useModalState() {
   const onStoneAugmentSelect = (data) => setAugmentSelectData(data);
   const onStoneAugmentPickItem = (data) => setAugmentSelectData(data);
   const onEnchantChoiceAvailable = (data) => setEnchantChoiceData(data);
+  const onTrinityUse = (data) => setTrinityData({ mode: 'use', forms: data.forms });
+  const onTrinitySelect = (data) => setTrinityData({ mode: 'select', spell: data.spell, options: data.options });
   const onGhostGearOpen = (data) => setGhostGearData(data);
   const [chasmPrompt, setChasmPrompt] = useState(null);
   const chasmSuppressUntilRef = useRef(0);
@@ -153,6 +156,7 @@ export default function useModalState() {
     intuitionGuessData, setIntuitionGuessData,
     augmentSelectData, setAugmentSelectData,
     enchantChoiceData, setEnchantChoiceData,
+    trinityData, setTrinityData,
     imbueWandData, setImbueWandData,
     sealAffixData, setSealAffixData,
     sealPromptData, setSealPromptData,
@@ -184,6 +188,8 @@ export default function useModalState() {
     onStoneAugmentSelect,
     onStoneAugmentPickItem,
     onEnchantChoiceAvailable,
+    onTrinityUse,
+    onTrinitySelect,
     onGhostGearOpen,
     chasmPrompt, setChasmPrompt,
     onChasmPrompt,

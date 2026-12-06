@@ -2193,5 +2193,39 @@
       "name": "life link",
       "desc": "This character's life force is linked to another character nearby. Any damage taken is shared between them.\n\nWhenever this character takes damage, half of it will be dealt to the life link target instead.\n\nTurns of life link remaining: %s."
     }
+  },
+  "trinity": {
+    "title": "Trinity",
+    "useText": "Select which form of Trinity to use. The effects of different forms can be active simultaneously.",
+    "selectText": "Select an effect to be imbued into Trinity. Additional info will be shown before confirmation.",
+    "body": "Body Form: {{name}}.",
+    "mind": "Mind Form: {{name}}.",
+    "spirit": "Spirit Form: {{name}}.",
+    "assign": {
+      "body": "Assign to body form",
+      "mind": "Assign to mind form",
+      "spirit": "Assign to spirit form"
+    },
+    "noOptions": "No matching item types have been discovered yet.",
+    "cancel": "Cancel",
+    "use": {
+      "ench_glyph_use": "Trinity will apply this effect for {{level}} turns at the cost of {{charge}} charge.",
+      "rare_ench_glyph_use": "Trinity will apply this powerful effect for {{level}} turns at the cost of {{charge}} charge.",
+      "wand_use": "Trinity will zap this wand at +{{level}} at the cost of {{charge}} charge.",
+      "wand_multi_use": "Trinity will zap this multi-charge wand at +{{level}} at the cost of {{charge}} charge.",
+      "thrown_use": "Trinity will throw this weapon at +{{level}} at the cost of {{charge}} charge.",
+      "ring_use": "Trinity will apply this ring's effect at +{{level}} for 20 turns, at the cost of {{charge}} charge.",
+      "chaliceofblood_use": "Trinity will apply this artifact's passive health regen effect at +{{level}} for 20 turns, at the cost of {{charge}} charge.",
+      "driedrose_use": "Trinity will use this artifact's effect to summon a corrupted friendly wraith with the HP of a +{{level}} ghost, at the cost of {{charge}} charge.",
+      "etherealchains_use": "Trinity will apply this artifact's chain-casting effect with reach at +{{level}}, at the cost of {{charge}} charge.",
+      "hornofplenty_use": "Trinity will apply this artifact's snacking effect, at the cost of {{charge}} charge.",
+      "masterthievesarmband_use": "Trinity will apply this artifact's enemy robbing effect at +{{level}}, at the cost of {{charge}} charge.",
+      "sandalsofnature_use": "Trinity will apply this artifact's root effect with a random harmful seed, at the cost of {{charge}} charge.",
+      "skeletonkey_use": "Trinity will apply this artifact's insert effect, at the cost of {{charge}} charge.",
+      "talismanofforesight_use": "Trinity will apply this artifact's scry effect at +{{level}}, at the cost of {{charge}} charge.",
+      "timekeepershourglass_use": "Trinity will apply this artifact's time freeze effect with a {{level}} turn duration, at the cost of {{charge}} charge.",
+      "unstablespellbook_use": "Trinity will apply this artifact's random scroll effect, at the cost of {{charge}} charge.",
+      "alchemiststoolkit_use": "Trinity will apply this artifact's remote alchemy effect, at the cost of {{charge}} charge."
+    }
   }
 }

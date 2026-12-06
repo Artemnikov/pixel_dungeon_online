@@ -7,6 +7,7 @@ import math
 from typing import Any, Optional
 
 from app.engine.entities.base import Position, is_hostile
+from app.engine.entities.player import Player
 from app.engine.entities.buff_type import buff_type
 from app.engine.entities.talent_enum import Talent
 from app.engine.game.buff_types.cleric_power import (
@@ -136,7 +137,11 @@ class BeamingRay(ClericSpell):
         else:
             _ray(game, hero, "sun_ray", ally.pos.x, ally.pos.y, landing[0], landing[1])
         ally.pos = Position(x=landing[0], y=landing[1])
-        game.add_event("TELEPORT", {"mob": ally.id, "x": ally.pos.x, "y": ally.pos.y}, floor_id=floor_id)
+        if isinstance(ally, Player):
+            game._invalidate_fov_cache()
+            game.add_event("TELEPORT", {"player": ally.id, "x": ally.pos.x, "y": ally.pos.y}, floor_id=floor_id)
+        else:
+            game.add_event("TELEPORT", {"mob": ally.id, "x": ally.pos.x, "y": ally.pos.y}, floor_id=floor_id)
 
         if target is None:
             for mob in floor.mobs.values():
@@ -210,7 +215,8 @@ class Stasis(ClericSpell):
         return 0.0 if hero.has_buff(STASIS_BUFF) else STASIS_COST
 
     def can_cast(self, game: Any, hero: Any) -> bool:
-        return powered_ally(game, hero) is not None or hero.has_buff(STASIS_BUFF)
+        ally = powered_ally(game, hero)
+        return (ally is not None and not isinstance(ally, Player)) or hero.has_buff(STASIS_BUFF)
 
     def on_cast(self, game: Any, hero: Any, tome: Any, tx: Optional[int], ty: Optional[int], item_id: Optional[str] = None) -> bool:
         self.finish_cast(game, hero, tome)

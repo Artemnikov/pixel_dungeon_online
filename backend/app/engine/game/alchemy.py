@@ -40,6 +40,8 @@ class AlchemyMixin:
         art = player.belongings.artifact
         if isinstance(art, AlchemistsToolkit) and not art.cursed:
             return art
+        if player.spirit_toolkit is not None and player.spirit_toolkit_pos == (player.pos.x, player.pos.y):
+            return player.spirit_toolkit
         return None
 
     def alchemy_gate_ok(self, player) -> bool:

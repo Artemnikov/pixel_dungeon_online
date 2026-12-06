@@ -36,7 +36,11 @@ from app.engine.game.constants import (
     RECALL_INSCRIPTION_REFUND_BASE,
     RECALL_INSCRIPTION_REFUND_ROLL,
     RECALL_INSCRIPTION_SHORT_TURNS,
+    BLESS_FOREIGN_BASE,
+    BLESS_FOREIGN_PER_LEVEL,
     SATIATED_SPELLS_BASE_SHIELD,
+    SHIELD_OF_LIGHT_FOREIGN_CHANCE,
+    SATIATED_SPELLS_FOREIGN_DELAY,
     SATIATED_SPELLS_SHIELD_PER_LEVEL,
     SEARING_LIGHT_BASE_BONUS,
     SEARING_LIGHT_BONUS_PER_LEVEL,
@@ -109,7 +113,7 @@ class SatiatedSpells(TalentType):
 
 @register
 class ForeignSatiatedSpells(TalentType):
-    """Metamorphosis: eating shields the hero (3/5)."""
+    """Metamorphosis: eating shields the hero (3/5), the shield decaying only after 10 turns."""
 
     key = Talent.SATIATED_SPELLS
     hook_priority = {"on_food_eaten": 7}
@@ -118,6 +122,7 @@ class ForeignSatiatedSpells(TalentType):
         shield = hero.get_shield("barrier")
         if shield is None or shield.amount <= _shield(pts):
             set_barrier(hero, _shield(pts))
+            hero.get_shield("barrier").delay = SATIATED_SPELLS_FOREIGN_DELAY
 
 
 @register_for("cleric")
@@ -162,11 +167,17 @@ class SearingLight(TalentType):
 class ForeignSearingLight(SearingLight):
     """Metamorphosis: a wand's target is illuminated, every 20 turns."""
 
-    def on_wand_proc(self, hero, pts, game, target, wand_level, charges_used):
+    def _illuminate(self, hero, game, target):
         if target.faction != hero.faction and not hero.has_buff(SEARING_LIGHT_COOLDOWN_BUFF):
             from app.engine.game.cleric_spells_t1 import illuminate
             illuminate(target)
             add_buff(hero.buffs, SEARING_LIGHT_COOLDOWN_BUFF, SEARING_LIGHT_COOLDOWN, stack_mode="extend")
+
+    def on_wand_proc(self, hero, pts, game, target, wand_level, charges_used):
+        self._illuminate(hero, game, target)
+
+    def on_artifact_proc(self, hero, pts, game, target):
+        self._illuminate(hero, game, target)
 
 
 @register_for("cleric")
@@ -174,6 +185,29 @@ class ShieldOfLight(SpellTalent):
     key = Talent.SHIELD_OF_LIGHT
     spell_id = "shield_of_light"
     spell_tier = 1
+
+
+@register
+class ForeignShieldOfLight(TalentType):
+    """Metamorphosis: a hit from the foe the hero last targeted is 1 lighter 33/50% of the time."""
+
+    key = Talent.SHIELD_OF_LIGHT
+
+    def hit_taken_reduction(self, hero, pts, damage, game, attacker):
+        if (hero.target_id is not None and hero.target_id == getattr(attacker, "id", None)
+                and random.randrange(SHIELD_OF_LIGHT_FOREIGN_CHANCE) < 1 + pts):
+            return damage - 1
+        return damage
+
+
+@register
+class ForeignBless(TalentType):
+    """Metamorphosis: the hero and her allies hit and dodge 3/5% better."""
+
+    key = Talent.BLESS
+
+    def allied_hit_factor(self, hero, pts, factor):
+        return factor * (1.0 + BLESS_FOREIGN_BASE + BLESS_FOREIGN_PER_LEVEL * pts)
 
 
 @register_for("cleric")
@@ -242,6 +276,8 @@ class ForeignRecallInscription(TalentType):
         self._refund(hero, pts, game, scroll)
 
     def on_runestone_item_used(self, hero, pts, game, stone):
+        if stone.kind == "stone_of_intuition" and hero.intuition_first_use_now:
+            return
         self._refund(hero, pts, game, stone)
 
 
@@ -258,11 +294,17 @@ class ForeignSunray(TalentType):
 
     key = Talent.SUNRAY
 
-    def on_wand_proc(self, hero, pts, game, target, wand_level, charges_used):
+    def _blind(self, hero, pts, target):
         if (target.faction != hero.faction
                 and random.randrange(SUNRAY_WAND_CHANCE_ROLL)
                 < SUNRAY_WAND_CHANCE_BASE + SUNRAY_WAND_CHANCE_PER_LEVEL * pts):
             add_buff(target.buffs, "blindness", BLINDNESS_DURATION_SUNRAY_WAND, level=1, stack_mode="extend")
+
+    def on_wand_proc(self, hero, pts, game, target, wand_level, charges_used):
+        self._blind(hero, pts, target)
+
+    def on_artifact_proc(self, hero, pts, game, target):
+        self._blind(hero, pts, target)
 
 
 @register_for("cleric")

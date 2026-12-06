@@ -123,6 +123,8 @@ class LifeLinkPact(BuffType):
         half = -(-amount // 2)
         partner.take_damage(half, is_split_damage=True)
         if not partner.is_alive:
+            if hasattr(partner, "split_death"):
+                partner.split_death = True
             entity.buffs.discard(self.key)
         return half
 

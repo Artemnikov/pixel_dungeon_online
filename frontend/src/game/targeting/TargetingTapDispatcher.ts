@@ -33,7 +33,7 @@ export class ArmorAbilityTapHandler implements ITargetingTapHandler {
 
   public handle(tm: unknown, tileX: number, tileY: number, ctx: TargetingTapContext): boolean {
     const mode = tm as ObjectTargetingMode;
-    ctx.send({ type: 'USE_ARMOR_ABILITY', ability: mode.ability, target_x: tileX, target_y: tileY });
+    ctx.send({ type: 'USE_ARMOR_ABILITY', ability: mode.ability, target_x: tileX, target_y: tileY, ...(mode.option ? { option: mode.option } : {}) });
     ctx.setTargetingMode(false);
     return true;
   }

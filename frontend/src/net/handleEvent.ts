@@ -83,6 +83,8 @@ export function handleEvent(event: GameEvent, ctx: HandlerCtx): void {
     onStoneAugmentPickItem: ctx.onStoneAugmentPickItem,
     onGhostGearOpen: ctx.onGhostGearOpen,
     onEnchantChoiceAvailable: ctx.onEnchantChoiceAvailable,
+    onTrinityUse: ctx.onTrinityUse,
+    onTrinitySelect: ctx.onTrinitySelect,
     onBossSlain: ctx.onBossSlain,
     onPlayerDeath: ctx.onPlayerDeath,
     onRunVictory: ctx.onRunVictory,

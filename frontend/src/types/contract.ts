@@ -719,6 +719,67 @@ export interface ArmorAbilityChoiceAvailableEvent {
   data: { player: string; options: string[] };
 }
 
+export interface TrinityEffectOption {
+  id: string;
+  name: string;
+  use: { key: string; charge: number; level: number };
+}
+
+export interface TrinityFormInfo extends TrinityEffectOption {
+  enabled: boolean;
+  targeted: boolean;
+}
+
+export interface TrinityUseEvent {
+  type: 'TRINITY_USE';
+  data: { player: string; forms: { body?: TrinityFormInfo; mind?: TrinityFormInfo; spirit?: TrinityFormInfo } };
+}
+
+export interface TrinitySelectEvent {
+  type: 'TRINITY_SELECT';
+  data: { player: string; spell: string; options: TrinityEffectOption[] };
+}
+
+export interface TrinityFormEvent {
+  type: 'TRINITY_FORM';
+  data: { player: string; form: 'body' | 'mind' | 'spirit'; effect: string; name: string };
+}
+
+export interface TrinityFormUsedEvent {
+  type: 'TRINITY_FORM_USED';
+  data: { player: string };
+}
+
+export interface SpellCastEvent {
+  type: 'SPELL_CAST';
+  data: { player: string; spell: string; cost: number };
+}
+
+export interface SpellFailedEvent {
+  type: 'SPELL_FAILED';
+  data: { player: string; spell: string; reason: string };
+}
+
+export interface SpellNoChargesEvent {
+  type: 'SPELL_NO_CHARGES';
+  data: { player: string; spell?: string };
+}
+
+export interface RecallInscriptionEvent {
+  type: 'RECALL_INSCRIPTION';
+  data: { player: string };
+}
+
+export interface AscendedFormEvent {
+  type: 'ASCENDED_FORM';
+  data: { player: string };
+}
+
+export interface ArtifactUsedEvent {
+  type: 'ARTIFACT_USED';
+  data: { player: string };
+}
+
 export interface ImbueWandChoiceAvailableEvent {
   type: 'IMBUE_WAND_CHOICE_AVAILABLE';
   data: { player: string; staff_id: string; candidates: string[] };
@@ -1587,6 +1648,16 @@ export type GameEvent =
   | ShieldEvent
   | SubclassChoiceAvailableEvent
   | ArmorAbilityChoiceAvailableEvent
+  | TrinityUseEvent
+  | TrinitySelectEvent
+  | TrinityFormEvent
+  | TrinityFormUsedEvent
+  | SpellCastEvent
+  | SpellFailedEvent
+  | SpellNoChargesEvent
+  | RecallInscriptionEvent
+  | AscendedFormEvent
+  | ArtifactUsedEvent
   | ImbueWandChoiceAvailableEvent
   | SealAffixChoiceAvailableEvent
   | SealPromptEvent

@@ -9,7 +9,7 @@ from typing import Any
 from app.engine.alchemy.recipes import SCROLL_TO_EXOTIC
 from app.engine.entities.buffs import add_buff, remove_buff
 from app.engine.entities.items.scrolls import Scroll, ScrollOfEnchantment, ScrollOfMetamorphosis, ScrollOfTransmutation
-from app.engine.entities.runestones import Runestone, StoneOfAugmentation, StoneOfEnchantment
+from app.engine.entities.runestones import InventoryStone, Runestone, StoneOfAugmentation, StoneOfEnchantment
 from app.engine.entities.talent_enum import Talent
 from app.engine.game.buff_types.cleric import USED_ITEM_TRACKER
 from app.engine.game.charm import set_barrier
@@ -77,7 +77,10 @@ class RecallInscription(ClericSpell):
         if item_cls is None:
             return False
         item = item_cls(id=str(uuid.uuid4()))
-        if issubclass(item_cls, Scroll):
+        if issubclass(item_cls, InventoryStone):
+            from app.engine.entities.runestone_actions import recall_inventory_stone
+            recall_inventory_stone(game, hero, item)
+        elif issubclass(item_cls, Scroll):
             from app.engine.entities.scroll_actions import action_read
             action_read(game, hero, item, tx, ty, recalled=True)
         else:

@@ -256,6 +256,8 @@ export default function useGameHooks(state) {
     onStoneAugmentSelect: modals.onStoneAugmentSelect,
     onStoneAugmentPickItem: modals.onStoneAugmentPickItem,
     onEnchantChoiceAvailable: modals.onEnchantChoiceAvailable,
+    onTrinityUse: modals.onTrinityUse,
+    onTrinitySelect: modals.onTrinitySelect,
     onGhostGearOpen: modals.onGhostGearOpen,
     onAlchemyPreviewResult: modals.onAlchemyPreviewResult,
     onAlchemyBrewed: modals.onAlchemyBrewed,

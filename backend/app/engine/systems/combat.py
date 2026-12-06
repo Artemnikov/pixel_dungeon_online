@@ -7,7 +7,7 @@ from app.engine.entities.buffs import buff_hooks, fold_buffs
 from app.engine.entities.items.darts import Dart
 from app.engine.entities.items.equip import MeleeWeapon, MissileWeapon, SpiritBow, Staff
 from app.engine.entities.talent_enum import Subclass
-from app.engine.entities.weapons.weapon_enchants import ProcContext, generic_proc_chance_multiplier
+from app.engine.entities.weapons.weapon_enchants import CURSES, ProcContext, generic_proc_chance_multiplier
 from app.engine.game.ascension import asc_mod
 from app.engine.game.buff_types.cleric_trinity import body_form_armor_proc, body_form_melee_proc
 from app.engine.game.constants import (
@@ -249,9 +249,11 @@ def defense_proc_stage(defender: "Entity", attacker: "Entity", dmg: int, floor_m
             return 0
 
     armor = getattr(getattr(defender, "belongings", None), "armor", None)
+    ward = _holy_ward_active(defender)
     if armor is not None:
         g = armor.enchantment
-        if g is not None and g.type not in ("none", None):
+        suppressed = ward and not _glyph_survives_ward(defender, g.type if g is not None else None)
+        if g is not None and g.type not in ("none", None) and not suppressed:
             from app.engine.entities.armors.armor_glyphs import apply_glyph_proc
             dmg = apply_glyph_proc(
                 g.type, defender, attacker, armor,
@@ -274,6 +276,8 @@ def defense_proc_stage(defender: "Entity", attacker: "Entity", dmg: int, floor_m
         dmg = body_form_armor_proc(defender, attacker, dmg, floor_mobs, tile_x, tile_y, floor, add_event, game)
         if dmg <= 0:
             return 0
+        if ward and (armor is None or not defender.has_buff("magic_immune")):
+            dmg -= _holy_ward_block(defender)
 
     floor_depth = getattr(floor, "floor_id", 1)
     dmg = _apply_earthroot_armor(
@@ -285,6 +289,36 @@ def defense_proc_stage(defender: "Entity", attacker: "Entity", dmg: int, floor_m
         for _p, _s, bt, buff in tuple(buff_hooks(defender, "defense_proc")):
             dmg = bt.defense_proc(defender, buff, dmg, attacker)
     return dmg
+
+
+def allied_hit_factor(char: "Entity", game) -> float:
+    """`Char.hit`: a metamorphosed Bless makes the hero and her allies hit and dodge better."""
+    hero = char if hasattr(char, "belongings") else None
+    if hero is None and game is not None:
+        hero = game.players.get(getattr(char, "owner_id", None))
+    if hero is None or char.faction != hero.faction:
+        return 1.0
+    return hero.talents.fold("allied_hit_factor", 1.0)
+
+
+def _holy_ward_active(defender: "Entity") -> bool:
+    return hasattr(defender, "belongings") and defender.has_buff("holy_ward")
+
+
+def _glyph_survives_ward(defender: "Entity", glyph: Optional[str]) -> bool:
+    """`Armor.proc` under Holy Ward: the glyph only procs for a Paladin or when it is a curse; Magic Immune
+    already stops every glyph."""
+    from app.engine.entities.armors.armor_glyphs import CURSE_GLYPHS
+    from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
+    return get_cleric_subclass_strategy(defender).paladin or glyph in CURSE_GLYPHS
+
+
+def _holy_ward_block(defender: "Entity") -> int:
+    """`damage -= round(blocking * Glyph.genericProcChanceMultiplier(defender))`."""
+    from app.engine.entities.armors.armor_glyphs import _arcana_mult
+    from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
+    base = get_cleric_subclass_strategy(defender).holy_ward_block
+    return math.floor(base * _arcana_mult(defender) + 0.5)
 
 
 def _parry(defender: "Entity") -> Optional[str]:
@@ -400,6 +434,39 @@ def _weapon_proc_extras(attacker: "Entity", defender: "Entity", was_ally: bool) 
         bt.weapon_proc(attacker, buff, defender, became_ally)
 
 
+def _holy_weapon_damage(attacker: "Entity", defender: "Entity") -> None:
+    """`defender.damage(round(dmg * genericProcChanceMultiplier), HolyWeapon.INSTANCE)`: magic damage."""
+    from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
+    base = get_cleric_subclass_strategy(attacker).holy_weapon_damage
+    defender.take_magic_damage(math.floor(base * generic_proc_chance_multiplier(attacker) + 0.5))
+
+
+def melee_weapon_proc(weapon, attacker: "Entity", defender: "Entity", damage: int, ctx) -> int:
+    """`Weapon.proc` of a melee hit (and the unarmed branches of `Hero.attackProc` / `MirrorImage.attackProc`):
+    the enchantment, Body Form, then Holy Weapon's magic damage. Under Holy Weapon the hero's enchantment is
+    suppressed unless it is a curse or the hero is a Paladin."""
+    from app.engine.game.buff_types.cleric_trinity import _hero_of
+    from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
+    was_ally = defender.faction == attacker.faction
+    owner = _hero_of(attacker, ctx.game if ctx is not None else None)
+    holy = owner is not None and owner.has_buff("holy_weapon")
+    if weapon is None:
+        damage = body_form_melee_proc(None, attacker, defender, damage, ctx)
+        if holy and not (defender.faction == attacker.faction and not was_ally):
+            _holy_weapon_damage(owner, defender)
+        return damage
+    suppressed = (holy and owner is attacker and not attacker.has_buff("magic_immune")
+                  and not get_cleric_subclass_strategy(attacker).paladin
+                  and weapon.enchantment not in CURSES)
+    if not suppressed:
+        damage = proc_weapon_enchantment(weapon, attacker, defender, damage, ctx)
+    damage = body_form_melee_proc(weapon, attacker, defender, damage, ctx)
+    if (holy and owner is attacker and not attacker.has_buff("magic_immune") and defender.is_alive
+            and not (defender.faction == attacker.faction and not was_ally)):
+        _holy_weapon_damage(attacker, defender)
+    return damage
+
+
 def hero_attack_proc(attacker: "Entity", defender: "Entity", damage: int, ctx) -> int:
     """`Hero.attackProc` for a hit outside `Char.attack`: the talents' attack procs, then the wielded
     weapon's enchantment."""
@@ -407,8 +474,7 @@ def hero_attack_proc(attacker: "Entity", defender: "Entity", damage: int, ctx) -
     damage = attacker.talents.fold("before_weapon_proc", damage, defender, ctx)
     weapon = attack_proc_weapon(attacker)
     was_ally = defender.faction == attacker.faction
-    damage = proc_weapon_enchantment(weapon, attacker, defender, damage, ctx)
-    damage = body_form_melee_proc(weapon, attacker, defender, damage, ctx)
+    damage = melee_weapon_proc(weapon, attacker, defender, damage, ctx)
     _weapon_proc_extras(attacker, defender, was_ally)
     return damage
 
@@ -508,8 +574,8 @@ def _resolve_melee_attack(
             atk_acc = int(atk_acc * accuracy_multiplier(attacker))
             atk_acc = max(1, math.floor(atk_acc * weapon_accuracy_factor(attacker) + 0.5))
         atk_acc *= acc_multi
-        acu_roll = random.random() * atk_acc * asc_mod(attacker)
-        def_roll = random.random() * def_ev * asc_mod(defender)
+        acu_roll = random.random() * atk_acc * asc_mod(attacker) * allied_hit_factor(attacker, game)
+        def_roll = random.random() * def_ev * asc_mod(defender) * allied_hit_factor(defender, game)
         if acu_roll < def_roll:
             if game is not None:
                 game.quest_penalty_on_miss(attacker, defender)
@@ -587,8 +653,7 @@ def _resolve_melee_attack(
     proc_ctx = ProcContext(floor_mobs, tile_x, tile_y, floor, add_event, game)
     effective_damage = attacker.talents.fold("before_weapon_proc", effective_damage, defender, proc_ctx)
     was_ally = defender.faction == attacker.faction
-    effective_damage = proc_weapon_enchantment(proc_weapon, attacker, defender, effective_damage, proc_ctx)
-    effective_damage = body_form_melee_proc(proc_weapon, attacker, defender, effective_damage, proc_ctx)
+    effective_damage = melee_weapon_proc(proc_weapon, attacker, defender, effective_damage, proc_ctx)
     if hasattr(attacker, "belongings"):
         _weapon_proc_extras(attacker, defender, was_ally)
 

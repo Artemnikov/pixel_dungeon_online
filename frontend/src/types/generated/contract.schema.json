@@ -35135,6 +35135,14 @@
         "left": {
           "default": 0.0,
           "type": "number"
+        },
+        "delay": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "mnemonic_extended": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "type": "object",
@@ -35144,7 +35152,9 @@
         "decay",
         "name",
         "partial",
-        "left"
+        "left",
+        "delay",
+        "mnemonic_extended"
       ]
     },
     "ShockingBrew": {

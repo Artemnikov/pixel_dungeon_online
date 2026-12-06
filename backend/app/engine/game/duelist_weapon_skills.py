@@ -89,13 +89,15 @@ def _true_distance(ax: int, ay: int, bx: int, by: int) -> float:
     return math.hypot(ax - bx, ay - by)
 
 
-def _blocked_by_char(game, floor, player, x: int, y: int) -> bool:
-    return game._entity_at(floor, player.floor_id, x, y, exclude_id=player.id) is not None
+def _blocked_by_char(game, floor, player, x: int, y: int, through_allies: bool = False) -> bool:
+    blocker = game._entity_at(floor, player.floor_id, x, y, exclude_id=player.id)
+    return blocker is not None and not (through_allies and blocker.faction == player.faction)
 
 
-def can_attack(game, floor, player, weapon, enemy) -> bool:
+def can_attack(game, floor, player, weapon, enemy, through_allies: bool = False) -> bool:
     """`Hero.canAttack` with the weapon in use: adjacent, or within its reach
-    along cells no other character blocks (`KindOfWeapon.canReach`)."""
+    along cells no other character blocks (`KindOfWeapon.canReach`); `through_allies` lets the strike pass
+    the hero's allies."""
     ex, ey = enemy.pos.x, enemy.pos.y
     dist = max(abs(ex - player.pos.x), abs(ey - player.pos.y))
     if dist == 0:
@@ -117,7 +119,7 @@ def can_attack(game, floor, player, weapon, enemy) -> bool:
                     continue
                 if flags is not None and flags.solid[ny][nx]:
                     continue
-                if (nx, ny) != (player.pos.x, player.pos.y) and _blocked_by_char(game, floor, player, nx, ny):
+                if (nx, ny) != (player.pos.x, player.pos.y) and _blocked_by_char(game, floor, player, nx, ny, through_allies):
                     continue
                 seen[(nx, ny)] = step
                 nxt.append((nx, ny))

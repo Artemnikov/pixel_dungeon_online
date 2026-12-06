@@ -95,6 +95,9 @@ HOOKS: Tuple[str, ...] = (
     "wand_charge_multiplier",
     "illuminated_hit_bonus",
     "equip_refused",
+    "allied_hit_factor",
+    "hit_taken_reduction",
+    "on_artifact_proc",
 )
 
 
@@ -317,6 +320,17 @@ class TalentType:
     def equip_refused(self, hero: Any, pts: int, refused: bool, game: Any, item: Any) -> bool:
         """Fold: whether the hero is stopped from equipping `item` (SPD EquipableItem.doEquip)."""
         return refused
+
+    def allied_hit_factor(self, hero: Any, pts: int, factor: float) -> float:
+        """Fold: the accuracy or evasion multiplier an ally of the hero (or the hero) gets (SPD Char.hit)."""
+        return factor
+
+    def hit_taken_reduction(self, hero: Any, pts: int, damage: int, game: Any, attacker: Any) -> int:
+        """Fold: the damage of a hit on the hero after her talents reduce it (SPD Char.defenseProc)."""
+        return damage
+
+    def on_artifact_proc(self, hero: Any, pts: int, game: Any, target: Any) -> None:
+        """Fire: an artifact's effect reached `target` (SPD Artifact.artifactProc)."""
 
     def on_item_thrown(self, hero: Any, pts: int, game: Any, item: Any, target: Any) -> None:
         """Fire: the hero threw `item`, which landed on `target` (SPD Item.cast)."""

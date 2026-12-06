@@ -59,8 +59,9 @@ def power_sight(game: Any, hero: Any) -> Set[Tuple[int, int]]:
 
 
 def _hero_sees(game: Any, hero: Any, x: int, y: int) -> bool:
-    return (x, y) in set(game.get_visible_tiles(
-        hero.pos, radius=game._view_distance(hero), floor_id=hero.floor_id, viewer_id=hero.id))
+    """`Dungeon.level.heroFOV[cell]`: the hero's shared field of view (Spirit Hawk and powered ally sight too)."""
+    from app.engine.game.boss_targets import player_fov
+    return (x, y) in player_fov(game, hero)
 
 
 def _occupied(game: Any, floor: Any, floor_id: int, x: int, y: int) -> bool:
@@ -117,7 +118,7 @@ class PowerOfManyArmorAbility(ClericArmorAbility):
                     or floor.flags.avoid[ty][tx]:
                 return None, INVALID_TARGET
             return None, None
-        if occupant is player or occupant.type == "player" or occupant.faction != player.faction:
+        if occupant is player or occupant.faction != player.faction or getattr(occupant, "is_downed", False):
             return None, ONLY_ALLIES
         return occupant, None
 

@@ -1,5 +1,7 @@
 import type {
   SerializedItem,
+  TrinityUseEvent,
+  TrinitySelectEvent,
   AlchemyPreviewResultEvent,
   AlchemyBrewedEvent,
   AlchemyEnergizedEvent,
@@ -56,6 +58,8 @@ export interface GameCallbacksConfig {
   onStoneAugmentSelect?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
   onStoneAugmentPickItem?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
   onEnchantChoiceAvailable?: (data: { scroll_id: string; target_id: string; is_weapon: boolean; options: string[] }) => void;
+  onTrinityUse?: (data: TrinityUseEvent['data']) => void;
+  onTrinitySelect?: (data: TrinitySelectEvent['data']) => void;
   onGhostGearOpen?: (data: {
     player: string; rose_id: string; ghost_id: string;
     ghost_hp: number; ghost_max_hp: number;
@@ -278,6 +282,14 @@ export class GameCallbacks {
 
   public enchantChoiceAvailable(data: { scroll_id: string; target_id: string; is_weapon: boolean; options: string[] }): void {
     this.config.onEnchantChoiceAvailable?.(data);
+  }
+
+  public trinityUse(data: TrinityUseEvent['data']): void {
+    this.config.onTrinityUse?.(data);
+  }
+
+  public trinitySelect(data: TrinitySelectEvent['data']): void {
+    this.config.onTrinitySelect?.(data);
   }
 
   public alchemyPreviewResult(data: AlchemyPreviewResultEvent['data']): void {

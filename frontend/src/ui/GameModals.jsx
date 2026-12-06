@@ -27,6 +27,7 @@ import { WindowLevel } from '../game/window/WindowTypes';
 import WndStoneIntuition from './WndStoneIntuition';
 import WndStoneAugment from './WndStoneAugment';
 import WndChooseEnchant from './WndChooseEnchant';
+import WndTrinity from './WndTrinity';
 import AlchemyOverlay from './AlchemyOverlay';
 import WndTrinketChoice from './WndTrinketChoice';
 import WndClericCastBar from './WndClericCastBar';
@@ -79,6 +80,7 @@ function GameModals({
     intuitionGuessData, setIntuitionGuessData,
     augmentSelectData, setAugmentSelectData,
     enchantChoiceData, setEnchantChoiceData,
+    trinityData, setTrinityData,
     imbueWandData, setImbueWandData,
     sealAffixData, setSealAffixData,
     sealPromptData, setSealPromptData,
@@ -543,6 +545,18 @@ function GameModals({
             setEnchantChoiceData(null);
           }}
           onClose={() => setEnchantChoiceData(null)}
+        />
+      )}
+
+      {trinityData && (
+        <WndTrinity
+          data={trinityData}
+          onUseForm={(form, info) => {
+            if (info.targeted) setTargetingMode?.({ ability: 'trinity', option: form });
+            else send({ type: 'USE_ARMOR_ABILITY', ability: 'trinity', option: form });
+          }}
+          onSelectEffect={(spell, effect) => send({ type: 'CAST_CLERIC_SPELL', spell, item_id: effect })}
+          onClose={() => setTrinityData(null)}
         />
       )}
 

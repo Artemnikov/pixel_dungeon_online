@@ -67,7 +67,7 @@ export default function WndClericCastBar({
     }
     onClose?.();
 
-    if (spell.targeting && spell.targeting !== 'none') {
+    if (spell.targeting && spell.targeting !== 'none' && spell.targeting !== 'effect') {
       setTargetingMode?.({ clericSpell: spell.id });
     } else {
       onCastSpell?.(spell.id);

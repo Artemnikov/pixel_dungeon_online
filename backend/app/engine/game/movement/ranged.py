@@ -67,6 +67,8 @@ class RangedAttackMixin:
         wand.use_to_identify(player, shard)
         if shard:
             add_buff(player.buffs, "wand_use_tracker", duration=50.0, level=1, stack_mode="extend")
+        from app.engine.game.item_types_discovered import record_item_type_discoveries
+        record_item_type_discoveries(player)
 
     def _autoaim_cell(self, player, target) -> tuple:
         """Mirror of SPD QuickSlotButton.autoAim: aim straight at the target if a
@@ -264,6 +266,8 @@ class RangedAttackMixin:
         projectile_type = getattr(item, "projectile_type", "arrow")
 
         target_entity = self._entity_at(floor, floor_id, target_x, target_y, player_id)
+        if target_entity is not None and target_entity.faction != player.faction and target_entity.is_alive:
+            player.target_id = target_entity.id
 
         if isinstance(item, SpiritBow):
             player.talents.fire("on_bow_cast", self, (target_x, target_y), target_entity)

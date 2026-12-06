@@ -20,7 +20,7 @@ class _FormSpell(ClericSpell):
     """`InventoryClericSpell` of a Trinity form: assigns it the chosen item type's effect."""
 
     tier = 4
-    targeting = "item"
+    targeting = "effect"
     form = ""
     charge = 1
 

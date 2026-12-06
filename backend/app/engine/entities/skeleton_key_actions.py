@@ -144,6 +144,8 @@ def _skeleton_door_action(game, player, item, floor, tx: int, ty: int, tile: int
         knockback_char(floor, blocker, push[0] - tx, push[1] - ty, 1,
                        damage_on_collision=False, add_event=game.add_event,
                        floor_id=player.floor_id)
+        from app.engine.game.artifact_proc import artifact_proc
+        artifact_proc(game, player, blocker)
 
     # Scatter any items sitting in the doorway to random passable neighbours.
     items_here = [it for it in floor.items.values()
@@ -265,6 +267,8 @@ def _skeleton_wall(game, player, item, floor, tx: int, ty: int) -> None:
             dirx, diry = _CIRCLE8[kd]
             knockback_char(floor, ch, dirx, diry, 1, damage_on_collision=False,
                            add_event=game.add_event, floor_id=player.floor_id)
+            from app.engine.game.artifact_proc import artifact_proc
+            artifact_proc(game, player, ch)
 
     place(px + _CIRCLE8[kd][0], py + _CIRCLE8[kd][1])
     place(px + _CIRCLE8[(kd + 7) % 8][0], py + _CIRCLE8[(kd + 7) % 8][1])

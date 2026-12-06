@@ -820,6 +820,8 @@ export interface Shield {
   name: string;
   partial: number;
   left: number;
+  delay: number;
+  mnemonic_extended: boolean;
 }
 export interface Buff {
   id: string;

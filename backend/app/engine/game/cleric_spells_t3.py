@@ -48,6 +48,7 @@ from app.engine.game.cleric_spell_base import (
 from app.engine.game.cleric_spell_util import bolt, char_at, hero_damage, hurt, refuse
 from app.engine.game.cleric_spells_t1 import illuminate
 from app.engine.game.constants import (
+    TICKS_PER_TURN,
     AURA_OF_PROTECTION_COST,
     AURA_OF_PROTECTION_DISTANCE,
     AURA_OF_PROTECTION_DURATION,
@@ -85,7 +86,7 @@ from app.engine.game.constants import (
 from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
 from app.engine.game.duelist_weapon_skills import can_attack, hero_attack
 from app.engine.game.terrain_effects import press_cell
-from app.engine.systems.spd_ballistica import PROJECTILE
+from app.engine.systems.spd_ballistica import MAGIC_BOLT, PROJECTILE, Ballistica, char_lookup
 
 NO_TARGET = "There is no target there."
 INVALID_TARGET = "You can't target that location."
@@ -236,7 +237,7 @@ class Smite(ClericSpell):
         add_buff(hero.buffs, SMITE_TRACKER, 1.0, stack_mode="extend")
         weapon = hero.belongings.attacking_weapon()
         if (not _enemy_of(hero, enemy) or is_charmed_by(hero, enemy) or (tx, ty) not in player_fov(game, hero)
-                or not can_attack(game, floor, hero, weapon, enemy)):
+                or not can_attack(game, floor, hero, weapon, enemy, through_allies=True)):
             hero.remove_buff(SMITE_TRACKER)
             return refuse(game, hero, INVALID_ENEMY)
         str_req = getattr(weapon, "strength_requirement", None)
@@ -501,13 +502,21 @@ class HolyLance(ClericSpell):
         if tx is None or ty is None:
             return refuse(game, hero)
         floor = game._get_or_create_floor(hero.floor_id)
-        aim = bolt(game, hero, floor, tx, ty, PROJECTILE)
+        base = char_lookup(game, floor, hero.floor_id)
+
+        def foes_only(x: int, y: int) -> Any:
+            ch = base(x, y)
+            return ch if ch is hero or (ch is not None and _enemy_of(hero, ch)) else None
+
+        target = char_at(game, hero, floor, tx, ty)
+        flags = MAGIC_BOLT if target is not None and target is not hero and not _enemy_of(hero, target) else PROJECTILE
+        aim = Ballistica((hero.pos.x, hero.pos.y), (tx, ty), flags, floor, foes_only)
         cx, cy = aim.collision_pos
         enemy = char_at(game, hero, floor, cx, cy)
         if enemy is hero:
             return refuse(game, hero, SELF_TARGET)
         if enemy is not None and not _enemy_of(hero, enemy):
-            return refuse(game, hero, INVALID_ENEMY)
+            enemy = None
         game.add_event(
             "RANGED_ATTACK",
             {"source": hero.id, "x": hero.pos.x, "y": hero.pos.y, "target_x": cx if enemy else tx,
@@ -608,6 +617,7 @@ MNEMONIC_POSITIVE_TIMED = frozenset(canonical_buff(k) for k in (
     "precise_assault_tracker", "recharging", "shield_of_light_tracker", "shadows", "spin_tracker", "stamina",
     "stasis", "sword_dance", "thrown_use_tracker", "used_item_tracker", "wand_use_tracker",
     "artifact_recharge", "fire_imbue", "toxic_imbue", "greater_haste", "well_fed", "challenge_arena",
+    "adrenaline_surge", "barkskin", "arcane_armor", "snipers_mark",
 ))
 MNEMONIC_NEGATIVE_TIMED = frozenset(canonical_buff(k) for k in (
     "amok", "aggression", "blindness", "charm", "chill", "cripple", "daze", "degrade", "frost", "hex",
@@ -623,12 +633,40 @@ def _extend_buff(ch: Any, buff: Any, extension: float, timed: frozenset) -> None
     elif buff.type == canonical_buff("bleeding"):
         buff.state.level += extension
         buff.level = max(1, round(buff.state.level))
+    elif buff.type == canonical_buff("sungrass_health"):
+        buff.level += int(extension)
     elif buff.type == canonical_buff("deferred_damage"):
         from app.engine.game.deferred_damage import extend_deferred
         extend_deferred(ch, int(extension))
 
 
+def _extend_pools(ch: Any, extension: float) -> None:
+    """The positive effects the port keeps outside `ch.buffs`: the heal-over-time pools of `Healing` and
+    `ElixirOfAquaticRejuvenation.AquaHealing`, shields (`ShieldBuff.delay`) and `Kinetic.ConservedDamage`."""
+    done = ch.mnemonic_pools
+    if getattr(ch, "heal_left", 0) <= 0:
+        done.discard("healing")
+    elif "healing" not in done:
+        ch.heal_left += int(extension)
+        done.add("healing")
+    if getattr(ch, "aqua_heal_left", 0) <= 0:
+        done.discard("aqua")
+    elif "aqua" not in done:
+        ch.aqua_heal_left += extension
+        done.add("aqua")
+    if ch.conserved_damage <= 0:
+        done.discard("conserved")
+    elif "conserved" not in done:
+        ch.conserved_ticks -= int(extension * TICKS_PER_TURN)
+        done.add("conserved")
+    for shield in ch.shields:
+        if not shield.mnemonic_extended:
+            shield.delay += extension
+            shield.mnemonic_extended = True
+
+
 def _mnemonic_ally(ch: Any, extension: float) -> None:
+    _extend_pools(ch, extension)
     for buff in list(ch.buffs):
         icon = buff_type(buff.type).icon
         if (icon is None or icon.kind != "positive" or buff.mnemonic_extended

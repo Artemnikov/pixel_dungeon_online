@@ -452,10 +452,8 @@ def test_holy_lance_at_an_empty_cell_still_costs_and_cools_down_but_never_hits_a
     g = _room()
     p = _cleric(g, **{Talent.HOLY_LANCE: 1})
     ally = _ally(g, x=5)
-    assert not g.cast_spell(p, "holy_lance", 8, 3)
-    assert ally.hp == 20 and p.belongings.artifact.charge == 10
-    assert g.cast_spell(p, "holy_lance", 8, 6)
-    assert p.belongings.artifact.charge == 6 and p.has_buff("lance_cooldown")
+    assert g.cast_spell(p, "holy_lance", 8, 3)
+    assert ally.hp == 20 and p.belongings.artifact.charge == 6 and p.has_buff("lance_cooldown")
 
 
 def test_holy_lance_takes_a_turn():

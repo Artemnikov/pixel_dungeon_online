@@ -39,6 +39,9 @@ def tick_barrier(entity, dt: float) -> None:
     if shield.amount <= 0:
         entity.shields.remove(shield)
         return
+    if shield.delay > 0:
+        shield.delay -= dt
+        return
     factor = hold_fast_factor(entity)
     shield.partial += min(1.0, shield.amount / 20.0) * factor * dt
     if shield.partial >= 1.0:

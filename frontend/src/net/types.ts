@@ -5,6 +5,8 @@ import type {
   MobState,
   Difficulty,
   GameEvent,
+  TrinityUseEvent,
+  TrinitySelectEvent,
   SerializedItem,
   TrapInfo,
   PlantInfo,
@@ -346,6 +348,8 @@ export interface HookProps {
   onStoneAugmentSelect?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
   onStoneAugmentPickItem?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
   onEnchantChoiceAvailable?: (data: { scroll_id: string; target_id: string; is_weapon: boolean; options: string[] }) => void;
+  onTrinityUse?: (data: TrinityUseEvent['data']) => void;
+  onTrinitySelect?: (data: TrinitySelectEvent['data']) => void;
   onGhostGearOpen?: (data: {
     player: string; rose_id: string; ghost_id: string;
     ghost_hp: number; ghost_max_hp: number;
@@ -438,6 +442,8 @@ export type HandlerCtx = Pick<
   onStoneAugmentPickItem?: HookProps['onStoneAugmentPickItem'];
   onGhostGearOpen?: HookProps['onGhostGearOpen'];
   onEnchantChoiceAvailable?: HookProps['onEnchantChoiceAvailable'];
+  onTrinityUse?: HookProps['onTrinityUse'];
+  onTrinitySelect?: HookProps['onTrinitySelect'];
   onBossSlain?: HookProps['onBossSlain'];
   onPlayerDeath?: HookProps['onPlayerDeath'];
   onRunVictory?: HookProps['onRunVictory'];

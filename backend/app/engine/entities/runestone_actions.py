@@ -24,6 +24,18 @@ _THROW_SOUNDS = {
 }
 
 
+def stone_for(player, stone_id):
+    """The stone a selection refers to: one of the pack, or the anonymous copy a Recall Inscription made."""
+    stone = player.belongings.get_item(stone_id)
+    return stone if stone is not None else player.recalled_stones.get(stone_id)
+
+
+def recall_inventory_stone(game, player, stone) -> None:
+    """`InventoryStone.directActivate` on an anonymized stone: opens its item selector, using up nothing."""
+    player.recalled_stones[stone.id] = stone
+    action_use_stone(game, player, stone)
+
+
 def action_throw_runestone(game, player, item, tx=None, ty=None, recalled: bool = False) -> None:
     if tx is None or ty is None:
         return
@@ -356,11 +368,15 @@ def _apply_enchant(game, player, stone_item, target_item) -> None:
 
 
 def _consume_stone(game, player, stone_item) -> None:
+    """A used stone is spent and `Talent.onRunestoneUsed` runs; an anonymous (recalled) one does neither."""
+    if player.recalled_stones.pop(stone_item.id, None) is not None:
+        return
     consume_backpack_item(player, stone_item)
+    player.talents.fire("on_runestone_item_used", game, stone_item)
 
 
 def apply_stone_intuition_pick(game, player, stone_id, item_id) -> None:
-    stone = player.belongings.get_item(stone_id)
+    stone = stone_for(player, stone_id)
     if stone is None:
         return
     item = player.belongings.get_item(item_id)
@@ -408,32 +424,41 @@ _ALL_RING_KINDS = [
 
 
 def apply_stone_intuition_guess(game, player, stone_id, item_id, guessed_kind) -> bool:
-    stone = player.belongings.get_item(stone_id)
+    stone = stone_for(player, stone_id)
     if stone is None:
         return False
     item = player.belongings.get_item(item_id)
     if item is None:
         return False
+    anonymous = stone.id in player.recalled_stones
     first_use = False
-    if not player.has_buff("intuition_first_use"):
+    if not anonymous and not player.has_buff("intuition_first_use"):
         first_use = True
         player.add_buff("intuition_first_use", duration=99999.0, level=1)
-    if getattr(item, "kind", "") == guessed_kind:
+    correct = getattr(item, "kind", "") == guessed_kind
+    if correct:
         game.identify_kind(item, player)
-        game.add_event("MESSAGE", {"text": f"You correctly identify the item!"},
+        game.add_event("MESSAGE", {"text": "You correctly identify the item!"},
                        floor_id=player.floor_id, player_id=player.id)
         game.add_event("PLAY_SOUND", {"sound": "IDENTIFY"}, floor_id=player.floor_id)
-        return True
     else:
         game.add_event("MESSAGE", {"text": "Your guess was wrong."},
                        floor_id=player.floor_id, player_id=player.id)
-        if not first_use:
+    player.intuition_first_use_now = first_use
+    try:
+        if anonymous:
+            player.recalled_stones.pop(stone.id, None)
+        elif not correct and not first_use:
             _consume_stone(game, player, stone)
-        return False
+        else:
+            player.talents.fire("on_runestone_item_used", game, stone)
+    finally:
+        player.intuition_first_use_now = False
+    return correct
 
 
 def apply_stone_augment(game, player, stone_id, item_id, augment_type) -> None:
-    stone = player.belongings.get_item(stone_id)
+    stone = stone_for(player, stone_id)
     if stone is None:
         return
     target = player.belongings.get_item(item_id)

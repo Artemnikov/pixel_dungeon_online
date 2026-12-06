@@ -74,24 +74,16 @@ class Bless(BuffType):
 
 @register
 class HolyWard(BuffType):
-    """Holy Ward: the hero blocks 1 damage of every hit (3 for a Paladin)."""
+    """Holy Ward: its block and glyph suppression run in `combat.defense_proc_stage` (`Armor.proc`)."""
 
     key = "holy_ward"
-
-    def defense_proc(self, entity, buff, damage, attacker):
-        from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
-        return damage - get_cleric_subclass_strategy(entity).holy_ward_block
 
 
 @register
 class HolyWeapon(BuffType):
-    """Holy Weapon: the hero's hits deal 2 more damage (6 for a Paladin)."""
+    """Holy Weapon: its magic damage and enchantment suppression run in `combat.melee_weapon_proc` (`Weapon.proc`)."""
 
     key = "holy_weapon"
-
-    def damage_roll(self, attacker, buff, dmg, defender):
-        from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
-        return dmg + get_cleric_subclass_strategy(attacker).holy_weapon_damage
 
 
 @register

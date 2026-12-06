@@ -107,6 +107,20 @@ export function advanceAndDrawBlobParticles(ctx, { blobAreasRef, visionRef, part
       continue;
     }
 
+    if (area.type === 'hallowed_ground') {
+      const pulse = 0.18 + 0.07 * Math.sin(performance.now() / 600);
+      ctx.save();
+      ctx.fillStyle = '#e8d96a';
+      ctx.globalAlpha = pulse;
+      for (const [key] of area.cells) {
+        if (visible && !visible.has(key)) continue;
+        const [x, y] = key.split(',').map(Number);
+        ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+      }
+      ctx.restore();
+      continue;
+    }
+
     if (SACRIFICE_TYPES.has(area.type)) {
       area.pourAcc = (area.pourAcc || 0) + dt;
       while (area.pourAcc >= SACRIFICE_POUR_INTERVAL) {

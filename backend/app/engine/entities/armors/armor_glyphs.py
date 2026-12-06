@@ -221,6 +221,10 @@ def _proc_stone(defender, attacker, armor, raw_damage, floor_mobs, tile_x, tile_
     def_ev = defender.get_effective_defense_skill()
     if defender.has_buff("hex"):
         def_ev = int(def_ev * 0.75)
+    from app.engine.systems.combat import allied_hit_factor
+    game = kwargs.get("game")
+    atk_acc *= allied_hit_factor(attacker, game)
+    def_ev *= allied_hit_factor(defender, game)
     hit_chance = (random.random() * atk_acc) / (random.random() * def_ev) if def_ev > 0 else 1.0
     hit_chance = max(0.25, min(1.0, (1.0 + 3.0 * hit_chance) / 4.0))
     return math.ceil(raw_damage * hit_chance)

@@ -27,7 +27,12 @@ from app.engine.game.buff_types.cleric_trinity import (
 )
 from app.engine.game.buff_types.rogue import dispel_invisibility
 from app.engine.game.cleric_ability_base import ClericArmorAbility
-from app.engine.game.cleric_trinity_artifacts import ARTIFACT_EFFECTS, PASSIVE_ARTIFACTS
+from app.engine.game.cleric_trinity_artifacts import (
+    ARTIFACT_EFFECTS,
+    PASSIVE_ARTIFACTS,
+    TARGETED_ARTIFACTS,
+    EffectFailed,
+)
 from app.engine.game.constants import (
     ACTOR_TICK,
     SPIRIT_FORM_DURATION,
@@ -123,13 +128,31 @@ def charge_use(hero: Any, effect: str) -> float:
     return cost
 
 
+def use_key(effect: str) -> str:
+    """`Trinity.trinityItemUseText`: which of its messages describes the effect."""
+    name = effect.split(":", 1)[-1]
+    if effect.startswith(ENCHANT_PREFIX) and name in RARE_ENCHANTS or effect.startswith(GLYPH_PREFIX) and name in RARE_GLYPHS:
+        return "rare_ench_glyph_use"
+    if effect.startswith((ENCHANT_PREFIX, GLYPH_PREFIX)):
+        return "ench_glyph_use"
+    if effect in MULTI_WANDS:
+        return "wand_multi_use"
+    if effect in WAND_KINDS:
+        return "wand_use"
+    if effect in THROWN_KINDS or effect in TIPPED_DART_KINDS:
+        return "thrown_use"
+    if effect in RING_KINDS:
+        return "ring_use"
+    return effect.replace("_", "") + "_use"
+
+
 def use_text(hero: Any, effect: str) -> Dict[str, Any]:
-    """`Trinity.trinityItemUseText`: the numbers its message is built from."""
+    """`Trinity.trinityItemUseText`: the message key and the numbers it is built from."""
     form = form_of(effect)
     level = {"body": body_form_duration, "mind": mind_form_level}.get(form)
     if form == "spirit":
         level = ring_level if effect in RING_KINDS else artifact_level
-    return {"charge": charge_use(hero, effect), "level": level(hero)}
+    return {"key": use_key(effect), "charge": charge_use(hero, effect), "level": level(hero)}
 
 
 def _slot_kinds(hero: Any) -> List[str]:
@@ -167,7 +190,8 @@ class TrinityArmorAbility(ClericArmorAbility):
             cost = charge_use(player, effect)
             immune = player.has_buff("magic_immune") and not (form == "mind" and effect not in WAND_KINDS)
             info[form] = {"id": effect, "name": effect_name(effect), "use": use_text(player, effect),
-                          "enabled": player.armor_charge >= cost and not immune}
+                          "enabled": player.armor_charge >= cost and not immune,
+                          "targeted": form == "mind" or effect in TARGETED_ARTIFACTS}
         return info
 
     def use_with_option(self, game: Any, player: Player, tx: Optional[int], ty: Optional[int],
@@ -185,7 +209,7 @@ class TrinityArmorAbility(ClericArmorAbility):
             return self._use_body(game, player, effect, cost)
         if option == "mind":
             return self._use_mind(game, player, effect, cost, tx, ty)
-        return self._use_spirit(game, player, effect, cost)
+        return self._use_spirit(game, player, effect, cost, tx, ty)
 
     def perform(self, game, player, tx, ty) -> None:
         raise NotImplementedError
@@ -215,17 +239,23 @@ class TrinityArmorAbility(ClericArmorAbility):
         dispel_invisibility(player)
         return True
 
-    def _use_spirit(self, game: Any, player: Player, effect: str, cost: float) -> bool:
+    def _use_spirit(self, game: Any, player: Player, effect: str, cost: float,
+                    tx: Optional[int] = None, ty: Optional[int] = None) -> bool:
         if player.has_buff("magic_immune"):
             return self.refuse(game, player, LOW_CHARGE)
         if effect in _slot_kinds(player):
             return self.refuse(game, player, NO_DUPLICATE)
+        if effect in TARGETED_ARTIFACTS and (tx is None or ty is None):
+            return self.refuse(game, player, "")
         dispel_invisibility(player)
         if effect in RING_KINDS or effect in PASSIVE_ARTIFACTS:
             self._lend_passive(game, player, effect)
             game.spend_hero(player, ACTOR_TICK)
         else:
-            ARTIFACT_EFFECTS[effect](game, player)
+            try:
+                ARTIFACT_EFFECTS[effect](game, player, tx, ty)
+            except EffectFailed:
+                return self.refuse(game, player, "")
         self._imbued(game, player)
         player.armor_charge -= cost
         return True

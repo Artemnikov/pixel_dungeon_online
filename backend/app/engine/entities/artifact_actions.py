@@ -101,6 +101,11 @@ def action_prick(game, player, item, tx=None, ty=None) -> None:
 # EtherealChains
 # ---------------------------------------------------------------------------
 
+def _artifact_proc(game, player, target) -> None:
+    from app.engine.game.artifact_proc import artifact_proc
+    artifact_proc(game, player, target)
+
+
 def action_cast_chains(game, player, item, tx=None, ty=None) -> None:
     if not isinstance(item, EtherealChains) or item.cursed:
         return
@@ -144,6 +149,7 @@ def action_cast_chains(game, player, item, tx=None, ty=None) -> None:
             "from_x": from_x, "from_y": from_y, "to_x": dest[0], "to_y": dest[1],
         }, floor_id=player.floor_id)
         game.add_event("PLAY_SOUND", {"sound": "CHAINS"}, floor_id=player.floor_id)
+        _artifact_proc(game, player, enemy)
         return
 
     # chainLocation: pull the hero to the collision cell if it's a grabbable
@@ -361,6 +367,7 @@ def action_steal(game, player, item, tx=None, ty=None) -> None:
             "player": player.id, "target": target_mob.id,
             "gold": 0, "success": False,
         }, floor_id=player.floor_id, source_player_id=player.id)
+    _artifact_proc(game, player, target_mob)
 
 
 # ---------------------------------------------------------------------------
@@ -404,6 +411,9 @@ def action_plant_seed_from_sandals(game, player, item, tx=None, ty=None) -> None
     seed_kind = item.stored_seeds.pop(0)
     floor.grid[ty][tx] = TileType.FLOOR_GRASS
     _plant_seed_at(floor, (tx, ty), seed_kind.replace("_seed", ""))
+    for mob in floor.mobs.values():
+        if mob.is_alive and (mob.pos.x, mob.pos.y) == (tx, ty):
+            _artifact_proc(game, player, mob)
     _artifact_gain_exp(item, 10)
     game.add_event("PLAY_SOUND", {"sound": "PLANT", "x": tx, "y": ty}, floor_id=player.floor_id)
     game.add_event("MAP_PATCH", {"tiles": [{"x": tx, "y": ty, "tile": TileType.FLOOR_GRASS}]},
@@ -481,6 +491,9 @@ def action_scry(game, player, item, tx=None, ty=None) -> None:
                 patches.append({"x": hx, "y": hy, "tile": TileType.TRAP})
     item.charge -= 20
     _artifact_gain_exp(item, 20)
+    for mob in tuple(floor.mobs.values()):
+        if mob.is_alive and abs(mob.pos.x - px) <= radius and abs(mob.pos.y - py) <= radius:
+            _artifact_proc(game, player, mob)
     if patches:
         floor.rebuild_flags()
         game.add_event("MAP_PATCH", {"tiles": patches}, floor_id=player.floor_id)
@@ -512,6 +525,11 @@ def action_freeze(game, player, item, tx=None, ty=None) -> None:
     # (one charge per 2 turns of frozen time).
     player.add_buff("time_freeze", duration=freeze_turns, level=used, stack_mode="extend")
     floor = game._get_or_create_floor(player.floor_id)
+    from app.engine.game.boss_targets import player_fov
+    visible = player_fov(game, player)
+    for mob in tuple(floor.mobs.values()):
+        if mob.is_alive and (mob.pos.x, mob.pos.y) in visible:
+            _artifact_proc(game, player, mob)
     for mob in floor.mobs.values():
         if mob.is_alive and getattr(mob, "faction", "") != "player":
             mob.add_buff("time_frozen", duration=freeze_turns)
@@ -608,8 +626,32 @@ def _construct_scroll(kind: str):
     return None
 
 
+_AREA_BOOK_SCROLLS = frozenset({
+    "scroll_of_lullaby", "scroll_of_sirens_song", "scroll_of_remove_curse", "scroll_of_anti_magic",
+    "scroll_of_terror", "scroll_of_dread",
+})
+_RAGE_BOOK_SCROLLS = frozenset({"scroll_of_rage", "scroll_of_challenge"})
+
+
+def _check_for_artifact_proc(game, player, kind: str) -> None:
+    """`UnstableSpellbook.checkForArtifactProc`: an area scroll procs on the mobs in view, Rage on every mob."""
+    floor = game._get_or_create_floor(player.floor_id)
+    if kind in _AREA_BOOK_SCROLLS:
+        from app.engine.game.boss_targets import player_fov
+        visible = player_fov(game, player)
+        mobs = [m for m in floor.mobs.values() if (m.pos.x, m.pos.y) in visible]
+    elif kind in _RAGE_BOOK_SCROLLS:
+        mobs = list(floor.mobs.values())
+    else:
+        return
+    for mob in mobs:
+        if mob.is_alive:
+            _artifact_proc(game, player, mob)
+
+
 def _apply_book_scroll(game, player, kind: str) -> None:
     """Apply a scroll's read effect for a transient (book-conjured) scroll."""
+    _check_for_artifact_proc(game, player, kind)
     from app.engine.entities.scroll_actions import action_read as _read
     scroll = _construct_scroll(kind)
     if scroll is None:

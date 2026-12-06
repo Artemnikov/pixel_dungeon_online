@@ -107,6 +107,7 @@ class Belongings(BaseModel):
 
     _EQUIP_SLOT_NAMES = ("weapon", "armor", "artifact", "misc", "ring", "secondary_weapon")
     _ability_weapon: Optional[Any] = PrivateAttr(default=None)
+    _borrowed_id: Optional[str] = PrivateAttr(default=None)
 
     def attacking_weapon(self) -> Optional["ItemBase"]:
         """SPD `Belongings.attackingWeapon`: the weapon whose ability is in use, else the wielded one."""
@@ -116,7 +117,8 @@ class Belongings(BaseModel):
         return [self.weapon, self.armor, self.artifact, self.misc, self.ring, self.secondary_weapon]
 
     def is_equipped(self, item_id: str) -> bool:
-        return any(s is not None and s.id == item_id for s in self.equipped_slots())
+        """Whether `item_id` is worn; the artifact Trinity's Spirit Form borrows counts as worn while it acts."""
+        return item_id == self._borrowed_id or any(s is not None and s.id == item_id for s in self.equipped_slots())
 
     def find_equipped_slot(self, item_id: str) -> Optional[str]:
         """Name of whichever equip slot holds `item_id`, or None."""
@@ -260,6 +262,7 @@ class Mob(Entity):
         return any(k in mob_kind or k in mob_name for k in self.UNHOLY_KEYWORDS)
     ai_state: str = "idle"
     target_id: Optional[str] = None
+    split_death: bool = Field(default=False, exclude=True)
     difficulty: str = Difficulty.NORMAL
     exp: int = 1
     loot_table: List[DropEntry] = Field(default_factory=list)
@@ -427,6 +430,11 @@ class Player(Entity):
     pending_ascend: bool = False
     # SPD HallsBossLevel.activateTransition: the Amulet holder stepped on the
     # depth-25 entrance and is being asked whether to start the ascent.
+    target_id: Optional[str] = Field(default=None, exclude=True)
+    recalled_stones: Dict[str, Any] = Field(default_factory=dict, exclude=True)
+    spirit_toolkit: Optional[Any] = Field(default=None, exclude=True)
+    spirit_toolkit_pos: Optional[Any] = Field(default=None, exclude=True)
+    intuition_first_use_now: bool = Field(default=False, exclude=True)
     pending_amulet_ascent: bool = Field(default=False, exclude=True)
     action_until: float = 0.0
     # Hold Fast (warrior T3): ticks since the player last moved.
@@ -1085,6 +1093,8 @@ class Player(Entity):
 
         for _p, _s, bt, buff in tuple(self.buffs.hooked("defense_proc")):
             raw_damage = bt.defense_proc(self, buff, raw_damage, attacker)
+
+        raw_damage = self.talents.fold("hit_taken_reduction", raw_damage, kwargs.get("game"), attacker)
 
         # CapeOfThorns.Thorns.proc (Hero.defenseProc).
         from app.engine.game.cape_of_thorns import thorns_proc

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid as _uuid
 import random as _random
-from typing import Any, Annotated, ClassVar, Iterable, Literal, Optional, List, Dict, Tuple, Union
+from typing import Any, Annotated, ClassVar, Iterable, Literal, Optional, List, Dict, Tuple, Union, Set
 
 from pydantic import BaseModel, Field, computed_field, model_validator, SerializeAsAny
 
@@ -88,12 +88,23 @@ def spd_chances(weights) -> int:
     return -1
 
 
+def _record_discovery(player, item) -> None:
+    """`Statistics.itemTypesDiscovered`: using an item up (reading, drinking, throwing) reveals its type."""
+    from app.engine.game.item_types_discovered import item_type_keys
+    keys = item_type_keys(item)
+    if getattr(item, "type", "") in ("potion", "scroll") and hasattr(player, "item_types_discovered"):
+        keys = keys or [item.kind]
+    if hasattr(player, "item_types_discovered"):
+        player.item_types_discovered.update(keys)
+
+
 def consume_backpack_item(player, item, detach_all: bool = False):
     """Detach a consumed (drunk/read/thrown-and-used-up) item from the
     backpack, converting any quickslot binding to a placeholder so the slot
     index is preserved for the next stack/replacement item. `detach_all`
     removes the whole stack in one go instead of peeling a single unit.
     Returns the detached item (or None if it wasn't found)."""
+    _record_discovery(player, item)
     if detach_all:
         removed = player.belongings.backpack.detach_all(item.id)
     else:
@@ -110,6 +121,8 @@ class Shield(BaseModel):
     name: str = ""  # logical id for identifying a specific shield
     partial: float = 0.0  # SPD Barrier.partialLostShield
     left: float = 0.0  # turns until a timed shield lapses (SPD Blocking.BlockBuff); 0 = untimed
+    delay: float = 0.0  # turns before the shield starts to decay (SPD ShieldBuff.delay)
+    mnemonic_extended: bool = False
 
 
 # SPD BlobImmunity.immunities: every harmful blob.
@@ -175,6 +188,7 @@ class Entity(BaseModel):
     # Kinetic enchantment: overflow damage carried to next hit (`ConservedDamage.preservedDamage`)
     conserved_damage: float = 0.0
     conserved_ticks: int = Field(default=0, exclude=True)
+    mnemonic_pools: Set[str] = Field(default_factory=set, exclude=True)
     # Fury buff: flat 1.5x damage multiplier
     has_fury: bool = False
     # Set while a Char's attack deals damage: `Char.attack` already ran the pre-armor buff reductions

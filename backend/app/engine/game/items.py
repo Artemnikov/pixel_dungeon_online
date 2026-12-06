@@ -19,6 +19,7 @@ from app.engine.entities.runestone_actions import (
     apply_stone_target,
 )
 from app.engine.entities.scroll_predicates import PREDICATE
+from app.engine.game.item_types_discovered import record_item_type_discoveries
 from app.engine.dungeon.spd_levelgen.run_state import GUIDE_PAGE_ORDER
 
 
@@ -38,6 +39,7 @@ class ItemsMixin:
         if handler is not None:
             charge_before = getattr(item, "charge", None) if getattr(item, "type", "") == "artifact" else None
             handler(self, player, item, target_x, target_y)
+            record_item_type_discoveries(player)
             if charge_before is not None and getattr(item, "charge", charge_before) < charge_before:
                 from app.engine.game.artifact_use import on_artifact_used
                 on_artifact_used(self, player)
@@ -111,6 +113,7 @@ class ItemsMixin:
         if target is None or not predicate(target, self):
             return
         scroll_actions.apply_scroll_target(self, player, scroll, target)
+        record_item_type_discoveries(player)
         player._pending_scroll_kind = None
         player._pending_scroll_id = None
 
@@ -118,7 +121,8 @@ class ItemsMixin:
         player = self.players.get(player_id)
         if not player:
             return
-        stone = player.belongings.get_item(stone_id)
+        from app.engine.entities.runestone_actions import stone_for
+        stone = stone_for(player, stone_id)
         if stone is None:
             return
         if stone.kind == "magical_infusion":
@@ -136,6 +140,7 @@ class ItemsMixin:
         if target is None:
             return
         apply_stone_target(self, player, stone, target)
+        record_item_type_discoveries(player)
 
     def stone_intuition_pick(self, player_id: str, stone_id: str, item_id: str):
         player = self.players.get(player_id)
@@ -149,6 +154,7 @@ class ItemsMixin:
         if not player:
             return
         apply_stone_intuition_guess(self, player, stone_id, item_id, guessed_kind)
+        record_item_type_discoveries(player)
 
     def stone_augment_choose(self, player_id: str, stone_id: str, item_id: str,
                               augment_type: str):
@@ -280,6 +286,7 @@ class ItemsMixin:
         self.identified_kinds.add(item.kind)
         if player is not None:
             player.discovered_kinds.add(item.kind)
+            player.item_types_discovered.add(item.kind)
         item.level_known = True
         item.cursed_known = True
 

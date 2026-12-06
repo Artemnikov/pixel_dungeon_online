@@ -26,7 +26,7 @@ function ClericQuickSpellTag({ myStats, onCastSpell, setTargetingMode }) {
       onClick={() => {
         if (!onCd) {
           AudioManager.play('CLICK');
-          if (targeting && targeting !== 'none' && targeting !== 'item') {
+          if (targeting && targeting !== 'none' && targeting !== 'item' && targeting !== 'effect') {
             setTargetingMode?.({ clericSpell: spell.id });
           } else {
             onCastSpell?.(spell.id);

@@ -96,13 +96,17 @@ def known_spells(hero: Any) -> List[ClericSpell]:
 
 
 def powered_ally(game: Any, hero: Any) -> Optional[Any]:
-    """SPD `PowerOfMany.getPoweredAlly`: the hero's ally carrying `PowerBuff`."""
+    """SPD `PowerOfMany.getPoweredAlly`: the hero's ally (an NPC or another player) carrying `PowerBuff`."""
     for mob in game._get_or_create_floor(hero.floor_id).mobs.values():
         if not mob.is_alive:
             continue
         buff = mob.get_buff("power_of_many")
         if buff is not None and (buff.source_id == hero.id or getattr(mob, "owner_id", None) == hero.id):
             return mob
+    for other in game._players_on_floor(hero.floor_id):
+        buff = other.get_buff("power_of_many")
+        if other is not hero and other.is_alive and buff is not None and buff.source_id == hero.id:
+            return other
     return None
 
 
