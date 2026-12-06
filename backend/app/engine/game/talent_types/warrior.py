@@ -8,6 +8,7 @@ from app.engine.entities.items.broken_seal import COMMON_GLYPHS, UNCOMMON_GLYPHS
 from app.engine.entities.items.equip import Armor, MissileWeapon
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import TalentType, register, register_for
+from app.engine.game.shard_of_oblivion import identify, identify_or_ready, passive_id_disabled
 from app.engine.game.eating_time import MealTalent
 from app.engine.game.buff_types.warrior import affect_warrior_shield, java_round
 from app.engine.game.charm import set_barrier
@@ -53,14 +54,12 @@ class VeteransIntuition(TalentType):
 
     def on_item_equipped(self, hero, pts, item):
         if pts == 2 and isinstance(item, Armor):
-            item.level_known = True
-            item.cursed_known = True
+            identify_or_ready(hero, item)
 
     def on_upgraded(self, hero, pts, game):
         armor = hero.belongings.armor
-        if pts == 2 and armor is not None:
-            armor.level_known = True
-            armor.cursed_known = True
+        if pts == 2 and armor is not None and not passive_id_disabled(hero):
+            identify(armor)
 
 
 @register

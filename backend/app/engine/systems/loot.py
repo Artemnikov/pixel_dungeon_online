@@ -85,6 +85,13 @@ def _make_items(item_kind: str) -> List[ItemBase]:
     return [item] if item is not None else []
 
 
+def _shard_loot_multiplier(hero) -> float:
+    """`ShardOfOblivion.lootChanceMultiplier()`: 20% more loot per piece of unidentified gear worn or recently used."""
+    from app.engine.entities.trinkets import ShardOfOblivion, trinket_level
+    level = trinket_level(hero, "shard_of_oblivion")
+    return ShardOfOblivion.loot_chance_multiplier(level, hero.count_worn_unidentified() if level >= 0 else 0)
+
+
 def roll_drops(
     mob: Mob,
     drop_counters: Dict[str, int],
@@ -105,6 +112,7 @@ def roll_drops(
     loot_bonus = 1.0
     if killer is not None:
         loot_bonus += fold_buffs(killer, "loot_chance", 0.0) + drop_chance_multiplier(killer) - 1.0
+        loot_bonus += _shard_loot_multiplier(killer) - 1.0
 
     for entry in mob.loot_table:
         if entry.max_global > 0 and drop_counters.get(entry.item_kind, 0) >= entry.max_global:
@@ -162,24 +170,6 @@ def roll_drops(
         attacker = next((p for p in players or () if p.id == luck.source_id), None)
         depth = attacker.floor_id if attacker is not None else getattr(mob, "floor_id", 1)
         _place(lucky_loot(attacker, depth, luck.level), death_x, death_y, items)
-
-    # ShardOfOblivion trinket: loot multiplier based on worn unidentified items
-    if players:
-        for p in players:
-            from app.engine.entities.trinkets import ShardOfOblivion as _SO
-            from app.engine.entities.trinkets import trinket_level
-            so_lvl = trinket_level(p, "shard_of_oblivion")
-            if so_lvl >= 0:
-                worn_un_id = p.count_worn_unidentified()
-                mult = _SO.loot_chance_multiplier(so_lvl, worn_un_id)
-                if mult > 1.0:
-                    for existing in items[:]:
-                        if random.random() < mult - 1.0:
-                            dup = _make_item(getattr(existing, "kind", "gold"))
-                            if dup:
-                                dup.id = str(uuid.uuid4())
-                                dup.pos = Position(x=death_x, y=death_y)
-                                items.append(dup)
 
     now = time.time()
     for it in items:

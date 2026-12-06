@@ -9,7 +9,7 @@ TileType, so unlike the rest of terrain_effects.py (which needs Player/
 Entity/item classes from entities/) they have nothing that could create a
 cycle.
 """
-from typing import Tuple
+from typing import Optional, Tuple
 
 from app.engine.dungeon.constants import TileType
 
@@ -44,7 +44,7 @@ def _plant_seed_at(floor, pos: Tuple[int, int], plant_type: str):
 
 
 def _create_gas(floor, pos: Tuple[int, int], strength: int, gas_type: str = "toxic_gas",
-                gas_strength: int = 0):
+                gas_strength: int = 0, owner: Optional[str] = None):
     blob_id = f"{gas_type}_{pos[0]}_{pos[1]}"
     cells = set()
     volume = {}
@@ -63,12 +63,14 @@ def _create_gas(floor, pos: Tuple[int, int], strength: int, gas_type: str = "tox
         floor.blob_areas[blob_id] = {"type": gas_type, "cells": cells, "volume": volume}
         if gas_strength:
             floor.blob_areas[blob_id]["strength"] = gas_strength
+        if owner is not None:
+            floor.blob_areas[blob_id]["owner"] = owner
 
 
-def _create_fire_blob(floor, pos: Tuple[int, int], strength: int, blob_id: str) -> bool:
+def _create_fire_blob(floor, pos: Tuple[int, int], strength: int, blob_id: str, owner: Optional[str] = None) -> bool:
     """3x3 fire blob centered on pos (LiquidFlame.java shatter), skipping
     walls/impassable and water tiles. Returns True if any cells were placed,
-    clearing overlapping fire blobs first."""
+    clearing overlapping fire blobs first. `owner` is the hero whose fire it is."""
     cx, cy = pos
     cells = set()
     volume = {}
@@ -87,4 +89,6 @@ def _create_fire_blob(floor, pos: Tuple[int, int], strength: int, blob_id: str) 
         if b.get("type") == "fire" and b.get("cells", set()) & cells:
             del floor.blob_areas[bid]
     floor.blob_areas[blob_id] = {"type": "fire", "cells": cells, "volume": volume}
+    if owner is not None:
+        floor.blob_areas[blob_id]["owner"] = owner
     return True

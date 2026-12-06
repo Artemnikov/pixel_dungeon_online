@@ -18,6 +18,7 @@ export const ACTION_KEYS = {
   DIRECT: 'action.direct',
   WEAR: 'action.wear',
   INSCRIBE: 'action.inscribe',
+  IDENTIFY: 'action.identify',
   TIP: 'action.tip',
   CLEAN: 'action.clean',
   UNLOCK: 'action.unlock',

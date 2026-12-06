@@ -101,16 +101,25 @@ def armor_defense_proc(clone: ShadowClone, damage: int, attacker, floor_mobs: di
     on blows the clone takes."""
     owner = clone.owner_ref
     armor = getattr(getattr(owner, "belongings", None), "armor", None)
-    if armor is None or not _proc_succeeds(owner, Talent.CLONED_ARMOR):
-        return damage
-    glyph = armor.enchantment
-    if glyph is None or glyph.type in ("none", None):
+    if armor is None or not _proc_succeeds(owner, Talent.CLONED_ARMOR) or clone.has_buff("magic_immune"):
         return damage
     from app.engine.entities.armors.armor_glyphs import apply_glyph_proc
-    return apply_glyph_proc(
-        glyph.type, clone, attacker, armor, damage, floor_mobs, tile_x, tile_y,
-        floor, add_event=getattr(game, "add_event", None), game=game,
-    )
+    from app.engine.game.buff_types.cleric_trinity import body_form_glyph
+    add_event = getattr(game, "add_event", None)
+    glyph = armor.enchantment
+    if glyph is not None and glyph.type not in ("none", None):
+        damage = apply_glyph_proc(
+            glyph.type, clone, attacker, armor, damage, floor_mobs, tile_x, tile_y,
+            floor, add_event=add_event, game=game,
+        )
+    lent = body_form_glyph(owner)
+    if lent is not None and (glyph is None or glyph.type != lent):
+        damage = apply_glyph_proc(lent, clone, attacker, armor, damage, floor_mobs, tile_x, tile_y,
+                                  floor, add_event=add_event, game=game)
+    if game is not None:
+        from app.engine.game.cleric_spells_t3 import aura_holy_ward_block
+        damage -= aura_holy_ward_block(game, clone, only=owner)
+    return max(damage, 0)
 
 
 def direct_to_cell(game, owner: Player, clone, x: int, y: int, texts=CLONE_DIRECT_TEXTS) -> None:

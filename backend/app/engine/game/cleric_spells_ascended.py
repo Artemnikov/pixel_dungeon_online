@@ -29,6 +29,7 @@ from app.engine.game.constants import (
 )
 from app.engine.game.buff_types.warrior import java_round
 from app.engine.game.mage_ability_base import hero_damage_int_range
+from app.engine.game.visited_cells import is_visited_or_mapped
 from app.engine.systems.combat import deal_zap_damage
 
 NEIGHBOURS8 = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
@@ -176,6 +177,7 @@ class Flash(ClericSpell):
             return False
         floor = game._get_or_create_floor(hero.floor_id)
         if (not (0 <= tx < floor.width and 0 <= ty < floor.height) or floor.flags.solid[ty][tx]
+                or not is_visited_or_mapped(game, hero, floor, tx, ty)
                 or chebyshev_distance(hero.pos.x, hero.pos.y, tx, ty) > FLASH_BASE_RANGE + _pts(hero, Talent.FLASH)):
             _message(game, hero, INVALID_TARGET)
             return False

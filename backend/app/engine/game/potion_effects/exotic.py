@@ -27,7 +27,7 @@ class CorrosiveGas(PotionEffect):
     def apply(self, game, player, item, tx, ty):
         floor = game._get_or_create_floor(player.floor_id)
         _create_gas(floor, (player.pos.x, player.pos.y), 5 + player.floor_id // 2, "corrosive_gas",
-                    gas_strength=2 + game.scaling_depth(player.floor_id) // 5)
+                    gas_strength=2 + game.scaling_depth(player.floor_id) // 5, owner=player.id)
         dmg = max(1, player.hp // 4)
         player.take_damage(dmg)
         from app.engine.game.ooze import apply_ooze

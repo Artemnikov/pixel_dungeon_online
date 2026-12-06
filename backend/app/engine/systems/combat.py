@@ -269,8 +269,8 @@ def defense_proc_stage(defender: "Entity", attacker: "Entity", dmg: int, floor_m
             armor.available_uses_to_id -= uses
             armor.uses_left_to_id -= uses
             if armor.uses_left_to_id <= 0:
-                armor.level_known = True
-                armor.cursed_known = True
+                from app.engine.game.shard_of_oblivion import identify_or_ready
+                identify_or_ready(defender, armor, _notifier(add_event, defender))
 
     if hasattr(defender, "belongings"):
         dmg = body_form_armor_proc(defender, attacker, dmg, floor_mobs, tile_x, tile_y, floor, add_event, game)
@@ -288,8 +288,9 @@ def defense_proc_stage(defender: "Entity", attacker: "Entity", dmg: int, floor_m
     if not hasattr(defender, "belongings"):
         for _p, _s, bt, buff in tuple(buff_hooks(defender, "defense_proc")):
             dmg = bt.defense_proc(defender, buff, dmg, attacker)
-        if game is not None and dmg > 0 and getattr(defender, "mob_type", None) != "prismatic_image":
-            from app.engine.game.cleric_spells_t3 import aura_holy_ward_block
+        if game is not None and getattr(defender, "mob_type", None) != "prismatic_image":
+            from app.engine.game.cleric_spells_t3 import aura_glyph_proc, aura_holy_ward_block
+            dmg = aura_glyph_proc(game, defender, attacker, dmg, floor_mobs, floor, add_event)
             dmg = max(0, dmg - aura_holy_ward_block(game, defender))
     return dmg
 
@@ -302,6 +303,13 @@ def allied_hit_factor(char: "Entity", game) -> float:
     if hero is None or char.faction != hero.faction:
         return 1.0
     return hero.talents.fold("allied_hit_factor", 1.0)
+
+
+def _notifier(add_event: Optional[Callable], hero: "Entity") -> Optional[Callable[[str], None]]:
+    """A GLog.p for `hero`, or None when there is nowhere to send it."""
+    if add_event is None:
+        return None
+    return lambda text: add_event("MESSAGE", {"text": text, "color": "positive"}, player_id=hero.id)
 
 
 def _holy_ward_active(defender: "Entity") -> bool:
@@ -702,8 +710,8 @@ def _resolve_melee_attack(
         weapon.available_uses_to_id -= uses
         weapon.uses_left_to_id -= uses
         if weapon.uses_left_to_id <= 0:
-            weapon.level_known = True
-            weapon.cursed_known = True
+            from app.engine.game.shard_of_oblivion import identify_or_ready
+            identify_or_ready(attacker, weapon, _notifier(add_event, attacker))
 
     # SPD MagesStaff.proc: a Battlemage's staff hit charges the imbued wand
     # and triggers its onHit; an Empowered Strike is then spent.

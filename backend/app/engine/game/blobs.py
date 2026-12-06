@@ -238,6 +238,8 @@ def _merge_same_type_blobs(floor: FloorState, btype: str) -> None:
     same.sort(key=lambda x: len(x[1].get("cells", set())), reverse=True)
     _, keep = same[0]
     for bid, b in same[1:]:
+        if not keep.get("owner") and b.get("owner"):
+            keep["owner"] = b["owner"]
         b_cells: set = b.get("cells", set())
         b_vol: dict = b.get("volume", {})
         keep_cells: set = keep.setdefault("cells", set())
@@ -539,6 +541,8 @@ def _gas_turn(
                     add_buff(m.buffs, "paralysis", duration=3.0, level=1, stack_mode="extend")
                 elif btype == "corrosive_gas" and not is_immune(m, "corrosive_gas"):
                     apply_corrosion(m, 2.0, blob.get("strength", 0))
+                    from app.engine.game.dot_death import tag_dot_source
+                    tag_dot_source(m, blob.get("owner"), "corrosion")
                 elif btype == "confusion_gas" and not is_immune(m, "confusion_gas"):
                     add_buff(m.buffs, "vertigo", duration=2.0, level=1, stack_mode="replace")
                 elif btype == "shrouding_fog" and not is_immune(m, "shrouding_fog"):

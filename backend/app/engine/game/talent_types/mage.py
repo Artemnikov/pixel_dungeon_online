@@ -74,9 +74,8 @@ class ScholarsIntuition(TalentType):
     def wand_id_speed(self, hero, pts, mult):
         return mult * (1.0 + 2.0 * pts)
 
-    def on_wand_used(self, hero, pts, game, wand, in_staff):
-        if pts == 2:
-            wand.identify()
+    def wand_instant_id(self, hero, pts, value):
+        return value or pts == 2
 
 
 @register

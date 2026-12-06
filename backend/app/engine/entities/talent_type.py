@@ -71,6 +71,7 @@ HOOKS: Tuple[str, ...] = (
     "mind_vision_range",
     "missile_id_speed",
     "missile_instant_id",
+    "wand_instant_id",
     "missile_uses",
     "tipped_dart_uses",
     "missile_adjacent_accuracy",
@@ -178,6 +179,10 @@ class TalentType:
     def missile_id_speed(self, hero: Any, pts: int, mult: float) -> float:
         """Fold: how many uses a hit counts toward identifying a thrown weapon (SPD Talent.itemIDSpeedFactor)."""
         return mult
+
+    def wand_instant_id(self, hero: Any, pts: int, value: bool) -> bool:
+        """Fold: whether a zap identifies the wand at once (SPD Wand.wandUsed)."""
+        return value
 
     def missile_instant_id(self, hero: Any, pts: int, value: bool) -> bool:
         """Fold: whether a thrown weapon's hit identifies it at once (SPD MissileWeapon.proc)."""

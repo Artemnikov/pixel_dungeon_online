@@ -469,6 +469,7 @@ class Action:
     STEAL = "STEAL"        # MasterThievesArmband
     PLANT_SEED = "PLANT_SEED"    # SandalsOfNature
     IDENTIFY_SEED = "IDENTIFY_SEED"  # SandalsOfNature
+    IDENTIFY = "IDENTIFY"  # ShardOfOblivion: identify an item that is ready
     UNLOCK = "UNLOCK"      # SkeletonKey
     KEY_REVEAL = "KEY_REVEAL"    # SkeletonKey
     SCRY = "SCRY"          # TalismanOfForesight

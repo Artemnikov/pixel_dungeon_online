@@ -116,7 +116,7 @@ def _random_gas(g, p, item, tx, ty, f, pos):
     _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _random_area_effect(g, p, item, tx, ty, f, pos):
-    _create_gas(f, (tx, ty), 10, "fire")
+    _create_gas(f, (tx, ty), 10, "fire", owner=p.id)
     _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _bubbles(g, p, item, tx, ty, f, pos):
@@ -157,7 +157,7 @@ def _health_transfer(g, p, item, tx, ty, f, pos):
     _try_wand_proc(g, p, item, t)
 
 def _explosion(g, p, item, tx, ty, f, pos):
-    _create_gas(f, (tx, ty), 20, "fire")
+    _create_gas(f, (tx, ty), 20, "fire", owner=p.id)
     t = _target(f, tx, ty)
     if t: t.take_damage(R.randint(15, 30))
     _e(g, f, "PLAY_SOUND", {"sound": "BLAST"})
@@ -267,6 +267,7 @@ def _fireball(g, p, item, tx, ty, f, pos):
         f.blob_areas[bid] = {
             "type": "fire", "cells": fire_cells,
             "volume": {c: 4 for c in fire_cells},
+            "owner": p.id,
         }
     t = _target(f, tx, ty)
     if t: t.take_damage(R.randint(15, 30))
@@ -319,6 +320,7 @@ def _forest_fire(g, p, item, tx, ty, f, pos):
             f.blob_areas[f"ff_{p.id}"] = {
                 "type": "fire", "cells": fire_cells,
                 "volume": {c: 10 for c in fire_cells},
+                "owner": p.id,
             }
 
 def _spawn_golden_mimic(g, p, item, tx, ty, f, pos):

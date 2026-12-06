@@ -32,6 +32,7 @@ class WandOfCorrosion(Wand):
         """Staff proc: apply Ooze to chars in 3×3 around target."""
         if defender is None or floor is None:
             return
+        from app.engine.game.dot_death import tag_dot_source
         lvl = max(0, self.level)
         proc_chance = (lvl + 1) / (lvl + 3) * Wand.proc_chance_multiplier(attacker)
         if _random.random() < proc_chance:
@@ -45,6 +46,7 @@ class WandOfCorrosion(Wand):
                     for m in floor.mobs.values():
                         if m.is_alive and m.pos.x == nx and m.pos.y == ny:
                             apply_ooze(m, 20.0 * power_mult)
+                            tag_dot_source(m, attacker.id, "ooze")
                     for p in (getattr(floor, "players", {}) or {}).values():
                         if getattr(p, "is_alive", True) and p.pos.x == nx and p.pos.y == ny:
                             apply_ooze(p, 20.0 * power_mult)
@@ -76,6 +78,7 @@ class WandOfCorrosion(Wand):
                     "cells": {cell},
                     "volume": {cell: volume_val},
                     "strength": strength,
+                    "owner": ctx.attacker.id,
                 }
             ctx.add_event("BLOB_UPDATE", {
                 "id": blob_id, "type": "corrosive_gas",

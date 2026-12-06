@@ -9,6 +9,7 @@ from app.engine.entities.items.equip import MissileWeapon, SpiritBow
 from app.engine.game.buff_types.weapon_abilities import CHARGED_SHOT, SWORD_DANCE, augment_delay
 from app.engine.game.darts import dart_damage_range, tipped_durability_per_use
 from app.engine.game.mage_ability_base import hero_damage_int_range
+from app.engine.game.shard_of_oblivion import identify, identify_or_ready, passive_id_disabled, set_id_ready
 
 from app.engine.entities.items.darts import Dart
 from app.engine.entities.rings import furor_multiplier
@@ -149,19 +150,19 @@ def identify_by_use(game, hero, item) -> None:
         item.available_uses_to_id -= uses
         item.uses_left_to_id -= uses
         if item.uses_left_to_id <= 0:
-            item.level_known = True
-            item.cursed_known = True
-            _message(game, hero, "You are now familiar enough with your thrown weapon to identify it.", "positive")
+            if identify_or_ready(hero, item, lambda text: _message(game, hero, text, "positive")):
+                _message(game, hero, "You are now familiar enough with your thrown weapon to identify it.", "positive")
     if parent is not None and parent.uses_left_to_id > item.uses_left_to_id:
         diff = parent.uses_left_to_id - item.uses_left_to_id
         parent.uses_left_to_id -= diff
         parent.available_uses_to_id -= diff
         if item.uses_left_to_id <= 0:
-            parent.level_known = True
-            parent.cursed_known = True
+            if passive_id_disabled(hero):
+                set_id_ready(parent)
+            else:
+                identify(parent)
     elif parent is not None and item.level_known and item.cursed_known and not parent.level_known:
-        parent.level_known = True
-        parent.cursed_known = True
+        identify(parent)
 
 
 def _message(game, hero, text: str, color: str) -> None:

@@ -430,7 +430,10 @@ def _apply_upgrade_target(game, player, target_item) -> None:
 
 
 def _apply_identify(game, player, target_item) -> None:
-    game.identify_kind(target_item, player)
+    from app.engine.game.shard_of_oblivion import ready_chosen
+    if not ready_chosen(player, target_item, lambda text: game.add_event(
+            "MESSAGE", {"text": text, "color": "positive"}, player_id=player.id)):
+        game.identify_kind(target_item, player)
 
 
 def _replace_in_bag(bag, old_id, new_item) -> bool:

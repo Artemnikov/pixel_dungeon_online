@@ -122,7 +122,7 @@ def _blast_effect(game, player, floor, tx, ty) -> None:
             fire_cells.add((nx, ny))
             fire_volume[(nx, ny)] = 2
     if fire_cells:
-        floor.blob_areas[blob_id] = {"type": "fire", "cells": fire_cells, "volume": fire_volume}
+        floor.blob_areas[blob_id] = {"type": "fire", "cells": fire_cells, "volume": fire_volume, "owner": player.id}
     game.add_event("PLAY_SOUND", {"sound": "BLAST"}, floor_id=player.floor_id)
     game.add_event("EXPLOSION", {"x": tx, "y": ty}, floor_id=player.floor_id)
 

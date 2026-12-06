@@ -128,6 +128,13 @@ class ItemsMixin:
         if stone.kind == "magical_infusion":
             self.use_magical_infusion(player_id, item_id, infusion_id=stone_id)
             return
+        if stone.kind == "shard_of_oblivion":
+            from app.engine.game.shard_of_oblivion import apply_identify_selection
+            target = player.belongings.get_item(item_id)
+            if target is not None:
+                apply_identify_selection(self, player, target)
+                record_item_type_discoveries(player)
+            return
         if stone.kind == "arcane_stylus":
             target = player.belongings.get_item(item_id)
             if target is None:

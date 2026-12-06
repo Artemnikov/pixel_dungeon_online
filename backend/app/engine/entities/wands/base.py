@@ -163,7 +163,7 @@ class Wand(ItemBase):
             self.available_uses_to_id = min(
                 self.USES_TO_ID / 2, self.available_uses_to_id + level_percent * self.USES_TO_ID / 2)
 
-    def use_to_identify(self, hero, passive_id_disabled: bool) -> None:
+    def use_to_identify(self, hero, passive_id_disabled: bool, on_ready=None) -> None:
         """The identification half of SPD Wand.wandUsed: a zap spends the
         available uses; at zero left the wand identifies (or, with a Shard of
         Oblivion held, is only made ready to identify)."""
@@ -172,8 +172,10 @@ class Wand(ItemBase):
         uses = min(self.available_uses_to_id, hero.talents.fold("wand_id_speed", 1.0))
         self.available_uses_to_id -= uses
         self.uses_left_to_id -= uses
-        if self.uses_left_to_id <= 0:
+        if self.uses_left_to_id <= 0 or hero.talents.fold("wand_instant_id", False):
             if passive_id_disabled:
+                if on_ready is not None and self.uses_left_to_id > -1:
+                    on_ready()
                 self.set_id_ready()
             else:
                 self.identify()

@@ -78,14 +78,19 @@ def action_prick(game, player, item, tx=None, ty=None) -> None:
         return
     if player.has_buff("time_stasis"):   # SPD: unavailable while invulnerable
         return
+    from app.engine.game.rock_armor import absorb_rock_armor, absorbed_already
+    from app.engine.systems.combat import _apply_earthroot_armor
     damage = _roll_prick_damage(item.level)
+    damage = _apply_earthroot_armor(player, damage, game.scaling_depth(player.floor_id))
     if player.has_buff("magic_immune") and player.has_buff("holy_ward"):
         from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
         damage -= get_cleric_subclass_strategy(player).holy_ward_block
+    damage = absorb_rock_armor(player, damage)
     damage -= player.dr_roll()  # drRoll
     if damage < 1:
         damage = 1
-    player.take_damage(damage)
+    with absorbed_already(player):
+        player.take_damage(damage)
     game.add_event("CHALICE_PRICK", {
         "player": player.id, "item_id": item.id, "damage": damage,
     }, floor_id=player.floor_id, source_player_id=player.id)

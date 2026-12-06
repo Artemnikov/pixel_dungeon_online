@@ -7,6 +7,7 @@ from app.engine.entities.buffs import add_buff
 from app.engine.entities.items.equip import Ring
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import TalentType, register
+from app.engine.game.shard_of_oblivion import identify, identify_or_ready, passive_id_disabled
 from app.engine.game.eating_time import MealTalent
 from app.engine.dungeon.dungeon_seed import seed_for_depth
 from app.engine.dungeon.spd_random import SPDRandom
@@ -36,11 +37,6 @@ from app.engine.game.constants import (
 _NEIGHBOURS8 = ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1))
 
 
-def _identify(item) -> None:
-    item.level_known = True
-    item.cursed_known = True
-
-
 def _know_kind(hero, item) -> None:
     hero.discovered_kinds.add(item.kind)
 
@@ -58,7 +54,7 @@ class ThiefsIntuition(TalentType):
         if isinstance(item, Ring):
             _know_kind(hero, item)
             if pts == 2:
-                _identify(item)
+                identify_or_ready(hero, item)
 
     def on_item_collected(self, hero, pts, item):
         if pts == 2 and isinstance(item, Ring):
@@ -68,8 +64,8 @@ class ThiefsIntuition(TalentType):
         worn = [r for r in hero.belongings.equipped_slots() if isinstance(r, Ring)]
         for ring in worn:
             _know_kind(hero, ring)
-            if pts == 2:
-                _identify(ring)
+            if pts == 2 and not passive_id_disabled(hero):
+                identify(ring)
         if pts == 2:
             for item in hero.belongings.all_items():
                 if isinstance(item, Ring):

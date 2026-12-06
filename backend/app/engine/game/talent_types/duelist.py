@@ -8,6 +8,7 @@ from app.engine.entities.degrade import degraded_level
 from app.engine.entities.items.equip import KindOfWeapon, MeleeWeapon
 from app.engine.entities.talent_enum import Talent
 from app.engine.entities.talent_type import TalentType, register, register_for
+from app.engine.game.shard_of_oblivion import identify, identify_or_ready, passive_id_disabled
 from app.engine.game.buff_types.duelist import (
     AGGRESSIVE_BARRIER_COOLDOWN,
     COMBINED_ENERGY_TRACKER,
@@ -52,11 +53,6 @@ from app.engine.game.greater_haste import apply_greater_haste
 from app.engine.game.physical_empower import set_physical_empower
 
 
-def _identify(item) -> None:
-    item.level_known = True
-    item.cursed_known = True
-
-
 @register
 class StrengtheningMeal(TalentType):
     """Eating grants 3 bonus damage on the next 2/3 attacks."""
@@ -82,12 +78,12 @@ class AdventurersIntuition(TalentType):
 
     def on_item_equipped(self, hero, pts, item):
         if pts == 2 and isinstance(item, KindOfWeapon):
-            _identify(item)
+            identify_or_ready(hero, item)
 
     def on_upgraded(self, hero, pts, game):
         weapon = hero.belongings.weapon
-        if pts == 2 and weapon is not None:
-            _identify(weapon)
+        if pts == 2 and weapon is not None and not passive_id_disabled(hero):
+            identify(weapon)
 
 
 @register

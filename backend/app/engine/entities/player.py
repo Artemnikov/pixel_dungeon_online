@@ -1058,10 +1058,11 @@ class Player(Entity):
 
     def count_worn_unidentified(self) -> int:
         count = 0
-        for item in self.belongings.equipped_slots():
+        b = self.belongings
+        for item in (b.weapon, b.armor, b.ring, b.misc):
             if item is not None and not item.is_identified():
                 count += 1
-        # ShardOfOblivion.lootChanceMultiplier also counts recent use of an
+        # ShardOfOblivion.lootChanceMultiplier counts the worn weapon, armor and rings, and recent use of an
         # unidentified wand or thrown weapon.
         count += int(self.has_buff("wand_use_tracker")) + int(self.has_buff("thrown_use_tracker"))
         return count
@@ -1158,8 +1159,8 @@ class Player(Entity):
                 continue
             ring.levels_to_id -= self.talents.fold("ring_id_speed", 1.0)
             if ring.levels_to_id <= 0:
-                ring.level_known = True
-                ring.cursed_known = True
+                from app.engine.game.shard_of_oblivion import identify_or_ready
+                identify_or_ready(self, ring)
 
     def _wands_gain_exp(self, percent: float) -> None:
         """SPD Hero.earnExp: every carried item hears of the experience; wands

@@ -27,6 +27,7 @@ from app.engine.game.constants import (
     WARP_BEACON_TELEFRAG_SELF_DAMAGE,
 )
 from app.engine.game.mage_ability_base import MageArmorAbility, hero_damage_int_range, pts
+from app.engine.game.visited_cells import is_visited_or_mapped
 from app.engine.systems.combat import _dispel_stealth, deal_zap_damage
 
 NEIGHBOURS8 = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
@@ -97,6 +98,8 @@ class WarpBeaconArmorAbility(MageArmorAbility):
         ok, err = self.can_use(game, player, tx, ty)
         if not ok:
             return self.refuse(game, player, err)
+        if not is_visited_or_mapped(game, player, floor, tx, ty):
+            return self.refuse(game, player, "")
         if chebyshev_distance(player.pos.x, player.pos.y, tx, ty) > (
                 WARP_BEACON_REMOTE_RANGE_PER_LEVEL * pts(player, Talent.REMOTE_BEACON)):
             return self.refuse(game, player, TOO_FAR)

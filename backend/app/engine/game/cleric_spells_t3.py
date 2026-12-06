@@ -345,8 +345,24 @@ def aura_of_protection_glyph_bonus(game: Any, ch: Any) -> float:
     return AURA_OF_PROTECTION_GLYPH_BASE + AURA_OF_PROTECTION_GLYPH_PER_POINT * pts
 
 
-def aura_holy_ward_block(game: Any, ch: Any) -> int:
-    """`Armor.proc` for an ally the Aura covers (`Char.defenseProc`): the hero's Holy Ward still blocks for it."""
+def aura_glyph_proc(game: Any, ch: Any, attacker: Any, damage: int, floor_mobs: dict, floor, add_event) -> int:
+    """`Armor.proc` for an ally the Aura covers (`Char.defenseProc`): each covering hero's armor glyph procs
+    with the ally as the defender."""
+    from app.engine.entities.armors.armor_glyphs import apply_glyph_proc
+    if ch.has_buff("magic_immune"):
+        return damage
+    for hero in _aura_bearers(game, ch):
+        armor = hero.belongings.armor
+        if hero is ch or armor is None or armor.enchantment is None or armor.enchantment.type in ("none", None):
+            continue
+        damage = apply_glyph_proc(armor.enchantment.type, ch, attacker, armor, damage, floor_mobs,
+                                  ch.pos.x, ch.pos.y, floor, add_event=add_event, game=game)
+    return max(damage, 0)
+
+
+def aura_holy_ward_block(game: Any, ch: Any, only: Any = None) -> int:
+    """`Armor.proc` for an ally the Aura covers (`Char.defenseProc`): the hero's Holy Ward still blocks for it.
+    `only` restricts the blocking to that hero's Aura."""
     from app.engine.entities.armors.armor_glyphs import glyph_proc_chance_multiplier
     from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
     if ch.has_buff("magic_immune"):
@@ -354,7 +370,9 @@ def aura_holy_ward_block(game: Any, ch: Any) -> int:
     multiplier = glyph_proc_chance_multiplier(ch, game)
     block = 0
     for hero in _aura_bearers(game, ch):
-        if hero is ch or hero.belongings.armor is None or not hero.has_buff("holy_ward"):
+        if hero is ch or (only is not None and hero is not only):
+            continue
+        if hero.belongings.armor is None or not hero.has_buff("holy_ward"):
             continue
         block = max(block, math.floor(get_cleric_subclass_strategy(hero).holy_ward_block * multiplier + 0.5))
     return block

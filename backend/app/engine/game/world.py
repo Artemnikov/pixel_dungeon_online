@@ -23,6 +23,7 @@ from app.engine.game.bleeding import apply_bleeding
 from app.engine.entities.talent_data.tree import base_class
 from app.engine.game.constants import BASE_SEARCH_DISTANCE, KEY_TIME_TO_UNLOCK, ROGUE_SEARCH_DISTANCE
 from app.engine.entities.buffs import remove_roots
+from app.engine.game.visited_cells import clear_visited
 
 _FIRE_CARDINALS = [(0, -1), (1, 0), (0, 1), (-1, 0)]
 _ELECTRIC_CARDINALS = [(0, -1), (1, 0), (0, 1), (-1, 0)]
@@ -484,9 +485,11 @@ def _trap_gateway(game, floor, player, floor_id, is_player, patches):
 
 def _trap_warping(game, floor, player, floor_id, is_player, patches):
     """WarpingTrap extends TeleportationTrap. SPD also wipes the hero's
-    visited/mapped memory when triggered up close -- skipped here: this
-    engine doesn't track per-player fog-of-war server-side (it's purely a
-    frontend rendering concern), so there's no server state to wipe."""
+    visited memory when triggered up close; the shared `mapped` memory is not
+    wiped here."""
+    for other in game._players_on_floor(floor_id):
+        if max(abs(other.pos.x - player.pos.x), abs(other.pos.y - player.pos.y)) <= 1:
+            clear_visited(floor, other.id)
     return _trap_teleportation(game, floor, player, floor_id, is_player, patches)
 
 

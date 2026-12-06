@@ -95,3 +95,39 @@ def test_no_heal_when_starving():
     ch = ChaliceOfBlood(id="ch")
     ga.ArtifactsMixin._tick_chalice(g, p, ch, 20.0)
     assert p.hp == 50
+
+
+# --- ChaliceOfBlood.prick: Earthroot and RockArmor absorbs (both room kinds) -------------------
+
+import pytest
+
+from app.engine.entities.buffs import add_buff
+from app.engine.game.rock_armor import add_rock_armor
+from app.engine.turn.instance import TurnBasedGameInstance
+
+
+@pytest.fixture(params=[GameInstance, TurnBasedGameInstance], ids=["realtime", "turn"])
+def prick_game(request):
+    g = request.param("t")
+    p = g.add_player("p1", "Hero", "warrior")
+    p.max_hp = p.hp = 100
+    p.dr_min = p.dr_max = 0
+    return g, p
+
+
+def test_prick_damage_is_absorbed_by_earthroot_armor(prick_game, monkeypatch):
+    g, p = prick_game
+    monkeypatch.setattr(aa, "_roll_prick_damage", lambda level: 10)
+    monkeypatch.setattr(type(p), "dr_roll", lambda self: 0)
+    add_buff(p.buffs, "earthroot_armor", duration=20.0, level=4)
+    aa.action_prick(g, p, ChaliceOfBlood(id="ch"))
+    assert p.hp == 100 - 6 and p.get_buff("earthroot_armor") is None
+
+
+def test_prick_damage_is_absorbed_by_rock_armor_after_the_holy_ward(prick_game, monkeypatch):
+    g, p = prick_game
+    monkeypatch.setattr(aa, "_roll_prick_damage", lambda level: 10)
+    monkeypatch.setattr(type(p), "dr_roll", lambda self: 0)
+    add_rock_armor(p, 0, 100)
+    aa.action_prick(g, p, ChaliceOfBlood(id="ch"))
+    assert p.hp == 100 - 5

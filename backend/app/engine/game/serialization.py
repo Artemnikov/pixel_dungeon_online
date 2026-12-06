@@ -19,6 +19,7 @@ from app.engine.entities.items.potions import ELIXIR_BREW_KINDS
 from app.engine.entities.player import Difficulty
 from app.engine.entities.locale_keys import item_locale_key, mob_locale_key
 from app.engine.game.buff_icons import collect_effects
+from app.engine.game.visited_cells import mind_vision_cells, record_visited
 from app.engine.game.constants import GAME_MODE_TURNBASED, TURN_BASED_WALK_SPEED_MULTIPLIER
 
 # How long a freshly-dropped item (chest-open / monster-death loot) keeps
@@ -396,59 +397,8 @@ class SerializationMixin:
                 if (x, y) in visible_set and isinstance(p, dict)
             ]
 
-            # SPD MindVision: while active, every mob's 3x3 neighbourhood is
-            # revealed regardless of walls/FOV.
-            # EyeOfNewt trinket: permanent passive mind-vision radius.
-            mind_vision_set = set()
-            from app.engine.entities.trinkets import EyeOfNewt as _EyeOfNewt
-            from app.engine.entities.trinkets import trinket_level
-            eon_lvl = trinket_level(player, "eye_of_newt")
-            if eon_lvl >= 0:
-                mv_radius = _EyeOfNewt.mind_vision_radius(eon_lvl)
-                for m in floor.mobs.values():
-                    if not m.is_alive:
-                        continue
-                    for dx in range(-mv_radius, mv_radius + 1):
-                        for dy in range(-mv_radius, mv_radius + 1):
-                            mind_vision_set.add((m.pos.x + dx, m.pos.y + dy))
-            # Level.updateFieldOfView: RevealedArea (Seer Shot) senses the 3x3
-            # around the arrow's landing cell on its floor.
-            ra = player.get_buff("revealed_area")
-            if ra is not None and ra.state.depth == floor.floor_id:
-                for dx in (-1, 0, 1):
-                    for dy in (-1, 0, 1):
-                        mind_vision_set.add((ra.state.x + dx, ra.state.y + dy))
-            from app.engine.game.buff_types.mage import aware_char_ids
-            for char_id in aware_char_ids(player):
-                aware = floor.mobs.get(char_id)
-                if aware is not None and aware.is_alive:
-                    for dx in (-1, 0, 1):
-                        for dy in (-1, 0, 1):
-                            mind_vision_set.add((aware.pos.x + dx, aware.pos.y + dy))
-            # Level.updateFieldOfView: Heightened Senses senses mobs within 1 + points
-            # tiles; a DivineSenseTracker senses 4 + 4*points (Cleric) or 1 + 2*points.
-            sense_range = player.talents.fold("mind_vision_range", 0)
-            from app.engine.game.cleric_spell_base import life_linked_ally
-            sensing_ally = life_linked_ally(self, player) if player.has_buff("divine_sense") else None
-            if sensing_ally is not None and not sensing_ally.has_buff("divine_sense"):
-                sensing_ally = None
-            if sense_range >= 1:
-                for m in floor.mobs.values():
-                    if m.is_alive and (
-                        max(abs(m.pos.x - player.pos.x), abs(m.pos.y - player.pos.y)) <= sense_range
-                        or (sensing_ally is not None
-                            and max(abs(m.pos.x - sensing_ally.pos.x), abs(m.pos.y - sensing_ally.pos.y)) <= sense_range)
-                    ):
-                        for dx in (-1, 0, 1):
-                            for dy in (-1, 0, 1):
-                                mind_vision_set.add((m.pos.x + dx, m.pos.y + dy))
-            if player.has_buff("mind_vision"):
-                for m in floor.mobs.values():
-                    if not m.is_alive:
-                        continue
-                    for dx in (-1, 0, 1):
-                        for dy in (-1, 0, 1):
-                            mind_vision_set.add((m.pos.x + dx, m.pos.y + dy))
+            mind_vision_set = mind_vision_cells(self, player, floor)
+            record_visited(floor, player, visible_set | mind_vision_set)
 
             # SPD heap.seen: first-discovery latch, set once an item's cell
             # enters FOV.

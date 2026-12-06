@@ -112,6 +112,7 @@ class WandOfFireblast(DamageWand):
                         "type": "fire",
                         "cells": {(nx, ny)},
                         "volume": {(nx, ny): fire_vol},
+                        "owner": ctx.attacker.id,
                     }
         # SPD: for each cell adjacent to caster that is NOT flamable/solid, ignite closer flamable neighbors
         for dy in (-1, 0, 1):
@@ -138,6 +139,7 @@ class WandOfFireblast(DamageWand):
                                         "type": "fire",
                                         "cells": {(mx, my)},
                                         "volume": {(mx, my): fire_vol},
+                                        "owner": ctx.attacker.id,
                                     }
         # Apply buffs to all chars in 3×3
         if ctx.target_entity and ctx.target_entity.is_alive:

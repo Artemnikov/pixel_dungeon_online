@@ -33,6 +33,7 @@ from app.engine.game.constants import (
 from app.engine.game.darts import crossbow_of, dart_sure_hit
 from app.engine.game.missile_weapons import cast_delay, identify_by_use, wear_on_hit
 from app.engine.game.wand_proc import wand_proc, wand_refusal
+from app.engine.game.shard_of_oblivion import IDENTIFY_READY, passive_id_disabled
 from app.engine.game.sniper import SniperShot, apply_snipers_mark, roll_special
 from app.engine.systems.ballistica import ballistica_trace
 from app.engine.systems.combat import _dispel_stealth, resolve_ranged_attack, resolve_zap
@@ -42,12 +43,6 @@ def _effective_wand_damage(w, lvl_bonus: int = 0) -> int:
     if hasattr(w, 'damage_roll_buffed'):
         return w.damage_roll_buffed(lvl_bonus=lvl_bonus)
     return w.damage
-
-
-def _shard_held(player) -> bool:
-    """ShardOfOblivion.passiveIDDisabled()."""
-    from app.engine.entities.trinkets import trinket_level
-    return trinket_level(player, "shard_of_oblivion") >= 0
 
 
 _MAGIC_PROJECTILE_TYPES = {
@@ -63,8 +58,9 @@ class RangedAttackMixin:
         unknown wand; ShardOfOblivion.WandUseTracker is tracked while it is held."""
         if wand.is_identified():
             return
-        shard = _shard_held(player)
-        wand.use_to_identify(player, shard)
+        shard = passive_id_disabled(player)
+        wand.use_to_identify(player, shard, lambda: self.add_event(
+            "MESSAGE", {"text": IDENTIFY_READY.format(name=wand.name), "color": "positive"}, player_id=player.id))
         if shard:
             add_buff(player.buffs, "wand_use_tracker", duration=50.0, level=1, stack_mode="extend")
         from app.engine.game.item_types_discovered import record_item_type_discoveries
@@ -466,7 +462,7 @@ class RangedAttackMixin:
                     _goo_add_locked_floor_time(self, floor_id, player, damage_dealt)
 
                 # ShardOfOblivion.ThrownUseTracker (MissileWeapon.hitSound path).
-                if isinstance(item, MissileWeapon) and _shard_held(player) and not item.is_identified():
+                if isinstance(item, MissileWeapon) and passive_id_disabled(player) and not item.is_identified():
                     add_buff(player.buffs, "thrown_use_tracker", duration=50.0, level=1, stack_mode="extend")
 
                 # Hero.attackProc (Sniper): a thrown weapon hit marks the target.
@@ -549,6 +545,7 @@ class RangedAttackMixin:
                 elif isinstance(removed, IncendiaryDart) and target_entity is None and floor.flags.flamable[target_y][target_x]:
                     floor.blob_areas[f"fire_dart_{removed.id}"] = {
                         "type": "fire", "cells": {cell}, "volume": {cell: INCENDIARY_DART_FIRE_VOLUME},
+                        "owner": player.id,
                     }
                     if not wear_on_hit(self, player, removed, cell):
                         removed = Dart(id=str(uuid.uuid4()), quantity=1)

@@ -106,26 +106,8 @@ class Skeleton(MobEntity):
     ]
 
     def die(self, attacker=None, floor_mobs=None, tile_x=0, tile_y=0, players=None):
-        dmg = round(random.randint(6, 12) * self.asc_mod)
-        targets = []
-        seen_ids = set()
-        if floor_mobs:
-            for m in floor_mobs.values():
-                if m.is_alive and m.id != getattr(self, "id", "") and abs(m.pos.x - tile_x) + abs(m.pos.y - tile_y) <= 1:
-                    if m.id not in seen_ids:
-                        targets.append(m)
-                        seen_ids.add(m.id)
-        if players:
-            for p in players:
-                if p.is_alive and abs(p.pos.x - tile_x) + abs(p.pos.y - tile_y) <= 1:
-                    if p.id not in seen_ids:
-                        targets.append(p)
-                        seen_ids.add(p.id)
-        if attacker and attacker.id not in seen_ids and abs(attacker.pos.x - tile_x) + abs(attacker.pos.y - tile_y) <= 1:
-            targets.append(attacker)
-            seen_ids.add(attacker.id)
-        for t in targets:
-            t.take_damage(dmg)
+        from app.engine.game.skeleton_burst import bone_explosion
+        bone_explosion(self, floor_mobs, players, tile_x, tile_y)
 
 
 class Thief(MobEntity):

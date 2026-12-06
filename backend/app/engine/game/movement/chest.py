@@ -17,7 +17,7 @@ from app.engine.entities.items.union import Chest
 from app.engine.entities.items.consumables import Dewdrop, Waterskin
 from app.engine.entities.mobs import CrystalMimic, EbonyMimic, GoldenMimic, Mimic, Wraith
 from app.engine.entities.player import Player
-from app.engine.entities.scroll_actions import _apply_identify, _apply_remove_curse
+from app.engine.entities.scroll_actions import _apply_remove_curse
 from app.engine.game.constants import KEY_TIME_TO_UNLOCK, MAX_FLOOR_ID
 from app.engine.game.dew import consume_dew
 
@@ -231,9 +231,13 @@ class ChestMixin:
             self.emit_drink(player, "well_of_health")
             self.add_event("HEAL", {"target": player.id, "amount": player.get_total_max_hp()}, floor_id=floor_id)
         else:
+            from app.engine.game.shard_of_oblivion import observe_worn, passive_id_disabled
+            if passive_id_disabled(player):
+                observe_worn(player, lambda text: self.add_event(
+                    "MESSAGE", {"text": text, "color": "positive"}, player_id=player.id))
             for item in player.belongings.all_items():
-                if not item.is_identified():
-                    _apply_identify(self, player, item)
+                if not item.is_identified() and not (passive_id_disabled(player) and player.belongings.is_equipped(item.id)):
+                    self.identify_kind(item, player)
             for (tx, ty), actual_tile in list(floor.hidden_doors.items()):
                 floor.hidden_doors.pop((tx, ty))
                 floor.grid[ty][tx] = actual_tile

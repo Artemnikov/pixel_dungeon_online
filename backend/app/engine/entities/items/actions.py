@@ -134,6 +134,15 @@ def action_imbue(game, player, item, tx=None, ty=None) -> None:
     }, floor_id=player.floor_id, player_id=player.id)
 
 
+def action_identify_with_shard(game, player, item, tx=None, ty=None) -> None:
+    """ShardOfOblivion.execute(AC_IDENTIFY): pick an unidentified upgradable item."""
+    from app.engine.game.shard_of_oblivion import candidates
+    game.add_event("STONE_SELECT_TARGET", {
+        "player": player.id, "stone_id": item.id, "stone_kind": "shard_of_oblivion",
+        "candidates": candidates(player),
+    }, floor_id=player.floor_id, player_id=player.id)
+
+
 def action_affix(game, player, item, tx=None, ty=None) -> None:
     from app.engine.game.broken_seal import request_affix
     request_affix(game, player, item)
@@ -463,7 +472,7 @@ def _shatter_liquid_flame(game, player, item, tx, ty) -> None:
         return
 
     blob_id = f"fire_potion_{player.id}_{tx}_{ty}"
-    if _create_fire_blob(floor, (tx, ty), 1 + player.floor_id, blob_id):
+    if _create_fire_blob(floor, (tx, ty), 1 + player.floor_id, blob_id, owner=player.id):
         game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
         game.add_event("FLAME_BURST", {"x": tx, "y": ty}, floor_id=player.floor_id)
         game.add_event("PLAY_SOUND", {"sound": "BURNING"}, floor_id=player.floor_id)
@@ -478,7 +487,7 @@ def _shatter_gas(game, player, item, tx, ty) -> None:
     if gas_type == "levitation":
         gas_type = "confusion_gas"
     strength = 4 + player.floor_id // 2
-    _create_gas(floor, (tx, ty), strength, gas_type)
+    _create_gas(floor, (tx, ty), strength, gas_type, owner=player.id)
 
     game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 
@@ -529,8 +538,10 @@ def _shatter_caustic(game, player, item, tx, ty) -> None:
         if not mob.is_alive or mob.faction == player.faction:
             continue
         if abs(mob.pos.x - tx) <= 3 and abs(mob.pos.y - ty) <= 3:
+            from app.engine.game.dot_death import tag_dot_source
             from app.engine.game.ooze import apply_ooze
             apply_ooze(mob)
+            tag_dot_source(mob, player.id, "ooze")
     game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 
 
@@ -542,9 +553,9 @@ def _shatter_unstable(game, player, item, tx, ty) -> None:
         return
     if chosen == "liquid_flame":
         blob_id = f"fire_unstable_{player.id}_{tx}_{ty}"
-        _create_fire_blob(floor, (tx, ty), 1 + player.floor_id, blob_id)
+        _create_fire_blob(floor, (tx, ty), 1 + player.floor_id, blob_id, owner=player.id)
     else:
-        _create_gas(floor, (tx, ty), 4 + player.floor_id // 2, chosen)
+        _create_gas(floor, (tx, ty), 4 + player.floor_id // 2, chosen, owner=player.id)
     game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 
 
@@ -908,6 +919,7 @@ ITEM_ACTION_DISPATCH = {
     Action.EAT: action_eat_handler,
     Action.WEAR: action_wear,
     Action.IMBUE: action_imbue,
+    Action.IDENTIFY: action_identify_with_shard,
     Action.INSCRIBE: action_inscribe,
     Action.TIP: action_tip,
     Action.CLEAN: action_clean,

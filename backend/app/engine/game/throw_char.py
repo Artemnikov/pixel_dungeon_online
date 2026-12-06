@@ -70,10 +70,15 @@ def _finder(game, floor, floor_id: int):
     return lambda x, y: occupied.get((x, y))
 
 
+def throw_trajectory(game, floor, floor_id: int, char, dst, params: int = MAGIC_BOLT):
+    """`new Ballistica(ch.pos, dst, params)` over the floor's live characters."""
+    return Ballistica((char.pos.x, char.pos.y), dst, params, floor, _finder(game, floor, floor_id))
+
+
 def throw_along(game, floor, floor_id: int, char, dst, power: int, close_doors: bool, collide_dmg: bool,
                 add_event: Optional[Callable] = None, params: int = MAGIC_BOLT):
     """`throwChar(ch, new Ballistica(ch.pos, dst, params), ...)`; returns the trajectory."""
-    trajectory = Ballistica((char.pos.x, char.pos.y), dst, params, floor, _finder(game, floor, floor_id))
+    trajectory = throw_trajectory(game, floor, floor_id, char, dst, params)
     throw_char(game, floor, floor_id, char, trajectory, power, close_doors, collide_dmg, add_event)
     return trajectory
 
