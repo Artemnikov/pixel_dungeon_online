@@ -351,6 +351,16 @@ export function createWorldEventHandlers(): IGameEventHandler[] {
       },
     },
     {
+      eventType: 'GEYSER_SPLASH',
+      handle(event: Extract<GameEvent, { type: 'GEYSER_SPLASH' }>, ctx: GameEventContext) {
+        const { x, y } = event.data;
+        if (ctx.world.isVisible(x, y) && ctx.effects.particlesRef) {
+          spawnWhiteSplash(ctx.effects.particlesRef, x * TILE_SIZE + TILE_SIZE / 2, y * TILE_SIZE + TILE_SIZE / 2, 40, '#5bc1e3');
+        }
+        return true;
+      },
+    },
+    {
       eventType: 'GOLD_DROP',
       handle(event: Extract<GameEvent, { type: 'GOLD_DROP' }>, ctx: GameEventContext) {
         const { x, y } = event.data;

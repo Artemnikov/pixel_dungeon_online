@@ -207,6 +207,13 @@ class ChestMixin:
         self._queue_chest_respawn(floor, chest)
         return True
 
+    def _spend_well(self, floor, floor_id: int, well: dict, x: int, y: int) -> None:
+        """`WellWater.affectCell`: the used-up well becomes plain floor."""
+        well["used"] = True
+        floor.grid[y][x] = TileType.FLOOR
+        self.add_event("MAP_PATCH", {"tiles": [{"x": x, "y": y, "tile": TileType.FLOOR}]}, floor_id=floor_id)
+        floor.rebuild_flags()
+
     def _drink_from_well(self, player: Player, floor, floor_id: int, x: int, y: int) -> None:
         """Port of WellWater.affectCell/affectHero for the two MagicWellRoom
         types (WaterOfHealth/WaterOfAwareness). Simplified to a single-charge
@@ -217,10 +224,7 @@ class ChestMixin:
         well = next((w for w in wells if w.get("pos") == (x, y) and not w.get("used")), None)
         if well is None:
             return
-        well["used"] = True
-
-        floor.grid[y][x] = TileType.FLOOR
-        self.add_event("MAP_PATCH", {"tiles": [{"x": x, "y": y, "tile": TileType.FLOOR}]}, floor_id=floor_id)
+        self._spend_well(floor, floor_id, well, x, y)
 
         if well["water_type"] == "health":
             player.hp = player.get_total_max_hp()
@@ -231,23 +235,5 @@ class ChestMixin:
             self.emit_drink(player, "well_of_health")
             self.add_event("HEAL", {"target": player.id, "amount": player.get_total_max_hp()}, floor_id=floor_id)
         else:
-            from app.engine.game.shard_of_oblivion import observe_worn, passive_id_disabled
-            if passive_id_disabled(player):
-                observe_worn(player, lambda text: self.add_event(
-                    "MESSAGE", {"text": text, "color": "positive"}, player_id=player.id))
-            for item in player.belongings.all_items():
-                if not item.is_identified() and not (passive_id_disabled(player) and player.belongings.is_equipped(item.id)):
-                    self.identify_kind(item, player)
-            for (tx, ty), actual_tile in list(floor.hidden_doors.items()):
-                floor.hidden_doors.pop((tx, ty))
-                floor.grid[ty][tx] = actual_tile
-                self.add_event("MAP_PATCH", {"tiles": [{"x": tx, "y": ty, "tile": actual_tile}]}, floor_id=floor_id)
-            for (tx, ty), trap in floor.traps.items():
-                if trap.hidden:
-                    trap.hidden = False
-                    if floor.grid[ty][tx] == TileType.SECRET_TRAP:
-                        floor.grid[ty][tx] = TileType.TRAP
-                        self.add_event("MAP_PATCH", {"tiles": [{"x": tx, "y": ty, "tile": TileType.TRAP}]}, floor_id=floor_id)
-            self.emit_drink(player, "well_of_awareness")
-
-        floor.rebuild_flags()
+            from app.engine.game.well_of_awareness import affect_hero
+            affect_hero(self, player, floor, floor_id)

@@ -41,6 +41,12 @@ def _blob_ev(origin, kind: str, data: dict) -> dict:
     return {"type": kind, "data": data}
 
 
+def _blob_kill(origin, mob, blob: dict) -> dict:
+    """A mob a blob's damage killed. The tick's caller runs the whole death (`Mob.die`: loot, kill credit,
+    exp) once it has the game; `source` is the hero who released the blob, if any."""
+    return _blob_ev(origin, "BLOB_KILL", {"target": mob.id, "source": blob.get("owner")})
+
+
 def _blob_depth(floor: FloorState, depth_of: Optional[Callable[[int], int]]) -> int:
     """SPD Dungeon.scalingDepth() for blob damage (true depth without a resolver)."""
     depth = getattr(floor, "floor_id", 1)
@@ -115,9 +121,7 @@ def _evolve_electricity_blob(
                                                {"target": m.id, "amount": taken, "shock": True}))
                         damaged = True
                         if not m.is_alive:
-                            m.die(floor_mobs=floor.mobs, tile_x=m.pos.x, tile_y=m.pos.y,
-                                  players=list(players.values()))
-                            events.append(_blob_ev(origin, "DEATH", {"target": m.id}))
+                            events.append(_blob_kill(origin, m, blob))
 
         # Charge wands on ground
         for item_id, item in list(floor.items.items()):
@@ -217,9 +221,7 @@ def _evolve_pylon_energy_blob(
                 events.append({"type": "DAMAGE", "data": {"target": m.id, "amount": taken, "shock": True}})
                 damaged = True
                 if not m.is_alive:
-                    m.die(floor_mobs=floor.mobs, tile_x=m.pos.x, tile_y=m.pos.y,
-                          players=list(players.values()))
-                    events.append({"type": "DEATH", "data": {"target": m.id}})
+                    events.append(_blob_kill(None, m, blob))
 
     if damaged:
         events.append({"type": "PLAY_SOUND", "data": {"sound": "LIGHTNING"}})
@@ -534,9 +536,7 @@ def _gas_turn(
                     taken = m.take_damage(dmg)
                     events.append({"type": "DAMAGE", "data": {"target": m.id, "amount": taken}})
                     if not m.is_alive:
-                        m.die(floor_mobs=floor.mobs, tile_x=m.pos.x, tile_y=m.pos.y,
-                              players=list(players.values()))
-                        events.append({"type": "DEATH", "data": {"target": m.id}})
+                        events.append(_blob_kill(None, m, blob))
                 elif btype == "paralytic_gas" and not is_immune(m, "paralytic_gas"):
                     add_buff(m.buffs, "paralysis", duration=3.0, level=1, stack_mode="extend")
                 elif btype == "corrosive_gas" and not is_immune(m, "corrosive_gas"):

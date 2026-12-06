@@ -414,7 +414,8 @@ def test_earthroot_armor_absorbs_damage():
     armor = player.get_buff("earthroot_armor")
     assert armor is not None
     armor.level = 2
-    assert _apply_earthroot_armor(player, 10, depth=1) == 8
+    # Earthroot.Armor.absorb blocks the full per-hit amount, then detaches.
+    assert _apply_earthroot_armor(player, 10, depth=1) == 7
     assert player.get_buff("earthroot_armor") is None
 
     # No armor buff: damage passes through unchanged.

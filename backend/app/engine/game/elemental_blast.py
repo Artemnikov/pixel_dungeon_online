@@ -93,7 +93,8 @@ def _electrify(game, floor, player: Player, cell: Tuple[int, int]) -> None:
     blob_id = f"wand_elec_{player.id}"
     blob = floor.blob_areas.get(blob_id)
     if blob is None:
-        blob = {"type": "electricity", "cells": set(), "volume": {}, "tick_counter": 0, "origin": cell}
+        blob = {"type": "electricity", "cells": set(), "volume": {}, "tick_counter": 0, "origin": cell,
+                "owner": player.id}
         floor.blob_areas[blob_id] = blob
     blob["cells"].add(cell)
     blob["volume"][cell] = blob["volume"].get(cell, 0) + 4

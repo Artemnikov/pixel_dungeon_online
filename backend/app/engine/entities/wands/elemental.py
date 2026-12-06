@@ -265,7 +265,8 @@ class WandOfLightning(DamageWand):
                 for k, v in existing["volume"].items():
                     volume[k] = max(volume.get(k, 0), v)
             floor.blob_areas[blob_id] = {"type": "electricity", "cells": cells, "volume": volume,
-                                         "tick_counter": 0, "origin": (tx, ty)}
+                                         "tick_counter": 0, "origin": (tx, ty),
+                                         "owner": ctx.attacker.id}
             cell_list = [(c[0], c[1], volume.get(c, vol)) for c in cells]
             ctx.add_event("BLOB_UPDATE", {"id": blob_id, "type": "electricity", "cells": cell_list,
                                           "x": tx, "y": ty},

@@ -14,7 +14,6 @@ from typing import List
 from app.engine.entities.base import chebyshev_distance
 from app.engine.entities.buff_type import buff_type
 from app.engine.entities.buffs import get_buff
-from app.engine.entities.items.consumables import Gold
 from app.engine.entities.player import Player
 from app.engine.game.buff_types.warrior import hold_fast_factor
 from app.engine.game.bleeding import tick_bleeding
@@ -22,10 +21,10 @@ from app.engine.game.conserved_damage import tick_conserved_damage
 from app.engine.game.mob_healing import tick_healing
 from app.engine.game.blobs import tick_blob_areas
 from app.engine.game.deferred_damage import tick_deferred_damage
+from app.engine.game.dot_death import finish_dot_kill
 from app.engine.entities.rings import energy_armor_charge_multiplier
 from app.engine.game.constants import ARMOR_CHARGE_MAX, ARMOR_CHARGE_PER_TURN, TICKS_PER_TURN
 from app.engine.game.locked_floor import regen_on
-from app.engine.systems.loot import roll_drops
 
 _TURN_ACCUM_ATTR = '_turn_accum'
 
@@ -80,8 +79,12 @@ def run_blob_round_upkeep(game, active_ids) -> None:
     active_floors = {fid: game.floors[fid] for fid in active_ids}
     blob_events = tick_blob_areas(active_floors, game.players, game.sim_unit, game.sim_ticks,
                                   game.scaling_depth)
+    kills = []
     for ev in blob_events:
         data = ev.get("data", {})
+        if ev["type"] == "BLOB_KILL":
+            kills.append((data["target"], data["source"]))
+            continue
         if ev["type"] == "DAMAGE" and data.pop("_pylon_energy_hit", False):
             dm_supercharged = data.pop("_dm300_supercharged", False)
             if hasattr(game, "boss_scores") and len(game.boss_scores) > 2:
@@ -91,25 +94,11 @@ def run_blob_round_upkeep(game, active_ids) -> None:
         game.add_event(ev["type"], data,
                        floor_id=ev.get("_floor_id"),
                        source_player_id=ev.get("_source_player_id"))
-    for ev in blob_events:
-        if ev["type"] == "DEATH" and "target" in ev.get("data", {}):
-            target_id = ev["data"]["target"]
-            for fid in active_ids:
-                f = game.floors[fid]
-                mob = f.mobs.get(target_id)
-                if mob is not None and not mob.is_alive:
-                    game.handle_mob_death(mob, f, fid)
-                    drops = roll_drops(mob, game.drop_counters,
-                                       mob.pos.x, mob.pos.y,
-                                       players=list(game._players_on_floor(fid)),
-                                       run_state=game.run_state)
-                    for item in drops:
-                        f.items[item.id] = item
-                    if any(isinstance(d, Gold) for d in drops):
-                        game.add_event("GOLD_DROP",
-                                       {"x": mob.pos.x, "y": mob.pos.y},
-                                       floor_id=fid)
-                    break
+    for target_id, source in kills:
+        for fid in active_ids:
+            if target_id in game.floors[fid].mobs:
+                finish_dot_kill(game, game.floors[fid].mobs[target_id], fid, source, award_exp=True)
+                break
 
 
 def run_hazard_round_upkeep(game, floor_id: int) -> None:

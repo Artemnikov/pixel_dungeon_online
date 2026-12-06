@@ -775,6 +775,11 @@ class LeafBurstData(_EventData):
     y: int
 
 
+class GeyserSplashData(_EventData):
+    x: int
+    y: int
+
+
 class SpellSpriteData(_EventData):
     x: int
     y: int
@@ -1055,6 +1060,7 @@ EVENT_MODELS = {
     "SACRIFICE_FEED": SacrificeFeedData,
     "SACRIFICE_REWARD": SacrificeRewardData,
     "LEAF_BURST": LeafBurstData,
+    "GEYSER_SPLASH": GeyserSplashData,
     "SPELL_SPRITE": SpellSpriteData,
     "EYE_CHARGE": EyeChargeData,
     "EYE_DEATH_RAY": EyeDeathRayData,

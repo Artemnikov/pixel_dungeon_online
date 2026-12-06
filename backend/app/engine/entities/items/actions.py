@@ -54,6 +54,9 @@ def _floor_drop(game, player, item, x: Optional[int] = None, y: Optional[int] = 
     item.pos = Position(x=drop_x, y=drop_y)
     floor = game._get_or_create_floor(player.floor_id)
     floor.items[item.id] = item
+    if floor.grid[drop_y][drop_x] == TileType.WELL:
+        from app.engine.game.well_of_awareness import affect_item
+        affect_item(game, player, floor, player.floor_id, item, drop_x, drop_y)
 
 
 def action_equip(game, player, item, tx=None, ty=None) -> None:
@@ -365,7 +368,8 @@ def _action_throw_potion(game, player, item, tx: int, ty: int) -> None:
     _proc_improvised_projectiles(game, player, single_potion, game._entity_at(floor, player.floor_id, lx, ly, exclude_id=player.id))
     game.on_potion_drunk(player, single_potion, (lx, ly))
     game.identify_kind(single_potion, player)
-    game.trigger_trap_at(floor, lx, ly, player.floor_id)
+    if getattr(single_potion, "effect", "") != "aqua_brew":
+        game.trigger_trap_at(floor, lx, ly, player.floor_id)
 
     handler = _SHATTER_HANDLERS.get(getattr(single_potion, "effect", ""))
     if handler is not None:
@@ -516,18 +520,13 @@ def _shatter_snap_freeze(game, player, item, tx, ty) -> None:
 
 
 def _shatter_aqua(game, player, item, tx, ty) -> None:
+    """`AquaBrew.shatter`: a geyser at the cell, the character on it knocked away from the thrower."""
+    from app.engine.game.geyser import activate_geyser, brew_knock_direction
     floor = game._get_or_create_floor(player.floor_id)
     if not (0 <= tx < floor.width and 0 <= ty < floor.height):
         return
-    for mob in floor.mobs.values():
-        if not mob.is_alive or mob.faction == player.faction:
-            continue
-        if abs(mob.pos.x - tx) <= 2 and abs(mob.pos.y - ty) <= 2:
-            dmg = max(1, round(mob.max_hp * 0.25))
-            mob.take_damage(dmg)
-            game.add_event("DAMAGE", {"target": mob.id, "amount": dmg, "water": True}, floor_id=player.floor_id)
-    game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
-    game.add_event("SPLASH", {"x": tx, "y": ty}, floor_id=player.floor_id)
+    knock = brew_knock_direction(game, floor, player.floor_id, player, (tx, ty))
+    activate_geyser(game, floor, player.floor_id, tx, ty, source_id=player.id, center_knock=knock)
 
 
 def _shatter_caustic(game, player, item, tx, ty) -> None:

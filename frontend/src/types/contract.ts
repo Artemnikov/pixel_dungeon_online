@@ -1274,6 +1274,12 @@ export interface LeafBurstEvent {
   data: { x: number; y: number };
 }
 
+/** Geyser trap or Aqua Brew — a spray of water over the cell. */
+export interface GeyserSplashEvent {
+  type: 'GEYSER_SPLASH';
+  data: { x: number; y: number };
+}
+
 /** Sheep spawned from Stone of Flock at each sheep position. */
 export interface FlockEvent {
   type: 'FLOCK';
@@ -1752,6 +1758,7 @@ export type GameEvent =
   | SacrificeRewardEvent
   | FlameBurstEvent
   | LeafBurstEvent
+  | GeyserSplashEvent
   | FlockEvent
   | WoolBurstEvent
   | BombLitEvent

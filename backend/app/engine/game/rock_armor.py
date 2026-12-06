@@ -1,28 +1,12 @@
 # Copyright (C) 2026 ArtemNikov
 #
 """Port of SPD `WandOfLivingEarth.RockArmor`: armor capped at twice the
-guardian threshold (`8 + 4*wandLevel`); it absorbs half of each hit the hero
-takes until used up."""
-
-from contextlib import contextmanager
+guardian threshold (`8 + 4*wandLevel`); it absorbs half of each attack the
+hero takes (`Hero.defenseProc`, before DR) until used up."""
 
 from app.engine.entities.buffs import add_buff, get_buff, remove_buff
 
 ROCK_ARMOR_DURATION = 1.0e9
-
-
-_ABSORBED_ALREADY = set()
-
-
-@contextmanager
-def absorbed_already(entity):
-    """Damage dealt inside the block was already run through `RockArmor.absorb` by its source."""
-    key = id(entity)
-    _ABSORBED_ALREADY.add(key)
-    try:
-        yield
-    finally:
-        _ABSORBED_ALREADY.discard(key)
 
 
 def armor_to_guardian(wand_level: int) -> int:
@@ -45,7 +29,7 @@ def add_rock_armor(entity, wand_level: int, amount: int) -> int:
 def absorb_rock_armor(entity, damage: int) -> int:
     """`RockArmor.absorb(damage)`: blocks `damage - damage/2`."""
     buff = get_buff(getattr(entity, "buffs", None) or [], "rock_armor")
-    if buff is None or damage <= 0 or id(entity) in _ABSORBED_ALREADY:
+    if buff is None or damage <= 0:
         return damage
     block = damage - damage // 2
     if buff.level <= block:

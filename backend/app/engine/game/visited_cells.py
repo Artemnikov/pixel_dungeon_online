@@ -35,6 +35,10 @@ def mind_vision_cells(game: Any, player: Any, floor: Any) -> Cells:
             for dx in range(-mv_radius, mv_radius + 1):
                 for dy in range(-mv_radius, mv_radius + 1):
                     cells.add((m.pos.x + dx, m.pos.y + dy))
+    if player.has_buff("awareness"):
+        for item in floor.items.values():
+            if item.pos is not None:
+                add_3x3(item.pos.x, item.pos.y)
     ra = player.get_buff("revealed_area")
     if ra is not None and ra.state.depth == floor.floor_id:
         add_3x3(ra.state.x, ra.state.y)

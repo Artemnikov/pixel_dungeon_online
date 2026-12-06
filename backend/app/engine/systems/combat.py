@@ -31,7 +31,8 @@ def _apply_earthroot_armor(defender, amount: int, depth: int) -> int:
     A plant-earthroot buff (stamped with the plant tile in source_id) matches
     SPD Earthroot.Armor.absorb (Earthroot.java:93-101):
     - Detaches if the defender is no longer at the source position.
-    - Dynamically blocks up to (scalingDepth+5)//2 per hit, depleting the pool.
+    - Blocks `min(damage, (scalingDepth+5)//2)` per hit and detaches once the
+      reservoir is spent, even when it held less than that block.
     The Entanglement armour glyph's armor carries no source_id and drains its
     reservoir 1:1 per hit regardless of position.
     Returns the leftover damage."""
@@ -44,14 +45,12 @@ def _apply_earthroot_armor(defender, amount: int, depth: int) -> int:
     if armor is None:
         return amount
     if armor.source_id:
-        max_absorb = max(1, (depth + 5) // 2)
-        blocked = min(max_absorb, armor.level, amount)
+        blocked = min(max(1, (depth + 5) // 2), amount)
     else:
         blocked = min(armor.level, amount)
-    if blocked > 0:
-        armor.level -= blocked
-        if armor.level <= 0:
-            remove_buff(getattr(defender, "buffs", []), "earthroot_armor")
+    armor.level -= blocked
+    if armor.level <= 0:
+        remove_buff(getattr(defender, "buffs", []), "earthroot_armor")
     return amount - blocked
 
 
@@ -278,6 +277,8 @@ def defense_proc_stage(defender: "Entity", attacker: "Entity", dmg: int, floor_m
             return 0
         if ward and (armor is None or not defender.has_buff("magic_immune")):
             dmg -= _holy_ward_block(defender, game)
+        from app.engine.game.rock_armor import absorb_rock_armor
+        dmg = absorb_rock_armor(defender, dmg)
 
     floor_depth = getattr(floor, "floor_id", 1)
     dmg = _apply_earthroot_armor(

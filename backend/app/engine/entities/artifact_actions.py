@@ -12,7 +12,7 @@ import random
 from app.engine.dungeon.constants import TileType
 from app.engine.game.constants import TICKS_PER_TURN as _TICKS_PER_TURN
 from app.engine.game.terrain_primitives import _plant_seed_at
-from app.engine.entities.base import Action, Position, chebyshev_distance as _chebyshev
+from app.engine.entities.base import Action, Position, chebyshev_distance as _chebyshev, normal_int_range
 from app.engine.entities.items.artifacts import AlchemistsToolkit, ChaliceOfBlood, EtherealChains, HolyTome, HornOfPlenty, LloydsBeacon, MasterThievesArmband, SandalsOfNature, SkeletonKey, TalismanOfForesight, TimekeepersHourglass, UnstableSpellbook, gain_artifact_exp as _artifact_gain_exp
 
 
@@ -66,9 +66,7 @@ def _max_prick_dmg(level: int) -> int:
 
 
 def _roll_prick_damage(level: int) -> int:
-    # SPD Random.NormalIntRange — mean-biased (average of two uniforms).
-    lo, hi = _min_prick_dmg(level), _max_prick_dmg(level)
-    return round((random.randint(lo, hi) + random.randint(lo, hi)) / 2)
+    return normal_int_range(_min_prick_dmg(level), _max_prick_dmg(level))
 
 
 def action_prick(game, player, item, tx=None, ty=None) -> None:
@@ -78,7 +76,7 @@ def action_prick(game, player, item, tx=None, ty=None) -> None:
         return
     if player.has_buff("time_stasis"):   # SPD: unavailable while invulnerable
         return
-    from app.engine.game.rock_armor import absorb_rock_armor, absorbed_already
+    from app.engine.game.rock_armor import absorb_rock_armor
     from app.engine.systems.combat import _apply_earthroot_armor
     damage = _roll_prick_damage(item.level)
     damage = _apply_earthroot_armor(player, damage, game.scaling_depth(player.floor_id))
@@ -89,8 +87,7 @@ def action_prick(game, player, item, tx=None, ty=None) -> None:
     damage -= player.dr_roll()  # drRoll
     if damage < 1:
         damage = 1
-    with absorbed_already(player):
-        player.take_damage(damage)
+    player.take_damage(damage)
     game.add_event("CHALICE_PRICK", {
         "player": player.id, "item_id": item.id, "damage": damage,
     }, floor_id=player.floor_id, source_player_id=player.id)

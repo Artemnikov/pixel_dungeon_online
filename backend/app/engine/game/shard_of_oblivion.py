@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Optional
 
-from app.engine.entities.items.equip import Armor, KindOfWeapon, Ring
+from app.engine.entities.items.equip import Armor, EquipableItem, KindOfWeapon, Ring
 from app.engine.entities.trinkets import trinket_level
 from app.engine.entities.wands import Wand
 
@@ -81,15 +81,23 @@ def ready_chosen(hero: Any, item: Any, notify: Notify = None) -> bool:
 
 
 def observe_worn(hero: Any, notify: Notify = None) -> None:
-    """`Belongings.observe()` for a hero carrying the Shard: worn gear is only made ready to identify,
-    an artifact still identifies."""
+    """`Belongings.observe()`: worn gear identifies (with the Shard it is only made ready to identify;
+    an artifact still identifies), and every carried piece of equipment or wand is known for curses."""
     belongings = hero.belongings
+    disabled = passive_id_disabled(hero)
     for item in (belongings.weapon, belongings.secondary_weapon, belongings.armor, belongings.misc, belongings.ring):
-        if item is not None and _is_idable(item):
+        if item is None:
+            continue
+        if disabled and _is_idable(item):
             set_id_ready(item)
+        else:
+            identify(item)
     if belongings.artifact is not None:
         identify(belongings.artifact)
-    if notify is not None:
+    for item in belongings.all_items():
+        if isinstance(item, (EquipableItem, Wand)) and not belongings.is_equipped(item.id):
+            item.cursed_known = True
+    if disabled and notify is not None:
         notify(IDENTIFY_READY_WORN)
 
 

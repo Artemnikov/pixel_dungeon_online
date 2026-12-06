@@ -232,10 +232,8 @@ def _trap_gripping(game, floor, player, floor_id, is_player, patches):
 
 
 def _trap_geyser(game, floor, player, floor_id, is_player, patches):
-    _spawn_trap_electricity(floor, player.pos.x, player.pos.y, 1, 5)
-    game.add_event("PLAY_SOUND", {"sound": "LIGHTNING",
-                                  "x": player.pos.x, "y": player.pos.y},
-                   floor_id=floor_id)
+    from app.engine.game.geyser import activate_geyser
+    activate_geyser(game, floor, floor_id, player.pos.x, player.pos.y, patches=patches)
     return 0, 0
 
 

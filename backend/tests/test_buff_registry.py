@@ -87,11 +87,6 @@ def test_one_state_effect_per_aliased_buff():
 
 def test_mobs_share_the_damage_pipeline():
     _, _, rat = _game_with_rat()
-    rat.add_buff("rock_armor", duration=1e9, level=10)
-    assert rat.take_damage(10) == 5
-    armor = rat.get_buff("rock_armor")
-    assert armor is not None and armor.level == 5
-    rat.remove_buff("rock_armor")
     rat.add_buff("challenge_arena", duration=10.0, level=1)
     assert rat.take_damage(10) == 6
     rat.add_buff("invulnerability", duration=10.0)
