@@ -368,7 +368,7 @@ def _action_throw_potion(game, player, item, tx: int, ty: int) -> None:
     _proc_improvised_projectiles(game, player, single_potion, game._entity_at(floor, player.floor_id, lx, ly, exclude_id=player.id))
     game.on_potion_drunk(player, single_potion, (lx, ly))
     game.identify_kind(single_potion, player)
-    if getattr(single_potion, "effect", "") != "aqua_brew":
+    if getattr(single_potion, "effect", "") not in ("aqua_brew", "storm_clouds"):
         game.trigger_trap_at(floor, lx, ly, player.floor_id)
 
     handler = _SHATTER_HANDLERS.get(getattr(single_potion, "effect", ""))
@@ -529,6 +529,17 @@ def _shatter_aqua(game, player, item, tx, ty) -> None:
     activate_geyser(game, floor, player.floor_id, tx, ty, source_id=player.id, center_knock=knock)
 
 
+def _shatter_storm_clouds(game, player, item, tx, ty) -> None:
+    """`PotionOfStormClouds.shatter`."""
+    from app.engine.game.blobs import seed_storm_clouds
+    floor = game._get_or_create_floor(player.floor_id)
+    if not (0 <= tx < floor.width and 0 <= ty < floor.height):
+        return
+    seed_storm_clouds(floor, (tx, ty))
+    game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
+    game.add_event("PLAY_SOUND", {"sound": "GAS"}, floor_id=player.floor_id)
+
+
 def _shatter_caustic(game, player, item, tx, ty) -> None:
     floor = game._get_or_create_floor(player.floor_id)
     if not (0 <= tx < floor.width and 0 <= ty < floor.height):
@@ -598,11 +609,12 @@ _SHATTER_HANDLERS: Dict[str, Callable] = {
     **{effect: _shatter_liquid_flame for effect in ("liquid_flame", "infernal_brew")},
     **{effect: _shatter_gas for effect in (
         "toxic_gas", "paralytic_gas", "corrosive_gas", "shrouding_fog",
-        "storm_clouds", "blizzard_brew", "shocking_brew", "levitation",
+        "blizzard_brew", "shocking_brew", "levitation",
     )},
     "frost": _shatter_frost,
     "snap_freeze": _shatter_snap_freeze,
     "aqua_brew": _shatter_aqua,
+    "storm_clouds": _shatter_storm_clouds,
     "caustic_brew": _shatter_caustic,
     "unstable_brew": _shatter_unstable,
     "purity": _shatter_purity,

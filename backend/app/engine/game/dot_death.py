@@ -36,9 +36,9 @@ def _dot_killer(game, mob, floor, source_id=None):
     return None
 
 
-def finish_dot_kill(game, mob, floor_id: int, source_id=None, award_exp: bool = False) -> None:
-    """The death of a mob an environmental source killed. `award_exp` also pays the credited hero the mob's
-    exp (`Mob.destroy`), shared with the party as for a melee kill."""
+def finish_dot_kill(game, mob, floor_id: int, source_id=None) -> None:
+    """The death of a mob an environmental source killed. The credited hero, if any, earns its exp
+    (`Mob.destroy`), shared with the party as for a melee kill."""
     floor = game._get_or_create_floor(floor_id)
     if mob.id not in floor.mobs:
         return
@@ -49,7 +49,7 @@ def finish_dot_kill(game, mob, floor_id: int, source_id=None, award_exp: bool = 
     game.add_event("DEATH", {"target": mob.id}, floor_id=floor_id)
     game.handle_mob_death(mob, floor, floor_id)
     killer = _dot_killer(game, mob, floor, source_id)
-    if award_exp and killer is not None:
+    if killer is not None:
         game._award_kill_xp(killer, mob, floor_id)
     drops = roll_drops(mob, game.drop_counters, mob.pos.x, mob.pos.y, players=players, run_state=game.run_state,
                        killer=killer)

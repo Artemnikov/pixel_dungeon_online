@@ -7,7 +7,7 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Entity, is_immune
 from app.engine.game.corrosion import apply_corrosion
 from app.engine.entities.buffs import add_buff
-from app.engine.game.constants import BURNING_DURATION, GAS_TICK_INTERVAL, TICK_DURATION
+from app.engine.game.constants import BURNING_DURATION, GAS_TICK_INTERVAL, STORM_CLOUD_VOLUME, TICK_DURATION
 from app.engine.game.cleric_blobs import evolve_hallowed_ground, evolve_light_wall
 from app.engine.game.floor_state import FloorState
 
@@ -438,6 +438,7 @@ def _fire_turn(
 
 
 _GAS_CARDINALS = [(0, -1), (1, 0), (0, 1), (-1, 0)]
+_STORM_NEIGHBOURS = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
 
 
 def _evolve_gas_blob(
@@ -549,6 +550,9 @@ def _gas_turn(
                     # SPD SmokeScreen: chars inside thick smoke are blinded.
                     add_buff(m.buffs, "blindness", duration=2.0, level=1, stack_mode="extend")
 
+    if btype == "storm_cloud":
+        _storm_cloud_effects(floor, blob, new_cells, depth, events)
+
     if new_cells:
         blob["cells"] = new_cells
         blob["volume"] = new_volume
@@ -557,6 +561,42 @@ def _gas_turn(
     else:
         del floor.blob_areas[blob_id]
         events.append({"type": "BLOB_DEPLETED", "data": {"id": blob_id}})
+
+
+def seed_storm_clouds(floor: FloorState, cell: Tuple[int, int]) -> None:
+    """`PotionOfStormClouds.shatter`: 120 on every open neighbour, the centre taking 120 more per solid one."""
+    solid = floor.flags.solid if floor.flags else None
+    centre = STORM_CLOUD_VOLUME
+    for dx, dy in _STORM_NEIGHBOURS:
+        x, y = cell[0] + dx, cell[1] + dy
+        if not (0 <= x < floor.width and 0 <= y < floor.height) or (solid and solid[y][x]):
+            centre += STORM_CLOUD_VOLUME
+        else:
+            seed_gas(floor, "storm_cloud", (x, y), STORM_CLOUD_VOLUME)
+    seed_gas(floor, "storm_cloud", cell, centre)
+
+
+def _storm_cloud_effects(floor: FloorState, blob: dict, cells: Set[Tuple[int, int]], depth: int,
+                         events: List[dict]) -> None:
+    """`StormCloud.evolve`: every cloud cell turns to water (without pressing it) and loses its fire; a fiery
+    character in it takes toxic-gas damage."""
+    from app.engine.game.geyser import set_cell_to_water
+    from app.engine.game.elemental_blast import _clear_fire
+    patches = []
+    for cx, cy in cells:
+        if set_cell_to_water(floor, cx, cy, True):
+            patches.append({"x": cx, "y": cy, "tile": TileType.FLOOR_WATER})
+        _clear_fire(floor, (cx, cy))
+        for m in list(floor.mobs.values()):
+            if m.is_alive and (m.pos.x, m.pos.y) == (cx, cy) and "FIERY" in (getattr(m, "properties", None) or ()) \
+                    and not is_immune(m, "storm_cloud"):
+                taken = m.take_damage(1 + depth // 5)
+                events.append({"type": "DAMAGE", "data": {"target": m.id, "amount": taken}})
+                if not m.is_alive:
+                    events.append(_blob_kill(None, m, blob))
+    if patches:
+        floor.rebuild_flags()
+        events.append({"type": "MAP_PATCH", "data": {"tiles": patches}})
 
 
 def tick_blob_areas(
@@ -635,7 +675,7 @@ def tick_blob_areas(
                 _evolve_pylon_energy_blob(floor, blob_id, blob, players, events, ticks)
 
             elif btype in ("toxic_gas", "paralytic_gas", "corrosive_gas",
-                           "confusion_gas", "shrouding_fog"):
+                           "confusion_gas", "shrouding_fog", "storm_cloud"):
                 _evolve_gas_blob(floor, blob_id, blob, players, events, ticks, depth_of)
 
             elif btype in ("tengu_fire", "tengu_shocker"):

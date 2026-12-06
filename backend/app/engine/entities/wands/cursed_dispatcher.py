@@ -180,10 +180,12 @@ def _lightning_bolt(g, p, item, tx, ty, f, pos):
     _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _geyser(g, p, item, tx, ty, f, pos):
-    t = _target(f, tx, ty)
-    if t: t.take_damage(R.randint(5, 15))
-    _e(g, f, "PLAY_SOUND", {"sound": "BLAST"})
-    _try_wand_proc(g, p, item, _target(f, tx, ty))
+    from app.engine.game.geyser import activate_geyser
+    from app.engine.systems.spd_ballistica import MAGIC_BOLT, Ballistica, char_lookup
+    bolt = Ballistica((p.pos.x, p.pos.y), (tx, ty), MAGIC_BOLT, f, char_lookup(g, f, f.floor_id))
+    cx, cy = bolt.collision_pos
+    _try_wand_proc(g, p, item, _target(f, cx, cy))
+    activate_geyser(g, f, f.floor_id, cx, cy, source_id=p.id)
 
 def _summon_sheep(g, p, item, tx, ty, f, pos):
     from app.engine.entities.player import Mob as MobEntity

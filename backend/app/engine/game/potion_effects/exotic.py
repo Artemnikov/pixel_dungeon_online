@@ -8,6 +8,7 @@ import math
 
 from app.engine.entities.base import consume_backpack_item as _consume_item
 from app.engine.game.potion_effects.base import PotionEffect, register
+from app.engine.game.blobs import seed_storm_clouds
 from app.engine.game.terrain_primitives import _create_gas
 
 
@@ -151,7 +152,7 @@ class StormClouds(PotionEffect):
 
     def apply(self, game, player, item, tx, ty):
         floor = game._get_or_create_floor(player.floor_id)
-        _create_gas(floor, (player.pos.x, player.pos.y), 6 + player.floor_id // 2, "storm_cloud")
+        seed_storm_clouds(floor, (player.pos.x, player.pos.y))
         game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 
 

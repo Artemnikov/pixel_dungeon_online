@@ -8,8 +8,7 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.items.potions import ELIXIR_BREW_KINDS
 from app.engine.entities.scroll_predicates import is_unidentified_target
 from app.engine.game.constants import AWARENESS_DURATION
-from app.engine.entities.wands import Wand
-from app.engine.game.shard_of_oblivion import observe_worn, ready_chosen
+from app.engine.game.shard_of_oblivion import observe_worn
 
 _NEIGHBOURS8 = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
 
@@ -65,10 +64,8 @@ def affect_item(game, hero, floor, floor_id: int, item, x: int, y: int) -> bool:
             nx, ny = random.choice(cells)
             item.pos = Position(x=nx, y=ny)
         return False
-    if not ready_chosen(hero, item, _notifier(game, hero)):
-        game.identify_kind(item, hero)
-        if isinstance(item, Wand):
-            item.identify()
+    from app.engine.entities.scroll_actions import _apply_identify
+    _apply_identify(game, hero, item)
     game.emit_drink(hero, "well_of_awareness")
     game._spend_well(floor, floor_id, well, x, y)
     return True

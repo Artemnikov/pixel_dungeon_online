@@ -2,7 +2,7 @@ import { TILE_SIZE } from '../../constants';
 import { spawnFlame, spawnSacrificeFlame } from './flameParticle';
 import { spawnSmoke } from './smokeParticle';
 import { spawnSparkMoving, spawnSparkAttracting } from './sparkParticle';
-import { spawnToxicGas, spawnParalyticGas, spawnCorrosiveGas, spawnConfusionGas } from './gasParticle';
+import { spawnToxicGas, spawnParalyticGas, spawnCorrosiveGas, spawnConfusionGas, spawnStormCloud } from './gasParticle';
 import { setLightMode } from './blending';
 
 const BLOB_COLORS = {
@@ -12,6 +12,7 @@ const BLOB_COLORS = {
   paralytic_gas: { fill: '#9900CC', alpha: 0.12 },
   corrosive_gas: { fill: '#88CC00', alpha: 0.12 },
   confusion_gas: { fill: '#CC6600', alpha: 0.10 },
+  storm_cloud: { fill: '#5588AA', alpha: 0.12 },
   tengu_shocker: { fill: '#4488FF', alpha: 0.25, edge: '#88CCFF' },
 };
 
@@ -32,6 +33,7 @@ const GAS_TYPES = {
   paralytic_gas: spawnParalyticGas,
   corrosive_gas: spawnCorrosiveGas,
   confusion_gas: spawnConfusionGas,
+  storm_cloud: spawnStormCloud,
 };
 const GAS_EMIT_RATE = 80;
 

@@ -84,7 +84,7 @@ def _scalds(game, floor_id: int, ch, factor: float) -> None:
 
 def _settle(game, floor, floor_id: int, ch, source_id: Optional[str]) -> None:
     if not ch.is_alive and not isinstance(ch, Player) and ch.id in floor.mobs:
-        finish_dot_kill(game, ch, floor_id, source_id, award_exp=True)
+        finish_dot_kill(game, ch, floor_id, source_id)
 
 
 def _knock_center(game, floor, floor_id: int, x: int, y: int, ch, knock_to: Optional[Tuple[int, int]],

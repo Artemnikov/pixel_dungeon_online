@@ -201,6 +201,7 @@ LOCKED_FLOOR_DURATION_STRONG = 20.0
 BLINDNESS_DURATION = 10.0        # Blindness.DURATION
 CRIPPLE_DURATION = 10.0          # Cripple.DURATION
 AWARENESS_DURATION = 2.0         # Awareness.DURATION
+STORM_CLOUD_VOLUME = 120        # PotionOfStormClouds.shatter: Blob.seed volume per cell
 GEYSER_WATER_RADIUS = 2          # GeyserTrap: distance-map limit of the flooding
 GEYSER_KNOCKBACK_POWER = 2       # GeyserTrap: throwChar power
 GEYSER_FIERY_DAMAGE_FACTOR = 0.67  # GeyserTrap: bomb damage `dmg *= 0.67f` to fiery neighbours

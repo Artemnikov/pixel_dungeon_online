@@ -97,7 +97,7 @@ def run_blob_round_upkeep(game, active_ids) -> None:
     for target_id, source in kills:
         for fid in active_ids:
             if target_id in game.floors[fid].mobs:
-                finish_dot_kill(game, game.floors[fid].mobs[target_id], fid, source, award_exp=True)
+                finish_dot_kill(game, game.floors[fid].mobs[target_id], fid, source)
                 break
 
 

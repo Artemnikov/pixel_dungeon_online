@@ -429,6 +429,8 @@ def _apply_identify(game, player, target_item) -> None:
     if not ready_chosen(player, target_item, lambda text: game.add_event(
             "MESSAGE", {"text": text, "color": "positive"}, player_id=player.id)):
         game.identify_kind(target_item, player)
+        if isinstance(target_item, Wand):
+            target_item.identify()
 
 
 def _replace_in_bag(bag, old_id, new_item) -> bool:
