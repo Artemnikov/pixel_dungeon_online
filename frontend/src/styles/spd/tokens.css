@@ -1,0 +1,53 @@
+@font-face {
+  font-family: "SPD Pixel";
+  src: url("../../assets/fonts/pixel_font.ttf") format("truetype");
+  font-display: block;
+}
+
+:root {
+  --z: 2;
+
+  --spd-title: #FFFF44;
+  --spd-white: #FFFFFF;
+  --spd-positive: #00FF00;
+  --spd-negative: #FF0000;
+  --spd-warning: #FF8800;
+  --spd-neutral: #FFFF00;
+  --spd-upgraded: #44FF44;
+  --spd-degraded: #FF4444;
+  --spd-enhanced: #3399FF;
+  --spd-mastered: #FFFF44;
+  --spd-curse-infused: #8800FF;
+  --spd-faded: #999999;
+  --spd-energy: #44CCFF;
+  --spd-hud-text: #CACFC2;
+  --spd-xp-text: #FFFFAA;
+  --spd-divider: #222222;
+  --spd-scroll-thumb: #7B8073;
+  --spd-tag-danger: #C03838;
+  --spd-tag-resume: #A3A695;
+  --spd-tag-loot: #185898;
+  --spd-shpx: #33BB33;
+
+  --spd-slot: rgba(83, 86, 77, 0.6);
+  --spd-slot-equipped: rgba(145, 147, 140, 0.6);
+  --spd-slot-cursed: rgba(160, 48, 39, 0.6);
+  --spd-slot-cursed-equipped: rgba(222, 109, 102, 0.6);
+  --spd-slot-unidentified-known: rgba(58, 86, 154, 0.6);
+  --spd-slot-unidentified-known-equipped: rgba(120, 147, 216, 0.6);
+  --spd-slot-unidentified: rgba(172, 86, 166, 0.6);
+  --spd-slot-unidentified-equipped: rgba(234, 147, 229, 0.6);
+  --spd-tab-inactive: rgba(66, 68, 61, 0.6);
+  --spd-font-unit: 1;
+}
+
+:root,
+.spd-zoom {
+  --spd-px: calc(var(--z) * 1px);
+  --spd-text-body: calc(6 * var(--spd-font-unit) * var(--z) * 1px);
+  --spd-text-toast: calc(8 * var(--spd-font-unit) * var(--z) * 1px);
+  --spd-text-title: calc(9 * var(--spd-font-unit) * var(--z) * 1px);
+  --spd-lh-body: calc(5 * var(--z) * 1px);
+  --spd-lh-toast: calc(6 * var(--z) * 1px);
+  --spd-lh-title: calc(7 * var(--z) * 1px);
+}

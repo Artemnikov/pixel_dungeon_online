@@ -3,13 +3,18 @@
   position: fixed;
   z-index: 900;
   pointer-events: none;
-  background: rgba(0, 0, 0, 0.85);
-  border: 1px solid #6a6a6a;
-  border-radius: 3px;
-  padding: 3px 7px;
-  color: #ffffff;
-  font: 11px monospace;
-  line-height: 1.25;
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: calc(4 * var(--spd-px));
+  border-image: url("../assets/pixel-dungeon/interfaces/chrome/toast_tr.png") 4 fill / calc(4 * var(--spd-px)) stretch;
+  border-radius: 0;
+  image-rendering: pixelated;
+  padding: var(--spd-px) calc(2 * var(--spd-px));
+  color: var(--spd-white);
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-toast);
+  line-height: var(--spd-lh-toast);
+  -webkit-font-smoothing: none;
   white-space: nowrap;
   text-align: center;
 }
@@ -18,8 +23,8 @@
 }
 .inspect-popup-sub {
   display: inline;
-  color: #aab;
-  margin-left: 6px;
+  color: var(--spd-hud-text);
+  margin-left: calc(3 * var(--spd-px));
 }
 .inspect-popup-stack .inspect-popup-name,
 .inspect-popup-stack .inspect-popup-sub {
