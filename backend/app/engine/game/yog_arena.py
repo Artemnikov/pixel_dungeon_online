@@ -85,7 +85,7 @@ def _hold_at_entrance(player, floor: FloorState) -> None:
     ex, ey = _entrance(floor)
     player.pos = Position(x=ex, y=ey - 1)
     player.movement.stop()
-    player.movement.path_queue.clear()
+    player.movement.clear_hero_action()
 
 
 def seal(game, floor: FloorState, floor_id: int) -> None:

@@ -5,7 +5,10 @@ import type { GameMode } from '../types/contract';
 export interface TapAction {
   type: string;
   direction?: string;
-  steps?: number[][];
+  x?: number;
+  y?: number;
+  npc_id?: string;
+  ally_id?: string;
 }
 
 /**
@@ -24,21 +27,15 @@ export function isTurnRoom(gameModeRef?: Ref<GameMode> | null): boolean {
  * occupied tile that resolves as the attack. `WAIT` and `NPC_INTERACT` are
  * single messages a turn room understands, so they pass through unchanged.
  *
- * A far tap sends the BFS path from `resolveTapAction`, which the server keeps
- * and drains one tile per turn -- a second click retargets it, and any other
- * action cancels it. An empty path is not a turn: the click found no route, so
- * nothing is spent.
+ * A far tap sends the tapped cell as `TAP_CELL`; the server plans the walk (or
+ * the NPC / attack / alchemy interaction) and takes it one turn at a time.
  */
 export function sendTurnRoomTap(socket: WebSocket, action: TapAction): void {
   if (action.type === 'MOVE' && action.direction) {
     socket.send(JSON.stringify({ type: 'MOVE', direction: action.direction }));
     return;
   }
-  if (action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT') {
+  if (action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT' || action.type === 'TAP_CELL') {
     socket.send(JSON.stringify(action));
-    return;
-  }
-  if (action.type === 'PATH_STEPS' && action.steps && action.steps.length > 0) {
-    socket.send(JSON.stringify({ type: 'PATH_STEPS', steps: action.steps }));
   }
 }

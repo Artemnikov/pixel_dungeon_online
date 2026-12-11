@@ -826,3 +826,21 @@ test('DefaultEventDispatcher: DK Warlock ranged zap and Larva attack/blood/death
   assert.ok(particlesRef.current.every(p => p.color === '#bbcc66'), 'Larva death splash uses #bbcc66');
   assert.ok(dyingMobsRef.current.larva, 'Larva recorded in dyingMobsRef');
 });
+
+test('DefaultEventDispatcher: OPEN_ALCHEMY opens the alchemy window only for the local player', () => {
+  const dispatcher = createDefaultEventDispatcher();
+  let opened = 0;
+  const ctx = {
+    myPlayerId: 'hero',
+    world: {},
+    entities: {},
+    effects: {},
+    ui: { openAlchemy: () => { opened += 1; } },
+    audio: { play: () => {} },
+  };
+
+  dispatcher.dispatch({ type: 'OPEN_ALCHEMY', data: { player: 'other' } }, ctx);
+  assert.equal(opened, 0);
+  dispatcher.dispatch({ type: 'OPEN_ALCHEMY', data: { player: 'hero' } }, ctx);
+  assert.equal(opened, 1);
+});

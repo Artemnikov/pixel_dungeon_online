@@ -20,7 +20,7 @@ import ActionIndicator from './ui/ActionIndicator';
 import ClericQuickSpellTag from './ui/ClericQuickSpellTag';
 import ResumeIndicator from './ui/ResumeIndicator';
 import TurnIndicator from './ui/TurnIndicator';
-import { canActNow } from './net/services/TurnStateSync';
+import { canActNow, isAwaitingMyInput } from './net/services/TurnStateSync';
 import DangerIndicator from './ui/DangerIndicator';
 import LootIndicator from './ui/LootIndicator';
 import StatusPane from './ui/StatusPane';
@@ -249,6 +249,8 @@ function App() {
     sendSelectScrollTarget, sendStoneTarget, effects,
   } = game;
 
+  const showYourTurn = gameDesktop && isAwaitingMyInput(turnState, myPlayerId);
+
   const { handleCanvasClick, mouseCursorVal, controllerCursorVal } = input;
 
   const {
@@ -469,7 +471,7 @@ function App() {
           />
         )}
 
-        <GameLog send={send} />
+        <GameLog send={send} yourTurn={showYourTurn} />
         <ToastOverlay />
 
         {showBossSlainBanner && bossSlainData && (

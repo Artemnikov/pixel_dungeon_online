@@ -92,4 +92,4 @@ def interrupt(game, player) -> None:
             return
     movement = getattr(player, "movement", None)
     if movement is not None:
-        movement.path_queue.clear()
+        movement.clear_hero_action()

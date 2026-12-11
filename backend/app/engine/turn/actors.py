@@ -1,5 +1,5 @@
 import itertools
-from typing import TYPE_CHECKING, FrozenSet, Optional, Tuple
+from typing import TYPE_CHECKING, FrozenSet, Optional
 
 from app.engine.game.constants import HERO_PRIO, MOB_PRIO, TIME_TO_WAIT
 from app.engine.turn.mob_actors import create_mob_actor
@@ -38,25 +38,25 @@ class PlayerActor(ActorRef):
         # SPD `Hero.spend` accumulator for the action in progress; None when
         # the action did not spend, so its listed cost applies.
         self.spent: Optional[float] = None
-        # Floor the queued path was computed on. A walk that outlives a change
-        # of floor is stale deltas, not a route, so it is dropped rather than
-        # replayed against the new layout.
+        # Floor the stored intent was made on. An intent that outlives a change
+        # of floor points at cells of another layout, so it is dropped rather
+        # than carried out against the new one.
         self.walk_floor_id: Optional[int] = None
         # SPD's `Hero.visibleEnemies`: what the hero could see last time this
         # was refreshed, so a walk can tell a new arrival from a mob that was
         # always in view. See `turn/walk.py`.
-        self.visible_enemies: FrozenSet[Tuple[int, int]] = frozenset()
+        self.visible_enemies: FrozenSet[str] = frozenset()
 
     def is_auto_walking(self) -> bool:
-        # Deliberately not a floor check: a path planned on another floor is
-        # stale, and `_player_walk_turn` is what notices and drops it. Testing
-        # the floor here would let the hero fall back to waiting for input and
-        # leave the stale queue in place forever.
-        return self.walk_floor_id is not None and self.player.movement.has_path()
+        # Deliberately not a floor check: an intent made on another floor is
+        # stale, and `_player_hero_action_turn` is what notices and drops it.
+        # Testing the floor here would let the hero fall back to waiting for
+        # input and leave the stale intent in place forever.
+        return self.walk_floor_id is not None and self.player.movement.has_hero_action()
 
     def clear_walk(self) -> None:
         self.walk_floor_id = None
-        self.player.movement.path_queue.clear()
+        self.player.movement.clear_hero_action()
 
     def requires_input(self) -> bool:
         return (
@@ -77,7 +77,7 @@ class PlayerActor(ActorRef):
                 self.pending_action = None
                 cost = action.execute(game, self.player)
             elif self.is_auto_walking():
-                cost = game._player_walk_turn(self)
+                cost = game._player_hero_action_turn(self)
             else:
                 cost = TIME_TO_WAIT
             return self.spent if self.spent is not None else cost

@@ -19,7 +19,7 @@ Differences from the real-time path:
 * Mob AI is driven per dungeon turn in `_mob_take_turn`.
 * World upkeep runs per whole SPD time unit in `turn/world.py`.
 * Continuous held-key movement is dropped; discrete actions are processed.
-* A far tap is a path request: `path_queue` is drained one tile per step.
+* A far tap stores a hero action that is carried out one step per hero turn.
 """
 
 import math
@@ -40,10 +40,11 @@ from app.engine.game.constants import (
     TURN_ORDER_PREVIEW,
 )
 from app.engine.manager import GameInstance
-from app.engine.turn.actions import _move_cost, build_turn_action
+from app.engine.game.hero_action import HeroActionResult, hero_action_step
+from app.engine.turn.actions import build_turn_action, hero_action_time
 from app.engine.turn.actors import MobActor, PlayerActor
 from app.engine.turn.scheduler import TurnScheduler
-from app.engine.turn.walk import refresh_visible_enemies, walk_interrupted
+from app.engine.turn.walk import walk_interrupted
 from app.engine.turn.world import pending_upkeep_units, run_turn_upkeep
 
 
@@ -323,37 +324,20 @@ class TurnBasedGameInstance(GameInstance):
 
     # --- hero walking -------------------------------------------------------
 
-    def _player_walk_turn(self, actor: PlayerActor) -> float:
+    def _player_hero_action_turn(self, actor: PlayerActor) -> float:
         player = actor.player
         if actor.walk_floor_id != player.floor_id or walk_interrupted(self, actor):
             actor.clear_walk()
             return TIME_TO_WAIT
 
-        floor = self._get_or_create_floor(player.floor_id)
-        if floor is None or not player.movement.has_path():
-            actor.clear_walk()
-            return TIME_TO_WAIT
-
-        dx, dy = player.movement.path_queue[0]
-        nx, ny = player.pos.x + dx, player.pos.y + dy
-        if any(
-            mob.is_alive and mob.pos.x == nx and mob.pos.y == ny
-            for mob in floor.mobs.values()
-        ):
-            actor.clear_walk()
-            return TIME_TO_WAIT
-
-        player.movement.path_queue.popleft()
-        pre_x, pre_y = player.pos.x, player.pos.y
-        self.step_player_move(player.id, dx, dy)
-        if (player.pos.x, player.pos.y) == (pre_x, pre_y):
+        result = hero_action_step(self, player)
+        if not player.movement.has_hero_action():
             actor.walk_floor_id = None
-            return TIME_TO_WAIT
-        if player.floor_id != actor.walk_floor_id:
+        if result in (HeroActionResult.BLOCKED, HeroActionResult.REJECTED,
+                      HeroActionResult.CANCELLED, HeroActionResult.WAITING):
             actor.clear_walk()
-        else:
-            actor.walk_floor_id = None if not player.movement.has_path() else actor.walk_floor_id
-        return _move_cost(self, player)
+            return TIME_TO_WAIT
+        return hero_action_time(self, player, result)
 
     # --- actor registry ----------------------------------------------------
 
@@ -365,7 +349,7 @@ class TurnBasedGameInstance(GameInstance):
                 del self._player_actors[pid]
         for pid, player in live_players.items():
             if pid not in self._player_actors:
-                player.movement.path_queue.clear()
+                player.movement.clear_hero_action()
                 actor = PlayerActor(player)
                 actor.scheduled_time = self.scheduler.now
                 self._player_actors[pid] = actor
@@ -450,7 +434,7 @@ class TurnBasedGameInstance(GameInstance):
             self._broadcast_dirty = True
             return False
 
-        if action.label != "PATH_STEPS":
+        if action.label != "TAP_CELL":
             actor.clear_walk()
 
         actor.pending_action = action

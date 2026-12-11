@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.3] - 2026-12-11
+
+### Added
+- **Your Turn Badge**: In turn-based rooms a "Your turn" badge now appears above the chat on desktop. It is shown only when the server is waiting for your input.
+
+### Fixed
+- **Tap Actions**: Tapping a far cell now does the SPD hero action on arrival: walk there and talk to an NPC, attack a hostile once, swap or warp with an ally, or open the alchemy pot window. The hero re-paths every step toward the target.
+- **Turn-Based Walk**: In turn-based rooms a visible hostile moving no longer cancels your walk or chase.
+
+### Internal
+- The client now sends `TAP_CELL {x, y}` instead of a client-computed `PATH_STEPS`; the server resolves the intent in `game/hero_action.py` (SPD `Hero.handle` / `getCloser` / `act`) and sends a new `OPEN_ALCHEMY` event.
+- Client BFS pathfinding and `MovementPredictor` removed; turn walk interrupts are keyed on mob ids.
+
 ## [1.6.2] - 2026-12-11
 
 ### Fixed

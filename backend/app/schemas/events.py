@@ -327,6 +327,10 @@ class ShopOpenData(_EventData):
     gold: int
 
 
+class OpenAlchemyData(_EventData):
+    player: str
+
+
 class ShopBuyData(_EventData):
     player: str
     item: str
@@ -970,6 +974,7 @@ EVENT_MODELS = {
     "GOLD_DROP": GoldDropData,
     "PICKUP_KEY": PickupKeyData,
     "SHOP_OPEN": ShopOpenData,
+    "OPEN_ALCHEMY": OpenAlchemyData,
     "SHOP_BUY": ShopBuyData,
     "SHOP_SELL": ShopSellData,
     "STAIRS_DOWN": StairsDownData,

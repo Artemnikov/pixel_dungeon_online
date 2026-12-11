@@ -104,7 +104,7 @@ def _teleport_players_to_arena(game, floor: FloorState, floor_id: int, players: 
             from_x, from_y = player.pos.x, player.pos.y
             player.pos.x, player.pos.y = nx, ny
             player.movement.stop()
-            player.movement.path_queue.clear()
+            player.movement.clear_hero_action()
             taken.add((nx, ny))
             if (from_x, from_y) != (nx, ny):
                 game.add_event(
@@ -320,7 +320,7 @@ def _dwarf_king_maybe_seal_arena(game, player: Player, floor: FloorState, floor_
             # and pull this player just back to door threshold
             player.pos = Position(x=BOTTOM_DOOR_POS[0], y=BOTTOM_DOOR_POS[1] + 1)
             player.movement.stop()
-            player.movement.path_queue.clear()
+            player.movement.clear_hero_action()
             _start_dwarf_king_party_prompt(game, player, floor)
             return
 

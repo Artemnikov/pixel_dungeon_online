@@ -48,9 +48,10 @@ class MoveStop(_ClientMessageBase):
     last_seq: Optional[int] = None
 
 
-class PathSteps(_ClientMessageBase):
-    type: Literal["PATH_STEPS"]
-    steps: List[List[int]]
+class TapCell(_ClientMessageBase):
+    type: Literal["TAP_CELL"]
+    x: int
+    y: int
 
 
 class SendChat(_ClientMessageBase):
@@ -479,7 +480,7 @@ ClientMessage = Annotated[
         MoveIntent,
         MoveStep,
         MoveStop,
-        PathSteps,
+        TapCell,
         SendChat,
         ExecuteItemAction,
         SetQuickslot,

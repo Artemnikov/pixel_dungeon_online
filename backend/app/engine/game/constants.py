@@ -935,6 +935,9 @@ FEINT_VULNERABLE_PER_POINT = 2.0
 # Mob.getCloser: a hunting mob takes the shortest route through other characters when going around them costs more than this multiple.
 ALLY_HUNTING_DETOUR_FACTOR = 2
 
+# Hero.getCloser: a re-planned route more than this multiple of the cached remaining route is treated as no route.
+HERO_PATH_DETOUR_FACTOR = 2
+
 # RingOfWealth.genConsumableDrop tier thresholds: a roll under LOW - 0.04 * level is a low-value drop, under
 # MID - 0.02 * level a mid-value one, and anything above a high-value one.
 WEALTH_DROP_CHANCE_BASE = 1.2

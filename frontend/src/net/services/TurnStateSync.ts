@@ -49,3 +49,12 @@ export function canActNow(gameMode: GameMode, turn: TurnState | null): boolean {
   if (gameMode !== GAME_MODE_TURNBASED) return true;
   return turn?.is_my_turn === true;
 }
+
+export function isAwaitingMyInput(
+  turn: TurnState | null | undefined,
+  myPlayerId: string | null | undefined,
+): boolean {
+  if (!turn || !myPlayerId || !turn.order) return false;
+  const mine = turn.order.find((e) => e.kind === 'player' && e.id === myPlayerId);
+  return mine?.needs_input === true;
+}

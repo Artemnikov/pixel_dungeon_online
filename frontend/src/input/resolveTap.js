@@ -1,9 +1,8 @@
 import { getTileDescriptor } from '../constants.js';
-import { bfsPath } from '../pathfinding/bfs';
 
-export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid, playerFaction, talentLevels, flying }) {
+export function resolveTapAction({ tileX, tileY, playerTile, mobs, grid, playerFaction, talentLevels }) {
   if (!playerTile) {
-    return { type: 'PATH_STEPS', steps: [] };
+    return { type: 'TAP_CELL', x: tileX, y: tileY };
   }
 
   const px = Math.round(playerTile.x);
@@ -56,32 +55,5 @@ export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid
     return { type: 'MOVE', direction };
   }
 
-  if (grid && grid.length > 0) {
-    const height = grid.length;
-    const width = grid[0].length;
-
-    let hostileMobs;
-    if (playerFaction) {
-      hostileMobs = new Set();
-      if (mobs) {
-        for (const m of Object.values(mobs)) {
-          if (m.is_alive !== false && (m.faction || 'dungeon') !== playerFaction) {
-            hostileMobs.add(`${Math.round(m.pos.x)},${Math.round(m.pos.y)}`);
-          }
-        }
-      }
-      if (players) {
-        for (const p of Object.values(players)) {
-          if (p.is_alive !== false && !p.is_downed && !p.is_afk && (p.faction || 'player') !== playerFaction) {
-            hostileMobs.add(`${Math.round(p.pos.x)},${Math.round(p.pos.y)}`);
-          }
-        }
-      }
-    }
-
-    const steps = bfsPath(grid, width, height, px, py, tileX, tileY, { hostileMobs, flying });
-    return { type: 'PATH_STEPS', steps };
-  }
-
-  return { type: 'PATH_STEPS', steps: [] };
+  return { type: 'TAP_CELL', x: tileX, y: tileY };
 }

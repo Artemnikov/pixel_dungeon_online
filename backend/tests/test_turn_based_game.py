@@ -237,7 +237,7 @@ def test_one_player_autowalks_while_another_moves_manually(turn_game):
     _pump(turn_game)
 
     # p1 starts a 2-step auto-walk
-    assert _walk(turn_game, p1, [(1, 0), (1, 0)]) is True
+    assert _tap(turn_game, p1, 7, 5) is True
     # p2 makes a single step
     assert turn_game.submit_turn_action(p2.id, msg.Move(type="MOVE", direction=Direction.UP)) is True
 
@@ -255,7 +255,7 @@ def test_one_player_autowalks_while_another_moves_manually(turn_game):
     assert (p1.pos.x, p1.pos.y) == (7, 5)
     assert (p2.pos.x, p2.pos.y) == (7, 7)
     assert turn_game.scheduler.now == pytest.approx(2.0)
-    assert p1.movement.has_path() is False
+    assert p1.movement.has_hero_action() is False
 
 
 # --- action costs ---------------------------------------------------------
@@ -452,8 +452,8 @@ def test_every_client_message_type_is_accounted_for():
     models = [a for a in inner if isinstance(a, type) and issubclass(a, BaseModel)]
     types = {_msg_type(m) for m in models}
 
-    # PATH_STEPS is absent on purpose: it is not plumbing but the far-tap
-    # request, and a turn room drains it one tile per turn.
+    # TAP_CELL is absent on purpose: it is not plumbing but the far-tap
+    # request, and a turn room carries it out one step per turn.
     deliberately_dropped = {"MOVE_INTENT", "MOVE_STEP", "MOVE_STOP"}
 
     assert types - set(_BUILDERS) == deliberately_dropped
@@ -1021,17 +1021,15 @@ async def test_dispatcher_keeps_using_handlers_in_realtime_rooms(open_game_facto
 # --- tap to travel --------------------------------------------------------
 
 
-def _walk(turn_game, hero, steps):
-    return turn_game.submit_turn_action(
-        hero.id, msg.PathSteps(type="PATH_STEPS", steps=[list(s) for s in steps])
-    )
+def _tap(turn_game, hero, x, y):
+    return turn_game.submit_turn_action(hero.id, msg.TapCell(type="TAP_CELL", x=x, y=y))
 
 
 def test_far_tap_walks_one_tile_then_keeps_walking(turn_game):
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
 
-    assert _walk(turn_game, hero, [(0, 1), (0, 1), (1, 0)]) is True
+    assert _tap(turn_game, hero, 5, 8) is True
     # One tap is one turn: a single tile, charged as a move.
     _pump(turn_game, ticks=1)
     assert (hero.pos.x, hero.pos.y) == (5, 6)
@@ -1040,11 +1038,11 @@ def test_far_tap_walks_one_tile_then_keeps_walking(turn_game):
     _pump(turn_game, ticks=1)
     assert (hero.pos.x, hero.pos.y) == (5, 7)
     _pump(turn_game, ticks=1)
-    assert (hero.pos.x, hero.pos.y) == (6, 7)
+    assert (hero.pos.x, hero.pos.y) == (5, 8)
     assert turn_game.scheduler.now == pytest.approx(3 * TIME_TO_MOVE_BASE)
 
     # Arrival hands the turn back to the player.
-    assert hero.movement.has_path() is False
+    assert hero.movement.has_hero_action() is False
     assert turn_game.turn_state_for(hero.id)["is_my_turn"] is True
     assert turn_game.turn_state_for(hero.id)["order"][0]["needs_input"] is True
 
@@ -1053,11 +1051,11 @@ def test_turn_based_walk_is_paced_by_step_duration(turn_game):
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
 
-    assert _walk(turn_game, hero, [(0, 1), (0, 1)]) is True
+    assert _tap(turn_game, hero, 5, 7) is True
     # First step executes immediately on the submitted action
     turn_game.update_tick(TICK)
     assert (hero.pos.x, hero.pos.y) == (5, 6)
-    assert hero.movement.has_path() is True
+    assert hero.movement.has_hero_action() is True
     assert hero.movement._cooldown_until > time.time()
 
     # Second step does NOT execute while on cooldown
@@ -1068,68 +1066,58 @@ def test_turn_based_walk_is_paced_by_step_duration(turn_game):
     hero.movement._cooldown_until = 0.0
     turn_game.update_tick(TICK)
     assert (hero.pos.x, hero.pos.y) == (5, 7)
-    assert hero.movement.has_path() is False
+    assert hero.movement.has_hero_action() is False
 
 
-def test_far_tap_costs_one_move_regardless_of_path_length(turn_game):
+def test_far_tap_costs_one_move_regardless_of_distance(turn_game):
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
 
-    action = build_turn_action(
-        turn_game, hero, msg.PathSteps(type="PATH_STEPS", steps=[[0, 1], [0, 1], [0, 1]])
-    )
+    action = build_turn_action(turn_game, hero, msg.TapCell(type="TAP_CELL", x=5, y=9))
     assert action is not None
     assert action.cost == pytest.approx(TIME_TO_MOVE_BASE)
+    assert action.label == "TAP_CELL"
 
 
-def test_far_tap_with_no_route_spends_no_turn(turn_game):
+def test_tap_on_own_cell_or_off_the_map_spends_no_turn(turn_game):
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
 
-    assert build_turn_action(turn_game, hero, msg.PathSteps(type="PATH_STEPS", steps=[])) is None
-    assert _walk(turn_game, hero, []) is False
+    for x, y in ((5, 5), (-1, 5), (5, 99)):
+        assert build_turn_action(turn_game, hero, msg.TapCell(type="TAP_CELL", x=x, y=y)) is None
+        assert _tap(turn_game, hero, x, y) is False
     _pump(turn_game)
     assert (hero.pos.x, hero.pos.y) == (5, 5)
     assert turn_game.scheduler.now == 0.0
     assert turn_game.turn_state_for(hero.id)["is_my_turn"] is True
 
 
-def test_walk_drops_deltas_that_are_not_one_tile(turn_game):
-    """A delta larger than a tile is the one input that could skip a wall."""
+def test_tap_on_a_wall_spends_no_turn(turn_game):
     hero = _add_hero(turn_game, 5, 5)
-    _wall_at(turn_game, 6, 5)
+    _wall_at(turn_game, 8, 5)
     _pump(turn_game)
 
-    # The long delta is discarded, the unit one below still walks.
-    assert _walk(turn_game, hero, [(4, 0), (0, 1)]) is True
-    _pump(turn_game, ticks=1)
-    assert (hero.pos.x, hero.pos.y) == (5, 6)
-    assert hero.movement.has_path() is False
-
-    assert _walk(turn_game, hero, [(4, 0)]) is False
-    assert _walk(turn_game, hero, [(0, 0)]) is False
+    assert _tap(turn_game, hero, 8, 5) is False
+    assert turn_game.scheduler.now == 0.0
 
 
-def test_walk_stops_at_a_mob_and_never_attacks_it(turn_game):
-    """SPD only ever attacks from an explicit click, so a walk must not."""
+def test_walk_attacks_a_mob_on_arrival(turn_game):
     hero = _add_hero(turn_game, 5, 5)
-    mob = _add_mob(turn_game, 5, 6)
+    mob = _add_mob(turn_game, 5, 8)
     hp_before = mob.hp
     _pump(turn_game)
 
-    _walk(turn_game, hero, [(0, 1), (0, 1)])
+    _tap(turn_game, hero, 5, 8)
     _pump(turn_game, ticks=1)
-
-    assert hero.movement.has_path() is False
+    assert (hero.pos.x, hero.pos.y) == (5, 6)
     assert mob.hp == hp_before
-    assert (hero.pos.x, hero.pos.y) == (5, 5)
 
 
 def test_walk_stops_when_a_hostile_comes_into_view(turn_game):
     """`Hero.checkVisibleMobs`: an enemy that appears stops the trip."""
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
-    _walk(turn_game, hero, [(0, 1), (0, 1), (0, 1)])
+    _tap(turn_game, hero, 5, 9)
     _pump(turn_game, ticks=1)
     assert (hero.pos.x, hero.pos.y) == (5, 6)
 
@@ -1139,7 +1127,7 @@ def test_walk_stops_when_a_hostile_comes_into_view(turn_game):
     # before the hero's next tile, so the interrupt lands on the tick after.
     _pump(turn_game, ticks=2)
 
-    assert hero.movement.has_path() is False
+    assert hero.movement.has_hero_action() is False
     assert (hero.pos.x, hero.pos.y) == (5, 6)
     # The turn is still spent, so the room resumes rather than stalling.
     assert turn_game.turn_state_for(hero.id)["is_my_turn"] is True
@@ -1151,7 +1139,7 @@ def test_walk_is_not_interrupted_by_an_enemy_already_in_view(turn_game):
     _add_mob(turn_game, 7, 5)
     _pump(turn_game)
 
-    _walk(turn_game, hero, [(0, 1), (0, 1)])
+    _tap(turn_game, hero, 5, 7)
     _pump(turn_game, ticks=1)
     _pump(turn_game, ticks=1)
 
@@ -1161,12 +1149,12 @@ def test_walk_is_not_interrupted_by_an_enemy_already_in_view(turn_game):
 def test_another_action_replaces_a_walk_in_progress(turn_game):
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
-    _walk(turn_game, hero, [(0, 1), (0, 1), (0, 1)])
+    _tap(turn_game, hero, 5, 9)
     _pump(turn_game, ticks=1)
     assert (hero.pos.x, hero.pos.y) == (5, 6)
 
     turn_game.submit_turn_action(hero.id, msg.Move(type="MOVE", direction=Direction.LEFT))
-    assert hero.movement.has_path() is False
+    assert hero.movement.has_hero_action() is False
 
     _pump(turn_game, ticks=1)
     assert (hero.pos.x, hero.pos.y) == (4, 6)
@@ -1175,14 +1163,14 @@ def test_another_action_replaces_a_walk_in_progress(turn_game):
 def test_a_second_far_tap_retargets_the_first(turn_game):
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
-    _walk(turn_game, hero, [(0, 1), (0, 1), (0, 1)])
+    _tap(turn_game, hero, 5, 9)
     _pump(turn_game, ticks=1)
     assert (hero.pos.x, hero.pos.y) == (5, 6)
 
-    _walk(turn_game, hero, [(0, -1)])
+    _tap(turn_game, hero, 5, 3)
     _pump(turn_game, ticks=1)
     assert (hero.pos.x, hero.pos.y) == (5, 5)
-    assert hero.movement.has_path() is False
+    assert hero.movement.hero_action.y == 3
 
 
 def test_walk_keeps_the_turn_available_so_the_player_can_interrupt(turn_game):
@@ -1190,7 +1178,7 @@ def test_walk_keeps_the_turn_available_so_the_player_can_interrupt(turn_game):
     the player: every input is gated on that flag."""
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
-    _walk(turn_game, hero, [(0, 1), (0, 1), (0, 1)])
+    _tap(turn_game, hero, 5, 9)
     _pump(turn_game, ticks=1)
 
     state = turn_game.turn_state_for(hero.id)
@@ -1203,28 +1191,29 @@ def test_walk_keeps_the_turn_available_so_the_player_can_interrupt(turn_game):
 def test_walk_is_dropped_when_the_hero_changes_floor(turn_game):
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
-    _walk(turn_game, hero, [(0, 1), (0, 1)])
+    _tap(turn_game, hero, 5, 9)
     _pump(turn_game, ticks=1)
-    assert hero.movement.has_path() is True
+    assert hero.movement.has_hero_action() is True
 
     turn_game._get_or_create_floor(2)
     hero.floor_id = 2
     _pump(turn_game, ticks=2)
 
-    assert hero.movement.has_path() is False
+    assert hero.movement.has_hero_action() is False
     assert turn_game.turn_state_for(hero.id)["is_my_turn"] is True
 
 
-def test_realtime_room_still_queues_a_path_for_the_tick_pump(open_game_factory):
-    """The turn builder is additive: real-time keeps `set_path` untouched."""
+def test_realtime_room_stores_a_hero_action_for_the_tick_pump(open_game_factory):
+    """The turn builder is additive: real-time keeps its own handler."""
     game = open_game_factory(width=20, height=20)
     player = game.add_player("p1", "Tester")
     player.pos = Position(x=3, y=3)
 
-    handler = dispatcher._handlers[msg.PathSteps]
-    handler(game, player.id, msg.PathSteps(type="PATH_STEPS", steps=[[0, 1], [0, 1]]))
+    handler = dispatcher._handlers[msg.TapCell]
+    handler(game, player.id, msg.TapCell(type="TAP_CELL", x=3, y=6))
 
-    assert list(player.movement.path_queue) == [(0, 1), (0, 1)]
+    assert player.movement.hero_action is not None
+    assert (player.movement.hero_action.x, player.movement.hero_action.y) == (3, 6)
 
 
 def test_turn_state_payload_shape(turn_game):

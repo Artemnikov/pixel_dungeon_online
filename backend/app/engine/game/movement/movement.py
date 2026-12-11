@@ -111,11 +111,20 @@ class MovementMixin:
     def _attack_with_reach(self, player: Player, target, floor) -> None:
         """`Hero.canAttack` for an unarmed hero whose reach is above 1 (Ascended Form): the strike lands from
         up to `melee_reach()` cells away along open cells."""
-        from app.engine.game.duelist_weapon_skills import can_attack
-        if (player.is_downed or not player.fighting_unarmed() or self.action_blocked(player)
-                or not can_attack(self, floor, player, None, target)):
+        if not self._unarmed_reach_ok(player, target, floor):
             return
         self._resolve_bump(player, target, floor, player.floor_id)
+
+    def _unarmed_reach_ok(self, player: Player, target, floor) -> bool:
+        from app.engine.game.duelist_weapon_skills import can_attack
+        return not (player.is_downed or not player.fighting_unarmed() or self.action_blocked(player)
+                    or not can_attack(self, floor, player, None, target))
+
+    def can_attack_mob(self, player: Player, target, floor) -> bool:
+        """Whether `attack_mob` would strike this target from where the hero stands."""
+        if max(abs(target.pos.x - player.pos.x), abs(target.pos.y - player.pos.y)) <= 1:
+            return True
+        return self._unarmed_reach_ok(player, target, floor)
 
     def move_entity(self, entity_id: str, dx: int, dy: int, seq: Optional[int] = None):
         floor_id, entity = self._get_floor_for_entity(entity_id)

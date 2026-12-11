@@ -74,25 +74,6 @@ export function paceStep(
   return instance.paceStep(player, dx, dy, playerId, grid, entities);
 }
 
-export function startPath(
-  player: RenderPlayer,
-  steps: Array<{ dx: number; dy: number }>,
-  playerId: string,
-  grid: number[][],
-  entities: EntitiesState,
-): MoveResult & { seq?: number } {
-  return instance.startPath(player, steps, playerId, grid, entities);
-}
-
-export function pacePathStep(
-  player: RenderPlayer,
-  playerId: string,
-  grid: number[][],
-  entities: EntitiesState,
-): MoveResult & { seq?: number } {
-  return instance.pacePathStep(player, playerId, grid, entities);
-}
-
 export function onMoveResult(
   data: { entity: string; seq?: number; x: number; y: number; ok: boolean },
   player: RenderPlayer | null,
