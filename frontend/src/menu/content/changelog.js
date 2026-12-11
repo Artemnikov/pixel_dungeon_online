@@ -5,6 +5,46 @@
 
 const CHANGELOG = [
   {
+    version: '1.5.0',
+    title: { en: 'SPD Talents, Subclasses & Armor Abilities', ru: 'Таланты, подклассы и способности брони SPD' },
+    date: '2026-12-11',
+    type: 'minor',
+    changes: [
+      { category: { en: 'SPD Talents & Subclasses', ru: 'Таланты и подклассы SPD' }, description: {
+        en: 'All six heroes now use SPD\'s own talent trees (tiers 1–4), subclasses and armor abilities. The invented talents are gone, and the King\'s Crown is now the only way to get an armor ability. Subclass mechanics work as in SPD — Berserk, Combo, Preparation, Momentum, the Cloak of Shadows, the Duelist\'s weapon charges, Monk energy and the Cleric\'s Holy Tome — with new Momentum, Sniper\'s Mark and prepared-strike buttons, the Cleric\'s spell bar and a weapon-slot choice for the Champion.',
+        ru: 'Все шесть героев теперь используют деревья талантов SPD (тиры 1–4), подклассы и способности брони. Придуманные таланты удалены, а Корона короля теперь — единственный способ получить способность брони. Механики подклассов работают как в SPD — Ярость, комбо, Подготовка, Импульс, Плащ теней, заряды оружия Дуэлянта, энергия Монаха и Священный том Клирика; добавлены кнопки Импульса, Метки снайпера и удара из подготовки, панель заклинаний Клирика и выбор слота оружия для Чемпиона.',
+      } },
+      { category: { en: 'New Armor Abilities', ru: 'Новые способности брони' }, description: {
+        en: 'Seven armor abilities join the game, completing all 18 from SPD: Elemental Blast, Wild Magic and Warp Beacon for the Mage, Spectral Blades and Spirit Hawk for the Huntress, and Trinity and Power of Many for the Cleric.',
+        ru: 'В игре появились семь способностей брони, и теперь доступны все 18 из SPD: Стихийный взрыв, Дикая магия и Маяк перемещения у Мага, Призрачные клинки и Дух-ястреб у Охотницы, Троица и Сила многих у Клирика.',
+      } },
+      { category: { en: 'Metamorphosis & Divine Inspiration', ru: 'Метаморфоза и Небесное вдохновение' }, description: {
+        en: 'The Scroll of Metamorphosis swaps one of your talents for a talent from another class; talents that SPD changes for other classes use that changed version. The Potion of Divine Inspiration gives +2 talent points in a tier of your choice, once per tier.',
+        ru: 'Свиток метаморфозы заменяет один из ваших талантов талантом другого класса; таланты, которые SPD меняет для других классов, работают в изменённом виде. Зелье Небесного вдохновения даёт +2 очка талантов в выбранном тире, один раз на каждый тир.',
+      } },
+      { category: { en: 'Turn-Based Rooms', ru: 'Пошаговые комнаты' }, description: {
+        en: 'Each action now costs your hero their own SPD time — attacks, eating and abilities take as long as they do in SPD — so every hero acts at their own pace, and the turn indicator shows how many turns you are busy. Abilities that are refused cost no time.',
+        ru: 'Каждое действие теперь стоит герою его собственного времени SPD — атаки, еда и способности длятся столько же, сколько в SPD, — поэтому каждый герой действует в своём темпе, а индикатор хода показывает, на сколько ходов вы заняты. Отклонённые способности не тратят время.',
+      } },
+      { category: { en: 'Darts & Tipped Darts', ru: 'Дротики и смазанные дротики' }, description: {
+        en: 'Darts and all 12 tipped darts from SPD are in. Tip darts with a seed (one dart or the whole stack) or clean them back into plain darts; healing and other helpful darts work on allies and other players. Shops now sell a stack of tipped darts instead of two runestones.',
+        ru: 'Добавлены дротики и все 12 смазанных дротиков из SPD. Смажьте дротики семенем (один или всю связку) или очистите их обратно в обычные; исцеляющие и другие полезные дротики действуют на союзников и других игроков. Магазины теперь продают связку смазанных дротиков вместо двух рунных камней.',
+      } },
+      { category: { en: 'Wands, Weapons & Rings', ru: 'Жезлы, оружие и кольца' }, description: {
+        en: 'Wand zaps always hit and ignore armor, wands identify through use, and a zap without enough charges fizzles. Thrown weapons wear out and break, are less accurate up close and more accurate at range, and the Rogue\'s knives are SPD Throwing Knives. Every enchantment and curse, augments, bows, bare-handed hits and the Rings of Might, Force and Wealth now work as in SPD.',
+        ru: 'Выстрелы жезлов всегда попадают и игнорируют броню, жезлы опознаются при использовании, а выстрел без достаточного числа зарядов не срабатывает. Метательное оружие изнашивается и ломается, менее точно вплотную и точнее на расстоянии, а ножи Плута стали метательными ножами SPD. Все зачарования и проклятия, усиления оружия, луки, удары голыми руками и кольца мощи, силы и богатства теперь работают как в SPD.',
+      } },
+      { category: { en: 'Multiplayer', ru: 'Мультиплеер' }, description: {
+        en: 'Kill rewards go to the hero who earned them: loot bonuses come from an ally\'s owner, a bomb\'s thrower or whoever applied the damage over time, ally kills drop loot, and kills by gas, fire and damage over time give XP. Helpful abilities can target other players, while damaging ones hit only enemies.',
+        ru: 'Награды за убийство получает герой, который их заслужил: бонусы к добыче идут от хозяина союзника, бросившего бомбу или наложившего урон со временем, убийства союзниками дают добычу, а убийства газом, огнём и уроном со временем приносят опыт. Полезные способности можно применять к другим игрокам, а атакующие поражают только врагов.',
+      } },
+      { category: { en: 'Other SPD Changes & Fixes', ru: 'Другие изменения SPD и исправления' }, description: {
+        en: 'Armor charges 0.2 per turn and starts at 50 after using the King\'s Crown; the Timekeeper\'s Hourglass freezes only mobs; a levitating hero can cross chasms; flying, knockback, Warlock and Shaman bolts and several items, traps and wells follow SPD; the Mage starts in Cloth Armor. Fixed crashes with cursed wands and the Wands of Corrosion and Disintegration, and the item-comparison text.',
+        ru: 'Броня заряжается на 0,2 за ход и после Короны короля начинает с 50; Песочные часы замораживают только мобов; левитирующий герой может пересекать пропасти; полёт, отбрасывание, снаряды Чернокнижников и Шаманов, а также ряд предметов, ловушек и колодцев работают как в SPD; Маг начинает в Тканевой броне. Исправлены вылеты с проклятыми жезлами, Жезлами коррозии и дезинтеграции, а также текст сравнения предметов.',
+      } },
+    ],
+  },
+  {
     version: '1.4.0',
     title: { en: 'Amulet of Yendor, Victory & SPD Buffs', ru: 'Амулет Йендора, победа и баффы SPD' },
     date: '2026-12-03',
