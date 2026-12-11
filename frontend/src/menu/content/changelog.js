@@ -5,6 +5,26 @@
 
 const CHANGELOG = [
   {
+    version: '1.6.3',
+    title: { en: 'Tap to Act', ru: 'Тап для действия' },
+    date: '2026-12-11',
+    type: 'patch',
+    changes: [
+      { category: { en: 'Added', ru: 'Добавлено' }, description: {
+        en: 'In turn-based rooms a "Your turn" badge now appears above the chat on desktop. It is shown only when the server is waiting for your input.',
+        ru: 'В пошаговых комнатах над чатом на десктопе теперь появляется значок «Ваш ход». Он виден только тогда, когда сервер ждёт вашего действия.',
+      } },
+      { category: { en: 'Fix', ru: 'Исправление' }, description: {
+        en: 'Tapping a far cell now does the SPD hero action on arrival: the hero walks there and talks to an NPC, attacks a hostile once, swaps places or warps with an ally, or opens the alchemy pot window. The hero re-paths every step toward the target.',
+        ru: 'Тап по далёкой клетке теперь выполняет действие героя как в SPD: герой идёт туда и разговаривает с NPC, один раз атакует врага, меняется местами или телепортируется с союзником либо открывает окно алхимического котла. Герой перестраивает путь к цели на каждом шаге.',
+      } },
+      { category: { en: 'Fix', ru: 'Исправление' }, description: {
+        en: 'In turn-based rooms a visible hostile moving no longer cancels your walk or chase.',
+        ru: 'В пошаговых комнатах движение видимого врага больше не прерывает вашу ходьбу или преследование.',
+      } },
+    ],
+  },
+  {
     version: '1.6.2',
     title: { en: 'Mobs Look Like SPD', ru: 'Мобы как в SPD' },
     date: '2026-12-11',
