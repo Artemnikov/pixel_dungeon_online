@@ -184,11 +184,11 @@ test('HeroStateSync: invokes setters correctly for player HUD data', () => {
 
   const heroSync = new HeroStateSync({
     setMyStats: (val) => { stats = typeof val === 'function' ? val(stats) : val; },
-    setInventory: (val) => { inventory = val; },
-    setEquippedItems: (val) => { equipped = val; },
+    setInventory: (val) => { inventory = typeof val === 'function' ? val(inventory) : val; },
+    setEquippedItems: (val) => { equipped = typeof val === 'function' ? val(equipped) : val; },
     setGold: (g) => { gold = g; },
     setEnergy: (e) => { energy = e; },
-    setBossInfo: (b) => { bossInfo = b; },
+    setBossInfo: (b) => { bossInfo = typeof b === 'function' ? b(bossInfo) : b; },
   });
 
   heroSync.syncGold(150);
@@ -216,6 +216,68 @@ test('HeroStateSync: invokes setters correctly for player HUD data', () => {
     { type: 'boss', name: 'Goo', hp: 80, max_hp: 80, is_alive: true },
   ]);
   assert.equal(bossInfo.name, 'Goo');
+});
+
+test('HeroStateSync: syncStatsFromPlayer keeps the same stats object when nothing changed', () => {
+  let stats = { hp: 10, maxHp: 20, level: 2, maxExp: 15, isDowned: false, isRegen: false, shield: 0, faction: 'player', pos: { x: 1, y: 1 } };
+  const heroSync = new HeroStateSync({
+    setMyStats: (val) => { stats = typeof val === 'function' ? val(stats) : val; },
+  });
+  const player = { id: 'hero', hp: 10, max_hp: 20, level: 2, is_downed: false, heal_left: 0, shields: [], faction: 'player', pos: { x: 1, y: 1 } };
+
+  const before = stats;
+  heroSync.syncStatsFromPlayer(player);
+  assert.equal(stats, before);
+
+  heroSync.syncStatsFromPlayer({ ...player, pos: { x: 2, y: 1 } });
+  assert.notEqual(stats, before);
+  assert.deepEqual(stats.pos, { x: 2, y: 1 });
+
+  const moved = stats;
+  heroSync.syncStatsFromPlayer({ ...player, pos: { x: 2, y: 1 }, hp: 7, shields: [{ amount: 3 }] });
+  assert.notEqual(stats, moved);
+  assert.equal(stats.hp, 7);
+  assert.equal(stats.shield, 3);
+});
+
+test('HeroStateSync: an unchanged self player or boss keeps the same state objects', () => {
+  const state = {};
+  const setter = (key) => (val) => { state[key] = typeof val === 'function' ? val(state[key]) : val; };
+  const heroSync = new HeroStateSync({
+    setMyStats: setter('stats'),
+    setInventory: setter('inventory'),
+    setEquippedItems: setter('equipped'),
+    setBelongings: setter('belongings'),
+    setQuickslot: setter('quickslot'),
+    setBossInfo: setter('boss'),
+  });
+  const sp = (remaining, ticks) => ({
+    id: 'hero', name: 'War', hp: 20, max_hp: 20, pos: { x: 3, y: 4 },
+    inventory: [{ id: 'a', kind: 'Dart' }], belongings: { backpack: [] }, quickslot: [null],
+    active_effects: [{ key: 'shield' }],
+    buffs: [{ id: '1', type: 'warrior_shield', remaining }], stationary_ticks: ticks,
+  });
+
+  heroSync.syncSelfPlayer(sp(999, 1));
+  const first = { ...state };
+  heroSync.syncSelfPlayer(sp(998, 2));
+  for (const key of ['stats', 'inventory', 'equipped', 'belongings', 'quickslot']) {
+    assert.equal(state[key], first[key], key);
+  }
+
+  heroSync.syncSelfPlayer({ ...sp(997, 3), hp: 15, inventory: [] });
+  assert.notEqual(state.stats, first.stats);
+  assert.equal(state.stats.hp, 15);
+  assert.notEqual(state.inventory, first.inventory);
+  assert.equal(state.belongings, first.belongings);
+
+  const boss = [{ type: 'boss', name: 'Goo', hp: 80, max_hp: 80, is_alive: true }];
+  heroSync.syncBossInfo(boss);
+  const bossInfo = state.boss;
+  heroSync.syncBossInfo([{ ...boss[0] }]);
+  assert.equal(state.boss, bossInfo);
+  heroSync.syncBossInfo([{ ...boss[0], hp: 70 }]);
+  assert.equal(state.boss.hp, 70);
 });
 
 test('GameCallbacks: triggers registered progression and modal callbacks', () => {

@@ -55,11 +55,11 @@ test('StateSynchronizer: reconciles players, mobs, items, traps, plants, and vis
 
   const heroState = new HeroStateSync({
     setMyStats: (val) => { statsState = typeof val === 'function' ? val(statsState) : val; },
-    setInventory: (val) => { invState = val; },
-    setEquippedItems: (val) => { equippedState = val; },
+    setInventory: (val) => { invState = typeof val === 'function' ? val(invState) : val; },
+    setEquippedItems: (val) => { equippedState = typeof val === 'function' ? val(equippedState) : val; },
     setGold: (g) => { goldState = g; },
     setEnergy: (e) => { energyState = e; },
-    setBossInfo: (b) => { bossInfoState = b; },
+    setBossInfo: (b) => { bossInfoState = typeof b === 'function' ? b(bossInfoState) : b; },
   });
 
   const turnState = new TurnStateSync({});

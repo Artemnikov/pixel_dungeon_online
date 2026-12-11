@@ -5,6 +5,22 @@
 
 const CHANGELOG = [
   {
+    version: '1.6.0',
+    title: { en: 'Smooth Fog of War', ru: 'Плавный туман войны' },
+    date: '2026-12-11',
+    type: 'minor',
+    changes: [
+      { category: { en: 'Smooth Fog of War', ru: 'Плавный туман войны' }, description: {
+        en: 'The edges of your line of sight are now soft and rounded instead of blocky tile steps, and the fog fades smoothly as your view changes instead of snapping. Walls you have explored but can\'t see now darken like in SPD.',
+        ru: 'Края поля зрения теперь мягкие и округлые, а не ступенчатые по клеткам, и туман плавно меняется при изменении обзора, а не переключается мгновенно. Исследованные, но невидимые стены теперь затемняются как в SPD.',
+      } },
+      { category: { en: 'Performance', ru: 'Производительность' }, description: {
+        en: 'The game runs much more smoothly: drawing the fog costs less than half as much per frame, and the interface no longer redraws itself on every server update when nothing on it changed.',
+        ru: 'Игра работает заметно плавнее: отрисовка тумана стала более чем вдвое дешевле, а интерфейс больше не перерисовывается при каждом обновлении с сервера, если на нём ничего не изменилось.',
+      } },
+    ],
+  },
+  {
     version: '1.5.0',
     title: { en: 'SPD Talents, Subclasses & Armor Abilities', ru: 'Таланты, подклассы и способности брони SPD' },
     date: '2026-12-11',

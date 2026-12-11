@@ -16,7 +16,6 @@ export default function useRenderingHooks({
   hoveredCellRef, beamRef, blobAreasRef,
   panOffsetRef, cameraLerpRef, zoomRef,
   isRefocusingRef, isDraggingRef, isPinchingRef, isCameraDetachedRef, detachedCameraRef,
-  setCamera,
   targeting,
   quickslot, itemsById,
 }) {
@@ -33,7 +32,6 @@ export default function useRenderingHooks({
     panOffsetRef, cameraLerpRef, zoomRef,
     isRefocusingRef, isDraggingRef, isPinchingRef,
     isCameraDetachedRef, detachedCameraRef,
-    setCamera,
   });
 
   // Destructure targeting values used in JSX

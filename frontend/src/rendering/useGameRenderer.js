@@ -76,7 +76,6 @@ export default function useGameRenderer({
   isCameraDetachedRef,
   detachedCameraRef,
   isPinchingRef,
-  setCamera,
   transmuteEffectsRef,
   flareEffectsRef,
   spellSpriteEffectsRef,
@@ -203,8 +202,6 @@ export default function useGameRenderer({
           cameraLerpRef.current.y += (cameraY - cameraLerpRef.current.y) * CAMERA_LERP;
         }
       }
-
-      setCamera({ x: cameraLerpRef.current.x, y: cameraLerpRef.current.y });
 
       ctx.save();
       ctx.scale(canvas.width / lw, canvas.height / lh);
