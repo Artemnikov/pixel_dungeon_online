@@ -58,7 +58,7 @@ const CHANNELS = [
 /** Lookup helpers over the CHANNELS registry. */
 const channelById = (id) => CHANNELS.find(c => c.id === id) || CHANNELS[0];
 
-export default function GameLog({ send }) {
+export default function GameLog({ send, yourTurn }) {
   const { t } = useTranslation();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -156,6 +156,7 @@ export default function GameLog({ send }) {
 
   return (
     <div className={`game-log${open ? ' game-log--chat' : ''}`}>
+      {yourTurn && <div className="game-log__your-turn">{t('turn.yourTurn')}</div>}
       <div className="game-log__list" ref={listRef}>
         {visible.map(m => {
           if (m.kind === 'chat') {
