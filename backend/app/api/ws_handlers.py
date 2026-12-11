@@ -1,5 +1,6 @@
 import logging
 from app.api.dispatcher import dispatcher
+from app.engine.game.hero_action import free_interaction_in_range, hero_action_step, resolve_hero_action
 from app.engine.manager import GameInstance
 from app.schemas import messages as msg
 
@@ -36,7 +37,7 @@ def handle_move_stop(game: GameInstance, player_id: str, message: msg.MoveStop):
 def handle_resume(game: GameInstance, player_id: str, message: msg.Resume):
     if player_id in game.players:
         player = game.players[player_id]
-        if player.path_queue:
+        if player.movement.has_hero_action():
             player.last_auto_move_time = 0.0
             player.reset_move_cooldown()
 
@@ -46,18 +47,17 @@ def handle_pickup_floor(game: GameInstance, player_id: str, message: msg.PickupF
     game.pickup_floor_items(player_id)
 
 
-@dispatcher.register(msg.PathSteps)
-def handle_path_steps(game: GameInstance, player_id: str, message: msg.PathSteps):
-    if player_id in game.players:
-        # Path steps are 8-dir unit deltas; drop anything else so a crafted
-        # path can't warp the player (the auto-walker feeds these to
-        # move_entity).
-        steps = [
-            (int(s[0]), int(s[1]))
-            for s in message.steps
-            if max(abs(int(s[0])), abs(int(s[1]))) <= 1
-        ]
-        game.players[player_id].movement.set_path(steps)
+@dispatcher.register(msg.TapCell)
+def handle_tap_cell(game: GameInstance, player_id: str, message: msg.TapCell):
+    player = game.players.get(player_id)
+    if player is None or player.is_downed or not player.is_alive:
+        return
+    action = resolve_hero_action(game, player, message.x, message.y)
+    if action is None:
+        return
+    player.movement.set_hero_action(action)
+    if free_interaction_in_range(game, player, action):
+        hero_action_step(game, player)
 
 
 @dispatcher.register(msg.ExecuteItemAction)

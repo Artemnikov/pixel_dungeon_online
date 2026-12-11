@@ -25,6 +25,31 @@ from app.engine.systems.combat import resolve_melee_attack
 from app.engine.systems.loot import roll_drops
 
 
+def is_npc_target(target) -> bool:
+    """A mob the hero talks to on bump (SPD `Mob.heroShouldInteract` for NPCs)."""
+    return isinstance(target, (Shopkeeper, Ghost)) or getattr(target, "type", "") == "npc"
+
+
+def is_ally_bump(entity, target) -> bool:
+    """A bump into a friendly mob swaps places or interacts instead of attacking."""
+    return (
+        isinstance(entity, Player)
+        and isinstance(target, MobEntity)
+        and entity.faction == target.faction
+        and (entity.faction == Faction.DUNGEON or getattr(target, "owner_id", None) == entity.id)
+    )
+
+
+def hero_bump_attacks(hero, target) -> bool:
+    """Whether the hero walking into this living mob melees it (the last branch of `_resolve_bump`)."""
+    return (
+        getattr(target, "name", "") != "Sheep"
+        and not is_npc_target(target)
+        and not is_ally_bump(hero, target)
+        and hero.faction != target.faction
+    )
+
+
 class MeleeCombatMixin:
     def _resolve_bump(self, entity, target_entity, floor, floor_id: int) -> bool:
         """Handle stepping into an occupied cell: sheep/NPC bump, ally revive,
@@ -43,16 +68,11 @@ class MeleeCombatMixin:
                 sheep_buff.remaining = 0
             return False
 
-        if isinstance(entity, Player) and (isinstance(target_entity, (Shopkeeper, Ghost)) or getattr(target_entity, "type", "") == "npc"):
+        if isinstance(entity, Player) and is_npc_target(target_entity):
             self.npc_interact(entity.id, target_entity.id)
             return False
 
-        if (
-            isinstance(entity, Player)
-            and isinstance(target_entity, MobEntity)
-            and entity.faction == target_entity.faction
-            and (entity.faction == Faction.DUNGEON or getattr(target_entity, "owner_id", None) == entity.id)
-        ):
+        if is_ally_bump(entity, target_entity):
             if "IMMOVABLE" in getattr(target_entity, "properties", []):
                 return False
             if interact_reach(entity, target_entity) > 0:

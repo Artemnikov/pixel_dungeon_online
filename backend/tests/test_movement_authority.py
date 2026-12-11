@@ -8,7 +8,7 @@ click-to-attacks. Mirrors the guarantees the frontend relies on for its
 tap-to-move / tap-to-attack paths.
 """
 
-from app.api.ws_handlers import handle_move, handle_path_steps
+from app.api.ws_handlers import handle_move
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position
 from app.engine.entities.mobs import Rat
@@ -130,15 +130,3 @@ def test_legacy_move_handler_bump_into_mob_resolves_melee():
     handle_move(game, player.id, msg.Move(type="MOVE", direction=Direction.RIGHT))
 
     assert mob.hp < hp_before, "bump-attack should still land through the legacy handler"
-
-
-# --- PATH_STEPS handler ------------------------------------------------------
-
-def test_path_steps_handler_drops_non_unit_steps():
-    game = _open_room_game()
-    player = game.add_player("p1", "Tester")
-    player.pos = Position(x=3, y=3)
-
-    handle_path_steps(game, player.id, msg.PathSteps(type="PATH_STEPS", steps=[[100, 0], [1, 0], [1, 1]]))
-
-    assert list(player.movement.path_queue) == [(1, 0), (1, 1)]

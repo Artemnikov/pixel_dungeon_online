@@ -59,6 +59,15 @@ export function createAlchemyEventHandlers(): IGameEventHandler[] {
       },
     },
     {
+      eventType: 'OPEN_ALCHEMY',
+      handle(event: Extract<GameEvent, { type: 'OPEN_ALCHEMY' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) {
+          ctx.ui.openAlchemy();
+        }
+        return true;
+      },
+    },
+    {
       eventType: 'TOOLKIT_BREW',
       handle(event: Extract<GameEvent, { type: 'TOOLKIT_BREW' }>, ctx: GameEventContext) {
         if (event.data.player === ctx.myPlayerId) {

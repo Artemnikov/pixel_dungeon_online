@@ -332,7 +332,7 @@ class PrisonBossMixin:
                 from_x, from_y = player.pos.x, player.pos.y
                 player.pos.x, player.pos.y = nx, ny
                 player.movement.stop()
-                player.movement.path_queue.clear()
+                player.movement.clear_hero_action()
                 taken.add((nx, ny))
                 if (from_x, from_y) != (nx, ny):
                     self.add_event(

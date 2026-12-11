@@ -20,16 +20,10 @@ test('sendTurnRoomTap: an adjacent tap is one MOVE, not the MOVE_STEP plumbing',
   assert.deepEqual(sent, [{ type: 'MOVE', direction: 'UP_LEFT' }]);
 });
 
-test('sendTurnRoomTap: a far tap asks the server to walk the path', () => {
+test('sendTurnRoomTap: a far tap forwards the tapped cell as TAP_CELL', () => {
   const { sent, socket } = fakeSocket();
-  sendTurnRoomTap(socket, { type: 'PATH_STEPS', steps: [[0, -1], [1, 0]] });
-  assert.deepEqual(sent, [{ type: 'PATH_STEPS', steps: [[0, -1], [1, 0]] }]);
-});
-
-test('sendTurnRoomTap: a far tap with no route spends no turn', () => {
-  const { sent, socket } = fakeSocket();
-  sendTurnRoomTap(socket, { type: 'PATH_STEPS', steps: [] });
-  assert.deepEqual(sent, []);
+  sendTurnRoomTap(socket, { type: 'TAP_CELL', x: 7, y: 3 });
+  assert.deepEqual(sent, [{ type: 'TAP_CELL', x: 7, y: 3 }]);
 });
 
 test('sendTurnRoomTap: WAIT and NPC_INTERACT pass through unchanged', () => {

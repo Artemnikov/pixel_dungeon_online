@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { TILE_SIZE, MIN_ZOOM, MAX_ZOOM } from '../constants';
 import { isFloorFadeActive } from '../rendering/floorTransition';
 import { resolveTapAction } from './resolveTap';
-import { isLevitating } from '../pathfinding/passableLookup';
 import { isTurnRoom, sendTurnRoomTap } from './turnTap';
 import * as movementPredictor from '../net/movementPredictor';
 import { defaultMoveResultDispatcher } from '../net/movement/MoveResultDispatcher';
@@ -237,32 +236,31 @@ export default function useCanvasControls({
         grid: gridRef?.current,
         playerFaction: myPlayer?.faction,
         talentLevels: talentLevelsRef?.current,
-        flying: isLevitating(myPlayer),
       });
       if (action.type === 'OPEN_ALCHEMY') {
         onOpenAlchemyRef?.current?.();
         return;
       }
-      if (action.type === 'MOVE' || action.type === 'PATH_STEPS') {
+      if (action.type === 'MOVE' || action.type === 'TAP_CELL') {
         isCameraDetachedRef.current = false;
         panOffsetRef.current = { x: 0, y: 0 };
         isRefocusingRef.current = false;
       }
       if (isTurnRoom(gameModeRef)) {
         // Turn-based: one tap is one turn, sent as a single message the
-        // scheduler can charge. A turn room drops the MOVE_STEP/PATH_STEPS
+        // scheduler can charge. A turn room drops the MOVE_STEP
         // plumbing the real-time branch below relies on, so a tap that bumps a
         // mob has to go out as a plain MOVE for the bump to become the attack.
         if (canActRef?.current === false) return;
         sendTurnRoomTap(socketRef.current, action);
         return;
       }
-      // One-shot actions (WAIT, NPC_INTERACT) and far-tap PATH_STEPS go out as
+      // One-shot actions (WAIT, NPC_INTERACT) and far-tap TAP_CELL go out as
       // the plain message. Adjacent-tap MOVE is NOT sent raw: it goes through
       // the same paced, seq-acked MOVE_STEP machinery as the keyboard, so the
       // server can't race ahead of the client animation (which caused the
       // position to snap/teleport back).
-      if (!myPlayer || action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT' || action.type === 'PATH_STEPS') {
+      if (!myPlayer || action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT' || action.type === 'TAP_CELL') {
         socketRef.current.send(JSON.stringify(action));
       }
       if (myPlayer && action.type === 'MOVE') {
@@ -279,18 +277,6 @@ export default function useCanvasControls({
           dx: d[0],
           dy: d[1],
         });
-      } else if (myPlayer && action.type === 'PATH_STEPS' && action.steps.length > 0) {
-        // Server-paced auto-walk: preview the first step for animation only.
-        // No seq'd MOVE_STEP is dispatched (there's no client-side path pump),
-        // so no stray zero-delta steps reach the server.
-        const preview = movementPredictor.startPath(myPlayer, action.steps.map(s => ({ dx: s[0], dy: s[1] })), myPlayerIdRef.current, gridRef.current, entitiesRef.current);
-        // Keep the immediate melee feedback when the path's first step bumps a
-        // mob: the server bump-attacks once the paced walk arrives, but the
-        // local swing should start now (mirrors the moved-tap bump outcome).
-        if (preview?.kind === 'bumped') {
-          const primary = movementPredictor.primaryBlocker(preview.blockers);
-          if (primary?.action === 'melee-attack') startLocalPlayerMeleeAnim(myPlayer, playerAnimRef);
-        }
       }
     };
 

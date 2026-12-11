@@ -1,7 +1,7 @@
 from collections import deque
 from dataclasses import dataclass
 import time
-from typing import Deque, List, Optional, Tuple
+from typing import Deque, Optional, Tuple
 
 from app.engine.game.constants import MAX_PLAYER_INPUT_QUEUE
 
@@ -13,11 +13,27 @@ class MovementStep:
     dy: int
 
 
+MOVE = "MOVE"
+INTERACT = "INTERACT"
+ATTACK = "ATTACK"
+ALCHEMY = "ALCHEMY"
+
+
+@dataclass
+class HeroAction:
+    kind: str
+    x: int
+    y: int
+    floor_id: int
+    target_id: Optional[str] = None
+
+
 class PlayerMovementController:
     def __init__(self, player_id: str):
         self.player_id: str = player_id
         self.step_queue: Deque[MovementStep] = deque()
         self.path_queue: Deque[Tuple[int, int]] = deque()
+        self.hero_action: Optional[HeroAction] = None
         self.move_intent: Optional[Tuple[int, int]] = None
         self.last_processed_seq: int = 0
         self.last_executed_step: Optional[MovementStep] = None
@@ -53,7 +69,7 @@ class PlayerMovementController:
 
         self.move_intent = None
         self.initial_step_pending = False
-        self.path_queue.clear()
+        self.clear_hero_action()
         self.step_queue.append(MovementStep(seq=seq, dx=dx, dy=dy))
         return True
 
@@ -64,19 +80,24 @@ class PlayerMovementController:
             return
         was_moving = self.move_intent is not None and not self.initial_step_pending
         self.move_intent = (dx, dy)
-        self.path_queue.clear()
+        self.clear_hero_action()
         if not was_moving:
             self.initial_step_pending = True
             # Allow the first step almost immediately (wall-clock, not tick-dependent)
             self.last_auto_move_time = time.time() - auto_interval
 
-    def set_path(self, steps: List[Tuple[int, int]]) -> None:
+    def set_hero_action(self, action: HeroAction) -> None:
         self.move_intent = None
         self.step_queue.clear()
-        self.path_queue = deque(steps)
+        self.path_queue.clear()
+        self.hero_action = action
         self.last_auto_move_time = 0.0
         self._cooldown_until = 0.0
         self.path_blocked_ticks = 0
+
+    def clear_hero_action(self) -> None:
+        self.hero_action = None
+        self.path_queue.clear()
 
     def stop(self, last_seq: Optional[int] = None) -> None:
         self.move_intent = None
@@ -98,8 +119,8 @@ class PlayerMovementController:
     def has_intent(self) -> bool:
         return self.move_intent is not None
 
-    def has_path(self) -> bool:
-        return len(self.path_queue) > 0
+    def has_hero_action(self) -> bool:
+        return self.hero_action is not None
 
     def on_step_executed(self, seq: Optional[int], step_duration: float, dx: int = 0, dy: int = 0) -> None:
         if seq is not None:
@@ -112,9 +133,9 @@ class PlayerMovementController:
             self.last_processed_seq = max(self.last_processed_seq, seq)
             self.last_executed_step = None
         self.step_queue.clear()
-        self.path_queue.clear()
+        self.clear_hero_action()
         self._cooldown_until = 0.0
 
     def is_active(self) -> bool:
-        return bool(self.step_queue or self.move_intent or self.path_queue
+        return bool(self.step_queue or self.move_intent or self.hero_action
                     or time.time() < self._cooldown_until)

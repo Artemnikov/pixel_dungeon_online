@@ -76,15 +76,20 @@ def _build_distance_map_to_goals(g: _Grid, frm: int, goals: List[bool],
     return found
 
 
-def find_path(width: int, height: int, frm: int, to: int, passable: List[bool]) -> Optional[List[int]]:
-    """`PathFinder.find`: the cells from `frm` (exclusive) to `to`, or None when unreachable."""
+def find_path_to_goals(width: int, height: int, frm: int, goals: List[int],
+                       passable: List[bool]) -> Optional[List[int]]:
+    """`PathFinder.find` toward the nearest of several goal cells: the cells from `frm` (exclusive)
+    to the reached goal, or None when none is reachable."""
     g = _Grid(width, height)
     distance = [_MAX] * g.size
-    if not _build_distance_map_to_goals(g, frm, [i == to for i in range(g.size)], passable, distance):
+    goal_mask = [False] * g.size
+    for goal in goals:
+        goal_mask[goal] = True
+    if not _build_distance_map_to_goals(g, frm, goal_mask, passable, distance):
         return None
     path = []
     step = frm
-    while step != to:
+    while not goal_mask[step]:
         best, best_d = step, distance[step]
         for off in g.dir:
             n = step + off
@@ -93,6 +98,11 @@ def find_path(width: int, height: int, frm: int, to: int, passable: List[bool]) 
         step = best
         path.append(step)
     return path
+
+
+def find_path(width: int, height: int, frm: int, to: int, passable: List[bool]) -> Optional[List[int]]:
+    """`PathFinder.find`: the cells from `frm` (exclusive) to `to`, or None when unreachable."""
+    return find_path_to_goals(width, height, frm, [to], passable)
 
 
 def get_step_back(width: int, height: int, cur: int, frm: int, look_ahead: int,

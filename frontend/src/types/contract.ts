@@ -576,6 +576,12 @@ export interface ImpDialogueEvent {
   data: { player: string; npc: string; text: string; can_claim: boolean; tokens?: number | null };
 }
 
+/** Hero arrived at an alchemy pot after a far tap; opens the alchemy window. */
+export interface OpenAlchemyEvent {
+  type: 'OPEN_ALCHEMY';
+  data: { player: string };
+}
+
 /** Rat King offers Ratmogrify for the Dwarf King's crown (SPD RatKing WndOptions). */
 export interface RatKingDialogueEvent {
   type: 'RAT_KING_DIALOGUE';
@@ -1626,6 +1632,7 @@ export type GameEvent =
   | PickupGoldEvent
   | PickupKeyEvent
   | ShopOpenEvent
+  | OpenAlchemyEvent
   | ShopBuyEvent
   | ShopSellEvent
   | ImpDialogueEvent
@@ -1948,7 +1955,7 @@ export type ClientMessage =
   | { type: 'MOVE_INTENT'; dx: number; dy: number }
   | { type: 'MOVE_STEP'; seq: number; dx: number; dy: number; replaces?: number }
   | { type: 'MOVE_STOP'; last_seq?: number }
-  | { type: 'PATH_STEPS'; steps: [number, number][] }
+  | { type: 'TAP_CELL'; x: number; y: number }
   // The main turn action. In a turn-based room this is a turn; in a
   // real-time room the same message only selects the target and the
   // MOVE_STEP bump does the attacking.

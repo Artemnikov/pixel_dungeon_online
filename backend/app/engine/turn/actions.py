@@ -11,11 +11,11 @@ Three rules decide how a message is treated here:
 * A menu-ish message (talent pick, quickslot assignment, chat, shop UI, admin)
   costs nothing and does not end the turn -- SPD lets you rearrange the
   inventory between actions without spending a turn.
-* Movement plumbing (held-key intent, auto-walk path steps) is dropped
-  entirely: a turn room reads no continuous input, because the scheduler
-  already decides when a player may act. A turn is spent per action message.
-  `PATH_STEPS` is the one exception -- it is not plumbing but the far-tap
-  *request*, and the hero's own following turns drain it, one tile each
+* Movement plumbing (held-key intent) is dropped entirely: a turn room reads
+  no continuous input, because the scheduler already decides when a player may
+  act. A turn is spent per action message. `TAP_CELL` is the one exception --
+  it is not plumbing but the far-tap *request*: the server stores what the hero
+  was asked to do and her own following turns carry it out, one step each
   (see `turn/walk.py`).
 
 `build_turn_action` returns `None` for anything it won't turn into an action --
@@ -27,7 +27,6 @@ turn and can try again.
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional, get_args
 
-from app.engine.dungeon.constants import TileType
 from app.engine.entities.items.union import Chest
 from app.engine.game.constants import (
     TIME_TO_ABILITY,
@@ -49,25 +48,15 @@ from app.engine.game.constants import (
     TIME_TO_WAIT,
     TIME_TO_ZAP,
 )
-from app.engine.turn.walk import refresh_visible_enemies, sanitize_path_steps
-from app.schemas import messages as msg
-
-# Tiles whose bump-to-enter resolves as an interaction rather than a step, so
-# walking into one is a real turn. Mirrors the tile branches in
-# MovementMixin.move_entity; a plain wall is not in this set.
-_INTERACTABLE_TILES = frozenset(
-    {
-        TileType.DOOR,
-        TileType.OPEN_DOOR,
-        TileType.HERO_LKD_DR,
-        TileType.LOCKED_DOOR,
-        TileType.CRYSTAL_DOOR,
-        TileType.LOCKED_EXIT,
-        TileType.SECRET_DOOR,
-        TileType.WELL,
-        TileType.CHASM,
-    }
+from app.engine.game.hero_action import (
+    INTERACTABLE_TILES,
+    HeroActionResult,
+    free_interaction_in_range,
+    hero_action_step,
+    resolve_hero_action,
 )
+from app.engine.turn.walk import refresh_visible_enemies
+from app.schemas import messages as msg
 
 # Builder signature: (game, player, message) -> TurnAction | None.
 Builder = Callable[[Any, Any, Any], Optional["TurnAction"]]
@@ -98,9 +87,12 @@ class TurnAction:
     label: str = "action"
     message: Any = None
     refund_on_refusal: bool = False
+    self_timed: bool = False
 
     def execute(self, game, player) -> float:
         result = self.run(game, player, self.message)
+        if self.self_timed:
+            return float(result)
         if self.refund_on_refusal and result is False:
             game.refund_hero_turn(player)
         return self.cost
@@ -235,7 +227,7 @@ def _bump_is_actionable(game, player, dx: int, dy: int) -> bool:
         return False
     if game._entity_at(floor, player.floor_id, nx, ny, player.id, active_players_only=True):
         return True
-    if floor.grid[ny][nx] in _INTERACTABLE_TILES:
+    if floor.grid[ny][nx] in INTERACTABLE_TILES:
         return True
     if any(isinstance(item, Chest) for item in game._items_at(floor, nx, ny)):
         return True
@@ -374,42 +366,54 @@ def _build_execute_item_action(game, player, message):
     )
 
 
-def _build_path_steps(game, player, message):
-    """A far tap: walk the client's path, one tile per turn.
+def hero_action_time(game, player, result: HeroActionResult) -> float:
+    """The SPD time one `hero_action_step` spent, and the pacing it leaves the hero on."""
+    if result in (HeroActionResult.STEPPED, HeroActionResult.BUMPED):
+        floor = game._get_or_create_floor(player.floor_id)
+        nearby = game._has_enemies_nearby(floor, player, radius=3) if floor else False
+        duration = player.get_step_duration(enemies_nearby=nearby) / game._get_step_duration_multiplier()
+        player.movement.on_step_executed(None, duration)
+        return _move_cost(game, player)
+    if result == HeroActionResult.ACTED_ATTACK:
+        return _attack_cost(game, player)
+    return 0.0
 
-    Costs one move, not the length of the path, because the scheduler only
-    charges the turn it runs: the first tile is walked here and the rest are
-    the hero's own following turns (`TurnBasedGameInstance._player_walk_turn`).
-    An empty path means the client found no route, which is not a turn.
+
+def _run_tap_cell(game, player, action) -> float:
+    actor = game._player_actors.get(player.id)
+    player.movement.set_hero_action(action)
+    if actor is not None:
+        actor.walk_floor_id = player.floor_id
+        refresh_visible_enemies(game, actor)
+    result = hero_action_step(game, player)
+    if actor is not None and not player.movement.has_hero_action():
+        actor.walk_floor_id = None
+    if result in (HeroActionResult.BLOCKED, HeroActionResult.REJECTED, HeroActionResult.CANCELLED):
+        player.movement.clear_hero_action()
+        if actor is not None:
+            actor.walk_floor_id = None
+    return hero_action_time(game, player, result)
+
+
+def _build_tap_cell(game, player, message):
+    """A far tap: store what the hero was asked to do and take its first step.
+
+    The charge is what that first step actually spent -- a move, an attack, or
+    nothing for a talk/alchemy tap already in reach -- because the scheduler
+    only charges the turn it runs; the rest are the hero's own following turns
+    (`TurnBasedGameInstance._player_hero_action_turn`). A tap that means nothing
+    is not a turn.
     """
-    steps = sanitize_path_steps(message.steps)
-    if not steps:
+    action = resolve_hero_action(game, player, message.x, message.y)
+    if action is None:
         return None
     return TurnAction(
-        _move_cost(game, player),
-        lambda g, p, _m: _start_turn_walk(g, p, steps),
-        "PATH_STEPS",
+        0.0 if free_interaction_in_range(game, player, action) else _move_cost(game, player),
+        lambda g, p, _m: _run_tap_cell(g, p, action),
+        "TAP_CELL",
         message,
+        self_timed=True,
     )
-
-
-def _start_turn_walk(game, player, steps) -> None:
-    from app.engine.turn.actors import PlayerActor
-
-    player.movement.set_path(steps)
-    actor = game._player_actors.get(player.id)
-    if not isinstance(actor, PlayerActor):
-        # No actor to drain the queue: this is a one-shot tap, so walk the first
-        # step and drop the rest rather than stranding a path nobody will read.
-        if steps:
-            game.step_player_move(player.id, steps[0][0], steps[0][1])
-        player.movement.path_queue.clear()
-        return
-    actor.walk_floor_id = player.floor_id
-    # Seed the interrupt baseline with what the hero can already see, so only an
-    # enemy that arrives *during* the trip stops it.
-    refresh_visible_enemies(game, actor)
-    game._player_walk_turn(actor)
 
 
 def _build_use_quickslot(game, player, message):
@@ -433,7 +437,7 @@ def _build_use_quickslot(game, player, message):
 _BUILDERS: Dict[str, Builder] = {
     _msg_type(msg.Move): _build_move,
     _msg_type(msg.Attack): _build_attack,
-    _msg_type(msg.PathSteps): _build_path_steps,
+    _msg_type(msg.TapCell): _build_tap_cell,
     _msg_type(msg.Wait): _action(TIME_TO_WAIT, lambda g, p, m: g.wait(p.id), "WAIT"),
     _msg_type(msg.Search): _action(
         TIME_TO_SEARCH, lambda g, p, m: g.search(p.id), "SEARCH"

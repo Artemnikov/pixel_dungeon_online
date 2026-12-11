@@ -10,6 +10,7 @@ from typing import Optional
 from app.engine.entities.player import Player
 from app.engine.game.constants import PATH_BLOCKED_GIVE_UP_TICKS
 from app.engine.game.buff_types.warrior import hold_fast_factor
+from app.engine.game.hero_action import HeroActionResult, hero_action_step
 from app.engine.game.tick_steps import (
     advance_turn_accumulator,
     run_armor_charge_upkeep,
@@ -57,25 +58,23 @@ class PlayerTickMixin:
                     self.move_entity(player.id, dx, dy)
                     if (player.pos.x, player.pos.y) == (pre_x, pre_y):
                         self._emit_move_rejection_if_needed(player.id, pre_x, pre_y)
-        elif player.movement.has_path():
+        elif player.movement.has_hero_action():
             if player.movement.is_ready_for_step():
-                dx, dy = player.movement.path_queue[0]
-                nx, ny = player.pos.x + dx, player.pos.y + dy
-                if any(m.is_alive and m.pos.x == nx and m.pos.y == ny for m in pf.mobs.values()):
+                pre_x, pre_y = player.pos.x, player.pos.y
+                result = hero_action_step(self, player)
+                if result in (HeroActionResult.STEPPED, HeroActionResult.BUMPED):
+                    player.movement.path_blocked_ticks = 0
+                    player.movement.on_step_executed(None, step_duration)
+                elif result in (HeroActionResult.ACTED_ATTACK, HeroActionResult.ACTED_FREE):
+                    player.movement.path_blocked_ticks = 0
+                elif result == HeroActionResult.REJECTED:
+                    player.movement.on_step_failed(None)
+                    self._emit_move_rejection_if_needed(player.id, pre_x, pre_y)
+                elif result == HeroActionResult.BLOCKED:
                     player.movement.path_blocked_ticks += 1
                     if player.movement.path_blocked_ticks > PATH_BLOCKED_GIVE_UP_TICKS:
-                        player.movement.path_queue.clear()
+                        player.movement.clear_hero_action()
                         player.movement.path_blocked_ticks = 0
-                else:
-                    player.movement.path_queue.popleft()
-                    player.movement.path_blocked_ticks = 0
-                    pre_x, pre_y = player.pos.x, player.pos.y
-                    self.move_entity(player.id, dx, dy)
-                    if (player.pos.x, player.pos.y) != (pre_x, pre_y):
-                        player.movement.on_step_executed(None, step_duration)
-                    else:
-                        player.movement.on_step_failed(None)
-                        self._emit_move_rejection_if_needed(player.id, pre_x, pre_y)
 
     def _tick_player(self, player: Player, dt: float) -> None:
         if player.is_downed or not player.is_alive:

@@ -37,7 +37,6 @@ export class MovementPredictor {
   private predictedPos: { x: number; y: number } | null = null;
   private pendingMove = false;
   private lastStepTime = 0;
-  private pendingPathSteps: Array<{ dx: number; dy: number }> = [];
   private blockerResolver: BlockerResolver;
 
   constructor(blockerResolver: BlockerResolver = new BlockerResolver()) {
@@ -231,49 +230,6 @@ export class MovementPredictor {
     return this.predictMove(player, dx, dy, playerId, grid, entities);
   }
 
-  public startPath(
-    player: RenderPlayer,
-    steps: Array<{ dx: number; dy: number }>,
-    playerId: string,
-    grid: number[][],
-    entities: EntitiesState,
-  ): MoveResult & { seq?: number } {
-    if (steps.length === 0) return { kind: 'busy' };
-    const first = steps[0];
-    const moved = this.predictMove(player, first.dx, first.dy, playerId, grid, entities);
-    if (moved.kind === 'moved') {
-      this.pendingPathSteps = steps.slice(1);
-    }
-    return moved;
-  }
-
-  public pacePathStep(
-    player: RenderPlayer,
-    playerId: string,
-    grid: number[][],
-    entities: EntitiesState,
-  ): MoveResult & { seq?: number } {
-    if (this.pendingPathSteps.length === 0) return { kind: 'busy' };
-    const now = performance.now();
-    const next = this.pendingPathSteps[0];
-
-    const from = player.targetPos || player.renderPos;
-    const nx = Math.round(from.x) + next.dx;
-    const ny = Math.round(from.y) + next.dy;
-    const bumped = this.blockerResolver.bumpedOrNull(player, nx, ny, playerId, grid, entities);
-    if (bumped) return bumped;
-
-    const dur = this.getStepDuration(player);
-    if (now - this.lastStepTime < dur) return { kind: 'busy' };
-    if (this.pendingMove) {
-      if (!this.isAnimComplete(player)) return { kind: 'busy' };
-      this.pendingMove = false;
-      this.predictedPos = null;
-    }
-    this.pendingPathSteps.shift();
-    return this.predictMove(player, next.dx, next.dy, playerId, grid, entities);
-  }
-
   public onMoveResult(
     data: { entity: string; seq?: number; x: number; y: number; ok: boolean },
     player: RenderPlayer | null,
@@ -331,7 +287,6 @@ export class MovementPredictor {
 
     this.predictedPos = null;
     this.pendingMove = false;
-    this.pendingPathSteps = [];
     this.unconfirmedSteps = [];
     this.lastStepTime = performance.now();
     this.retarget(player, rx, ry, false);
@@ -352,7 +307,6 @@ export class MovementPredictor {
       this.predictedPos = { x: latest.targetX, y: latest.targetY };
       this.pendingMove = true;
     }
-    this.pendingPathSteps = [];
     this.lastStepTime = performance.now();
     this.retarget(player, rx, ry, false);
   }
@@ -453,7 +407,6 @@ export class MovementPredictor {
     this.confirmedPos = { x: sx, y: sy };
     this.predictedPos = null;
     this.pendingMove = false;
-    this.pendingPathSteps = [];
     this.unconfirmedSteps = [];
     this.lastStepTime = performance.now();
     this.retarget(player, sx, sy, true);
@@ -467,7 +420,6 @@ export class MovementPredictor {
     this.seqCounter = 0;
     this.predictedPos = null;
     this.pendingMove = false;
-    this.pendingPathSteps = [];
     this.lastStepTime = 0;
     this.confirmedPos = null;
     this.unconfirmedSteps = [];
@@ -484,7 +436,6 @@ export class MovementPredictor {
   public clearInFlight(): void {
     this.predictedPos = null;
     this.pendingMove = false;
-    this.pendingPathSteps = [];
     this.lastStepTime = 0;
     this.confirmedPos = null;
     this.unconfirmedSteps = [];
