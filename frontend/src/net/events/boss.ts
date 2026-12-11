@@ -7,6 +7,7 @@ import { spawnSmoke } from '../../rendering/draw/smokeParticle';
 import { TEXT_ICON } from '../../rendering/draw/floatingTextIcons';
 import { addGameLog } from '../../ui/gameLogHelpers';
 import i18n from '../../i18n';
+import { getMobAttackDuration } from '../../rendering/mobAnimations';
 import type { GameEvent } from '../../types/contract';
 import type { GameEventContext, IGameEventHandler } from './IGameEventHandler';
 
@@ -107,7 +108,7 @@ export function createBossEventHandlers(): IGameEventHandler[] {
     {
       eventType: 'DM300_GAS',
       handle(event: Extract<GameEvent, { type: 'DM300_GAS' }>, ctx: GameEventContext) {
-        ctx.effects.setMobZap(event.data.mob, 267);
+        ctx.effects.setMobZap(event.data.mob, getMobAttackDuration(ctx.entities.getMob(event.data.mob), 'zap'));
         const mob = ctx.entities.getMob(event.data.mob);
         if (mob) {
           const dx = event.data.target_x - mob.renderPos.x;
@@ -128,7 +129,7 @@ export function createBossEventHandlers(): IGameEventHandler[] {
         const tiles = event.data.tiles || [];
         const dur = event.data.duration_ms ?? 2000;
         ctx.effects.setRockfallTelegraph(tiles, dur);
-        ctx.effects.setMobAttack(event.data.mob, 200);
+        ctx.effects.setMobAttack(event.data.mob, getMobAttackDuration(ctx.entities.getMob(event.data.mob)));
         const mob = ctx.entities.getMob(event.data.mob);
         if (mob && tiles.length > 0) {
           const dx = tiles[0][0] - mob.renderPos.x;
@@ -274,7 +275,7 @@ export function createBossEventHandlers(): IGameEventHandler[] {
     {
       eventType: 'ZAP_SUMMON',
       handle(event: Extract<GameEvent, { type: 'ZAP_SUMMON' }>, ctx: GameEventContext) {
-        ctx.effects.setMobAttack(event.data.mob, 400);
+        ctx.effects.setMobAttack(event.data.mob, getMobAttackDuration(ctx.entities.getMob(event.data.mob)));
         if (ctx.world.isVisible(event.data.x, event.data.y)) {
           ctx.audio.play('RAY');
         }
@@ -321,7 +322,7 @@ export function createBossEventHandlers(): IGameEventHandler[] {
     {
       eventType: 'TENGU_BOMB',
       handle(event: Extract<GameEvent, { type: 'TENGU_BOMB' }>, ctx: GameEventContext) {
-        ctx.effects.setMobAttack(event.data.mob, 400);
+        ctx.effects.setMobAttack(event.data.mob, getMobAttackDuration(ctx.entities.getMob(event.data.mob)));
         setBombItem(event.data.x, event.data.y);
         pourBombSmoke(event.data.x, event.data.y, ctx);
         return true;

@@ -392,18 +392,17 @@ export class VisualEffectsManager {
     this.refs.playerAnimRef.current[playerId].attackUntil = performance.now() + durationMs;
   }
 
-  public setMobAttack(mobId: string, durationMs = 400): void {
+  public setMobAttack(mobId: string, durationMs = 400, kind = 'attack'): void {
     if (!this.refs.mobAnimRef) return;
     if (!this.refs.mobAnimRef.current[mobId]) {
       this.refs.mobAnimRef.current[mobId] = {};
     }
     this.refs.mobAnimRef.current[mobId].attackUntil = performance.now() + durationMs;
+    this.refs.mobAnimRef.current[mobId].attackKind = kind;
   }
 
-  public toggleMobStab(mobId: string): void {
-    if (!this.refs.mobAnimRef) return;
-    const anim = this.refs.mobAnimRef.current[mobId] || (this.refs.mobAnimRef.current[mobId] = {});
-    anim.stab = !anim.stab;
+  public getMobAttackKind(mobId: string): string | undefined {
+    return this.refs.mobAnimRef?.current[mobId]?.attackKind;
   }
 
   public setMobAnimUntil(mobId: string, key: 'prepUntil' | 'leapUntil' | 'zapUntil', durationMs: number): void {

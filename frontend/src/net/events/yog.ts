@@ -6,7 +6,7 @@ import { spawnSmoke } from '../../rendering/draw/smokeParticle';
 import {
   addTargetedCells, startCellEmitter, startMobJump, startMobPush,
 } from '../../rendering/yogEffects';
-import { FIST_ZAP_MS } from '../../rendering/mobs';
+import { getMobAttackDuration } from '../../rendering/mobAnimations';
 import type { GameEvent } from '../../types/contract';
 import type { CustomTileLayer } from '../types';
 import type { GameEventContext, IGameEventHandler } from './IGameEventHandler';
@@ -155,7 +155,7 @@ export function createYogEventHandlers(): IGameEventHandler[] {
       // Beam.LightRay instead of a bolt.
       eventType: 'FIST_ZAP',
       handle(event: Extract<GameEvent, { type: 'FIST_ZAP' }>, ctx: GameEventContext) {
-        ctx.effects.setMobAnimUntil(event.data.mob, 'zapUntil', FIST_ZAP_MS);
+        ctx.effects.setMobAnimUntil(event.data.mob, 'zapUntil', getMobAttackDuration(ctx.entities.getMob(event.data.mob), 'zap'));
         const mob = ctx.entities.getMob(event.data.mob);
         if (mob) {
           const dx = event.data.target_x - event.data.x;
