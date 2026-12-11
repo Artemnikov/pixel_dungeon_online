@@ -5,6 +5,26 @@
 
 const CHANGELOG = [
   {
+    version: '1.6.2',
+    title: { en: 'Mobs Look Like SPD', ru: 'Мобы как в SPD' },
+    date: '2026-12-11',
+    type: 'patch',
+    changes: [
+      { category: { en: 'Fix', ru: 'Исправление' }, description: {
+        en: 'Mobs no longer show a permanent "!" or "?" above their heads. Like in SPD, you only see a short "!" when a mob notices you, a "?" when it loses you, and "zZ" while it sleeps.',
+        ru: 'Над мобами больше не висят постоянные «!» и «?». Как в SPD, вы видите только короткий «!», когда моб вас заметил, «?», когда потерял, и «zZ», пока он спит.',
+      } },
+      { category: { en: 'Health Bars', ru: 'Полоски здоровья' }, description: {
+        en: 'Mob health bars are now SPD-sized (twice as tall as before) and sit just above each mob, so tall mobs no longer cover them. The selected-enemy bar and the bars of shadow clones, light allies and mirror images match as well.',
+        ru: 'Полоски здоровья мобов теперь как в SPD (вдвое выше прежних) и расположены прямо над мобом, так что высокие мобы их больше не закрывают. Полоска выбранного врага, а также полоски теневых клонов, световых союзников и зеркальных образов тоже приведены к виду SPD.',
+      } },
+      { category: { en: 'Animations', ru: 'Анимации' }, description: {
+        en: 'Mob idle, walking, attack and death animations were rebuilt from SPD\'s sprite data. The rat\'s attack no longer looks garbled, attacks play to the end, many mobs (Fetid Rat, Great Crab, Wraith, Piranha, Bat, Golem, Monk, Dwarf King and more) animate correctly, mobs stand on their tile like in SPD, and corpses fade out over 3 seconds.',
+        ru: 'Анимации покоя, ходьбы, атаки и смерти мобов пересобраны по данным спрайтов SPD. Атака крысы больше не выглядит искажённой, атаки доигрываются до конца, многие мобы (Зловонная крыса, Большой краб, Призрак, Пиранья, Летучая мышь, Голем, Монах, Король гномов и другие) анимируются правильно, мобы стоят на клетке как в SPD, а трупы исчезают за 3 секунды.',
+      } },
+    ],
+  },
+  {
     version: '1.6.1',
     title: { en: 'Explored Map Is Kept', ru: 'Исследованная карта сохраняется' },
     date: '2026-12-11',
