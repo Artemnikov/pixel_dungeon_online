@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { Player, Mob, Difficulty, AmuletState } from '../../types/contract';
-import type { MyStats, ClericSpellState } from '../types';
+import type { BossInfo, MyStats, ClericSpellState } from '../types';
 import type { Effect } from '../../types/generated/entities';
 import { calculateMaxCharges } from '../../data/weaponSkills';
 
@@ -13,17 +13,13 @@ export interface HeroStateSetters {
   setGold?: (gold: number) => void;
   setEnergy?: (energy: number) => void;
   setAmuletState?: (amuletState: AmuletState) => void;
-  setBossInfo?: (info: {
-    name: string;
-    hp: number;
-    maxHp: number;
-    shield?: number;
-    supercharged?: boolean;
-    pylonsActivated?: number;
-    effects?: Effect[];
-  } | null) => void;
+  setBossInfo?: Dispatch<SetStateAction<BossInfo | null>>;
   setBossLurking?: (bossLurking: boolean) => void;
   setDifficulty?: (difficulty: Difficulty) => void;
+}
+
+function keepIfEqual<T>(next: T): (prev: T) => T {
+  return (prev) => (prev === next || JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
 }
 
 export class HeroStateSync {
@@ -50,16 +46,19 @@ export class HeroStateSync {
   }
 
   public syncSelfPlayer(sp: Player): void {
-    this.setters.setInventory(sp.inventory || []);
-    this.setters.setEquippedItems({ weapon: sp.equipped_weapon, wearable: sp.equipped_wearable });
-    if (this.setters.setBelongings) this.setters.setBelongings(sp.belongings || null);
-    if (this.setters.setQuickslot) this.setters.setQuickslot(sp.quickslot || null);
+    this.setters.setInventory(keepIfEqual<Player['inventory']>(sp.inventory || []));
+    this.setters.setEquippedItems(keepIfEqual<{ weapon: Player['equipped_weapon']; wearable: Player['equipped_wearable'] }>({
+      weapon: sp.equipped_weapon,
+      wearable: sp.equipped_wearable,
+    }));
+    if (this.setters.setBelongings) this.setters.setBelongings(keepIfEqual<Player['belongings'] | null>(sp.belongings || null));
+    if (this.setters.setQuickslot) this.setters.setQuickslot(keepIfEqual<Player['quickslot'] | null>(sp.quickslot || null));
 
     if (typeof sp.gold === 'number' && this.setters.setGold) this.setters.setGold(sp.gold);
     if (typeof sp.energy === 'number' && this.setters.setEnergy) this.setters.setEnergy(sp.energy);
 
 
-    this.setters.setMyStats({
+    this.setters.setMyStats(keepIfEqual<MyStats>({
       hp: sp.hp,
       maxHp: sp.max_hp,
       name: sp.name,
@@ -100,22 +99,29 @@ export class HeroStateSync {
       guidePages: sp.guide_pages || [],
       respawnsUsed: sp.respawns_used ?? 0,
       faction: sp.faction || 'player',
-    });
+    }));
   }
 
   public syncStatsFromPlayer(p: Player): void {
-    this.setters.setMyStats(prev => ({
-      ...prev,
-      hp: p.hp,
-      maxHp: p.max_hp,
-      level: p.level || prev.level,
-      maxExp: 5 + (p.level || prev.level) * 5,
-      isDowned: p.is_downed,
-      isRegen: (p.heal_left || 0) > 0,
-      shield: (p.shields || []).reduce((sum: number, s: { amount?: number }) => sum + (s.amount || 0), 0),
-      pos: p.pos ? { x: p.pos.x, y: p.pos.y } : prev.pos,
-      faction: p.faction || prev.faction || 'player',
-    }));
+    this.setters.setMyStats(prev => {
+      const level = p.level || prev.level;
+      const next = {
+        hp: p.hp,
+        maxHp: p.max_hp,
+        level,
+        maxExp: 5 + level * 5,
+        isDowned: p.is_downed,
+        isRegen: (p.heal_left || 0) > 0,
+        shield: (p.shields || []).reduce((sum: number, s: { amount?: number }) => sum + (s.amount || 0), 0),
+        faction: p.faction || prev.faction || 'player',
+      };
+      const pos = p.pos ? { x: p.pos.x, y: p.pos.y } : prev.pos;
+      const unchanged =
+        (Object.keys(next) as Array<keyof typeof next>).every(k => prev[k] === next[k]) &&
+        pos?.x === prev.pos?.x &&
+        pos?.y === prev.pos?.y;
+      return unchanged ? prev : { ...prev, ...next, pos };
+    });
   }
 
   public syncBossInfo(mobs: Mob[]): void {
@@ -125,7 +131,7 @@ export class HeroStateSync {
     const bosses = (mobs || []).filter(m => m.type === 'boss' && m.is_alive !== false
       && !(m.name === 'Yog-Dzewa' && (m as { fight_started?: boolean }).fight_started === false));
     const boss = bosses.find(m => !(m as { yog_id?: string }).yog_id) ?? bosses[0];
-    this.setters.setBossInfo(boss ? {
+    this.setters.setBossInfo(keepIfEqual<BossInfo | null>(boss ? {
       name: boss.name,
       hp: boss.hp,
       maxHp: boss.max_hp,
@@ -133,7 +139,7 @@ export class HeroStateSync {
       supercharged: (boss as { supercharged?: boolean }).supercharged,
       pylonsActivated: (boss as { pylons_activated?: number }).pylons_activated,
       effects: (boss as { effects?: Effect[] }).effects || [],
-    } : null);
+    } : null));
   }
 
   /** `hallsArenaPending`: the Halls boss arena is not yet won and Yog-Dzewa

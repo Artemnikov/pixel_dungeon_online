@@ -140,7 +140,7 @@ test('arena seal pours flames and unseal swaps the centre piece', () => {
 
 test('boss bar stays on Yog-Dzewa while fists are alive', () => {
   let info = null;
-  const sync = new HeroStateSync({ setBossInfo: v => { info = v; } });
+  const sync = new HeroStateSync({ setBossInfo: v => { info = typeof v === 'function' ? v(info) : v; } });
   sync.syncBossInfo([
     { id: 'f', type: 'boss', name: 'Burning Fist', hp: 300, max_hp: 300, yog_id: 'y' },
     { id: 'y', type: 'boss', name: 'Yog-Dzewa', hp: 700, max_hp: 1000 },
@@ -160,7 +160,7 @@ test('floor 25 stays silent until Yog notices someone or the arena is won', () =
 
 test('boss bar waits for Yog-Dzewa to notice someone', () => {
   let info = 'unset';
-  const sync = new HeroStateSync({ setBossInfo: v => { info = v; } });
+  const sync = new HeroStateSync({ setBossInfo: v => { info = typeof v === 'function' ? v(info) : v; } });
   sync.syncBossInfo([{ id: 'y', type: 'boss', name: 'Yog-Dzewa', hp: 1000, max_hp: 1000, fight_started: false }]);
   assert.equal(info, null);
 });

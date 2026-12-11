@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-11
+
+### Changed
+- **Smooth Fog of War**: The edges of your line of sight are now soft and rounded instead of blocky tile steps, and the fog fades in and out over a short moment as your view changes instead of snapping. Walls you have explored but can't see now darken like in SPD.
+
+### Fixed
+- **Frame Rate**: The game runs much more smoothly. Drawing the fog costs less than half as much per frame, and the interface no longer redraws itself on every server update when nothing on it changed.
+
+### Internal
+- Fog rendering moved to `rendering/draw/fog.js`: a cached, blurred 4-texels-per-tile alpha field, drawn as merged rectangles snapped to device pixels from CPU-backed canvases, with a 180 ms crossfade.
+- Removed the unused per-frame `setCamera` state; `HeroStateSync` keeps the previous state object when the hero, inventory, equipment, quickslot or boss data didn't change.
+
 ## [1.5.0] - 2026-12-11
 
 ### Added

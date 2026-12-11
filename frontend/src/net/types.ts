@@ -192,6 +192,16 @@ export interface Ref<T> {
   current: T;
 }
 
+export interface BossInfo {
+  name: string;
+  hp: number;
+  maxHp: number;
+  shield?: number;
+  supercharged?: boolean;
+  pylonsActivated?: number;
+  effects?: import('../types/generated/entities').Effect[];
+}
+
 export interface MyStats {
   hp: number;
   maxHp: number;
@@ -293,15 +303,7 @@ export interface HookProps {
   setEquippedItems: Dispatch<SetStateAction<{ weapon: Player['equipped_weapon']; wearable: Player['equipped_wearable'] }>>;
   setMyStats: Dispatch<SetStateAction<MyStats>>;
   setDifficulty: (difficulty: Difficulty) => void;
-  setBossInfo?: (info: {
-    name: string;
-    hp: number;
-    maxHp: number;
-    shield?: number;
-    supercharged?: boolean;
-    pylonsActivated?: number;
-    effects?: import('../types/generated/entities').Effect[];
-  } | null) => void;
+  setBossInfo?: Dispatch<SetStateAction<BossInfo | null>>;
   setGold?: (gold: number) => void;
   setEnergy?: (energy: number) => void;
   setAmuletState?: (amuletState: AmuletState) => void;

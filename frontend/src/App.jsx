@@ -127,7 +127,6 @@ function App() {
   useEffect(() => {
     gameModeRef.current = gameMode;
   }, [gameMode]);
-  const [, setCamera] = useState({ x: 0, y: 0 });
   const [gold, setGold] = useState(0);
   const [energy, setEnergy] = useState(0);
   const [amuletState, setAmuletState] = useState(null);
@@ -165,7 +164,7 @@ function App() {
     belongings, setBelongings, quickslot, setQuickslot,
     myStats, setMyStats, bossInfo, setBossInfo,
     bossFightActive, setBossFightActive, bossBleeding, setBossBleeding,
-    depth, setDepth, setCamera,
+    depth, setDepth,
     gameMode, setGameMode, turnState, setTurnState,
     gold, setGold, energy, setEnergy, amuletState, setAmuletState,
     bossLurking, setBossLurking, exitPos, setExitPos, setEntrancePos,
@@ -234,7 +233,6 @@ function App() {
     isPinchingRef: game.isPinchingRef,
     isCameraDetachedRef: game.isCameraDetachedRef,
     detachedCameraRef: game.detachedCameraRef,
-    setCamera,
     targeting: game.targeting,
     quickslot, itemsById: game.itemsById,
   });
