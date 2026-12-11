@@ -47,6 +47,7 @@ import type {
   DisplacementProcEvent,
   MetabolismProcEvent,
   StenchProcEvent,
+  ElementalBlastEvent,
 } from '../../types/contract';
 import type { AnimState, MoveResult, RenderPlayer, Ref } from '../types';
 import type { GameEventContext, IGameEventHandler } from './IGameEventHandler';
@@ -264,6 +265,20 @@ function spawnMagicProjectileVisual(
 
 export function createCombatEventHandlers(): IGameEventHandler[] {
   return [
+    {
+      eventType: 'ELEMENTAL_BLAST',
+      handle(event: ElementalBlastEvent, ctx: GameEventContext) {
+        const startX = event.data.x * TILE_SIZE + TILE_SIZE / 2;
+        const startY = event.data.y * TILE_SIZE + TILE_SIZE / 2;
+        for (const [rx, ry] of event.data.rays) {
+          ctx.effects.spawnMagicMissile(
+            startX, startY, rx * TILE_SIZE + TILE_SIZE / 2, ry * TILE_SIZE + TILE_SIZE / 2, event.data.projectile,
+          );
+        }
+        if (event.data.player === ctx.myPlayerId) ctx.effects.shakeScreen(2, 300);
+        return true;
+      },
+    },
     {
       eventType: 'RANGED_ATTACK',
       handle(event: RangedAttackEvent, ctx: GameEventContext) {

@@ -12,11 +12,16 @@ export default function useModalState() {
   const [wandmakerWindow, setWandmakerWindow] = useState(null);
   const [scrollPickerData, setScrollPickerData] = useState(null);
   const [stonePickerData, setStonePickerData] = useState(null);
+  const [dartOptionsData, setDartOptionsData] = useState(null);
   const [intuitionData, setIntuitionData] = useState(null);
   const [intuitionGuessData, setIntuitionGuessData] = useState(null);
   const [augmentSelectData, setAugmentSelectData] = useState(null);
   const [enchantChoiceData, setEnchantChoiceData] = useState(null);
+  const [trinityData, setTrinityData] = useState(null);
   const [imbueWandData, setImbueWandData] = useState(null);
+  const [sealAffixData, setSealAffixData] = useState(null);
+  const [sealPromptData, setSealPromptData] = useState(null);
+  const [equipSlotPrompt, setEquipSlotPrompt] = useState(null);
   const [showItemBrowser, setShowItemBrowser] = useState(false);
   const [itemCatalog, setItemCatalog] = useState([]);
   const [showQuickBag, setShowQuickBag] = useState(false);
@@ -51,13 +56,18 @@ export default function useModalState() {
   const onWandmakerDialogue = ({ npc, text, can_claim, wand1, wand2 }) =>
     setWandmakerWindow({ npc, text, canClaim: can_claim, wand1, wand2 });
   const onImbueWand = (data) => setImbueWandData(data);
+  const onSealAffixChoice = (data) => setSealAffixData(data);
+  const onSealPrompt = (data) => setSealPromptData(data);
   const onScrollSelectTarget = (data) => setScrollPickerData(data);
   const onStoneSelectTarget = (data) => setStonePickerData(data);
+  const onDartOptions = (data) => setDartOptionsData(data);
   const onStoneIntuitionPickItem = (data) => setIntuitionData(data);
   const onStoneIntuitionGuessKind = (data) => setIntuitionGuessData(data);
   const onStoneAugmentSelect = (data) => setAugmentSelectData(data);
   const onStoneAugmentPickItem = (data) => setAugmentSelectData(data);
   const onEnchantChoiceAvailable = (data) => setEnchantChoiceData(data);
+  const onTrinityUse = (data) => setTrinityData({ mode: 'use', forms: data.forms });
+  const onTrinitySelect = (data) => setTrinityData({ mode: 'select', spell: data.spell, options: data.options });
   const onGhostGearOpen = (data) => setGhostGearData(data);
   const [chasmPrompt, setChasmPrompt] = useState(null);
   const chasmSuppressUntilRef = useRef(0);
@@ -141,11 +151,16 @@ export default function useModalState() {
     ghostGearData, setGhostGearData,
     scrollPickerData, setScrollPickerData,
     stonePickerData, setStonePickerData,
+    dartOptionsData, setDartOptionsData,
     intuitionData, setIntuitionData,
     intuitionGuessData, setIntuitionGuessData,
     augmentSelectData, setAugmentSelectData,
     enchantChoiceData, setEnchantChoiceData,
+    trinityData, setTrinityData,
     imbueWandData, setImbueWandData,
+    sealAffixData, setSealAffixData,
+    sealPromptData, setSealPromptData,
+    equipSlotPrompt, setEquipSlotPrompt,
     showItemBrowser, setShowItemBrowser,
     itemCatalog,
     showQuickBag, setShowQuickBag,
@@ -163,13 +178,18 @@ export default function useModalState() {
     onGhostDialogue,
     onWandmakerDialogue,
     onImbueWand,
+    onSealAffixChoice,
+    onSealPrompt,
     onScrollSelectTarget,
     onStoneSelectTarget,
+    onDartOptions,
     onStoneIntuitionPickItem,
     onStoneIntuitionGuessKind,
     onStoneAugmentSelect,
     onStoneAugmentPickItem,
     onEnchantChoiceAvailable,
+    onTrinityUse,
+    onTrinitySelect,
     onGhostGearOpen,
     chasmPrompt, setChasmPrompt,
     onChasmPrompt,

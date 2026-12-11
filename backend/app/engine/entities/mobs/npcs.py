@@ -1,10 +1,10 @@
 # Copyright (C) 2026 ArtemNikov
 #
-from typing import ClassVar, Dict, List, Optional
+from typing import Any, ClassVar, Dict, List, Optional, Tuple
 
 from pydantic import Field
 
-from app.engine.entities.base import Faction
+from app.engine.entities.base import BLOB_IMMUNITY_EFFECTS, Faction, normal_int_range
 from app.engine.entities.player import Mob as MobEntity, DropEntry
 
 # ---------------------------------------------------------------------------
@@ -184,3 +184,125 @@ class MirrorImage(MobEntity):
     faction: str = Faction.PLAYER
     ai_state: str = "hunting"
     immunities: List[str] = Field(default_factory=lambda: ["toxic_gas", "corrosive_gas", "burning", "ally_buff"])
+
+
+class ShadowClone(MobEntity):
+    """The Rogue's Shadow Clone (ShadowClone.ShadowAlly, a DirectableAlly).
+
+    Its damage, armor and procs are the owner's, read per attack through
+    `game/shadow_clone.py`; the fields below are its directing state.
+    """
+    name: str = "Shadow Clone"
+    type: str = "shadow_clone"
+    faction: str = Faction.PLAYER
+    ai_state: str = "hunting"
+    attack_cooldown: float = 1.0
+    damage_min: int = 10
+    damage_max: int = 20
+    dr_min: int = 0
+    dr_max: int = 0
+    properties: List[str] = Field(default_factory=lambda: ["INORGANIC"])
+    immunities: List[str] = Field(default_factory=lambda: ["ally_buff"])
+
+    owner_ref: Any = Field(default=None, exclude=True)
+    defend_pos: Optional[Tuple[int, int]] = Field(default=None, exclude=True)
+    moving_to_defend: bool = Field(default=False, exclude=True)
+    directed_target_id: Optional[str] = Field(default=None, exclude=True)
+    hunting: bool = Field(default=False, exclude=True)
+
+    def adjust_damage_roll(self, roll: int) -> int:
+        from app.engine.game.shadow_clone import damage_roll
+        return damage_roll(self)
+
+    def dr_roll(self) -> int:
+        from app.engine.game.shadow_clone import armor_dr_bonus
+        return super().dr_roll() + armor_dr_bonus(self)
+
+    def defense_proc(self, damage: int, attacker, floor_mobs: dict, tile_x: int, tile_y: int,
+                     floor=None, game=None) -> int:
+        from app.engine.game.shadow_clone import armor_defense_proc
+        return armor_defense_proc(self, damage, attacker, floor_mobs, tile_x, tile_y, floor, game)
+
+    def delegated_weapon(self):
+        from app.engine.game.shadow_clone import blade_weapon
+        return blade_weapon(self)
+
+
+class HawkAlly(MobEntity):
+    """The Huntress's Spirit Hawk (SpiritHawk.HawkAlly, a DirectableAlly): fast,
+    evasive and fragile, it only attacks what it is directed at. The fields below
+    are its directing state; its talents are read from the owner per use."""
+    name: str = "Spirit Hawk"
+    type: str = "spirit_hawk"
+    faction: str = Faction.PLAYER
+    ai_state: str = "hunting"
+    hp: int = 10
+    max_hp: int = 10
+    attack_skill: int = 60
+    defense_skill: int = 60
+    damage_min: int = 5
+    damage_max: int = 10
+    dr_min: int = 0
+    dr_max: int = 0
+    exp: int = 0
+    flying: bool = True
+    attack_cooldown: float = 1.0
+    view_distance: int = 6
+    immunities: List[str] = Field(default_factory=lambda: ["ally_buff", *sorted(BLOB_IMMUNITY_EFFECTS)])
+
+    owner_ref: Any = Field(default=None, exclude=True)
+    defend_pos: Optional[Tuple[int, int]] = Field(default=None, exclude=True)
+    moving_to_defend: bool = Field(default=False, exclude=True)
+    directed_target_id: Optional[str] = Field(default=None, exclude=True)
+    hunting: bool = Field(default=False, exclude=True)
+    last_target_pos: Optional[Tuple[int, int]] = Field(default=None, exclude=True)
+    time_remaining: float = Field(default=0.0, exclude=True)
+    dodges_used: int = Field(default=0, exclude=True)
+    last_tick: float = Field(default=0.0, exclude=True)
+
+    def adjust_damage_roll(self, roll: int) -> int:
+        return normal_int_range(self.damage_min, self.damage_max)
+
+    def get_effective_defense_skill(self) -> int:
+        from app.engine.game.spirit_hawk import swift_spirit_dodge
+        return 10 ** 9 if swift_spirit_dodge(self) else super().get_effective_defense_skill()
+
+    def attack_proc(self, target) -> None:
+        from app.engine.game.spirit_hawk import go_for_the_eyes
+        go_for_the_eyes(self, target)
+
+
+LIGHT_ALLY_CLASSES = ("warrior", "mage", "rogue", "huntress", "duelist")
+
+
+class LightAlly(MobEntity):
+    """The Cleric's Light Ally (PowerOfMany.LightAlly, a DirectableAlly): a 80 HP
+    ally with a +0 greatsword's damage and +0 plate's armor that lives as long as
+    it carries `PowerBuff`. `hero_class` picks the sprite."""
+    name: str = "Light Ally"
+    type: str = "light_ally"
+    faction: str = Faction.PLAYER
+    ai_state: str = "hunting"
+    hp: int = 80
+    max_hp: int = 80
+    damage_min: int = 5
+    damage_max: int = 30
+    dr_min: int = 0
+    dr_max: int = 0
+    exp: int = 0
+    attack_cooldown: float = 1.0
+    hero_class: str = "warrior"
+    properties: List[str] = Field(default_factory=lambda: ["INORGANIC"])
+    immunities: List[str] = Field(default_factory=lambda: ["ally_buff"])
+
+    owner_ref: Any = Field(default=None, exclude=True)
+    defend_pos: Optional[Tuple[int, int]] = Field(default=None, exclude=True)
+    moving_to_defend: bool = Field(default=False, exclude=True)
+    directed_target_id: Optional[str] = Field(default=None, exclude=True)
+    hunting: bool = Field(default=False, exclude=True)
+
+    def adjust_damage_roll(self, roll: int) -> int:
+        return normal_int_range(self.damage_min, self.damage_max)
+
+    def dr_roll(self) -> int:
+        return super().dr_roll() + normal_int_range(1, 5)

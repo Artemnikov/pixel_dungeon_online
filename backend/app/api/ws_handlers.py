@@ -94,7 +94,7 @@ def handle_use_quickslot(game: GameInstance, player_id: str, message: msg.UseQui
 
 @dispatcher.register(msg.EquipItem)
 def handle_equip_item(game: GameInstance, player_id: str, message: msg.EquipItem):
-    game.execute_item_action(player_id, message.item_id, "EQUIP")
+    game.equip_item_in_slot(player_id, message.item_id, message.slot)
 
 
 @dispatcher.register(msg.DropItem)
@@ -119,6 +119,20 @@ def handle_choose_imbue_wand(
     game: GameInstance, player_id: str, message: msg.ChooseImbueWand
 ):
     game.imbue_wand(player_id, message.staff_id, message.wand_id)
+
+
+@dispatcher.register(msg.ChooseSealArmor)
+def handle_choose_seal_armor(
+    game: GameInstance, player_id: str, message: msg.ChooseSealArmor
+):
+    game.choose_seal_armor(player_id, message.seal_id, message.armor_id)
+
+
+@dispatcher.register(msg.AnswerSealPrompt)
+def handle_answer_seal_prompt(
+    game: GameInstance, player_id: str, message: msg.AnswerSealPrompt
+):
+    game.answer_seal_prompt(player_id, message.index)
 
 
 @dispatcher.register(msg.EquipGhostItem)
@@ -257,7 +271,7 @@ def handle_use_armor_ability(
     game: GameInstance, player_id: str, message: msg.UseArmorAbility
 ):
     game.use_armor_ability(
-        player_id, message.ability, message.target_x, message.target_y
+        player_id, message.ability, message.target_x, message.target_y, message.option
     )
 
 
@@ -266,6 +280,20 @@ def handle_trigger_berserk(
     game: GameInstance, player_id: str, message: msg.TriggerBerserk
 ):
     game.trigger_berserk(player_id)
+
+
+@dispatcher.register(msg.TriggerMomentum)
+def handle_trigger_momentum(
+    game: GameInstance, player_id: str, message: msg.TriggerMomentum
+):
+    game.trigger_momentum(player_id)
+
+
+@dispatcher.register(msg.TriggerSnipersMark)
+def handle_trigger_snipers_mark(
+    game: GameInstance, player_id: str, message: msg.TriggerSnipersMark
+):
+    game.trigger_snipers_mark(player_id)
 
 
 @dispatcher.register(msg.PreparationStrike)
@@ -293,6 +321,7 @@ def handle_use_weapon_ability(
         target_x=message.target_x,
         target_y=message.target_y,
         use_secondary=message.use_secondary,
+        use_ring=message.use_ring,
     )
 
 
@@ -321,7 +350,7 @@ def handle_cast_cleric_spell(
 ):
     player = game.players.get(player_id)
     if player and not player.is_downed and player.is_alive:
-        game.cast_spell(player, message.spell, message.target_x, message.target_y)
+        game.cast_spell(player, message.spell, message.target_x, message.target_y, message.item_id)
 
 
 @dispatcher.register(msg.SetClericQuickSpell)
@@ -345,6 +374,27 @@ def handle_metamorph_replace(
     game: GameInstance, player_id: str, message: msg.MetamorphReplace
 ):
     game.metamorph_replace(player_id, message.old_talent, message.new_talent)
+
+
+@dispatcher.register(msg.MetamorphCancel)
+def handle_metamorph_cancel(
+    game: GameInstance, player_id: str, message: msg.MetamorphCancel
+):
+    game.metamorph_cancel(player_id)
+
+
+@dispatcher.register(msg.ChooseDivineInspirationTier)
+def handle_choose_divine_inspiration_tier(
+    game: GameInstance, player_id: str, message: msg.ChooseDivineInspirationTier
+):
+    game.choose_divine_inspiration_tier(player_id, message.tier)
+
+
+@dispatcher.register(msg.CancelDivineInspiration)
+def handle_cancel_divine_inspiration(
+    game: GameInstance, player_id: str, message: msg.CancelDivineInspiration
+):
+    game.cancel_divine_inspiration(player_id)
 
 
 @dispatcher.register(msg.AdminTeleport)
@@ -386,6 +436,13 @@ def handle_npc_interact(
     game: GameInstance, player_id: str, message: msg.NpcInteract
 ):
     game.npc_interact(player_id, message.npc_id)
+
+
+@dispatcher.register(msg.AllyInteract)
+def handle_ally_interact(
+    game: GameInstance, player_id: str, message: msg.AllyInteract
+):
+    game.ally_interact(player_id, message.ally_id)
 
 
 @dispatcher.register(msg.ShopBuy)
@@ -443,6 +500,21 @@ def handle_select_stone_target(
     game: GameInstance, player_id: str, message: msg.SelectStoneTarget
 ):
     game.select_stone_target(player_id, message.stone_id, message.item_id)
+
+
+@dispatcher.register(msg.SelectDartSeed)
+def handle_select_dart_seed(game: GameInstance, player_id: str, message: msg.SelectDartSeed):
+    game.select_dart_seed(player_id, message.dart_id, message.seed_id)
+
+
+@dispatcher.register(msg.TipDarts)
+def handle_tip_darts(game: GameInstance, player_id: str, message: msg.TipDarts):
+    game.tip_darts(player_id, message.dart_id, message.seed_id, message.all)
+
+
+@dispatcher.register(msg.CleanDarts)
+def handle_clean_darts(game: GameInstance, player_id: str, message: msg.CleanDarts):
+    game.clean_darts(player_id, message.dart_id, message.all)
 
 
 @dispatcher.register(msg.StoneIntuitionChooseItem)

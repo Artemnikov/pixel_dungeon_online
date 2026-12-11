@@ -8,6 +8,7 @@ from app.engine.entities.base import Position
 from app.engine.entities.mobs import Goo
 from app.engine.game.constants import GOO_WATER_HEAL_INTERVAL
 from app.engine.game.floor_state import FloorState
+from app.engine.systems.combat import attack_multipliers, deal_attack_damage, defense_proc_stage
 
 
 def _update_goo(game, goo: Goo, floor: FloorState, floor_id: int) -> bool:
@@ -172,7 +173,12 @@ def _goo_release_charge(game, goo: Goo, target, floor_id: int):
         return
     dmg_roll = random.randint(goo.get_damage_min() * 3, goo.get_damage_max() * 3)
     dr = target.dr_roll()
-    dmg = target.take_damage(max(0, dmg_roll - dr))
+    floor = game._get_or_create_floor(floor_id)
+    dmg_roll = attack_multipliers(goo, target, dmg_roll, game)
+    dmg_roll = defense_proc_stage(target, goo, dmg_roll, floor.mobs, goo.pos.x, goo.pos.y,
+                                  floor=floor, game=game,
+                                  add_event=lambda type, data, **kw: game.add_event(type, data, **{"floor_id": floor_id, **kw}))
+    dmg = deal_attack_damage(target, max(0, dmg_roll - dr))
     game.add_event("ATTACK", {"source": goo.id, "target": target.id,
                               "damage": dmg, "surprise": False, "pumped": True}, floor_id=floor_id)
     game.add_event("SCREEN_SHAKE", {"intensity": 3, "duration_ms": 200}, floor_id=floor_id)

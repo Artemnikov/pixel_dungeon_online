@@ -8,22 +8,20 @@ import {
   findTalentDef,
 } from './talentQueries';
 
-export default function useTalentData({ gameState, selectedClass, myStats }) {
+export default function useTalentData({ gameState, myStats }) {
   const [talentDefs, setTalentDefs] = useState(null);
   const [talentDefsLoading, setTalentDefsLoading] = useState(false);
   const [talentDefsError, setTalentDefsError] = useState(null);
 
   useEffect(() => {
     if (gameState !== 'PLAYING') return;
-    const classType = myStats?.classType || selectedClass;
-    if (!classType) return;
 
     let ignore = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- resetting loading/error before the fetch is intentional
     setTalentDefsLoading(true);
     setTalentDefsError(null);
 
-    fetch(`${getApiBaseUrl()}/api/talents/${classType}`)
+    fetch(`${getApiBaseUrl()}/api/talents`)
       .then(r => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
@@ -44,11 +42,12 @@ export default function useTalentData({ gameState, selectedClass, myStats }) {
     return () => {
       ignore = true;
     };
-  }, [gameState, selectedClass, myStats?.classType]);
+  }, [gameState]);
 
   const talentLevels = useMemo(() => myStats?.talentLevels || {}, [myStats?.talentLevels]);
   const talentPoints = useMemo(() => myStats?.talentPoints || {}, [myStats?.talentPoints]);
   const bonusTalentPoints = useMemo(() => myStats?.bonusTalentPoints || {}, [myStats?.bonusTalentPoints]);
+  const talentTree = useMemo(() => myStats?.talentTree || [], [myStats?.talentTree]);
 
   const getLevel = useCallback((id) => getTalentLevel(talentLevels, id), [talentLevels]);
   const isActive = useCallback((id) => isTalentActive(talentLevels, id), [talentLevels]);
@@ -67,6 +66,7 @@ export default function useTalentData({ gameState, selectedClass, myStats }) {
     talentPoints,
     talentLevels,
     bonusTalentPoints,
+    talentTree,
     getLevel,
     isActive,
     hasPoints,

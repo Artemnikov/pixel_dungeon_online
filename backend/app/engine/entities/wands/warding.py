@@ -30,7 +30,7 @@ class WandOfWarding(Wand):
         if attacker is None or floor is None:
             return
         lvl = max(0, self.level)
-        proc_chance = (lvl + 1) / (lvl + 5)
+        proc_chance = (lvl + 1) / (lvl + 5) * Wand.proc_chance_multiplier(attacker)
         if _random.random() < proc_chance:
             for m in floor.mobs.values():
                 if m.is_alive and getattr(m, "mob_type", None) == "ward" and m.faction == attacker.faction:

@@ -1,66 +1,53 @@
 # Copyright (C) 2026 ArtemNikov
 #
-"""Assassin subclass "Preparation" tier lookups -- pure functions over
-seconds-invisible, no GameInstance/entity coupling. Split out of game/rogue.py
-so systems/combat.py (which resolves the Preparation surprise-attack bonus
-during melee combat) can import them without reaching upward into game/;
-game/rogue.py imports them back for its own stealth/blink-strike logic,
-mirroring how game/movement.py already imports from systems/combat.py.
-"""
+"""Assassin Preparation levels (SPD `Preparation.AttackLevel`): pure lookups
+over the turns the hero has stayed invisible."""
 
-# Per tier: (seconds_required, damage_bonus, damage_rolls_keep_highest).
-PREP_TIERS = [
-    (1.0, 0.10, 1),
-    (3.0, 0.20, 1),
-    (5.0, 0.35, 2),
-    (9.0, 0.50, 3),
-]
-# KO HP%-threshold[prep_tier][enhanced_lethality 0..3]
-PREP_KO_THRESHOLDS = [
-    [0.03, 0.04, 0.05, 0.06],
-    [0.10, 0.13, 0.17, 0.20],
-    [0.20, 0.27, 0.33, 0.40],
-    [0.50, 0.67, 0.83, 1.00],
-]
-# Blink range[prep_tier][assassins_reach 0..3]
-PREP_BLINK_RANGES = [
-    [1, 1, 2, 2],
-    [2, 3, 4, 5],
-    [3, 4, 6, 7],
-    [4, 6, 8, 10],
-]
+# Per level: (turns_invisible_required, damage_bonus, damage_rolls_keep_highest).
+PREP_LEVELS = (
+    (1, 0.10, 1),
+    (3, 0.20, 1),
+    (5, 0.35, 2),
+    (9, 0.50, 3),
+)
+# KO HP-fraction threshold[level][Enhanced Lethality points].
+PREP_KO_THRESHOLDS = (
+    (0.03, 0.04, 0.05, 0.06),
+    (0.10, 0.13, 0.17, 0.20),
+    (0.20, 0.27, 0.33, 0.40),
+    (0.50, 0.67, 0.83, 1.00),
+)
+# Blink distance[level][Assassin's Reach points].
+PREP_BLINK_RANGES = (
+    (1, 1, 2, 2),
+    (2, 3, 4, 5),
+    (3, 4, 6, 7),
+    (4, 6, 8, 10),
+)
+PREP_BOSS_KO_DIVISOR = 5.0
 
 
-def prep_tier(seconds: float) -> int:
-    """0-based Preparation tier for the given seconds invisible (-1 if none)."""
-    tier = -1
-    for i, (req, _b, _r) in enumerate(PREP_TIERS):
-        if seconds >= req:
-            tier = i
-    return tier
+def prep_level(turns_invisible: int) -> int:
+    """0-based `AttackLevel.getLvl`: the highest level whose turns are met,
+    LVL_1 below that."""
+    level = 0
+    for i, (req, _bonus, _rolls) in enumerate(PREP_LEVELS):
+        if turns_invisible >= req:
+            level = i
+    return level
 
 
-def prep_damage_bonus(seconds: float) -> float:
-    t = prep_tier(seconds)
-    return PREP_TIERS[t][1] if t >= 0 else 0.0
+def prep_damage_bonus(level: int) -> float:
+    return PREP_LEVELS[level][1]
 
 
-def prep_damage_rolls(seconds: float) -> int:
-    t = prep_tier(seconds)
-    return PREP_TIERS[t][2] if t >= 0 else 1
+def prep_damage_rolls(level: int) -> int:
+    return PREP_LEVELS[level][2]
 
 
-def prep_ko_threshold(seconds: float, enhanced_lethality: int) -> float:
-    t = prep_tier(seconds)
-    if t < 0:
-        return 0.0
-    el = max(0, min(3, enhanced_lethality))
-    return PREP_KO_THRESHOLDS[t][el]
+def prep_ko_threshold(level: int, enhanced_lethality: int) -> float:
+    return PREP_KO_THRESHOLDS[level][enhanced_lethality]
 
 
-def prep_blink_range(seconds: float, assassins_reach: int) -> int:
-    t = prep_tier(seconds)
-    if t < 0:
-        return 0
-    ar = max(0, min(3, assassins_reach))
-    return PREP_BLINK_RANGES[t][ar]
+def prep_blink_range(level: int, assassins_reach: int) -> int:
+    return PREP_BLINK_RANGES[level][assassins_reach]

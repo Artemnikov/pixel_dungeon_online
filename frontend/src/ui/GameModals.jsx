@@ -2,6 +2,8 @@ import { useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
 import WndBag from './WndBag';
+import WndOptions from './WndOptions';
+import DartOptionsWindow from './DartOptionsWindow';
 import WndUseItem from './WndUseItem';
 import WndInfoItem from './WndInfoItem';
 import WndJournal from './WndJournal';
@@ -25,6 +27,7 @@ import { WindowLevel } from '../game/window/WindowTypes';
 import WndStoneIntuition from './WndStoneIntuition';
 import WndStoneAugment from './WndStoneAugment';
 import WndChooseEnchant from './WndChooseEnchant';
+import WndTrinity from './WndTrinity';
 import AlchemyOverlay from './AlchemyOverlay';
 import WndTrinketChoice from './WndTrinketChoice';
 import WndClericCastBar from './WndClericCastBar';
@@ -35,6 +38,8 @@ const SCROLL_PICKER_KEYS = {
   scroll_of_remove_curse: 'modal.uncurse',
   scroll_of_transmutation: 'modal.transmute',
 };
+
+const glyphName = (key) => (key && key !== 'none' ? key.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : '');
 
 function GameModals({
   modals, itemsById, toolbarItems,
@@ -70,11 +75,16 @@ function GameModals({
     quickslotPicker, setQuickslotPicker,
     scrollPickerData, setScrollPickerData,
     stonePickerData, setStonePickerData,
+    dartOptionsData, setDartOptionsData,
     intuitionData, setIntuitionData,
     intuitionGuessData, setIntuitionGuessData,
     augmentSelectData, setAugmentSelectData,
     enchantChoiceData, setEnchantChoiceData,
+    trinityData, setTrinityData,
     imbueWandData, setImbueWandData,
+    sealAffixData, setSealAffixData,
+    sealPromptData, setSealPromptData,
+    equipSlotPrompt, setEquipSlotPrompt,
     alchemyOpen, setAlchemyOpen,
     alchemyPreview, setAlchemyPreview,
     alchemyBrewed, setAlchemyBrewed,
@@ -400,6 +410,51 @@ function GameModals({
         />
       )}
 
+      {sealAffixData && (
+        <WndBag
+          belongings={belongings}
+          gold={gold}
+          energy={energy}
+          strength={strength}
+          selectMode
+          onInspectItem={setInspectItem}
+          itemFilter={(item) => sealAffixData.candidates.includes(item.id)}
+          title={t('ui.chooseArmorForSeal')}
+          onSelectItem={(item) => {
+            send({ type: 'CHOOSE_SEAL_ARMOR', seal_id: sealAffixData.seal_id, armor_id: item.id });
+            setSealAffixData(null);
+          }}
+          onClose={() => setSealAffixData(null)}
+        />
+      )}
+
+      {equipSlotPrompt && (
+        <WndOptions
+          title={equipSlotPrompt.itemName}
+          message={t('ui.equipSlotMsg')}
+          options={[
+            t('ui.equipSlotPrimary', { name: equipSlotPrompt.primaryName || t('ui.equipSlotEmpty') }),
+            t('ui.equipSlotSecondary', { name: equipSlotPrompt.secondaryName || t('ui.equipSlotEmpty') }),
+          ]}
+          onSelect={(index) => send({ type: 'EQUIP_ITEM', item_id: equipSlotPrompt.itemId, slot: index === 0 ? 'primary' : 'secondary' })}
+          onClose={() => setEquipSlotPrompt(null)}
+        />
+      )}
+
+      {sealPromptData && (
+        <WndOptions
+          title={sealPromptData.prompt === 'glyph' ? t('ui.sealGlyphTitle') : t('ui.sealTransferTitle')}
+          message={sealPromptData.prompt === 'glyph'
+            ? t('ui.sealGlyphDesc', { armor: glyphName(sealPromptData.armor_glyph), seal: glyphName(sealPromptData.seal_glyph) })
+            : t('ui.sealTransferDesc')}
+          options={sealPromptData.prompt === 'glyph'
+            ? [glyphName(sealPromptData.armor_glyph), glyphName(sealPromptData.seal_glyph)]
+            : [t('ui.yes'), t('ui.no')]}
+          onSelect={(index) => send({ type: 'ANSWER_SEAL_PROMPT', index })}
+          onClose={() => setSealPromptData(null)}
+        />
+      )}
+
       {stonePickerData && (
         <WndBag
           belongings={belongings}
@@ -411,10 +466,22 @@ function GameModals({
           itemFilter={(item) => stonePickerData.candidates.includes(item.id)}
           title={t('ui.chooseItem')}
           onSelectItem={(item) => {
-            sendStoneTarget(stonePickerData.stone_id, item.id);
+            if (stonePickerData.stone_kind === 'dart') {
+              send({ type: 'SELECT_DART_SEED', dart_id: stonePickerData.stone_id, seed_id: item.id });
+            } else {
+              sendStoneTarget(stonePickerData.stone_id, item.id);
+            }
             setStonePickerData(null);
           }}
           onClose={() => setStonePickerData(null)}
+        />
+      )}
+
+      {dartOptionsData && (
+        <DartOptionsWindow
+          data={dartOptionsData}
+          send={send}
+          onClose={() => setDartOptionsData(null)}
         />
       )}
 
@@ -478,6 +545,18 @@ function GameModals({
             setEnchantChoiceData(null);
           }}
           onClose={() => setEnchantChoiceData(null)}
+        />
+      )}
+
+      {trinityData && (
+        <WndTrinity
+          data={trinityData}
+          onUseForm={(form, info) => {
+            if (info.targeted) setTargetingMode?.({ ability: 'trinity', option: form });
+            else send({ type: 'USE_ARMOR_ABILITY', ability: 'trinity', option: form });
+          }}
+          onSelectEffect={(spell, effect) => send({ type: 'CAST_CLERIC_SPELL', spell, item_id: effect })}
+          onClose={() => setTrinityData(null)}
         />
       )}
 
@@ -553,7 +632,6 @@ function GameModals({
 
       {clericCastBarOpen && (
         <WndClericCastBar
-          spellCooldowns={myStats?.spellCooldowns || {}}
           anchor={clericCastBarAnchor}
           onCastSpell={onCastSpell}
           onClose={() => setClericCastBarOpen(false)}

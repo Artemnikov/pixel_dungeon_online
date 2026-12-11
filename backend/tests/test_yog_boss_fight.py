@@ -38,6 +38,11 @@ def _sealed(players=1):
     return g, floor, heroes, yog
 
 
+def _busy_for(g, hero, turns):
+    g._reconcile_actors()
+    g._player_actors[hero.id].scheduled_time = g.scheduler.now + turns
+
+
 def _noticed(players=1):
     g, floor, heroes, yog = _sealed(players)
     for h in heroes:
@@ -175,10 +180,10 @@ def test_charge_spend_gated_by_target_cooldown():
     g, floor, (hero,), yog = _noticed()
     yog.ability_cooldown = 0
     yog.summon_cooldown = 99
-    hero._last_turn_cost = 2.0
+    _busy_for(g, hero, 2.0)
     assert yog_act(g, yog, floor, 25) == 2.0
     yog.ability_cooldown = 0
-    hero._last_turn_cost = 9.0
+    _busy_for(g, hero, 9.0)
     assert yog_act(g, yog, floor, 25) == 3.0
 
 
@@ -287,7 +292,6 @@ def test_turn_room_rays_and_summons_keep_coming():
     hero.pos = Position(x=yog.pos.x, y=yog.pos.y + 6)
     rays = summons = 0
     for _ in range(60):
-        g._players_acted.add(hero.id)
         g._resolve_dungeon_phase()
         for e in g.flush_events():
             rays += e["type"] == "YOG_DEATH_RAY"

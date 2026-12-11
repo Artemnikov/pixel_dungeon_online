@@ -121,6 +121,15 @@ def _arcana_mult(entity: "Entity") -> float:
     return 1.0
 
 
+def glyph_proc_chance_multiplier(entity: "Entity", game=None) -> float:
+    """`Armor.Glyph.genericProcChanceMultiplier`: Ring of Arcana, plus the Aura of Protection's share."""
+    mult = _arcana_mult(entity)
+    if game is not None:
+        from app.engine.game.cleric_spells_t3 import aura_of_protection_glyph_bonus
+        mult += aura_of_protection_glyph_bonus(game, entity)
+    return mult
+
+
 def _power_mult(proc_chance: float) -> float:
     return max(1.0, proc_chance)
 
@@ -221,6 +230,10 @@ def _proc_stone(defender, attacker, armor, raw_damage, floor_mobs, tile_x, tile_
     def_ev = defender.get_effective_defense_skill()
     if defender.has_buff("hex"):
         def_ev = int(def_ev * 0.75)
+    from app.engine.systems.combat import allied_hit_factor
+    game = kwargs.get("game")
+    atk_acc *= allied_hit_factor(attacker, game)
+    def_ev *= allied_hit_factor(defender, game)
     hit_chance = (random.random() * atk_acc) / (random.random() * def_ev) if def_ev > 0 else 1.0
     hit_chance = max(0.25, min(1.0, (1.0 + 3.0 * hit_chance) / 4.0))
     return math.ceil(raw_damage * hit_chance)
@@ -244,40 +257,26 @@ def _proc_entanglement(defender, attacker, armor, raw_damage, floor_mobs, tile_x
 
 
 def _proc_repulsion(defender, attacker, armor, raw_damage, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    lvl = armor.buffed_lvl()
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    chance = _proc_chance_repulsion(lvl) * arcana_mult
+    """`Repulsion.proc`: an adjacent attacker is thrown along the line away from the wearer."""
+    from app.engine.game.buff_types.warrior import java_round
+    from app.engine.game.throw_char import throw_along
+    chance = _proc_chance_repulsion(armor.buffed_lvl()) * kwargs.get("arcana_mult", 1.0)
+    if floor is None or max(abs(attacker.pos.x - defender.pos.x), abs(attacker.pos.y - defender.pos.y)) != 1:
+        return raw_damage
     if random.random() >= chance:
         return raw_damage
-    if "IMMOVABLE" in getattr(attacker, "properties", []):
-        return raw_damage
-    power_multi = _power_mult(chance)
-    dx = attacker.pos.x - defender.pos.x
-    dy = attacker.pos.y - defender.pos.y
-    step_x = (dx > 0) - (dx < 0)
-    step_y = (dy > 0) - (dy < 0)
-    if step_x == 0 and step_y == 0:
-        return raw_damage
-    if floor is None:
-        return raw_damage
-    x, y = attacker.pos.x, attacker.pos.y
-    from_x, from_y = x, y
-    tiles = round(2 * power_multi)
-    for _ in range(tiles):
-        nx, ny = x + step_x, y + step_y
-        if not (0 <= nx < floor.width and 0 <= ny < floor.height):
-            break
-        if floor.flags and (floor.flags.solid[ny][nx] or not floor.flags.passable[ny][nx]):
-            break
-        x, y = nx, ny
-    attacker.pos.x, attacker.pos.y = x, y
-    if kwargs.get("add_event"):
-        kwargs["add_event"]("REPULSION_PROC", {
+    add_event = kwargs.get("add_event")
+    from_x, from_y = attacker.pos.x, attacker.pos.y
+    opposite = (2 * from_x - defender.pos.x, 2 * from_y - defender.pos.y)
+    throw_along(kwargs.get("game"), floor, floor.floor_id, attacker, opposite,
+                java_round(2 * _power_mult(chance)), True, True, add_event)
+    if add_event and (attacker.pos.x, attacker.pos.y) != (from_x, from_y):
+        add_event("REPULSION_PROC", {
             "target": attacker.id,
             "from_x": from_x,
             "from_y": from_y,
-            "to_x": x,
-            "to_y": y,
+            "to_x": attacker.pos.x,
+            "to_y": attacker.pos.y,
         })
     return raw_damage
 
@@ -405,6 +404,7 @@ def _proc_metabolism(defender, attacker, armor, raw_damage, floor_mobs, tile_x, 
 
 def _proc_multiplicity(defender, attacker, armor, raw_damage, floor_mobs, tile_x, tile_y, floor, **kwargs):
     arcana_mult = kwargs.get("arcana_mult", 1.0)
+    add_event = kwargs.get("add_event")
     if random.random() >= CURSE_GLYPH_CHANCE["multiplicity"] * arcana_mult:
         return raw_damage
 
@@ -641,5 +641,5 @@ def apply_glyph_proc(
     handler = _GLYPH_PROC_HANDLERS.get(name)
     if handler is None:
         return raw_damage
-    a_mult = _arcana_mult(defender)
+    a_mult = glyph_proc_chance_multiplier(defender, game)
     return handler(defender, attacker, armor, raw_damage, floor_mobs, tile_x, tile_y, floor, add_event=add_event, arcana_mult=a_mult, game=game)

@@ -4,7 +4,6 @@
 shops on floors 6/11/16 (Dungeon.shopOnLevel()).
 
 Deviations from SPD, per the approved plan:
- - TippedDart -> 2x Stone
  - Alchemize -> skipped
  - Bag (ChooseBag) -> simplified to a fixed depth->bag mapping (6=Scroll
    Holder, 11=Potion Bandolier, 16=Magical Holster; depth 20 gets none).
@@ -28,11 +27,12 @@ from __future__ import annotations
 
 from typing import List
 
-from app.engine.dungeon.spd_levelgen.generator import _WEP_T1, _WEP_T2, _WEP_T3, _WEP_T4, _WEP_T5
+from app.engine.dungeon.spd_levelgen.generator import _random_using_defaults_seed, _WEP_T1, _WEP_T2, _WEP_T3, _WEP_T4, _WEP_T5
 from app.engine.dungeon.spd_random import SPDRandom
 from app.engine.entities.items.union import MagicalHolster, PotionBandolier, ScrollHolder
 from app.engine.entities.items.bombs import Bomb
-from app.engine.entities.items.consumables import Ankh, Food, Stone
+from app.engine.entities.items.consumables import Ankh, Food
+from app.engine.entities.items.darts import tipped_dart_for
 from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Artifact, make_named_melee_weapon, MissileWeapon, Ring
 from app.engine.entities.items.potions import HealthPotion
 from app.engine.entities.items.scrolls import ScrollOfIdentify, ScrollOfMagicMapping, ScrollOfRemoveCurse, ScrollOfUpgrade
@@ -87,6 +87,12 @@ _SHOP_BAGS = {
 
 _ARMOR_TYPES = {1: ClothArmor, 2: LeatherArmor, 3: MailArmor, 4: ScaleArmor, 5: PlateArmor}
 
+def _random_tipped_dart(rng: SPDRandom, quantity: int) -> Item:
+    """`TippedDart.randomTipped`: the dart a randomly rolled seed makes."""
+    plant_type = _random_using_defaults_seed(rng).plant_type
+    return tipped_dart_for("mageroyal" if plant_type == "dreamfoil" else plant_type, quantity)
+
+
 def generate_shop_items(rng: SPDRandom, depth: int) -> List[Item]:
     weapon_tier, armor_tier = _SHOP_TIERS.get(depth, (2, 1))
 
@@ -96,9 +102,7 @@ def generate_shop_items(rng: SPDRandom, depth: int) -> List[Item]:
         _random_melee_weapon(rng, weapon_tier),
         MissileWeapon(name="Missile Weapon", tier=weapon_tier),
         armor_cls(),
-        # TippedDart.randomTipped(2) -> 2x Stone
-        Stone(),
-        Stone(),
+        _random_tipped_dart(rng, 2),
         HealthPotion(name="Potion of Healing"),
         HealthPotion(),
         HealthPotion(),

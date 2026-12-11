@@ -19,7 +19,6 @@ for _key, _effect in (
     ("marked", "marked"),
     ("shocked", "shocked"),
     ("lightning_charge", "shocked"),
-    ("levitation", "levitation"),
     ("barrier", "hearts"),
 ):
     _state(_key, _effect)
@@ -74,7 +73,9 @@ class _Invisible(BuffType):
     """Invisibility / Shadows: `Char.invisible++` while attached."""
 
     def on_attach(self, entity, buff):
+        from app.engine.game.buff_types.rogue import attach_invisibility_followers
         entity.invisible += 1
+        attach_invisibility_followers(entity)
 
     def on_detach(self, entity, buff):
         entity.invisible = max(0, entity.invisible - 1)
@@ -94,6 +95,21 @@ class Shadows(_Invisible):
 class BleedState:
     level: float = 0.0
     ticks: int = 0
+
+
+@dataclass(slots=True)
+class HealState:
+    left: float = 0.0
+    percent: float = 0.0
+    flat: float = 0.0
+    ticks: int = 0
+
+
+@register
+class MobHealing(BuffType):
+    """`Healing` on a character without the hero's heal fields (`game/mob_healing.py`)."""
+    key = "mob_healing"
+    State = HealState
 
 
 @register

@@ -5,12 +5,12 @@ from app.engine.manager import GameInstance
 from app.engine.dungeon.constants import TileType
 from app.engine.dungeon.models import TrapInfo
 from app.engine.entities.base import Action, Position
-from app.engine.entities.items.consumables import Food, Ration, Seed, Stone, Throwable, ThrowableDagger
+from app.engine.entities.items.consumables import Food, Ration, Seed, Stone, Throwable
 from app.engine.entities.items.potions import (
     HealthPotion, PotionOfFrost, PotionOfLevitation, PotionOfLiquidFlame,
     PotionOfPurity, PotionOfStrength,
 )
-from app.engine.entities.items.equip import Armor, MeleeWeapon, MissileWeapon
+from app.engine.entities.items.equip import Armor, MeleeWeapon, MissileWeapon, ThrowingKnife
 from app.engine.entities.items.actions import action_throw
 from app.engine.entities.runestones import StoneOfBlast
 from app.engine.entities.items.bombs import Bomb
@@ -44,7 +44,7 @@ def test_item_classification_keys():
     stone = Stone()
     assert stone.throw_behavior == "missile"
 
-    dagger = ThrowableDagger()
+    dagger = ThrowingKnife()
     assert dagger.throw_behavior == "missile"
 
     missile_wep = MissileWeapon(name="Dart")
@@ -279,7 +279,7 @@ def test_throw_potion_triggers_liquid_willpower_shield():
 
     action_throw(game, player, pot, 7, 5)
 
-    assert any(s.name == "liquid_willpower" for s in player.shields)
+    assert any(s.name == "barrier" for s in player.shields)
 
 
 def test_throw_potion_into_chasm_or_well_drops_intact():

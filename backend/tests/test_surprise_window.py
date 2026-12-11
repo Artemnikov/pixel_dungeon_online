@@ -10,12 +10,12 @@ import time
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position
-from app.engine.entities.items.wands import WandOfMagicMissile
+from app.engine.entities.items.equip import Shuriken, SpiritBow
 from app.engine.entities.mobs import Rat
 from app.engine.entities.player import Difficulty, Mob as MobEntity, Player
 from app.engine.game.constants import SURPRISE_WINDOW_SECONDS
 from app.engine.manager import GameInstance
-from app.engine.systems.combat import resolve_melee_attack, resolve_ranged_attack
+from app.engine.systems.combat import resolve_melee_attack, resolve_ranged_attack, resolve_zap
 
 from conftest import make_open_game
 
@@ -94,13 +94,13 @@ def test_window_is_per_player():
     assert result["surprise"] is False
 
 
-def test_window_applies_to_ranged_attacks():
+def test_window_applies_to_thrown_weapons():
     player = _combat_player()
     mob = _combat_mob(
         ai_state="hunting",
         surprise_windows={player.id: time.time() + SURPRISE_WINDOW_SECONDS},
     )
-    item = WandOfMagicMissile(id="w1", charges=3)
+    item = Shuriken(id="s1", quantity=3)
 
     result = resolve_ranged_attack(
         player, mob, item, {}, player.pos.x, player.pos.y,
@@ -111,7 +111,20 @@ def test_window_applies_to_ranged_attacks():
     assert result["crit"] is True
 
 
-def test_los_reacquisition_arms_window_then_zap_crits():
+def test_window_does_not_apply_to_wand_zaps():
+    player = _combat_player()
+    mob = _combat_mob(
+        ai_state="hunting",
+        surprise_windows={player.id: time.time() + SURPRISE_WINDOW_SECONDS},
+    )
+
+    result = resolve_zap(player, mob, 5)
+    assert result["hit"] is True
+    assert result["surprise"] is False
+    assert result["crit"] is False
+
+
+def test_los_reacquisition_arms_window_then_shot_crits():
     game = _open_game()
     player = game.add_player("p1", "Player")
     player.pos = Position(x=2, y=5)
@@ -151,24 +164,24 @@ def test_los_reacquisition_arms_window_then_zap_crits():
     game.update_tick()
     assert mob.surprise_windows.get("p1", 0.0) > time.time()
 
-    # Phase 4: a wand zap during the window is a crit surprise hit.
+    # Phase 4: a bow shot during the window is a crit surprise hit.
     mob.surprise_windows["p1"] = time.time() + 10.0
     player.last_attack_time = 0.0
     player.attack_skill = 999
     mob.defense_skill = 0
-    wand = WandOfMagicMissile(id="w1", charges=3)
-    player.belongings.backpack.items.append(wand)
+    dart = SpiritBow(id="w1")
+    player.belongings.backpack.items.append(dart)
     game.events.clear()
     game.perform_ranged_attack("p1", "w1", mob.pos.x, mob.pos.y)
     damage_events = [
         ev for ev in game.events
         if ev["type"] == "DAMAGE" and ev["data"].get("target") == mob.id
     ]
-    assert damage_events, "wand zap should damage the rat"
+    assert damage_events, "bow shot should damage the rat"
     assert damage_events[-1]["data"]["crit"] is True
     assert 0 < mob.hp < 50
 
-    # Phase 5: after the window expires, the same zap is no longer a crit.
+    # Phase 5: after the window expires, the same shot is no longer a crit.
     mob.surprise_windows["p1"] = time.time() - 1.0
     player.last_attack_time = 0.0
     game.events.clear()
@@ -177,5 +190,5 @@ def test_los_reacquisition_arms_window_then_zap_crits():
         ev for ev in game.events
         if ev["type"] == "DAMAGE" and ev["data"].get("target") == mob.id
     ]
-    assert damage_events, "wand zap should still damage the rat"
+    assert damage_events, "bow shot should still damage the rat"
     assert damage_events[-1]["data"]["crit"] is False

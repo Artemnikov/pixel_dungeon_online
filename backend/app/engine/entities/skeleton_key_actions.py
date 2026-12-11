@@ -14,7 +14,8 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Action, find_mob_at, Position
 from app.engine.entities.items.artifacts import SkeletonKey
 from app.engine.entities.items.union import Chest
-from app.engine.entities.wands.base import knockback_char
+from app.engine.game.throw_char import throw_along
+from app.engine.systems.spd_ballistica import PROJECTILE
 from app.engine.game.constants import KEY_TIME_TO_UNLOCK
 from app.engine.entities.weapons.weapon_enchants import _is_hostile
 
@@ -141,9 +142,10 @@ def _skeleton_door_action(game, player, item, floor, tx: int, ty: int, tile: int
         if push is None:
             _msg(game, player, "There's no space to lock this door.")
             return
-        knockback_char(floor, blocker, push[0] - tx, push[1] - ty, 1,
-                       damage_on_collision=False, add_event=game.add_event,
-                       floor_id=player.floor_id)
+        throw_along(game, floor, player.floor_id, blocker, push, 1, False, False, game.add_event,
+                    params=PROJECTILE)
+        from app.engine.game.artifact_proc import artifact_proc
+        artifact_proc(game, player, blocker)
 
     # Scatter any items sitting in the doorway to random passable neighbours.
     items_here = [it for it in floor.items.values()
@@ -263,8 +265,10 @@ def _skeleton_wall(game, player, item, floor, tx: int, ty: int) -> None:
         ch = _char_at(floor, ox, oy, game)
         if ch is not None and _is_hostile(player, ch):
             dirx, diry = _CIRCLE8[kd]
-            knockback_char(floor, ch, dirx, diry, 1, damage_on_collision=False,
-                           add_event=game.add_event, floor_id=player.floor_id)
+            throw_along(game, floor, player.floor_id, ch, (ox + dirx, oy + diry), 1, False, False,
+                        game.add_event, params=PROJECTILE)
+            from app.engine.game.artifact_proc import artifact_proc
+            artifact_proc(game, player, ch)
 
     place(px + _CIRCLE8[kd][0], py + _CIRCLE8[kd][1])
     place(px + _CIRCLE8[(kd + 7) % 8][0], py + _CIRCLE8[(kd + 7) % 8][1])

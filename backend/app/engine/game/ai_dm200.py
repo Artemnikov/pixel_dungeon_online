@@ -1,10 +1,13 @@
-import random
 import time
 
-from app.engine.game.ai_ranged_common import ranged_approach, ranged_death_check, ranged_dr_damage
+from app.engine.game.ai_ranged_common import ranged_approach
+from app.engine.game.blobs import seed_gas
+from app.engine.game.constants import DM200_VENT_PATH_GAS, DM200_VENT_TARGET_GAS
+from app.engine.systems.ballistica import ballistica_path
 
 
-"""DM-200 / DM-201: vents toxic gas projectile at range with cooldown."""
+"""DM-200 / DM-201: vents toxic gas along the line to its target at range with
+cooldown (SPD DM200.zap). The vent deals no direct damage; the gas does."""
 
 
 def _update_dm200(game, mob, floor, floor_id: int) -> bool:
@@ -43,10 +46,8 @@ def _dm200_vent_gas(game, mob, target, floor, floor_id: int):
     mob.last_attack_time = time.time()
     mob.vent_cooldown = 30
 
-    dmg = random.randint(mob.damage_min, mob.damage_max)
-    dealt = ranged_dr_damage(game, mob, target, floor_id, dmg, bolt_type)
-
-    if dealt > 0:
-        target.add_buff("poison", duration=10.0, level=1, stack_mode="extend")
-
-    ranged_death_check(game, target, floor_id)
+    path = ballistica_path(mob.pos.x, mob.pos.y, target.pos.x, target.pos.y,
+                           floor.flags, floor.width, floor.height)
+    for cell in path:
+        seed_gas(floor, "toxic_gas", cell, DM200_VENT_PATH_GAS)
+    seed_gas(floor, "toxic_gas", path[-1], DM200_VENT_TARGET_GAS)

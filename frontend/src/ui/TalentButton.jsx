@@ -13,13 +13,10 @@ export default function TalentButton({
   currentLevel,
   maxPoints,
   pointsAvailable,
-  locked,
   onInfo,
   effects,
-  metamorphMode,
-  onMetamorphChoose,
 }) {
-  const canUpgrade = !locked && currentLevel < maxPoints && pointsAvailable > 0;
+  const canUpgrade = currentLevel < maxPoints && pointsAvailable > 0;
   const frameCol = maxPoints - 1;
   const fillRatio = currentLevel / Math.max(maxPoints, 1);
   const [pressed, setPressed] = useState(false);
@@ -37,7 +34,6 @@ export default function TalentButton({
   );
 
   const handlePointerDown = () => {
-    if (locked) return;
     setPressed(true);
     AudioManager.play('CLICK');
   };
@@ -46,15 +42,9 @@ export default function TalentButton({
   return (
     <button
       ref={registerBurstNode}
-      className={`talent-btn ${locked ? 'locked' : ''} ${currentLevel > 0 ? 'has-pts' : ''} ${pressed ? 'pressed' : ''} ${metamorphMode && currentLevel > 0 ? 'metamorph-target' : ''}`}
+      className={`talent-btn ${currentLevel > 0 ? 'has-pts' : ''} ${pressed ? 'pressed' : ''}`}
       title={name}
-      onClick={() => {
-        if (metamorphMode) {
-          onMetamorphChoose?.(talentId);
-        } else {
-          onInfo?.(talentId, name, currentLevel, maxPoints, canUpgrade);
-        }
-      }}
+      onClick={() => onInfo?.(talentId, name, currentLevel, maxPoints, canUpgrade)}
       onMouseDown={handlePointerDown}
       onMouseUp={handlePointerUp}
       onMouseLeave={handlePointerUp}
@@ -67,16 +57,15 @@ export default function TalentButton({
         backgroundPosition: `-${frameCol * BTN_W}px 0`,
         backgroundSize: `${4 * BTN_W}px ${BTN_H}px`,
         imageRendering: 'pixelated',
-        opacity: locked ? 0.4 : 1,
         position: 'relative',
         border: 'none',
-        cursor: locked ? 'default' : 'pointer',
+        cursor: 'pointer',
         padding: 0,
         flexShrink: 0,
       }}
     >
       <div style={{ position: 'absolute', top: 4, left: 4 }}>
-        <TalentIcon talentId={talentId} iconIndex={iconIndex} armorAbility={armorAbility} alpha={locked ? 0.5 : 1} />
+        <TalentIcon talentId={talentId} iconIndex={iconIndex} armorAbility={armorAbility} />
       </div>
       <div
         className="talent-fill"

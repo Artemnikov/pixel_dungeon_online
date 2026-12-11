@@ -97,9 +97,9 @@ def test_ascension_tint_and_desc_follow_stacks():
 
 def test_seal_icon_hidden_until_used():
     _, p = _player()
-    p.seal_affixed = True
+    p.add_buff("warrior_shield", duration=99999.0)
     assert "seal_shield" not in _by_key(collect_effects(p))
-    p.seal_cooldown = 75
+    p.get_buff("warrior_shield").state.cooldown = 75
     eff = _by_key(collect_effects(p))["seal_shield"]
     assert eff.icon == BI.SEAL_SHIELD
     assert eff.tint.rm == pytest.approx(0.3)
@@ -110,9 +110,8 @@ def test_seal_icon_hidden_until_used():
 def test_endure_hidden_while_enduring():
     _, p = _player()
     p.add_buff("endure_tracker", duration=12.0, level=1)
-    p.endure_hits_left = 2
     assert "endure" not in _by_key(collect_effects(p))
-    p.remove_buff("endure_tracker")
+    p.get_buff("endure_tracker").state.enduring = False
     assert _by_key(collect_effects(p))["endure"].icon == BI.ARMOR
 
 

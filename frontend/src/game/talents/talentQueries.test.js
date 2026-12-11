@@ -6,21 +6,14 @@ import {
   hasAvailablePoints,
   findTalentDef,
   canUpgradeTalent,
+  isMetamorphed,
 } from './talentQueries.js';
 
 const mockTalentDefs = {
-  tiers: {
-    1: {
-      talents: [
-        { id: 'hearty_meal', name: 'Hearty Meal', max_pts: 2, tier: 1 },
-        { id: 'iron_will', name: 'Iron Will', max_pts: 2, tier: 1 },
-      ],
-    },
-    2: {
-      talents: [
-        { id: 'iron_stomach', name: 'Iron Stomach', max_pts: 2, tier: 2 },
-      ],
-    },
+  talents: {
+    hearty_meal: { id: 'hearty_meal', name: 'Hearty Meal', max_pts: 2, tier: 1 },
+    iron_will: { id: 'iron_will', name: 'Iron Will', max_pts: 2, tier: 1 },
+    iron_stomach: { id: 'iron_stomach', name: 'Iron Stomach', max_pts: 2, tier: 2 },
   },
 };
 
@@ -56,7 +49,7 @@ test('hasAvailablePoints: returns true when any tier has points', () => {
   assert.equal(hasAvailablePoints({ 1: 0, 2: 2 }), true);
 });
 
-test('findTalentDef: finds talent by id in tier tree', () => {
+test('findTalentDef: finds talent by id in the catalog', () => {
   const found = findTalentDef(mockTalentDefs, 'iron_will');
   assert.equal(found?.id, 'iron_will');
   assert.equal(found?.max_pts, 2);
@@ -84,4 +77,13 @@ test('canUpgradeTalent: checks points and max points limit', () => {
     canUpgradeTalent('unknown', mockTalentDefs, {}, { 1: 1 }),
     false,
   );
+});
+
+test('isMetamorphed: true only for a talent that replaced another', () => {
+  const replaced = { iron_will: 'sucker_punch' };
+  assert.equal(isMetamorphed(replaced, 'sucker_punch'), true);
+  assert.equal(isMetamorphed(replaced, 'iron_will'), false);
+  assert.equal(isMetamorphed({}, 'sucker_punch'), false);
+  assert.equal(isMetamorphed(null, 'sucker_punch'), false);
+  assert.equal(isMetamorphed(replaced, null), false);
 });

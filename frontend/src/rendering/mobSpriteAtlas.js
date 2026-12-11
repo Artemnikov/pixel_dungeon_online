@@ -212,6 +212,8 @@ const MOB_SPRITES = {
   'Yog Scorpio': { key: 'scorpio', frame: getScorpioFrame, fw: SCORPIO_FW, fh: SCORPIO_FW },
   'Swarm': { key: 'swarm', frame: getSwarmFrame, fw: SWARM_FW, fh: SWARM_FH, dest: SWARM_DEST },
   'Bat': { key: 'bat' },
+  // SPD HawkSprite: 15x15 frames, idle/run animate frames 0-1.
+  'Spirit Hawk': { key: 'hawk', frame: (mob, anim, now) => (Math.floor(now / 160) % 2) * 15, fw: 15, fh: 15, dest: { dx: 1, dy: 2, dw: 30, dh: 30 } },
   'Sentry': { key: 'sentry' },
   'Bee': { key: 'bee', frame: getBeeFrame },
   'Spinner': { key: 'spinner', frame: getSpinnerFrame },

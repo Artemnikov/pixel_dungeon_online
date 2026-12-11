@@ -7,7 +7,7 @@ import random as _random
 from typing import ClassVar, Literal, Optional, List
 
 from app.engine.entities.base import *  # noqa: F401,F403
-from app.engine.entities.wands.base import Wand, DamageWand, ZapContext, knockback_char
+from app.engine.entities.wands.base import Wand, DamageWand, ZapContext
 
 
 class WandOfMagicMissile(DamageWand):
@@ -38,7 +38,7 @@ class WandOfMagicMissile(DamageWand):
             return
         for item in belongings.all_items():
             if isinstance(item, Wand) and item.id != self.id and item.charges < item.max_charges:
-                item.gain_charge(0.5)
+                item.gain_charge(0.5 * Wand.proc_chance_multiplier(attacker))
 
     def handle_zap(self, ctx):
         if ctx.hit and ctx.damage_dealt > 0:
@@ -63,7 +63,7 @@ class WandOfPrismaticLight(DamageWand):
         if defender is None:
             return
         lvl = max(0, self.level)
-        duration = round((1 + lvl))
+        duration = round((1 + lvl) * Wand.proc_chance_multiplier(attacker))
         defender.add_buff("cripple", duration=float(duration), level=1)
 
     def handle_zap(self, ctx):
@@ -115,29 +115,28 @@ class WandOfBlastWave(DamageWand):
                 and not defender.has_buff("blast_on_hit_tracker")):
             defender.remove_buff("paralysis")
             lvl = max(0, self.level)
-            dmg = _random.randint(8 + 2 * lvl, 12 + 3 * lvl)
+            dmg = round(_random.randint(8 + 2 * lvl, 12 + 3 * lvl) * Wand.proc_chance_multiplier(attacker))
             defender.take_damage(dmg)
             defender.add_buff("blast_on_hit_tracker", duration=3.0, level=1)
             if add_event:
                 add_event("PLAY_SOUND", {"sound": "BLAST"}, floor_id=getattr(defender, "floor_id", 0))
 
     def handle_zap(self, ctx):
-        from app.engine.systems.ballistica import bresenham as _bresenham
         from app.engine.dungeon.constants import TrapType
         lvl = self.buffed_lvl()
         tx, ty = ctx.target_x, ctx.target_y
         floor = ctx.floor
         if floor is None:
             return
-        # Centre push direction: bolt's last step (SPD bolt.path.get(bolt.dist+1))
-        path = _bresenham(ctx.attacker.pos.x, ctx.attacker.pos.y, tx, ty)
-        if len(path) >= 2:
-            prev_x, prev_y = path[-2]
-            bolt_dx = (tx > prev_x) - (tx < prev_x)
-            bolt_dy = (ty > prev_y) - (ty < prev_y)
+        from app.engine.game.throw_char import throw_along
+        from app.engine.systems.spd_ballistica import PROJECTILE, Ballistica, char_lookup
+        if ctx.game is not None:
+            finder = char_lookup(ctx.game, floor, ctx.floor_id)
         else:
-            bolt_dx = (tx > ctx.attacker.pos.x) - (tx < ctx.attacker.pos.x)
-            bolt_dy = (ty > ctx.attacker.pos.y) - (ty < ctx.attacker.pos.y)
+            occupied = {(m.pos.x, m.pos.y): m for m in ctx.floor_mobs.values() if m.is_alive}
+            finder = lambda x, y: occupied.get((x, y))
+        bolt = Ballistica((ctx.attacker.pos.x, ctx.attacker.pos.y), (tx, ty), PROJECTILE, floor, finder)
+        bolt_at = bolt.path.index((tx, ty)) if (tx, ty) in bolt.path else bolt.dist
         # Press all 9 cells (grass/plants), skipping Tengu dart traps.
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
@@ -156,16 +155,19 @@ class WandOfBlastWave(DamageWand):
             if getattr(p, "is_alive", True) and abs(p.pos.x - tx) <= 1 and abs(p.pos.y - ty) <= 1:
                 chars.append(p)
         ctx.add_event("PLAY_SOUND", {"sound": "BLAST"}, floor_id=ctx.floor_id)
-        for ch in chars:
-            at_center = (ch.pos.x == tx and ch.pos.y == ty)
+        centre = [(c, True) for c in chars if c.pos.x == tx and c.pos.y == ty]
+        around = [(c, False) for c in chars if not (c.pos.x == tx and c.pos.y == ty)]
+        for ch, at_center in around + centre:
+            ctx.proc(ch)
             # SPD: neighbours take damageRoll() if not ally
             is_enemy = ch.faction != ctx.attacker.faction
             if at_center:
-                kdx, kdy = bolt_dx, bolt_dy
                 power = lvl + 3
-                # Centre char always takes damage (SPD: unconditional)
-                wand_dmg = self.damage_roll(lvl)
-                ch.take_damage(wand_dmg)
+                # Centre char always takes the zap's damage once (SPD: unconditional);
+                # the engine's zap resolution already dealt it to a hostile target.
+                if not (ch is ctx.target_entity and ctx.hit):
+                    ch.take_damage(self.damage_roll(lvl))
+                dest = bolt.path[bolt_at + 1] if len(bolt.path) > bolt_at + 1 else None
             else:
                 kdx, kdy = ch.pos.x - tx, ch.pos.y - ty
                 # Java Math.round(1.5f + lvl/2f) for non-negative integers
@@ -173,18 +175,17 @@ class WandOfBlastWave(DamageWand):
                 if is_enemy:
                     wand_dmg = self.damage_roll(lvl)
                     ch.take_damage(wand_dmg)
+                dest = (ch.pos.x + kdx, ch.pos.y + kdy)
             # SPD: skip push if char died over a pit, or moved from damage
-            expected_x = tx if at_center else tx + kdx
-            expected_y = ty if at_center else ty + kdy
-            on_pit = (floor.flags and floor.flags.pit[expected_y][expected_x])
+            on_pit = (floor.flags and floor.flags.pit[ch.pos.y][ch.pos.x])
             alive_or_safe = ch.is_alive or getattr(ch, "flying", False) or not on_pit
-            if not alive_or_safe:
+            if not alive_or_safe or dest is None:
                 continue
-            if ch.pos.x != expected_x or ch.pos.y != expected_y:
+            if at_center and (ch.pos.x, ch.pos.y) != (tx, ty):
                 continue
-            knockback_char(floor, ch, kdx, kdy, power,
-                           damage_on_collision=True,
-                           add_event=ctx.add_event, floor_id=ctx.floor_id)
+            if not at_center and (ch.pos.x, ch.pos.y) != (tx + kdx, ty + kdy):
+                continue
+            throw_along(ctx.game, floor, ctx.floor_id, ch, dest, power, False, True, ctx.add_event)
 
 
 class WandOfTransfusion(DamageWand):
@@ -204,41 +205,40 @@ class WandOfTransfusion(DamageWand):
         if defender is None or attacker is None:
             return
         if defender.has_buff("charm"):
+            from app.engine.game.charm import set_barrier
             lvl = max(0, self.level)
-            shield_amt = int(2 * (5 + lvl))
-            attacker.add_shield("transfusion_shield", shield_amt, priority=1, decay=5)
+            shield_amt = round(2 * (5 + lvl) * Wand.proc_chance_multiplier(attacker))
+            set_barrier(attacker, shield_amt)
+
+    def zap_deals_damage(self, target, hero) -> bool:
+        """WandOfTransfusion.onZap: only an undead foe takes the damage roll."""
+        from app.engine.entities.player import Mob as MobEntity
+        if not isinstance(target, MobEntity) or target.faction == hero.faction or target.has_buff("charm"):
+            return False
+        return "UNDEAD" in (getattr(target, "properties", None) or [])
 
     def handle_zap(self, ctx):
+        from app.engine.entities.player import Mob as MobEntity
+        from app.engine.game.buff_types.warrior import java_round
+        from app.engine.game.charm import apply_charm, set_barrier
         lvl = self.buffed_lvl()
         target = ctx.target_entity
         player = ctx.attacker
-        if target is None:
-            return
-        from app.engine.entities.player import Mob as MobEntity
         if not isinstance(target, MobEntity):
             return
-        is_undead = "UNDEAD" in (getattr(target, "properties", None) or [])
+        ctx.proc(target)
         is_enemy = target.faction != player.faction
-        if is_undead and is_enemy:
-            # SPD: undead take damageRoll + shield
-            dmg = ctx.damage_dealt if ctx.damage_dealt > 0 else 0
-            if dmg > 0:
-                target.take_damage(dmg)
-                ctx.add_event("DAMAGE", {
-                    "target": target.id, "amount": dmg,
-                    "projectile": "beacon", "beam_type": "health_ray",
-                    "source_x": player.pos.x, "source_y": player.pos.y,
-                }, floor_id=ctx.floor_id)
-            player.add_shield("transfusion_shield", 5 + lvl, priority=1, decay=5)
-        elif not is_enemy or target.has_buff("charm"):
-            # Ally or charmed: self-damage to heal
-            self_dmg = max(1, player.get_total_max_hp() // 20)  # 5% max HP
+        if not is_enemy or target.has_buff("charm"):
+            self_dmg = java_round(player.get_total_max_hp() * 0.05)
             healing = self_dmg + 3 * lvl
-            target.hp = min(target.get_total_max_hp(), target.hp + healing)
-            player.add_shield("transfusion_shield", 5 + lvl, priority=1, decay=5)
+            shielding = target.hp + healing - target.max_hp
+            if shielding > 0:
+                healing -= shielding
+                set_barrier(target, shielding)
+            target.hp += healing
+            ctx.add_event("HEAL", {"target": target.id, "amount": healing}, floor_id=ctx.floor_id)
             player.take_damage(self_dmg)
-            ctx.add_event("PLAY_SOUND", {"sound": "HEAL"}, floor_id=ctx.floor_id)
         else:
-            # Living enemy: shield self, charm (SPD: DURATION/2 = 5 turns)
-            player.add_shield("transfusion_shield", 5 + lvl, priority=1, decay=5)
-            target.add_buff("charm", duration=5.0, level=1)
+            set_barrier(player, 5 + lvl)
+            if "UNDEAD" not in (getattr(target, "properties", None) or []):
+                apply_charm(target, player.id, 5.0)

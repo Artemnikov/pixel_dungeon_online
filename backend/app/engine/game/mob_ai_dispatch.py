@@ -10,7 +10,7 @@ from typing import Optional
 
 from app.engine.entities.base import Faction, Position, is_hostile
 from app.engine.entities.mobs import (
-    CrystalMimic, GhostHeroMob, MirrorImage, Goo, DwarfKing, YogDzewa, DM300,
+    CrystalMimic, GhostHeroMob, HawkAlly, LightAlly, MirrorImage, ShadowClone, Goo, DwarfKing, YogDzewa, DM300,
     DemonSpawner, Pylon, Sentry, BurningFist, SoiledFist, RottingFist, RustedFist,
     BrightFist, DarkFist, Guard, Necromancer, Tengu, Eye, RedShaman,
     BlueShaman, PurpleShaman, Warlock, Spinner, DM200, DM100, Scorpio, RipperDemon,
@@ -19,6 +19,7 @@ from app.engine.entities.mobs import (
 from app.engine.entities.mobs.sewers import SpdRat
 from app.engine.entities.wandmaker_quest import NewbornFireElemental
 from app.engine.game.constants import AUTO_MOVE_INTERVAL, GAME_MODE_TURNBASED, SURPRISE_WINDOW_SECONDS
+from app.engine.game.ally_pathing import ally_step_to
 from app.engine.game.floor_state import FloorState
 from app.engine.game.ai_demon_spawner import _update_demon_spawner
 from app.engine.game.ai_rat_king import _update_rat_king
@@ -30,6 +31,8 @@ from app.engine.game.ai_eye import _update_eye
 from app.engine.game.ai_goo import _update_goo
 from app.engine.game.ai_guard import _update_guard
 from app.engine.game.ai_mirror_image import _refresh_mirror_image_stats
+from app.engine.game.ai_shadow_clone import update_shadow_clone
+from app.engine.game.ai_spirit_hawk import update_spirit_hawk
 from app.engine.game.ai_necromancer import _update_necromancer
 from app.engine.game.ai_newborn_elemental import _update_newborn_elemental
 from app.engine.game.ai_pylon import _activate_pylon, _update_pylon
@@ -72,6 +75,12 @@ class MobAIDispatchMixin:
                 _refresh_mirror_image_stats(self, mob, owner, floor, floor_id)
                 if not mob.is_alive:
                     return
+            if isinstance(mob, (ShadowClone, LightAlly)):
+                update_shadow_clone(self, mob, floor, floor_id)
+                return
+            if isinstance(mob, HawkAlly):
+                update_spirit_hawk(self, mob, floor, floor_id)
+                return
             if mob.type not in ("ninja_log", "npc", "afterimage"):
                 self._update_shadow_ally(mob, floor, floor_id)
             return
@@ -207,11 +216,12 @@ class MobAIDispatchMixin:
         mhp = 20 if rose is None else 20 + 8 * rose.level
         mob.max_hp = mhp
         mob.hp = min(mob.hp, mhp)
-        mob.defense_skill = owner.lvl + 4
-        mob.attack_skill = owner.lvl + 9
+        mob.defense_skill = owner.level + 4
+        mob.attack_skill = owner.level + 9
         if rose and rose.weapon:
-            mob.damage_min = rose.weapon.damage_min
-            mob.damage_max = rose.weapon.damage_max
+            mob.attack_skill = int(mob.attack_skill * getattr(rose.weapon, "acc_factor", 1.0))
+            mob.damage_min = rose.weapon.dmg_min(rose.weapon.level)
+            mob.damage_max = rose.weapon.dmg_max(rose.weapon.level)
         else:
             mob.damage_min = 0
             mob.damage_max = 5
@@ -251,7 +261,7 @@ class MobAIDispatchMixin:
                 return
             if ally.pos.x != dx or ally.pos.y != dy:
                 move_times[ally.id] = now
-                step = self._get_next_step_to(ally.pos, Position(x=dx, y=dy), floor_id=floor_id, flying=getattr(ally, "flying", False))
+                step = ally_step_to(self, ally, floor, floor_id, Position(x=dx, y=dy))
                 if step:
                     self.move_entity(ally.id, step[0], step[1])
                 return
@@ -279,7 +289,7 @@ class MobAIDispatchMixin:
                 ady = (target.pos.y > ally.pos.y) - (target.pos.y < ally.pos.y)
                 self.move_entity(ally.id, adx, ady)
             else:
-                step = self._get_next_step_to(ally.pos, target.pos, floor_id=floor_id, flying=getattr(ally, "flying", False))
+                step = ally_step_to(self, ally, floor, floor_id, target.pos, hunting=True)
                 if step:
                     self.move_entity(ally.id, step[0], step[1])
             return
@@ -296,7 +306,7 @@ class MobAIDispatchMixin:
             if owner is not None and owner.floor_id == floor_id:
                 if self._get_distance(ally.pos, owner.pos) > 1:
                     move_times[ally.id] = now
-                    step = self._get_next_step_to(ally.pos, owner.pos, floor_id=floor_id, flying=getattr(ally, "flying", False))
+                    step = ally_step_to(self, ally, floor, floor_id, owner.pos)
                     if step:
                         self.move_entity(ally.id, step[0], step[1])
 

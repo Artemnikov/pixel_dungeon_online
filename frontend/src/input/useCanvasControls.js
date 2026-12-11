@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { TILE_SIZE, MIN_ZOOM, MAX_ZOOM } from '../constants';
 import { isFloorFadeActive } from '../rendering/floorTransition';
 import { resolveTapAction } from './resolveTap';
+import { isLevitating } from '../pathfinding/passableLookup';
 import { isTurnRoom, sendTurnRoomTap } from './turnTap';
 import * as movementPredictor from '../net/movementPredictor';
 import { defaultMoveResultDispatcher } from '../net/movement/MoveResultDispatcher';
@@ -32,6 +33,7 @@ export default function useCanvasControls({
   playerAnimRef,
   gameModeRef,
   canActRef,
+  talentLevelsRef,
 }) {
   const dragStartRef = useRef({ x: 0, y: 0 });
   const dragStartPanRef = useRef({ x: 0, y: 0 });
@@ -234,6 +236,8 @@ export default function useCanvasControls({
         mobs: entitiesRef?.current?.mobs,
         grid: gridRef?.current,
         playerFaction: myPlayer?.faction,
+        talentLevels: talentLevelsRef?.current,
+        flying: isLevitating(myPlayer),
       });
       if (action.type === 'OPEN_ALCHEMY') {
         onOpenAlchemyRef?.current?.();
@@ -258,7 +262,7 @@ export default function useCanvasControls({
       // the same paced, seq-acked MOVE_STEP machinery as the keyboard, so the
       // server can't race ahead of the client animation (which caused the
       // position to snap/teleport back).
-      if (!myPlayer || action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'PATH_STEPS') {
+      if (!myPlayer || action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT' || action.type === 'PATH_STEPS') {
         socketRef.current.send(JSON.stringify(action));
       }
       if (myPlayer && action.type === 'MOVE') {
@@ -307,7 +311,7 @@ export default function useCanvasControls({
       canvas.removeEventListener('touchmove', onTouchMove);
       canvas.removeEventListener('touchend', onTouchEnd);
     };
-  }, [enabled, canvasRef, socketRef, panOffsetRef, zoomRef, cameraLerpRef, isDraggingRef, isRefocusingRef, isPinchingRef, isCameraDetachedRef, detachedCameraRef, targetingModeRef, onTargetTapRef, examineModeRef, onExamineTapRef, entitiesRef, myPlayerIdRef, hoveredCellRef, floorFadeRef, gridRef, onOpenAlchemyRef, playerAnimRef, gameModeRef, canActRef]);
+  }, [enabled, canvasRef, socketRef, panOffsetRef, zoomRef, cameraLerpRef, isDraggingRef, isRefocusingRef, isPinchingRef, isCameraDetachedRef, detachedCameraRef, targetingModeRef, onTargetTapRef, examineModeRef, onExamineTapRef, entitiesRef, myPlayerIdRef, hoveredCellRef, floorFadeRef, gridRef, onOpenAlchemyRef, playerAnimRef, gameModeRef, canActRef, talentLevelsRef]);
 
   return { hasDraggedRef };
 }

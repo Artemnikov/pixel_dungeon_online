@@ -2,18 +2,26 @@
 #
 from __future__ import annotations
 
+import math
 import uuid as _uuid
 import random as _random
 from typing import Annotated, ClassVar, Literal, Optional, List, Dict, Tuple, Union
 
-from pydantic import BaseModel, Field, computed_field, model_validator, SerializeAsAny
+from pydantic import BaseModel, Field, PrivateAttr, computed_field, model_validator, SerializeAsAny
 
+from app.engine.entities.degrade import degraded_level
 from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.wands import Wand
+from app.engine.entities.items.broken_seal import BrokenSeal
+from app.engine.game.constants import (
+    ARMOR_GLYPH_LOSS_START, EXPLOSIVE_CURSE_DURABILITY, EXPLOSIVE_CURSE_HOT_DURABILITY,
+    EXPLOSIVE_CURSE_WARM_DURABILITY, MISSILE_BASE_USES, MISSILE_DEFAULT_BASE_USES,
+    MISSILE_MAX_DURABILITY, MISSILE_STR_REQ_DISCOUNT, MISSILE_USES_TO_ID, THROWING_KNIFE_SURPRISE_FLOOR,
+)
 from app.engine.entities.base import _tiered_value, _charm_value
 
 
@@ -71,11 +79,22 @@ class KindOfWeapon(EquipableItem):
     uses_to_id: int = Field(default=20, exclude=True)
     uses_left_to_id: float = Field(default=20.0, exclude=True)
     available_uses_to_id: float = Field(default=10.0, exclude=True)
+    _explosive_durability: int = PrivateAttr(default=EXPLOSIVE_CURSE_DURABILITY)
+
+    @computed_field
+    @property
+    def explosive_heat(self) -> Optional[Literal["cool", "warm", "hot"]]:
+        """`Explosive.desc`: how close a known Explosive curse is to going off."""
+        if self.enchantment != "explosive" or not self.cursed_known:
+            return None
+        if self._explosive_durability > EXPLOSIVE_CURSE_WARM_DURABILITY:
+            return "cool"
+        return "warm" if self._explosive_durability > EXPLOSIVE_CURSE_HOT_DURABILITY else "hot"
 
     def buffed_lvl(self) -> int:
         # SPD's weapon.buffedLvl(): proc formulas never see a negative
         # (cursed/degraded) level.
-        return max(0, self.level)
+        return max(0, degraded_level(self, self.level))
 
     def get_reach(self) -> int:
         # Projecting enchant: +1 to missile throw range / melee reach.
@@ -167,7 +186,6 @@ def make_named_melee_weapon(name: str, level: int = 0, **kwargs) -> MeleeWeapon:
 class Bow(KindOfWeapon):
     kind: Literal["bow"] = "bow"
     name: str = "Bow"
-    range: int = 6
     projectile_type: str = "arrow"
     DESC: ClassVar[str] = "A ranged weapon that fires arrows at distant foes. Equip it, then target an enemy to shoot."
 
@@ -177,7 +195,6 @@ class SpiritBow(KindOfWeapon):
     name: str = "Spirit Bow"
     unique: bool = True
     bones: bool = False
-    range: int = 6
     projectile_type: str = "spirit_arrow"
     attack_cooldown: float = 1.0
     acc_factor: float = 1.0
@@ -202,10 +219,6 @@ class SpiritBow(KindOfWeapon):
 
     def is_upgradable(self) -> bool:
         return False
-
-    def get_reach(self) -> int:
-        bonus = 1 if self.enchantment == "projecting" else 0
-        return self.range + bonus
 
     def _info_lines(self, player: Optional["Player"] = None) -> List[str]:
         lines = []
@@ -313,6 +326,7 @@ class Staff(MeleeWeapon):
         self.imbued_wand = wand
         wand.level_known = True
         wand.cursed_known = True
+        wand.cur_charge_known = True
         self.name = wand.staff_name
         self.update_wand(False)
         self.imbued_wand.charges = min(
@@ -328,15 +342,9 @@ class Staff(MeleeWeapon):
             self.cursed_known = True
 
         if old_wand is not None and owner is not None:
-            preservation_talent = getattr(getattr(owner, 'talent_info', None), 'level', lambda x: 0)('wand_preservation')
-            if preservation_talent > 0:
-                counter_buff = next((b for b in getattr(owner, 'buffs', []) if getattr(b, 'name', None) == 'wand_preservation_counter'), None)
-                if counter_buff is None:
-                    old_wand.level = 0
-                    from app.engine.entities.buffs import add_buff
-                    add_buff(owner.buffs, "wand_preservation_counter", duration=999999, level=1)
-                    if not (hasattr(owner, 'belongings') and owner.belongings.backpack.collect(old_wand)):
-                        displaced_wand = old_wand
+            if owner.talents.fold("staff_wand_preserved", False, old_wand):
+                if not owner.belongings.backpack.collect(old_wand):
+                    displaced_wand = old_wand
 
         return displaced_wand
 
@@ -355,7 +363,7 @@ class Staff(MeleeWeapon):
 
     def status(self) -> str:
         if self.imbued_wand is not None:
-            return f"{self.imbued_wand.charges}/{self.imbued_wand.max_charges}"
+            return self.imbued_wand.status()
         return super().status()
 
     def value(self, identified: bool = False) -> int:
@@ -387,7 +395,59 @@ class MissileWeapon(KindOfWeapon):
     stackable: ClassVar[bool] = True
     # SPD MissileWeapon.sticky: hits stick in the enemy (PinCushion).
     sticky: ClassVar[bool] = True
+    # SPD TippedDart (Durable Tips): no tipped darts exist in the remake yet.
+    tipped: ClassVar[bool] = False
     DESC: ClassVar[str] = "A thrown weapon. Hurl it at an enemy from afar."
+    # SPD MissileWeapon.durability / usesToID: a stack wears out one weapon at a time.
+    durability: float = Field(default=MISSILE_MAX_DURABILITY, exclude=True)
+    uses_to_id: int = Field(default=MISSILE_USES_TO_ID, exclude=True)
+    uses_left_to_id: float = Field(default=float(MISSILE_USES_TO_ID), exclude=True)
+    available_uses_to_id: float = Field(default=MISSILE_USES_TO_ID / 2, exclude=True)
+    _parent: Optional["MissileWeapon"] = PrivateAttr(default=None)
+
+    def buffed_lvl(self) -> int:
+        """`MissileWeapon.buffedLvl`: a weapon thrown from a stack reads the stack's level."""
+        return self._parent.buffed_lvl() if self._parent is not None else super().buffed_lvl()
+
+    def base_uses(self) -> float:
+        return MISSILE_BASE_USES.get(self.name, MISSILE_DEFAULT_BASE_USES)
+
+    def dmg_min(self, lvl: int = 0) -> int:
+        return 2 * self.tier + lvl
+
+    def dmg_max(self, lvl: int = 0) -> int:
+        return 5 * self.tier + self.tier * lvl
+
+    def str_req(self) -> int:
+        """`MissileWeapon.STRReq`: one less than a melee weapon of its tier."""
+        lvl = max(0, self.level)
+        return 8 + 2 * self.tier - int((math.sqrt(8 * lvl + 1) - 1) / 2) - MISSILE_STR_REQ_DISCOUNT
+
+    def split(self, amount: int) -> Optional["MissileWeapon"]:
+        """SPD MissileWeapon.split: the weapon peeled off is whole, and wears down the stack it left."""
+        self._parent = None
+        clone = super().split(amount)
+        if clone is not None:
+            clone.durability = MISSILE_MAX_DURABILITY
+            clone._parent = self
+        return clone
+
+    def merge(self, other: "MissileWeapon") -> "MissileWeapon":
+        """SPD MissileWeapon.merge: durabilities add up, a worn-out weapon leaves the stack."""
+        super().merge(other)
+        self.durability += other.durability - MISSILE_MAX_DURABILITY
+        while self.durability <= 0:
+            self.quantity -= 1
+            self.durability += MISSILE_MAX_DURABILITY
+        self.level_known = self.level_known or other.level_known
+        self.cursed_known = self.cursed_known or other.cursed_known
+        if not self.enchantment and other.enchantment:
+            self.enchantment = other.enchantment
+        return self
+
+    def actions(self, player: Optional["Player"] = None) -> List[str]:
+        """`MissileWeapon.actions`: a thrown weapon is never equipped."""
+        return [a for a in super().actions(player) if a not in (Action.EQUIP, Action.UNEQUIP)]
 
     def default_action(self) -> Optional[str]:
         return Action.THROW
@@ -412,11 +472,23 @@ class Shuriken(MissileWeapon):
     hit_sound_pitch: float = 1.2
     DESC: ClassVar[str] = "Star-shaped pieces of metal with razor-sharp blades. They are lightweight and easy to use on the move. A single shuriken can be thrown instantly after moving."
 
-    def dmg_min(self, lvl: int = 0) -> int:
-        return 2 * self.tier + lvl
-
     def dmg_max(self, lvl: int = 0) -> int:
         return 4 * self.tier + (2 * lvl if self.tier == 1 else self.tier * lvl)
+
+
+class ThrowingKnife(MissileWeapon):
+    """SPD ThrowingKnife: tier 1, max 6 + 2/level, surprise rolls the top quarter of its range."""
+    kind: Literal["throwing_knife"] = "throwing_knife"
+    name: str = "Throwing Knife"
+    tier: int = 1
+    projectile_type: str = "dagger"
+    hit_sound: str = "HIT_SLASH"
+    hit_sound_pitch: float = 1.2
+    surprise_damage_floor: float = THROWING_KNIFE_SURPRISE_FLOOR
+    DESC: ClassVar[str] = "These simple metal spikes are weighted to fly true and sting their prey with a flick of the wrist."
+
+    def dmg_max(self, lvl: int = 0) -> int:
+        return 6 * self.tier + (2 * lvl if self.tier == 1 else self.tier * lvl)
 
 class ArmorEnchantment(BaseModel):
     type: str = "none"
@@ -434,9 +506,73 @@ class Armor(EquipableItem):
     uses_to_id: int = Field(default=10, exclude=True)
     uses_left_to_id: float = Field(default=10.0, exclude=True)
     available_uses_to_id: float = Field(default=5.0, exclude=True)
+    glyph_hardened: bool = False
+    seal: Optional[BrokenSeal] = None
 
     def buffed_lvl(self) -> int:
-        return max(0, self.level)
+        return max(0, degraded_level(self, self.level))
+
+    def actions(self, player: Optional["Player"] = None) -> List[str]:
+        base = super().actions(player)
+        return base + [Action.DETACH_SEAL] if self.seal is not None else base
+
+    def on_equip(self, player: "Player") -> None:
+        """SPD `Armor.activate`: a sealed armor brings the warrior shield along."""
+        if self.seal is not None:
+            from app.engine.game.buff_types.warrior import affect_warrior_shield
+            affect_warrior_shield(player)
+
+    def has_curse_glyph(self) -> bool:
+        from app.engine.entities.armors.armor_glyphs import CURSE_GLYPHS
+        return self.enchantment.type in CURSE_GLYPHS
+
+    def check_seal(self) -> Optional[BrokenSeal]:
+        return self.seal
+
+    def affix_seal(self, seal: BrokenSeal) -> None:
+        """SPD `Armor.affixSeal`: a seal's upgrade and glyph move onto the armor."""
+        self.seal = seal
+        if seal.level > 0:
+            self.level += 1
+        if seal.has_glyph():
+            self.enchantment = ArmorEnchantment(type=seal.glyph)
+
+    def detach_seal(self, hero) -> Optional[BrokenSeal]:
+        """SPD `Armor.detachSeal`: the seal takes its upgrade back, and its
+        glyph too when Runic Transference lets it carry one."""
+        seal = self.seal
+        if seal is None:
+            return None
+        self.seal = None
+        if seal.level > 0:
+            self.level -= 1
+        if seal.can_transfer_glyph(hero):
+            self.enchantment = ArmorEnchantment()
+        else:
+            seal.glyph = "none"
+        return seal
+
+    def upgrade(self, hero=None) -> "Armor":
+        """SPD `Armor.upgrade`: upgrading may cost the glyph (10/20/40/80/100%
+        from +4, +6 once hardened), or lift a curse glyph one time in three."""
+        if self.enchantment.type != "none":
+            if self.glyph_hardened:
+                if self.level >= 6 and _random.random() * 10 < 2 ** (self.level - 6):
+                    self.glyph_hardened = False
+            elif self.has_curse_glyph():
+                if _random.randint(0, 2) == 0:
+                    self.enchantment = ArmorEnchantment()
+            else:
+                loss_start = ARMOR_GLYPH_LOSS_START
+                if hero is not None:
+                    loss_start = hero.talents.fold("armor_glyph_loss_start", loss_start)
+                if self.level >= loss_start and _random.random() * 10 < 2 ** (self.level - 4):
+                    self.enchantment = ArmorEnchantment()
+        self.cursed = False
+        if self.seal is not None and self.seal.level == 0:
+            self.seal.upgrade()
+        self.level += 1
+        return self
 
     def dr_min(self, upgrade_level: int = 0) -> int:
         return upgrade_level
@@ -511,4 +647,25 @@ class Artifact(KindofMisc):
     type: str = "artifact"
     charge: int = 0
     charge_cap: int = 100
+    partial_charge: float = Field(default=0.0, exclude=True)
     DESC: ClassVar[str] = "A unique artifact with a special power that grows as you use it."
+
+    def recharge(self, hero, amount: float, game=None) -> None:
+        """SPD `Artifact.charge(Hero, float)`: `amount` turns of charging;
+        an artifact with no charge to speak of ignores it."""
+
+    def _recharge_blocked(self, hero) -> bool:
+        return self.cursed or hero.has_buff("magic_immune")
+
+    def _charge_up(self, amount: float) -> None:
+        """The shared body of `charge(Hero, float)`: fractional charge turns
+        into whole charges until the artifact is full."""
+        if self.charge >= self.charge_cap:
+            return
+        self.partial_charge += amount
+        while self.partial_charge >= 1.0:
+            self.partial_charge -= 1.0
+            self.charge += 1
+        if self.charge >= self.charge_cap:
+            self.partial_charge = 0.0
+            self.charge = self.charge_cap

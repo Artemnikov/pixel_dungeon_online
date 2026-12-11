@@ -42,10 +42,11 @@ def _pick_effect(positive_only: bool = False) -> str:
 
 
 def fire_cursed_wand(game, player, item, tx: int, ty: int,
-                     consume_charge: bool = True) -> None:
-    from app.engine.entities.trinkets import WondrousResin
+                     consume_charge: bool = True, force_positive: bool = False) -> None:
+    from app.engine.entities.trinkets import WondrousResin, trinket_level
     floor = game._get_or_create_floor(player.floor_id)
-    positive_only = any(isinstance(it, WondrousResin) for it in player.belongings.all_items())
+    positive_only = force_positive or (
+        R.random() < WondrousResin.positive_curse_effect_chance(trinket_level(player, "wondrous_resin")))
     effect = _pick_effect(positive_only)
     if consume_charge:
         item.charges = max(0, item.charges - 1)
@@ -64,6 +65,16 @@ def _passable_cells(floor, max_d=999, cx=None, cy=None):
             and (cx is None or abs(x - cx) <= max_d)]
 
 
+def _try_wand_proc(game, player, item, target):
+    """SPD `CursedWand.tryForWandProc`: a cursed zap procs the wand's talents
+    on whatever it reached, at one charge's worth."""
+    from app.engine.entities.wands.base import Wand
+    if target is None or target is player or not isinstance(item, Wand):
+        return
+    from app.engine.game.wand_proc import wand_proc
+    wand_proc(game, player, item, target, charges_used=1)
+
+
 def _e(game, floor, ev, data):
     game.add_event(ev, data, floor_id=floor.floor_id)
 
@@ -71,24 +82,27 @@ def _e(game, floor, ev, data):
 # ── Common effects ──────────────────────────────────────────────────
 def _burn_and_freeze(g, p, item, tx, ty, f, pos):
     t = _target(f, tx, ty)
-    if R.int(2) == 0:
+    if R.randrange(2) == 0:
         if t: t.add_buff("burning", duration=8.0, stack_mode="extend")
         if not pos: p.add_buff("frost", duration=3.0)
     else:
         if not pos: p.add_buff("burning", duration=8.0, stack_mode="extend")
         if t: t.add_buff("frost", duration=3.0)
+    _try_wand_proc(g, p, item, t)
 
 def _spawn_regrowth(g, p, item, tx, ty, f, pos):
     _create_gas(f, (tx, ty), 30, "foliage")
+    _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _random_teleport(g, p, item, tx, ty, f, pos):
     t = _target(f, tx, ty)
     pool = _passable_cells(f)
     if not pool: return
-    if t and (pos or R.int(2) == 0):
+    if t and (pos or R.randrange(2) == 0):
         nx, ny = R.choice(pool)
         t.pos = Position(x=nx, y=ny)
         _e(g, f, "TELEPORT", {"target": t.id, "x": nx, "y": ny})
+        _try_wand_proc(g, p, item, t)
     elif not pos:
         nx, ny = R.choice(pool)
         p.pos = Position(x=nx, y=ny)
@@ -99,12 +113,15 @@ def _random_gas(g, p, item, tx, ty, f, pos):
     gas = R.choice(["confusion_gas", "toxic_gas", "paralytic_gas"])
     vol = {"confusion_gas": 800, "toxic_gas": 500, "paralytic_gas": 200}[gas]
     _create_gas(f, (tx, ty), vol, gas)
+    _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _random_area_effect(g, p, item, tx, ty, f, pos):
-    _create_gas(f, (tx, ty), 10, "fire")
+    _create_gas(f, (tx, ty), 10, "fire", owner=p.id)
+    _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _bubbles(g, p, item, tx, ty, f, pos):
     _e(g, f, "PLAY_SOUND", {"sound": "ZAP"})
+    _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _random_wand(g, p, item, tx, ty, f, pos):
     from app.engine.entities.items.catalog import item_catalog
@@ -125,23 +142,26 @@ def _random_plant(g, p, item, tx, ty, f, pos):
     s = Seed(id=str(R.getrandbits(64)), pos=Position(x=tx, y=ty), plant_type=R.choice(STANDARD_SEEDS))
     f.items[s.id] = s
     _e(g, f, "ITEM_DROP", {"x": tx, "y": ty, "item": s.id, "kind": s.kind})
+    _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _health_transfer(g, p, item, tx, ty, f, pos):
     t = _target(f, tx, ty)
     if t is None: return
     dmg = max(2, f.floor_id * 2) if hasattr(f, "floor_id") else 10
-    if pos or R.int(2) == 0:
+    if pos or R.randrange(2) == 0:
         p.hp = min(p.get_total_max_hp(), p.hp + dmg // 2)
         t.take_damage(dmg)
     else:
         t.hp = min(t.get_total_max_hp(), t.hp + dmg // 2)
         p.take_damage(dmg)
+    _try_wand_proc(g, p, item, t)
 
 def _explosion(g, p, item, tx, ty, f, pos):
-    _create_gas(f, (tx, ty), 20, "fire")
+    _create_gas(f, (tx, ty), 20, "fire", owner=p.id)
     t = _target(f, tx, ty)
     if t: t.take_damage(R.randint(15, 30))
     _e(g, f, "PLAY_SOUND", {"sound": "BLAST"})
+    _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _lightning_bolt(g, p, item, tx, ty, f, pos):
     affected = set()
@@ -157,11 +177,15 @@ def _lightning_bolt(g, p, item, tx, ty, f, pos):
     g.add_event("PLAY_SOUND", {"sound": "LIGHTNING",
                                "x": p.pos.x, "y": p.pos.y},
                 floor_id=f.floor_id, source_player_id=p.id)
+    _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _geyser(g, p, item, tx, ty, f, pos):
-    t = _target(f, tx, ty)
-    if t: t.take_damage(R.randint(5, 15))
-    _e(g, f, "PLAY_SOUND", {"sound": "BLAST"})
+    from app.engine.game.geyser import activate_geyser
+    from app.engine.systems.spd_ballistica import MAGIC_BOLT, Ballistica, char_lookup
+    bolt = Ballistica((p.pos.x, p.pos.y), (tx, ty), MAGIC_BOLT, f, char_lookup(g, f, f.floor_id))
+    cx, cy = bolt.collision_pos
+    _try_wand_proc(g, p, item, _target(f, cx, cy))
+    activate_geyser(g, f, f.floor_id, cx, cy, source_id=p.id)
 
 def _summon_sheep(g, p, item, tx, ty, f, pos):
     from app.engine.entities.player import Mob as MobEntity
@@ -172,10 +196,11 @@ def _summon_sheep(g, p, item, tx, ty, f, pos):
                       faction=Faction.NEUTRAL, view_distance=4)
     f.mobs[sid] = sheep
     _e(g, f, "SUMMON", {"id": sid, "x": tx, "y": ty, "name": "Sheep"})
+    _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _levitate(g, p, item, tx, ty, f, pos):
     t = _target(f, tx, ty)
-    if t and (pos or R.int(2) == 0):
+    if t and (pos or R.randrange(2) == 0):
         t.add_buff("levitation", duration=10.0)
     elif not pos:
         p.add_buff("levitation", duration=10.0)
@@ -244,10 +269,12 @@ def _fireball(g, p, item, tx, ty, f, pos):
         f.blob_areas[bid] = {
             "type": "fire", "cells": fire_cells,
             "volume": {c: 4 for c in fire_cells},
+            "owner": p.id,
         }
     t = _target(f, tx, ty)
     if t: t.take_damage(R.randint(15, 30))
     _e(g, f, "PLAY_SOUND", {"sound": "BLAST"})
+    _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _cone_of_colors(g, p, item, tx, ty, f, pos):
     for m in list(f.mobs.values()):
@@ -259,6 +286,7 @@ def _cone_of_colors(g, p, item, tx, ty, f, pos):
         m.add_buff(buff, duration=5.0)
         m.take_damage(R.randint(5, 15))
     _e(g, f, "PLAY_SOUND", {"sound": "ZAP"})
+    _try_wand_proc(g, p, item, _target(f, tx, ty))
 
 def _mass_invuln(g, p, item, tx, ty, f, pos):
     p.add_buff("invulnerability", duration=10.0)
@@ -294,6 +322,7 @@ def _forest_fire(g, p, item, tx, ty, f, pos):
             f.blob_areas[f"ff_{p.id}"] = {
                 "type": "fire", "cells": fire_cells,
                 "volume": {c: 10 for c in fire_cells},
+                "owner": p.id,
             }
 
 def _spawn_golden_mimic(g, p, item, tx, ty, f, pos):

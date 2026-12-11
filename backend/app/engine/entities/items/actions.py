@@ -12,7 +12,6 @@ before dispatch, so handlers can assume the action is legal for the item.
 
 Scroll-specific handlers live in scroll_actions.py.
 """
-import math
 import random
 import time
 from typing import Callable, Dict, Optional
@@ -55,25 +54,27 @@ def _floor_drop(game, player, item, x: Optional[int] = None, y: Optional[int] = 
     item.pos = Position(x=drop_x, y=drop_y)
     floor = game._get_or_create_floor(player.floor_id)
     floor.items[item.id] = item
+    if floor.grid[drop_y][drop_x] == TileType.WELL:
+        from app.engine.game.well_of_awareness import affect_item
+        affect_item(game, player, floor, player.floor_id, item, drop_x, drop_y)
 
 
 def action_equip(game, player, item, tx=None, ty=None) -> None:
-    if not player.equip_item(item.id):
+    from app.engine.entities.items.equip import Armor, KindOfWeapon
+    from app.engine.game.constants import TIME_TO_EQUIP
+    if player.talents.fold("equip_refused", False, game, item):
         return
-    from app.engine.entities.items.equip import KindOfWeapon
-    is_weapon = isinstance(item, KindOfWeapon)
-    swift_used = False
-    if is_weapon and hasattr(player, "consume_swift_equip_charge"):
-        swift_used = player.consume_swift_equip_charge()
-        if swift_used and hasattr(game, "add_event"):
-            game.add_event(
-                "SWIFT_EQUIP",
-                {"player": player.id, "item": item.id, "charges_left": player.swift_equip_charges},
-                floor_id=player.floor_id,
-                source_player_id=player.id,
-            )
-
-    if not swift_used and is_weapon:
+    old_armor = player.belongings.armor
+    swift = player.talents.fold("equip_time", TIME_TO_EQUIP, item) == 0
+    if not player.equip_item(item.id, player._equip_weapon_slot):
+        return
+    if isinstance(item, Armor):
+        from app.engine.game.broken_seal import offer_transfer
+        offer_transfer(game, player, old_armor, item)
+    if swift:
+        game.add_event("SWIFT_EQUIP", {"player": player.id, "item": item.id},
+                       floor_id=player.floor_id, source_player_id=player.id)
+    elif isinstance(item, KindOfWeapon):
         player.action_until = max(player.action_until, time.time() + 1.0)
     if item.cursed and item.cursed_known:
         game.add_event("EQUIP_CURSED", {
@@ -97,6 +98,7 @@ def action_drop(game, player, item, tx=None, ty=None) -> None:
         if slot is not None:
             detached = getattr(player.belongings, slot)
             setattr(player.belongings, slot, None)
+            player._drop_charged_shot_without_crossbow()
     if detached is None:
         return
     player.quickslot.clear_item(detached.id)
@@ -107,42 +109,13 @@ def action_drop(game, player, item, tx=None, ty=None) -> None:
 
 
 def action_drink_waterskin(game, player, item, tx=None, ty=None) -> None:
-    # Mirrors SPD's Waterskin.execute(AC_DRINK): each drop is worth 5% of max HP,
-    # drunk instantly (not a gradual heal like potions). Shielding Dew (Warden T2)
-    # also tops up a "dew" shield, consuming extra drops to do so.
-    max_hp = player.get_total_max_hp()
-    missing_pct = 1.0 - (player.hp / max_hp if max_hp else 1.0)
-    drops_needed = missing_pct / 0.05
-
-    shielding_dew = player.talent_info.level("shielding_dew")
-    shield_drops = 0.0
-    if shielding_dew > 0:
-        max_shield = round(max_hp * 0.2 * shielding_dew)
-        cur_shield = player.get_shield("dew").amount if player.get_shield("dew") else 0
-        if max_shield > 0:
-            missing_shield_pct = (1 - cur_shield / max_shield) * 0.2 * shielding_dew
-            if missing_shield_pct > 0:
-                shield_drops = missing_shield_pct / 0.05
-
-    drops_to_consume = math.ceil(drops_needed + shield_drops - 0.01)
-    drops_to_consume = max(1, min(drops_to_consume, item.volume))
-
-    heal_drops = drops_to_consume
-    shield_amount = 0
-    if shielding_dew > 0 and drops_needed < drops_to_consume:
-        # excess drops (beyond what's needed to fill HP) go to shielding
-        heal_drops = max(0, math.ceil(drops_needed - 0.01))
-        shield_amount = round((drops_to_consume - heal_drops) * 0.05 * max_hp)
-
-    heal = round(heal_drops * 0.05 * max_hp)
-    if heal > 0:
-        player.hp = min(max_hp, player.hp + heal)
-        game.add_event("HEAL", {"target": player.id, "amount": heal, "x": player.pos.x, "y": player.pos.y}, floor_id=player.floor_id)
-    if shield_amount > 0:
-        player.add_shield("dew", shield_amount, priority=0)
-
-    item.volume -= drops_to_consume
-    game.emit_drink(player, "waterskin")
+    # SPD Waterskin.execute(AC_DRINK): drink as many drops as it takes to
+    # heal (and, with Shielding Dew, shield) the hero, all at once.
+    from app.engine.game.dew import consume_dew, drops_to_drink
+    drops = drops_to_drink(player, item.volume)
+    if consume_dew(game, player, drops, True):
+        item.volume -= drops
+        game.emit_drink(player, "waterskin")
 
 
 def action_drink(game, player, item, tx=None, ty=None) -> None:
@@ -164,20 +137,23 @@ def action_imbue(game, player, item, tx=None, ty=None) -> None:
     }, floor_id=player.floor_id, player_id=player.id)
 
 
+def action_identify_with_shard(game, player, item, tx=None, ty=None) -> None:
+    """ShardOfOblivion.execute(AC_IDENTIFY): pick an unidentified upgradable item."""
+    from app.engine.game.shard_of_oblivion import candidates
+    game.add_event("STONE_SELECT_TARGET", {
+        "player": player.id, "stone_id": item.id, "stone_kind": "shard_of_oblivion",
+        "candidates": candidates(player),
+    }, floor_id=player.floor_id, player_id=player.id)
+
+
 def action_affix(game, player, item, tx=None, ty=None) -> None:
-    armor = player.belongings.armor
-    if armor is None:
-        return
-    if item.cursed and item.cursed_known:
-        return
-    armor.level += max(1, item.level + 1)
-    armor.level_known = True
-    player.belongings.artifact = None
-    player.quickslot.clear_item(item.id)
-    player.seal_affixed = True
-    game.add_event("AFFIX_SEAL", {"player": player.id, "armor": armor.id}, floor_id=player.floor_id, source_player_id=player.id)
+    from app.engine.game.broken_seal import request_affix
+    request_affix(game, player, item)
 
 
+def action_detach_seal(game, player, item, tx=None, ty=None) -> None:
+    from app.engine.game.broken_seal import detach_seal
+    detach_seal(game, player, item)
 
 
 def _drop_item_down_chasm(game, player, item, x: int, y: int) -> None:
@@ -268,7 +244,7 @@ def _resolve_seed_placement(game, player, seed: Seed, x: int, y: int, play_sound
 
             if target_entity is not None and (x, y) in floor.plants:
                 plant_obj = floor.plants[(x, y)]
-                _trigger_plant_effect(floor, (x, y), plant_obj, target_entity)
+                _trigger_plant_effect(floor, (x, y), plant_obj, target_entity, game=game)
                 floor.plants.pop((x, y), None)
                 game.add_event("PLAY_SOUND", {"sound": "PLANT_TRIGGER", "x": x, "y": y}, floor_id=player.floor_id)
                 if isinstance(target_entity, Player) and getattr(target_entity, "pending_ascend", False):
@@ -300,26 +276,14 @@ def _detach_item_for_throw(player, item):
                 cur.on_unequip(player)
             setattr(player.belongings, slot, None)
             player.quickslot.clear_item(cur.id)
+            player._drop_charged_shot_without_crossbow()
+            player.update_ht()
             return cur
     return _consume_item(player, item)
 
 
-def _proc_improvised_projectiles(game, player, target_entity, floor_id: int) -> None:
-    if target_entity is None or not getattr(target_entity, "is_alive", True):
-        return
-    if getattr(player, "faction", None) == getattr(target_entity, "faction", None):
-        return
-    talent_info = getattr(player, "talent_info", None)
-    if talent_info is None:
-        subclass_info = getattr(player, "subclass_info", None)
-        talent_info = getattr(subclass_info, "talent_info", None)
-    if talent_info is None:
-        return
-    ip = talent_info.level("improvised_projectiles") if hasattr(talent_info, "level") else talent_info.talents.get("improvised_projectiles", 0)
-    if ip > 0 and not player.has_buff("improvised_projectile_cooldown"):
-        target_entity.add_buff("blindness", duration=1.0 + ip, level=1)
-        player.add_buff("improvised_projectile_cooldown", duration=50.0, level=1)
-        game.add_event("PLAY_SOUND", {"sound": "HIT"}, floor_id=floor_id)
+def _proc_improvised_projectiles(game, player, item, target_entity) -> None:
+    player.talents.fire("on_item_thrown", game, item, target_entity)
 
 
 def _trace_throw(game, player, floor, tx: int, ty: int) -> tuple[int, int]:
@@ -358,7 +322,7 @@ def _action_throw_seed(game, player, item, tx: int, ty: int) -> None:
     }, floor_id=player.floor_id)
 
     target_entity = game._entity_at(floor, player.floor_id, lx, ly, exclude_id=player.id)
-    _proc_improvised_projectiles(game, player, target_entity, player.floor_id)
+    _proc_improvised_projectiles(game, player, single_seed, target_entity)
     _resolve_seed_placement(game, player, single_seed, lx, ly, play_sound=False)
     player.last_attack_time = time.time()
     player.action_until = time.time() + 1.0
@@ -401,9 +365,11 @@ def _action_throw_potion(game, player, item, tx: int, ty: int) -> None:
         player.action_until = time.time() + 1.0
         return
 
-    game.on_potion_drunk(player, single_potion)
+    _proc_improvised_projectiles(game, player, single_potion, game._entity_at(floor, player.floor_id, lx, ly, exclude_id=player.id))
+    game.on_potion_drunk(player, single_potion, (lx, ly))
     game.identify_kind(single_potion, player)
-    game.trigger_trap_at(floor, lx, ly, player.floor_id)
+    if getattr(single_potion, "effect", "") not in ("aqua_brew", "storm_clouds"):
+        game.trigger_trap_at(floor, lx, ly, player.floor_id)
 
     handler = _SHATTER_HANDLERS.get(getattr(single_potion, "effect", ""))
     if handler is not None:
@@ -439,7 +405,7 @@ def _action_throw_regular_item(game, player, item, tx: int, ty: int) -> None:
     }, floor_id=player.floor_id)
 
     target_entity = game._entity_at(floor, player.floor_id, lx, ly, exclude_id=player.id)
-    _proc_improvised_projectiles(game, player, target_entity, player.floor_id)
+    _proc_improvised_projectiles(game, player, single_item, target_entity)
 
     tile = floor.grid[ly][lx] if (0 <= lx < floor.width and 0 <= ly < floor.height) else TileType.FLOOR
     if tile == TileType.CHASM:
@@ -451,7 +417,7 @@ def _action_throw_regular_item(game, player, item, tx: int, ty: int) -> None:
             game.add_event("PLAY_SOUND", {"sound": "DOOR_OPEN", "x": lx, "y": ly}, floor_id=player.floor_id)
             game.add_event("MAP_PATCH", {"tiles": [{"x": lx, "y": ly, "tile": TileType.OPEN_DOOR}]}, floor_id=player.floor_id)
 
-        press_cell(floor, (lx, ly), target_entity)
+        press_cell(floor, (lx, ly), target_entity, game=game)
         game.trigger_trap_at(floor, lx, ly, player.floor_id)
         _floor_drop(game, player, single_item, lx, ly)
         game.add_event("DROP", {"player": player.id, "item": single_item.id, "item_name": single_item.name, "item_kind": single_item.kind, "item_type": single_item.type}, floor_id=player.floor_id)
@@ -480,6 +446,7 @@ def _action_throw_bomb(game, player, item, tx: int, ty: int) -> None:
         return
     game.add_event("THROW", {"player": player.id, "item": removed.id, "sound": "THROW"},
                    floor_id=player.floor_id)
+    _proc_improvised_projectiles(game, player, removed, game._entity_at(floor, player.floor_id, lx, ly, exclude_id=player.id))
     game.light_bomb(player, floor, player.floor_id, removed, lx, ly)
     player.last_attack_time = time.time()
     player.action_until = time.time() + 1.0
@@ -509,7 +476,7 @@ def _shatter_liquid_flame(game, player, item, tx, ty) -> None:
         return
 
     blob_id = f"fire_potion_{player.id}_{tx}_{ty}"
-    if _create_fire_blob(floor, (tx, ty), 1 + player.floor_id, blob_id):
+    if _create_fire_blob(floor, (tx, ty), 1 + player.floor_id, blob_id, owner=player.id):
         game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
         game.add_event("FLAME_BURST", {"x": tx, "y": ty}, floor_id=player.floor_id)
         game.add_event("PLAY_SOUND", {"sound": "BURNING"}, floor_id=player.floor_id)
@@ -524,7 +491,7 @@ def _shatter_gas(game, player, item, tx, ty) -> None:
     if gas_type == "levitation":
         gas_type = "confusion_gas"
     strength = 4 + player.floor_id // 2
-    _create_gas(floor, (tx, ty), strength, gas_type)
+    _create_gas(floor, (tx, ty), strength, gas_type, owner=player.id)
 
     game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 
@@ -553,18 +520,24 @@ def _shatter_snap_freeze(game, player, item, tx, ty) -> None:
 
 
 def _shatter_aqua(game, player, item, tx, ty) -> None:
+    """`AquaBrew.shatter`: a geyser at the cell, the character on it knocked away from the thrower."""
+    from app.engine.game.geyser import activate_geyser, brew_knock_direction
     floor = game._get_or_create_floor(player.floor_id)
     if not (0 <= tx < floor.width and 0 <= ty < floor.height):
         return
-    for mob in floor.mobs.values():
-        if not mob.is_alive or mob.faction == player.faction:
-            continue
-        if abs(mob.pos.x - tx) <= 2 and abs(mob.pos.y - ty) <= 2:
-            dmg = max(1, round(mob.max_hp * 0.25))
-            mob.take_damage(dmg)
-            game.add_event("DAMAGE", {"target": mob.id, "amount": dmg, "water": True}, floor_id=player.floor_id)
+    knock = brew_knock_direction(game, floor, player.floor_id, player, (tx, ty))
+    activate_geyser(game, floor, player.floor_id, tx, ty, source_id=player.id, center_knock=knock)
+
+
+def _shatter_storm_clouds(game, player, item, tx, ty) -> None:
+    """`PotionOfStormClouds.shatter`."""
+    from app.engine.game.blobs import seed_storm_clouds
+    floor = game._get_or_create_floor(player.floor_id)
+    if not (0 <= tx < floor.width and 0 <= ty < floor.height):
+        return
+    seed_storm_clouds(floor, (tx, ty))
     game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
-    game.add_event("SPLASH", {"x": tx, "y": ty}, floor_id=player.floor_id)
+    game.add_event("PLAY_SOUND", {"sound": "GAS"}, floor_id=player.floor_id)
 
 
 def _shatter_caustic(game, player, item, tx, ty) -> None:
@@ -575,8 +548,10 @@ def _shatter_caustic(game, player, item, tx, ty) -> None:
         if not mob.is_alive or mob.faction == player.faction:
             continue
         if abs(mob.pos.x - tx) <= 3 and abs(mob.pos.y - ty) <= 3:
+            from app.engine.game.dot_death import tag_dot_source
             from app.engine.game.ooze import apply_ooze
             apply_ooze(mob)
+            tag_dot_source(mob, player.id, "ooze")
     game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 
 
@@ -588,9 +563,9 @@ def _shatter_unstable(game, player, item, tx, ty) -> None:
         return
     if chosen == "liquid_flame":
         blob_id = f"fire_unstable_{player.id}_{tx}_{ty}"
-        _create_fire_blob(floor, (tx, ty), 1 + player.floor_id, blob_id)
+        _create_fire_blob(floor, (tx, ty), 1 + player.floor_id, blob_id, owner=player.id)
     else:
-        _create_gas(floor, (tx, ty), 4 + player.floor_id // 2, chosen)
+        _create_gas(floor, (tx, ty), 4 + player.floor_id // 2, chosen, owner=player.id)
     game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 
 
@@ -634,11 +609,12 @@ _SHATTER_HANDLERS: Dict[str, Callable] = {
     **{effect: _shatter_liquid_flame for effect in ("liquid_flame", "infernal_brew")},
     **{effect: _shatter_gas for effect in (
         "toxic_gas", "paralytic_gas", "corrosive_gas", "shrouding_fog",
-        "storm_clouds", "blizzard_brew", "shocking_brew", "levitation",
+        "blizzard_brew", "shocking_brew", "levitation",
     )},
     "frost": _shatter_frost,
     "snap_freeze": _shatter_snap_freeze,
     "aqua_brew": _shatter_aqua,
+    "storm_clouds": _shatter_storm_clouds,
     "caustic_brew": _shatter_caustic,
     "unstable_brew": _shatter_unstable,
     "purity": _shatter_purity,
@@ -766,6 +742,7 @@ def action_eat_handler(game, player, item, tx=None, ty=None) -> None:
         # Cooked blandfruit gives food energy AND potion effect
         removed = _consume_item(player, item)
         if removed is not None:
+            game.spend_hero(player, game.eating_time(player, item))
             game.on_food_eaten(player, item)
 
         # Apply imbued potion effect
@@ -799,6 +776,7 @@ def action_eat_handler(game, player, item, tx=None, ty=None) -> None:
 
     removed = _consume_item(player, item)
     if removed is not None:
+        game.spend_hero(player, game.eating_time(player, item))
         game.on_food_eaten(player, item)
     game.add_event("EAT", {"player": player.id, "item": item.id}, floor_id=player.floor_id)
     game.add_event("MESSAGE", {"text": f"You eat the {item.name}."},
@@ -819,7 +797,7 @@ def _wear_tengu_mask(game, player, item) -> None:
     """TengusMask: open subclass selection (SPD: WndChooseSubclass). The item
     is only consumed once a subclass is actually picked (SPD TengusMask.choose);
     dismissing the window keeps it so the choice can be re-opened by re-wearing."""
-    from app.engine.entities.subclasses import CLASS_SUBCLASSES
+    from app.engine.entities.talent_data.tree import CLASS_SUBCLASSES
     if player.subclass_info.subclass is not None:
         return  # already chosen
     options = list(CLASS_SUBCLASSES.get(player.class_type, ()))
@@ -836,14 +814,13 @@ def _wear_kings_crown(game, player, item) -> None:
     only if armor is equipped. The item is only consumed once an ability is
     actually picked (SPD KingsCrown.upgradeArmor); dismissing the window keeps
     it so the choice can be re-opened by re-wearing."""
-    from app.engine.entities.subclasses import CLASS_ARMOR_ABILITIES
     if player.armor_ability:
         return  # already chosen
     if player.belongings.armor is None:
         game.add_event("MESSAGE", {"text": "You need to be wearing armor to use the King's Crown."},
                        floor_id=player.floor_id, player_id=player.id)
         return  # SPD: "naked" - need armor equipped
-    options = list(CLASS_ARMOR_ABILITIES.get(player.class_type, ()))
+    options = game.armor_ability_options(player)
     if not options:
         return
     player._kings_crown_worn = True
@@ -904,6 +881,26 @@ def apply_stylus_target(game, player, stylus, armor) -> None:
 _CURSE_GLYPH_SET = frozenset(_CURSE_GLYPHS_TUPLE)
 
 
+def action_tip(game, player, item, tx=None, ty=None) -> None:
+    """`Dart.AC_TIP`: pick the seed to tip with."""
+    from app.engine.game.darts import tippable_seeds
+    seeds = tippable_seeds(player)
+    if not seeds:
+        game.add_event("MESSAGE", {"text": "You have no seeds to tip darts with."},
+                       floor_id=player.floor_id, player_id=player.id)
+        return
+    game.add_event(
+        "STONE_SELECT_TARGET",
+        {"player": player.id, "stone_id": item.id, "stone_kind": "dart", "candidates": [s.id for s in seeds]},
+        floor_id=player.floor_id, player_id=player.id,
+    )
+
+
+def action_clean(game, player, item, tx=None, ty=None) -> None:
+    """`TippedDart.AC_CLEAN`."""
+    game.offer_dart_clean(player, item)
+
+
 def action_end_game(game, player, item, tx=None, ty=None) -> None:
     game.show_amulet_scene(player, show_text=False)
 
@@ -925,6 +922,7 @@ ITEM_ACTION_DISPATCH = {
     Action.ZAP: action_zap,
     Action.SHOOT: action_shoot,
     Action.AFFIX: action_affix,
+    Action.DETACH_SEAL: action_detach_seal,
     Action.STEALTH: action_stealth,
     Action.SUMMON: action_summon,
     Action.DIRECT: action_direct,
@@ -932,7 +930,10 @@ ITEM_ACTION_DISPATCH = {
     Action.EAT: action_eat_handler,
     Action.WEAR: action_wear,
     Action.IMBUE: action_imbue,
+    Action.IDENTIFY: action_identify_with_shard,
     Action.INSCRIBE: action_inscribe,
+    Action.TIP: action_tip,
+    Action.CLEAN: action_clean,
     Action.OPEN: action_noop,
     Action.INFO: action_noop,
     # Artifact actions

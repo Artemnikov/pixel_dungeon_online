@@ -1,9 +1,10 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { TILE_SIZE } from '../constants';
 import useKeyboardControls from '../input/useKeyboardControls';
 import useCanvasControls from '../input/useCanvasControls';
 import useScaledCursor from '../input/useScaledCursor';
 import { resolveTapAction } from '../input/resolveTap';
+import { isLevitating } from '../pathfinding/passableLookup';
 import * as movementPredictor from '../net/movementPredictor';
 import { defaultMoveResultDispatcher } from '../net/movement/MoveResultDispatcher';
 import { startLocalPlayerMeleeAnim } from '../net/events/combat';
@@ -26,8 +27,14 @@ export default function useInputHooks({
   gameModeRef,
   canActRef,
 }) {
+  const talentLevelsRef = useRef(myStats.talentLevels);
+  useEffect(() => {
+    talentLevelsRef.current = myStats.talentLevels;
+  }, [myStats.talentLevels]);
+
   const { hasDraggedRef } = useCanvasControls({
     enabled: gameState === 'PLAYING',
+    talentLevelsRef,
     canvasRef, socketRef,
     panOffsetRef, zoomRef, cameraLerpRef,
     isDraggingRef, isRefocusingRef, isPinchingRef,
@@ -111,7 +118,7 @@ export default function useInputHooks({
       const myPlayer = entitiesRef.current.players[myPlayerIdRef.current];
       if (myPlayer?.is_downed || myPlayer?.is_alive === false) return;
       const playerTile = myPlayer ? (myPlayer.targetPos || myPlayer.renderPos) : null;
-      const action = resolveTapAction({ tileX, tileY, playerTile, mobs: entitiesRef.current.mobs, players: entitiesRef.current.players, grid: gridRef.current, playerFaction: myPlayer?.faction });
+      const action = resolveTapAction({ tileX, tileY, playerTile, mobs: entitiesRef.current.mobs, players: entitiesRef.current.players, grid: gridRef.current, playerFaction: myPlayer?.faction, talentLevels: talentLevelsRef.current, flying: isLevitating(myPlayer) });
       if (action.type === 'OPEN_ALCHEMY') {
         onOpenAlchemyRef.current();
         return;
@@ -135,7 +142,7 @@ export default function useInputHooks({
       // the same paced, seq-acked MOVE_STEP machinery as the keyboard, so the
       // server can't race ahead of the client animation (which caused the
       // position to snap/teleport back).
-      if (!myPlayer || action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'PATH_STEPS') {
+      if (!myPlayer || action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT' || action.type === 'PATH_STEPS') {
         socketRef.current.send(JSON.stringify(action));
       }
       if (myPlayer && action.type === 'MOVE') {

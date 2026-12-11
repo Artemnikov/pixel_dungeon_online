@@ -169,7 +169,7 @@ export default function useGameHooks(state) {
   // --- domain hooks ---
   const modals = useModalState();
   useEffect(() => { onOpenAlchemyRef.current = modals.onOpenAlchemy; });
-  const talent = useTalents({ gameState, selectedClass, myStats, send });
+  const talent = useTalents({ gameState, myStats, send });
   const targeting = useTargetingExamine({
     entitiesRef, visionRef, myPlayerIdRef, gridRef,
     equippedItems, send, selectedEnemyIdRef,
@@ -234,6 +234,7 @@ export default function useGameHooks(state) {
     onYogFinalPhase: () => setBossBleeding(true),
     onMetamorphOpen: talent.onMetamorphOpen,
     onMetamorphOptions: talent.onMetamorphOptions,
+    onDivineInspiration: talent.onDivineInspiration,
     onShopOpen: modals.onShopOpen,
     onImpDialogue: modals.onImpDialogue,
     onRatKingDialogue: modals.onRatKingDialogue,
@@ -246,13 +247,18 @@ export default function useGameHooks(state) {
     onGhostQuestProcessed: () => setGhostQuestGiven(false),
     onGhostQuestComplete: () => setGhostQuestGiven(false),
     onImbueWandChoiceAvailable: modals.onImbueWand,
+    onSealAffixChoiceAvailable: modals.onSealAffixChoice,
+    onSealPrompt: modals.onSealPrompt,
     onScrollSelectTarget: modals.onScrollSelectTarget,
     onStoneSelectTarget: modals.onStoneSelectTarget,
+    onDartOptions: modals.onDartOptions,
     onStoneIntuitionPickItem: modals.onStoneIntuitionPickItem,
     onStoneIntuitionGuessKind: modals.onStoneIntuitionGuessKind,
     onStoneAugmentSelect: modals.onStoneAugmentSelect,
     onStoneAugmentPickItem: modals.onStoneAugmentPickItem,
     onEnchantChoiceAvailable: modals.onEnchantChoiceAvailable,
+    onTrinityUse: modals.onTrinityUse,
+    onTrinitySelect: modals.onTrinitySelect,
     onGhostGearOpen: modals.onGhostGearOpen,
     onAlchemyPreviewResult: modals.onAlchemyPreviewResult,
     onAlchemyBrewed: modals.onAlchemyBrewed,
@@ -307,7 +313,7 @@ export default function useGameHooks(state) {
 
   // --- handler hooks ---
   const { equipItem, executeItemAction, assignQuickslot, handleToolbarClick } = useItemActions({
-    send, equippedItems, targetingMode: targeting.targetingMode,
+    send, setEquipSlotPrompt: modals.setEquipSlotPrompt, equippedItems, targetingMode: targeting.targetingMode,
     setTargetingMode: targeting.setTargetingMode, setShowInventory: modals.setShowInventory, quickslot,
     onOpenClericCastBar: modals.openClericCastBar, belongings,
     myStats,

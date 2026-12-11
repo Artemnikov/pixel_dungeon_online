@@ -1,62 +1,7 @@
-from typing import Dict, Optional
+from typing import Dict
 
-from app.engine.entities.talent_enum import Subclass, Talent
+from app.engine.entities.talent_enum import Talent
 
-
-# Maps talent name → (max_points, tier, subclass_required_or_None)
-WARRIOR_TALENT_DEFS: Dict[str, tuple[int, int, Optional[str]]] = {
-    # Tier 1
-    Talent.HEARTY_MEAL: (2, 1, None),
-    Talent.VETERANS_INTUITION: (2, 1, None),
-    Talent.PROVOKED_ANGER: (2, 1, None),
-    Talent.IRON_WILL: (2, 1, None),
-    # Tier 2
-    Talent.IRON_STOMACH: (2, 2, None),
-    Talent.LIQUID_WILLPOWER: (2, 2, None),
-    Talent.RUNIC_TRANSFERENCE: (2, 2, None),
-    Talent.LETHAL_MOMENTUM: (2, 2, None),
-    Talent.IMPROVISED_PROJECTILES: (2, 2, None),
-    # Tier 3 — universal (requires subclass)
-    Talent.HOLD_FAST: (3, 3, None),
-    Talent.STRONGMAN: (3, 3, None),
-    # Tier 3 — Berserker
-    Talent.ENDLESS_RAGE: (3, 3, Subclass.BERSERKER),
-    Talent.DEATHLESS_FURY: (3, 3, Subclass.BERSERKER),
-    Talent.ENRAGED_CATALYST: (3, 3, Subclass.BERSERKER),
-    # Tier 3 — Gladiator
-    Talent.CLEAVE: (3, 3, Subclass.GLADIATOR),
-    Talent.LETHAL_DEFENSE: (3, 3, Subclass.GLADIATOR),
-    Talent.ENHANCED_COMBO: (3, 3, Subclass.GLADIATOR),
-    # Tier 4 — Heroic Leap
-    Talent.BODY_SLAM: (4, 4, None),
-    Talent.IMPACT_WAVE: (4, 4, None),
-    Talent.DOUBLE_JUMP: (4, 4, None),
-    # Tier 4 — Shockwave
-    Talent.EXPANDING_WAVE: (4, 4, None),
-    Talent.STRIKING_WAVE: (4, 4, None),
-    Talent.SHOCK_FORCE: (4, 4, None),
-    # Tier 4 — Endure
-    Talent.SUSTAINED_RETRIBUTION: (4, 4, None),
-    Talent.SHRUG_IT_OFF: (4, 4, None),
-    Talent.EVEN_THE_ODDS: (4, 4, None),
-}
-
-WARRIOR_TALENT_CLASS_REQ: Dict[str, str] = {
-    Talent.HEARTY_MEAL: "warrior", Talent.VETERANS_INTUITION: "warrior",
-    Talent.PROVOKED_ANGER: "warrior", Talent.IRON_WILL: "warrior",
-    Talent.IRON_STOMACH: "warrior", Talent.LIQUID_WILLPOWER: "warrior",
-    Talent.RUNIC_TRANSFERENCE: "warrior", Talent.LETHAL_MOMENTUM: "warrior",
-    Talent.IMPROVISED_PROJECTILES: "warrior",
-    Talent.HOLD_FAST: "warrior", Talent.STRONGMAN: "warrior",
-    Talent.ENDLESS_RAGE: "warrior", Talent.DEATHLESS_FURY: "warrior", Talent.ENRAGED_CATALYST: "warrior",
-    Talent.CLEAVE: "warrior", Talent.LETHAL_DEFENSE: "warrior", Talent.ENHANCED_COMBO: "warrior",
-    Talent.BODY_SLAM: "warrior", Talent.IMPACT_WAVE: "warrior", Talent.DOUBLE_JUMP: "warrior",
-    Talent.EXPANDING_WAVE: "warrior", Talent.STRIKING_WAVE: "warrior", Talent.SHOCK_FORCE: "warrior",
-    Talent.SUSTAINED_RETRIBUTION: "warrior", Talent.SHRUG_IT_OFF: "warrior", Talent.EVEN_THE_ODDS: "warrior",
-    # NOTE: HEROIC_ENERGY is intentionally absent — it's a shared T4 universal
-    # talent available to any class once T4 is unlocked (see _belongs_to_class
-    # in main.py for the per-class talent-list special case).
-}
 
 WARRIOR_TALENT_TITLES: Dict[str, str] = {
     Talent.HEARTY_MEAL: "Hearty Meal",

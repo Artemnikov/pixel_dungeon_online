@@ -5,6 +5,8 @@ import type {
   MobState,
   Difficulty,
   GameEvent,
+  TrinityUseEvent,
+  TrinitySelectEvent,
   SerializedItem,
   TrapInfo,
   PlantInfo,
@@ -25,6 +27,14 @@ import type {
 } from '../types/contract';
 
 export type { Player, Mob, Difficulty, GameEvent, SerializedItem, TrapInfo, PlantInfo, CustomTileLayer };
+
+export interface ClericSpellState {
+  id: string;
+  tier: number;
+  targeting: string;
+  charge_use: number;
+  can_cast: boolean;
+}
 
 export interface RenderVec {
   x: number;
@@ -201,20 +211,23 @@ export interface MyStats {
   subclass?: string | null;
   armorAbility?: string | null;
   armorCharge?: number;
+  armorAbilityCost?: number | null;
   berserkPower?: number;
   invisible?: number;
-  prepSeconds?: number;
+  prepTurns?: number;
+  momentumStacks?: number;
+  snipersMarkAction?: string | null;
   comboCount?: number;
   weaponCharge?: number;
   maxWeaponCharges?: number;
   finisherReady?: boolean;
-  spellCooldowns?: Record<string, number>;
+  clericSpells?: ClericSpellState[];
   clericQuickSpell?: string | null;
-  ascendedFormActive?: boolean;
-  poweredAllyId?: string | null;
   talentLevels?: Record<string, number>;
   talentPoints?: Record<string, number>;
   bonusTalentPoints?: Record<string, number>;
+  metamorphedTalents?: Record<string, string>;
+  talentTree?: string[][];
   pos?: { x: number; y: number } | null;
   keys?: Player['keys'];
   guidePages?: string[];
@@ -301,8 +314,11 @@ export interface HookProps {
   onSubclassChoiceAvailable?: (data: { options: string[] }) => void;
   onArmorAbilityChoiceAvailable?: (data: { options: string[] }) => void;
   onImbueWandChoiceAvailable?: (data: { staff_id: string; candidates: string[] }) => void;
-  onMetamorphOpen?: () => void;
-  onMetamorphOptions?: (data: { old_talent: string; options: string[] }) => void;
+  onSealAffixChoiceAvailable?: (data: { seal_id: string; candidates: string[] }) => void;
+  onSealPrompt?: (data: { prompt: string; armor_glyph: string; seal_glyph: string }) => void;
+  onMetamorphOpen?: (data: { by_id: boolean; choices: string[][] }) => void;
+  onMetamorphOptions?: (data: { old_talent: string; tier: number; options: string[] }) => void;
+  onDivineInspiration?: (data: { item: string; by_id: boolean; enabled: number[] }) => void;
   onGooFightStarted?: (data: { mob: string }) => void;
   onTenguFightStarted?: (data: { mob: string }) => void;
   onTenguJoinPrompt?: (data: { initiator_id: string; initiator_name: string }) => void;
@@ -328,11 +344,14 @@ export interface HookProps {
   onWandmakerDialogue?: (data: { npc: string; text: string; can_claim: boolean; wand1?: SerializedItem | null; wand2?: SerializedItem | null }) => void;
   onScrollSelectTarget?: (data: { player: string; scroll_id: string; scroll_kind: string; candidates: string[] }) => void;
   onStoneSelectTarget?: (data: { player: string; stone_id: string; stone_kind: string; candidates: string[] }) => void;
+  onDartOptions?: (data: { player: string; mode: 'tip' | 'clean'; dart_id: string; seed_id?: string; result_name: string; result_locale_key?: string | null; result_desc?: string; dart_quantity: number; max_to_tip?: number; max_seeds?: number; single_darts?: number; can_tip_all?: boolean }) => void;
   onStoneIntuitionPickItem?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
   onStoneIntuitionGuessKind?: (data: { player: string; stone_id: string; item_id: string; possible_kinds: string[] }) => void;
   onStoneAugmentSelect?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
   onStoneAugmentPickItem?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
   onEnchantChoiceAvailable?: (data: { scroll_id: string; target_id: string; is_weapon: boolean; options: string[] }) => void;
+  onTrinityUse?: (data: TrinityUseEvent['data']) => void;
+  onTrinitySelect?: (data: TrinitySelectEvent['data']) => void;
   onGhostGearOpen?: (data: {
     player: string; rose_id: string; ghost_id: string;
     ghost_hp: number; ghost_max_hp: number;
@@ -389,8 +408,11 @@ export type HandlerCtx = Pick<
   onSubclassChoiceAvailable?: HookProps['onSubclassChoiceAvailable'];
   onArmorAbilityChoiceAvailable?: HookProps['onArmorAbilityChoiceAvailable'];
   onImbueWandChoiceAvailable?: HookProps['onImbueWandChoiceAvailable'];
+  onSealAffixChoiceAvailable?: HookProps['onSealAffixChoiceAvailable'];
+  onSealPrompt?: HookProps['onSealPrompt'];
   onMetamorphOpen?: HookProps['onMetamorphOpen'];
   onMetamorphOptions?: HookProps['onMetamorphOptions'];
+  onDivineInspiration?: HookProps['onDivineInspiration'];
   onGooFightStarted?: HookProps['onGooFightStarted'];
   onTenguFightStarted?: HookProps['onTenguFightStarted'];
   onTenguJoinPrompt?: HookProps['onTenguJoinPrompt'];
@@ -416,12 +438,15 @@ export type HandlerCtx = Pick<
   onGhostQuestComplete?: HookProps['onGhostQuestComplete'];
   onScrollSelectTarget?: HookProps['onScrollSelectTarget'];
   onStoneSelectTarget?: HookProps['onStoneSelectTarget'];
+  onDartOptions?: HookProps['onDartOptions'];
   onStoneIntuitionPickItem?: HookProps['onStoneIntuitionPickItem'];
   onStoneIntuitionGuessKind?: HookProps['onStoneIntuitionGuessKind'];
   onStoneAugmentSelect?: HookProps['onStoneAugmentSelect'];
   onStoneAugmentPickItem?: HookProps['onStoneAugmentPickItem'];
   onGhostGearOpen?: HookProps['onGhostGearOpen'];
   onEnchantChoiceAvailable?: HookProps['onEnchantChoiceAvailable'];
+  onTrinityUse?: HookProps['onTrinityUse'];
+  onTrinitySelect?: HookProps['onTrinitySelect'];
   onBossSlain?: HookProps['onBossSlain'];
   onPlayerDeath?: HookProps['onPlayerDeath'];
   onRunVictory?: HookProps['onRunVictory'];

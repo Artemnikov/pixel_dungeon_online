@@ -44,6 +44,7 @@ from app.engine.game.constants import (
     TIME_TO_REST,
     TIME_TO_SEARCH,
     TIME_TO_THROW,
+    TIME_TO_TIP_DARTS,
     TIME_TO_UNLOCK,
     TIME_TO_WAIT,
     TIME_TO_ZAP,
@@ -96,9 +97,12 @@ class TurnAction:
     run: Runner
     label: str = "action"
     message: Any = None
+    refund_on_refusal: bool = False
 
     def execute(self, game, player) -> float:
-        self.run(game, player, self.message)
+        result = self.run(game, player, self.message)
+        if self.refund_on_refusal and result is False:
+            game.refund_hero_turn(player)
         return self.cost
 
 
@@ -134,6 +138,10 @@ _ITEM_ACTION_COSTS: Dict[str, float] = {
     "EQUIP": TIME_TO_EQUIP,
     "UNEQUIP": TIME_TO_EQUIP,
     "DROP": TIME_TO_DROP,
+    "TIP": 0.0,
+    "CLEAN": 0.0,
+    "AFFIX": 0.0,
+    "DETACH_SEAL": 0.0,
     "END": 0.0,
 }
 
@@ -149,6 +157,10 @@ _TARGETED_STONES = frozenset(
 )
 
 
+# Items whose window is answered later; the answer pays the time (see the choose/replace builders).
+_DEFERRED_TIME_KINDS = frozenset({"scroll_of_metamorphosis", "potion_of_divine_inspiration"})
+
+
 def _item_action_cost(action: str) -> float:
     return _ITEM_ACTION_COSTS.get(action, TIME_TO_ABILITY)
 
@@ -158,10 +170,8 @@ def _attack_cost(game, player) -> float:
 
 
 def _equip_cost(player, item) -> float:
-    if item is not None and (getattr(item, "type", "") == "weapon" or getattr(item, "slot_type", None) == "weapon"):
-        if hasattr(player, "can_swift_equip") and player.can_swift_equip():
-            return 0.0
-    return TIME_TO_EQUIP
+    """SPD `KindOfWeapon.timeToEquip`: Swift Equip makes a weapon free to take up."""
+    return player.talents.fold("equip_time", TIME_TO_EQUIP, item)
 
 
 def _is_targeted_scroll_action(item, action: str) -> bool:
@@ -185,12 +195,19 @@ def _resolve_item_action_cost(player, item, action_name: str) -> float:
         return TIME_TO_DROP
     if _is_targeted_scroll_action(item, action_name) or _is_targeted_stone_action(item, action_name):
         return 0.0
+    if getattr(item, "kind", "") in _DEFERRED_TIME_KINDS:
+        return 0.0
     return _item_action_cost(action_name)
 
 
 def _action(cost: float, run: Runner, label: str) -> Builder:
     """An action that spends `cost` and ends the turn."""
     return lambda game, player, message: TurnAction(cost, run, label, message)
+
+
+def _refusable(cost: float, run: Runner, label: str) -> Builder:
+    """An ability: when `run` refuses (returns False) no time is spent."""
+    return lambda game, player, message: TurnAction(cost, run, label, message, True)
 
 
 def _free(run: Runner, label: str) -> Builder:
@@ -260,6 +277,8 @@ def _build_use_weapon_ability(game, player, message):
         if weapon is not None and getattr(weapon, "type", "") != "shield"
         else TIME_TO_ABILITY
     )
+    if message.use_ring:
+        cost = 0.0
     return TurnAction(
         cost,
         lambda g, p, m: g.use_weapon_ability(
@@ -267,9 +286,39 @@ def _build_use_weapon_ability(game, player, message):
             target_x=m.target_x,
             target_y=m.target_y,
             use_secondary=m.use_secondary,
+            use_ring=m.use_ring,
         ),
         "ABILITY",
         message,
+        True,
+    )
+
+
+def _build_ranged_attack(game, player, message):
+    """A shot costs a turn, scaled by the weapon's augment when it targets a character."""
+    from app.engine.game.missile_weapons import cast_delay
+    item = player.belongings.get_item(message.item_id)
+    cost = cast_delay(game, player, item, TIME_TO_ZAP, message.target_x, message.target_y, message.target_entity_id)
+    return TurnAction(
+        cost,
+        lambda g, p, m: g.perform_ranged_attack(p.id, m.item_id, m.target_x, m.target_y, m.target_entity_id),
+        "ZAP",
+        message,
+    )
+
+
+def _build_trigger_snipers_mark(game, player, message):
+    """The Spirit Bow's special shot costs what its augment says (SPD `SpiritBow.baseDelay`)."""
+    from app.engine.game.sniper import special_delay, spirit_bow
+    bow = spirit_bow(player)
+    if bow is None:
+        return None
+    return TurnAction(
+        special_delay(player, bow.augment),
+        lambda g, p, m: g.trigger_snipers_mark(p.id),
+        "SNIPERS_MARK",
+        message,
+        True,
     )
 
 
@@ -278,7 +327,7 @@ def _build_equip(game, player, message):
     cost = _equip_cost(player, item)
     return TurnAction(
         cost,
-        lambda g, p, m: g.execute_item_action(p.id, m.item_id, "EQUIP"),
+        lambda g, p, m: g.equip_item_in_slot(p.id, m.item_id, m.slot),
         "EQUIP",
         message,
     )
@@ -398,54 +447,67 @@ _BUILDERS: Dict[str, Builder] = {
     _msg_type(msg.ExecuteItemAction): _build_execute_item_action,
     _msg_type(msg.UseQuickslot): _build_use_quickslot,
     _msg_type(msg.UseWeaponAbility): _build_use_weapon_ability,
-    _msg_type(msg.UseMonkAbility): _action(
+    _msg_type(msg.UseMonkAbility): _refusable(
         TIME_TO_ABILITY,
         lambda g, p, m: g.use_monk_ability(
             p.id, ability_id=m.ability, target_x=m.target_x, target_y=m.target_y
         ),
         "ABILITY",
     ),
-    _msg_type(msg.CastClericSpell): _action(
+    _msg_type(msg.CastClericSpell): _refusable(
         TIME_TO_ABILITY,
-        lambda g, p, m: g.cast_spell(p, m.spell, m.target_x, m.target_y),
+        lambda g, p, m: g.cast_spell(p, m.spell, m.target_x, m.target_y, m.item_id),
         "SPELL",
     ),
-    _msg_type(msg.UseArmorAbility): _action(
+    _msg_type(msg.UseArmorAbility): _refusable(
         TIME_TO_ABILITY,
-        lambda g, p, m: g.use_armor_ability(p.id, m.ability, m.target_x, m.target_y),
+        lambda g, p, m: g.use_armor_ability(p.id, m.ability, m.target_x, m.target_y, m.option),
         "ABILITY",
     ),
-    _msg_type(msg.UseComboMove): _action(
-        TIME_TO_ABILITY,
-        lambda g, p, m: g.use_combo_move(p.id, m.move, m.target_x, m.target_y),
+    _msg_type(msg.UseComboMove): lambda g, p, m: TurnAction(
+        TIME_TO_ABILITY if m.move == "parry" else _attack_cost(g, p),
+        lambda gg, pp, mm: gg.use_combo_move(pp.id, mm.move, mm.target_x, mm.target_y),
         "COMBO",
+        m,
+        True,
     ),
-    _msg_type(msg.TriggerBerserk): _action(
-        TIME_TO_ABILITY, lambda g, p, m: g.trigger_berserk(p.id), "BERSERK"
-    ),
+    _msg_type(msg.TriggerBerserk): _free(lambda g, p, m: g.trigger_berserk(p.id), "BERSERK"),
+    _msg_type(msg.TriggerMomentum): _free(lambda g, p, m: g.trigger_momentum(p.id), "MOMENTUM"),
+    _msg_type(msg.TriggerSnipersMark): _build_trigger_snipers_mark,
     _msg_type(msg.PreparationStrike): lambda g, p, m: TurnAction(
         _attack_cost(g, p),
         lambda gg, pp, mm: gg.preparation_strike(pp.id, mm.target_x, mm.target_y),
         "STRIKE",
         m,
+        True,
     ),
     _msg_type(msg.DuelistFinisher): lambda g, p, m: TurnAction(
         _attack_cost(g, p),
         lambda gg, pp, mm: gg.action_duelist_finisher(pp, mm.target_x, mm.target_y),
         "FINISHER",
         m,
+        True,
     ),
     _msg_type(msg.AlchemyBrew): _action(
         TIME_TO_ABILITY,
         lambda g, p, m: g.alchemy_brew(p.id, m.ingredient_ids, m.recipe_index),
         "BREW",
     ),
-    _msg_type(msg.RangedAttack): _action(
-        TIME_TO_ZAP,
-        lambda g, p, m: g.perform_ranged_attack(
-            p.id, m.item_id, m.target_x, m.target_y, m.target_entity_id
-        ),
-        "ZAP",
+    _msg_type(msg.RangedAttack): _build_ranged_attack,
+    _msg_type(msg.MetamorphReplace): _refusable(
+        TIME_TO_READ,
+        lambda g, p, m: g.metamorph_replace(p.id, m.old_talent, m.new_talent),
+        "READ",
+    ),
+    _msg_type(msg.MetamorphCancel): _refusable(
+        TIME_TO_READ,
+        lambda g, p, m: g.metamorph_cancel(p.id),
+        "READ",
+    ),
+    _msg_type(msg.ChooseDivineInspirationTier): _refusable(
+        TIME_TO_DRINK,
+        lambda g, p, m: g.choose_divine_inspiration_tier(p.id, m.tier),
+        "DRINK",
     ),
     _msg_type(msg.SelectScrollTarget): _action(
         TIME_TO_READ,
@@ -456,6 +518,16 @@ _BUILDERS: Dict[str, Builder] = {
         TIME_TO_ABILITY,
         lambda g, p, m: g.select_stone_target(p.id, m.stone_id, m.item_id),
         "USE",
+    ),
+    _msg_type(msg.TipDarts): _refusable(
+        TIME_TO_TIP_DARTS,
+        lambda g, p, m: g.tip_darts(p.id, m.dart_id, m.seed_id, m.all),
+        "TIP",
+    ),
+    _msg_type(msg.CleanDarts): _refusable(
+        TIME_TO_TIP_DARTS,
+        lambda g, p, m: g.clean_darts(p.id, m.dart_id, m.all),
+        "CLEAN",
     ),
     _msg_type(msg.StoneIntuitionGuess): _action(
         TIME_TO_ABILITY,
@@ -493,13 +565,22 @@ _FREE_MENUS: Dict[str, tuple] = {
         "ARMOR",
     ),
     _msg_type(msg.SwapWeapons): (lambda g, p, m: g.swap_weapons(p.id), "SWAP"),
+    _msg_type(msg.SelectDartSeed): (lambda g, p, m: g.select_dart_seed(p.id, m.dart_id, m.seed_id), "TIP"),
     _msg_type(msg.MetamorphChoose): (
         lambda g, p, m: g.metamorph_choose(p.id, m.talent),
         "METAMORPH",
     ),
-    _msg_type(msg.MetamorphReplace): (
-        lambda g, p, m: g.metamorph_replace(p.id, m.old_talent, m.new_talent),
-        "METAMORPH",
+    _msg_type(msg.CancelDivineInspiration): (
+        lambda g, p, m: g.cancel_divine_inspiration(p.id),
+        "DRINK",
+    ),
+    _msg_type(msg.ChooseSealArmor): (
+        lambda g, p, m: g.choose_seal_armor(p.id, m.seal_id, m.armor_id),
+        "AFFIX",
+    ),
+    _msg_type(msg.AnswerSealPrompt): (
+        lambda g, p, m: g.answer_seal_prompt(p.id, m.index),
+        "AFFIX",
     ),
     _msg_type(msg.ChooseImbueWand): (
         lambda g, p, m: g.imbue_wand(p.id, m.staff_id, m.wand_id),
@@ -563,6 +644,7 @@ _FREE_MENUS: Dict[str, tuple] = {
         "YOG_PROMPT",
     ),
     _msg_type(msg.NpcInteract): (lambda g, p, m: g.npc_interact(p.id, m.npc_id), "NPC"),
+    _msg_type(msg.AllyInteract): (lambda g, p, m: g.ally_interact(p.id, m.ally_id), "ALLY"),
     _msg_type(msg.ShopBuy): (lambda g, p, m: g.shop_buy(p.id, m.npc_id, m.item_id), "SHOP"),
     _msg_type(msg.ShopSell): (lambda g, p, m: g.shop_sell(p.id, m.item_id), "SHOP"),
     _msg_type(msg.ImpClaimReward): (lambda g, p, m: g.imp_claim_reward(p.id, m.npc_id), "REWARD"),

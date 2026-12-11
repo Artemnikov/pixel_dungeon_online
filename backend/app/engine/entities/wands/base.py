@@ -8,6 +8,7 @@ from typing import ClassVar, List, Optional
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.base import _charm_value
 from app.engine.entities.buffs import is_rooted
+from app.engine.entities.degrade import degraded_level
 
 
 class ZapContext:
@@ -15,19 +16,20 @@ class ZapContext:
 
     Carries everything the wand-specific effect needs: the attacker, target
     cell, floor state, event emitter, and the result of the generic combat
-    resolution (damage/hit/miss).
+    resolution (damage/hit/miss). `proc(char)` is SPD `wandProc`: call it for
+    each character the zap reaches (once per character per zap).
     """
     __slots__ = (
         "attacker", "target_x", "target_y", "target_entity",
         "damage_dealt", "hit", "crit", "missed",
         "floor", "floor_id", "floor_mobs", "floor_players",
-        "add_event", "game",
+        "add_event", "game", "proc",
     )
 
     def __init__(self, attacker, target_x, target_y, target_entity,
                  damage_dealt, hit, crit, missed,
                  floor, floor_id, floor_mobs, floor_players,
-                 add_event, game=None):
+                 add_event, game=None, proc=None):
         self.attacker = attacker
         self.target_x = target_x
         self.target_y = target_y
@@ -42,6 +44,7 @@ class ZapContext:
         self.floor_players = floor_players
         self.add_event = add_event
         self.game = game
+        self.proc = proc or (lambda ch: None)
 
 
 def knockback_char(floor, char, dx, dy, power, damage_on_collision=True,
@@ -124,12 +127,63 @@ class Wand(ItemBase):
     beam_type: Optional[str] = None
     wand_sound: Optional[str] = None
     partial_charge: float = 0.0
+    cur_charge_known: bool = False
     staff_name: str = "Staff"
     recharge_scale: float = 1.0
     DESC: ClassVar[str] = "A wand of magical power. Zap an enemy to spend a charge; charges recover over time."
+    # Use-to-ID (SPD Wand.USES_TO_ID / usesLeftToID / availableUsesToID)
+    USES_TO_ID: ClassVar[int] = 10
+    uses_left_to_id: float = Field(default=10.0, exclude=True)
+    available_uses_to_id: float = Field(default=5.0, exclude=True)
+
+    def identify(self) -> None:
+        self.level_known = True
+        self.cursed_known = True
+        self.cur_charge_known = True
+
+    def is_identified(self) -> bool:
+        return super().is_identified() and self.cur_charge_known
+
+    def status(self) -> Optional[str]:
+        """SPD Wand.status(): `cur/max`, the current charges shown as `?` until known."""
+        if not self.level_known:
+            return None
+        return f"{self.charges if self.cur_charge_known else '?'}/{self.max_charges}"
+
+    def set_id_ready(self) -> None:
+        self.uses_left_to_id = -1.0
+
+    def ready_to_identify(self) -> bool:
+        return not self.is_identified() and self.uses_left_to_id <= 0
+
+    def on_hero_gain_exp(self, level_percent: float, hero) -> None:
+        """SPD Wand.onHeroGainExp: levelling refills the uses that can count."""
+        level_percent *= hero.talents.fold("wand_id_speed", 1.0)
+        if not self.is_identified() and self.available_uses_to_id <= self.USES_TO_ID / 2:
+            self.available_uses_to_id = min(
+                self.USES_TO_ID / 2, self.available_uses_to_id + level_percent * self.USES_TO_ID / 2)
+
+    def use_to_identify(self, hero, passive_id_disabled: bool, on_ready=None) -> None:
+        """The identification half of SPD Wand.wandUsed: a zap spends the
+        available uses; at zero left the wand identifies (or, with a Shard of
+        Oblivion held, is only made ready to identify)."""
+        if self.is_identified():
+            return
+        uses = min(self.available_uses_to_id, hero.talents.fold("wand_id_speed", 1.0))
+        self.available_uses_to_id -= uses
+        self.uses_left_to_id -= uses
+        if self.uses_left_to_id <= 0 or hero.talents.fold("wand_instant_id", False):
+            if passive_id_disabled:
+                if on_ready is not None and self.uses_left_to_id > -1:
+                    on_ready()
+                self.set_id_ready()
+            else:
+                self.identify()
 
     def actions(self, player: Optional["Player"] = None) -> List[str]:
-        return [Action.ZAP] + super().actions(player)
+        """SPD Wand.actions: a wand known to be empty offers no ZAP."""
+        zap = [Action.ZAP] if self.charges > 0 or not self.cur_charge_known else []
+        return zap + super().actions(player)
 
     def default_action(self) -> Optional[str]:
         return Action.ZAP
@@ -140,8 +194,12 @@ class Wand(ItemBase):
             lines = [f"Deals {self.min(lvl)}-{self.max(lvl)} damage per hit."]
         else:
             lines = [f"Deals {self.damage} damage per hit."]
-        lines.append(f"It currently holds {self.charges} of {self.max_charges} charges.")
+        lines.append(self._charges_line())
         return lines
+
+    def _charges_line(self) -> str:
+        held = self.charges if self.cur_charge_known else "?"
+        return f"It currently holds {held} of {self.max_charges} charges."
 
     def value(self, identified: bool = False) -> int:
         return _charm_value(self.level, self.level_known, self.cursed, self.cursed_known)
@@ -164,10 +222,16 @@ class Wand(ItemBase):
     def buffed_lvl(self) -> int:
         # Transient _empower_bonus (set by the engine during a ScrollEmpower
         # empowered zap, SPD Wand.java:400-402) raises the effective level.
-        return max(0, self.level) + getattr(self, "_empower_bonus", 0)
+        return max(0, degraded_level(self, self.level)) + getattr(self, "_empower_bonus", 0)
 
     def get_reach(self) -> int:
         return self.range
+
+    @staticmethod
+    def proc_chance_multiplier(attacker) -> float:
+        """SPD `Wand.procChanceMultiplier`: an empowered staff hit procs more."""
+        from app.engine.game.buff_types.mage import proc_chance_multiplier
+        return proc_chance_multiplier(attacker)
 
     def gain_charge(self, amt: float, overcharge: bool = False):
         self.partial_charge += amt
@@ -184,6 +248,19 @@ class Wand(ItemBase):
     def charges_per_cast(self) -> int:
         """Number of charges consumed per zap (override for Fireblast/Regrowth)."""
         return 1
+
+    def ignores_target(self, target) -> bool:
+        """A zap that reaches `target` but does nothing to it: no proc, no damage."""
+        return False
+
+    def zap_deals_damage(self, target, hero) -> bool:
+        """Whether the generic zap damage roll hits `target` (a wand's own
+        `onZap` may deal none, e.g. Transfusion on a living enemy)."""
+        return True
+
+    def adjust_zap_damage(self, target, dmg: int) -> int:
+        """The wand's own change to the damage roll against `target`."""
+        return dmg
 
     def handle_zap(self, ctx: ZapContext):
         """Post-damage effects after a ranged zap lands.
@@ -226,5 +303,5 @@ class DamageWand(Wand):
     def _info_lines(self, player: Optional["Player"] = None) -> List[str]:
         lvl = self.level if self.level_known else 0
         lines = [f"Deals {self.min(lvl)}-{self.max(lvl)} damage per hit."]
-        lines.append(f"It currently holds {self.charges} of {self.max_charges} charges.")
+        lines.append(self._charges_line())
         return lines

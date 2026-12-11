@@ -14,8 +14,7 @@ from app.engine.game.buff_icons.spec import (
 
 
 def talent(e, name: str) -> int:
-    info = getattr(e, "talent_info", None)
-    return info.level(name) if info is not None else 0
+    return e.talents.points(name)
 
 
 def hero_lvl(e) -> int:
@@ -236,7 +235,7 @@ SPECS = [
     (flavour("vulnerable", "vulnerable", BI.VULNERABLE, 20, NEGATIVE, msg="actors.buffs.vulnerable"),),
     (IconSpec("wand_empower", "wands empowered", BI.WAND, POSITIVE, hardlight(1, 1, 0),
               fade=lambda e, b: max(0.0, (3.0 - b.level) / 3.0), text=lvl_text,
-              desc_args=lambda e, b: [3, int(b.level)], msg="actors.buffs.wandempower"),),
+              desc_args=lambda e, b: [b.state.dmg_boost, int(b.level)], msg="actors.buffs.wandempower"),),
     (flavour("weakness", "weakened", BI.WEAKNESS, 20, NEGATIVE, msg="actors.buffs.weakness"),),
     (IconSpec("well_fed", "well fed", BI.WELL_FED, POSITIVE, fade=lambda e, b: max(0.0, (450.0 - vc(b)) / 450.0),
               text=lambda e, b: str(_well_fed_left(e, b)), desc_args=lambda e, b: [_well_fed_left(e, b)],
@@ -272,6 +271,8 @@ SPECS = [
               msg="actors.hero.spells.guidinglight$illuminated"),),
     (flavour("death_mark", "marked for death", BI.INVERT_MARK, 5, NEGATIVE, hardlight(1, 0.2, 0.2),
              "actors.hero.abilities.rogue.deathmark$deathmarktracker"),),
+    (flavour("soul_mark", "soul mark", BI.INVERT_MARK, 10, NEGATIVE, hardlight(0.5, 0.2, 1),
+             "actors.buffs.soulmark"),),
     # Port-only buffs (no SPD class): keep their existing indicator.
     (flavour("stagger", "staggered", BI.DAZE, 5, NEGATIVE),),
     (flavour("nourished", "nourished", BI.HEALING, None, POSITIVE, fade=_applied_fade),),

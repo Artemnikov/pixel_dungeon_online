@@ -84,70 +84,48 @@ export interface Player {
   stationary_ticks: number;
   is_admin: boolean;
   subclass_info: SubclassInfo;
-  berserk_power: number;
-  berserk_active: boolean;
-  berserk_cooldown: number;
-  berserk_trigger_power: number;
-  combo_count: number;
-  combo_timer: number;
-  combo_initial_time: number;
   prismatic_hp: number;
-  clobber_used: boolean;
-  parry_used: boolean;
-  wealth_tries_to_drop: number;
-  wealth_drops_to_equip: number;
-  seal_cooldown: number;
-  seal_no_enemy_ticks: number;
-  seal_initial_shield: number;
-  endure_damage_bonus: number;
-  endure_hits_left: number;
-  endure_banked: number;
-  double_jump_ready: boolean;
   armor_charge: number;
   armor_ability: string;
-  seal_affixed: boolean;
+  warp_beacon: WarpBeaconPlacement | null;
   hunger: number;
-  cloak_stealth_active: boolean;
-  prep_seconds: number;
-  momentum_stacks: number;
-  freerun_seconds: number;
+  cleric_quick_spell: string | null;
+  item_types_discovered: string[];
+  /**
+   * The Charger's charges plus its partial charge (SPD `MeleeWeapon.Charger`).
+   */
   weapon_charge: number;
   finisher_ready: boolean;
-  duel_mode_active: boolean;
-  duel_mode_target_id: string | null;
-  duel_mode_taken_damage: number;
-  duel_mode_turns_left: number;
-  last_duel_ended_turn: number;
-  last_weapon_enchant: string;
+  /**
+   * The Monk's energy (SPD `MonkEnergy.energy`).
+   */
   monk_energy: number;
+  monk_cooldown: number;
+  /**
+   * Whether Brawler's Stance is active (SPD `RingOfForce.BrawlersStance.active`).
+   */
   brawler_stance: boolean;
-  brawler_stance_turns: number;
-  last_weapon_ability_id: string | null;
-  last_weapon_ability_weapon_name: string | null;
-  last_monk_ability_id: string | null;
-  last_weapon_ability_turn: number;
-  last_monk_ability_turn: number;
-  swift_equip_charges: number;
-  swift_equip_cooldown: number;
-  patient_strike_tile: [unknown, unknown] | null;
   patient_strike_ready: boolean;
-  feint_afterimage_pos: [unknown, unknown] | null;
-  feint_cooldown_refund_ready: boolean;
-  spell_cooldowns: {
-    [k: string]: number;
-  };
-  cleric_quick_spell: string | null;
-  guiding_light_priest_cd: number;
-  current_trinity_forms: string[];
-  ascended_form_active: boolean;
-  ascended_form_timer: number;
-  ascended_form_casts: number;
-  flash_casts: number;
-  divine_intervention_used: boolean;
-  powered_ally_id: string | null;
-  last_used_inscription: {
-    [k: string]: unknown;
-  } | null;
+  /**
+   * The Berserker's rage while it can still be spent (SPD `Berserk.power`).
+   */
+  berserk_power: number;
+  /**
+   * Turns the Assassin has stayed invisible (SPD `Preparation.turnsInvis`).
+   */
+  prep_turns: number;
+  /**
+   * The Freerunner's stacks, ready to spend (SPD `Momentum.momentumStacks`).
+   */
+  momentum_stacks: number;
+  /**
+   * The special shot a Sniper's Mark offers, by the Spirit Bow's augment (SPD `SnipersMark.actionName`).
+   */
+  snipers_mark_action: string | null;
+  /**
+   * The Gladiator's running combo (SPD `Combo.getComboCount`).
+   */
+  combo_count: number;
   inventory: (
     | MeleeWeapon
     | Dagger
@@ -157,6 +135,20 @@ export interface Player {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -284,6 +276,7 @@ export interface Player {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -299,7 +292,6 @@ export interface Player {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -370,6 +362,20 @@ export interface Player {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -497,6 +503,7 @@ export interface Player {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -512,7 +519,6 @@ export interface Player {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -584,6 +590,20 @@ export interface Player {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -711,6 +731,7 @@ export interface Player {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -726,7 +747,6 @@ export interface Player {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -799,6 +819,9 @@ export interface Shield {
   decay: number;
   name: string;
   partial: number;
+  left: number;
+  delay: number;
+  mnemonic_extended: boolean;
 }
 export interface Buff {
   id: string;
@@ -851,6 +874,20 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -978,6 +1015,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -993,7 +1031,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -1065,6 +1102,20 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1192,6 +1243,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -1207,7 +1259,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -1279,6 +1330,20 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1406,6 +1471,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -1421,7 +1487,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -1493,6 +1558,20 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1620,6 +1699,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -1635,7 +1715,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -1707,6 +1786,20 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -1834,6 +1927,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -1849,7 +1943,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -1921,6 +2014,20 @@ export interface Belongings {
         | Staff
         | MissileWeapon
         | Shuriken
+        | ThrowingKnife
+        | Dart
+        | RotDart
+        | IncendiaryDart
+        | AdrenalineDart
+        | HealingDart
+        | ChillingDart
+        | ShockingDart
+        | PoisonDart
+        | CleansingDart
+        | ParalyticDart
+        | HolyDart
+        | DisplacingDart
+        | BlindingDart
         | Armor
         | ClothArmor
         | LeatherArmor
@@ -2048,6 +2155,7 @@ export interface Belongings {
         | Berry
         | SmallRation
         | Ration
+        | SupplyRation
         | Pasty
         | ChargrilledMeat
         | Blandfruit
@@ -2063,7 +2171,6 @@ export interface Belongings {
         | LostBackpack
         | Stone
         | Boomerang
-        | ThrowableDagger
         | Throwable
         | EnergyCrystal
         | Bomb
@@ -2153,6 +2260,20 @@ export interface Bag {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -2280,6 +2401,7 @@ export interface Bag {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -2295,7 +2417,6 @@ export interface Bag {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -2388,6 +2509,10 @@ export interface MeleeWeapon {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface Dagger {
   kind: "dagger";
@@ -2420,6 +2545,10 @@ export interface Dagger {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface WornShortsword {
   kind: "worn_shortsword";
@@ -2452,6 +2581,10 @@ export interface WornShortsword {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface Bow {
   kind: "bow";
@@ -2483,6 +2616,10 @@ export interface Bow {
   dr_bonus_per_lvl: number;
   hit_sound: string;
   hit_sound_pitch: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface SpiritBow {
   kind: "spirit_bow";
@@ -2515,6 +2652,10 @@ export interface SpiritBow {
   hit_sound: string;
   hit_sound_pitch: number;
   bones: boolean;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface Staff {
   kind: "staff";
@@ -2550,6 +2691,10 @@ export interface Staff {
   magic_damage: number;
   imbued_wand: Wand | null;
   bones: boolean;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
   charges: number;
   max_charges: number;
 }
@@ -2578,6 +2723,7 @@ export interface Wand {
   beam_type: string | null;
   wand_sound: string | null;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -2612,6 +2758,10 @@ export interface MissileWeapon {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 /**
  * SPD Shuriken: tier 2, max 8 + 2/level; the first throw in 20 turns is
@@ -2648,6 +2798,517 @@ export interface Shuriken {
   hit_sound: string;
   hit_sound_pitch: number;
   tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+/**
+ * SPD ThrowingKnife: tier 1, max 6 + 2/level, surprise rolls the top quarter of its range.
+ */
+export interface ThrowingKnife {
+  kind: "throwing_knife";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface Dart {
+  kind: "dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface RotDart {
+  kind: "rot_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface IncendiaryDart {
+  kind: "incendiary_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface AdrenalineDart {
+  kind: "adrenaline_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface HealingDart {
+  kind: "healing_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface ChillingDart {
+  kind: "chilling_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface ShockingDart {
+  kind: "shocking_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface PoisonDart {
+  kind: "poison_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface CleansingDart {
+  kind: "cleansing_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface ParalyticDart {
+  kind: "paralytic_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface HolyDart {
+  kind: "holy_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface DisplacingDart {
+  kind: "displacing_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface BlindingDart {
+  kind: "blinding_dart";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
 }
 export interface Armor {
   kind: "armor";
@@ -2670,10 +3331,31 @@ export interface Armor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface ArmorEnchantment {
   type: string;
   level: number;
+}
+export interface BrokenSeal {
+  kind: "broken_seal";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  glyph: string;
 }
 export interface ClothArmor {
   kind: "cloth_armor";
@@ -2696,6 +3378,8 @@ export interface ClothArmor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface LeatherArmor {
   kind: "leather_armor";
@@ -2718,6 +3402,8 @@ export interface LeatherArmor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface MailArmor {
   kind: "mail_armor";
@@ -2740,6 +3426,8 @@ export interface MailArmor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface ScaleArmor {
   kind: "scale_armor";
@@ -2762,6 +3450,8 @@ export interface ScaleArmor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface PlateArmor {
   kind: "plate_armor";
@@ -2784,6 +3474,8 @@ export interface PlateArmor {
   tier: number;
   enchantment: ArmorEnchantment;
   augment: string | null;
+  glyph_hardened: boolean;
+  seal: BrokenSeal | null;
 }
 export interface Ring {
   kind: "ring";
@@ -3073,27 +3765,6 @@ export interface RingOfWealth {
 }
 export interface Artifact {
   kind: "artifact";
-  id: string;
-  name: string;
-  type: string;
-  pos: Position | null;
-  quantity: number;
-  level: number;
-  level_known: boolean;
-  cursed: boolean;
-  cursed_known: boolean;
-  unique: boolean;
-  kept_though_lost: boolean;
-  throw_behavior: string;
-  for_sale: boolean;
-  seen: boolean;
-  dropped_at: number | null;
-  strength_requirement: number;
-  charge: number;
-  charge_cap: number;
-}
-export interface BrokenSeal {
-  kind: "broken_seal";
   id: string;
   name: string;
   type: string;
@@ -3487,6 +4158,7 @@ export interface DamageWand {
   beam_type: string | null;
   wand_sound: string | null;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3515,6 +4187,7 @@ export interface WandOfMagicMissile {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3543,6 +4216,7 @@ export interface WandOfFireblast {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3571,6 +4245,7 @@ export interface WandOfFrost {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3599,6 +4274,7 @@ export interface WandOfLightning {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3627,6 +4303,7 @@ export interface WandOfDisintegration {
   beam_type: string;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3655,6 +4332,7 @@ export interface WandOfPrismaticLight {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3683,6 +4361,7 @@ export interface WandOfBlastWave {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3711,6 +4390,7 @@ export interface WandOfTransfusion {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3739,6 +4419,7 @@ export interface WandOfCorrosion {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3767,6 +4448,7 @@ export interface WandOfCorruption {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3795,6 +4477,7 @@ export interface WandOfRegrowth {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3823,6 +4506,7 @@ export interface WandOfWarding {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3851,6 +4535,7 @@ export interface WandOfLivingEarth {
   beam_type: string | null;
   wand_sound: string;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -3879,6 +4564,7 @@ export interface CursedWand {
   beam_type: string | null;
   wand_sound: string | null;
   partial_charge: number;
+  cur_charge_known: boolean;
   staff_name: string;
   recharge_scale: number;
 }
@@ -5280,6 +5966,25 @@ export interface Ration {
   dropped_at: number | null;
   energy: number;
 }
+export interface SupplyRation {
+  kind: "supply_ration";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  energy: number;
+}
 export interface Pasty {
   kind: "pasty";
   id: string;
@@ -5532,6 +6237,20 @@ export interface LostBackpack {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -5659,6 +6378,7 @@ export interface LostBackpack {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -5674,7 +6394,6 @@ export interface LostBackpack {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -5763,27 +6482,6 @@ export interface Stone {
 }
 export interface Boomerang {
   kind: "boomerang";
-  id: string;
-  name: string;
-  type: string;
-  pos: Position | null;
-  quantity: number;
-  level: number;
-  level_known: boolean;
-  cursed: boolean;
-  cursed_known: boolean;
-  unique: boolean;
-  kept_though_lost: boolean;
-  throw_behavior: string;
-  for_sale: boolean;
-  seen: boolean;
-  dropped_at: number | null;
-  damage: number;
-  range: number;
-  projectile_type: string;
-}
-export interface ThrowableDagger {
-  kind: "throwable_dagger";
   id: string;
   name: string;
   type: string;
@@ -6292,6 +6990,20 @@ export interface Chest {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6419,6 +7131,7 @@ export interface Chest {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -6434,7 +7147,6 @@ export interface Chest {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -6525,6 +7237,20 @@ export interface VelvetPouch {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6652,6 +7378,7 @@ export interface VelvetPouch {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -6667,7 +7394,6 @@ export interface VelvetPouch {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -6756,6 +7482,20 @@ export interface ScrollHolder {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -6883,6 +7623,7 @@ export interface ScrollHolder {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -6898,7 +7639,6 @@ export interface ScrollHolder {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -6987,6 +7727,20 @@ export interface MagicalHolster {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -7114,6 +7868,7 @@ export interface MagicalHolster {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -7129,7 +7884,6 @@ export interface MagicalHolster {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -7218,6 +7972,20 @@ export interface PotionBandolier {
     | Staff
     | MissileWeapon
     | Shuriken
+    | ThrowingKnife
+    | Dart
+    | RotDart
+    | IncendiaryDart
+    | AdrenalineDart
+    | HealingDart
+    | ChillingDart
+    | ShockingDart
+    | PoisonDart
+    | CleansingDart
+    | ParalyticDart
+    | HolyDart
+    | DisplacingDart
+    | BlindingDart
     | Armor
     | ClothArmor
     | LeatherArmor
@@ -7345,6 +8113,7 @@ export interface PotionBandolier {
     | Berry
     | SmallRation
     | Ration
+    | SupplyRation
     | Pasty
     | ChargrilledMeat
     | Blandfruit
@@ -7360,7 +8129,6 @@ export interface PotionBandolier {
     | LostBackpack
     | Stone
     | Boomerang
-    | ThrowableDagger
     | Throwable
     | EnergyCrystal
     | Bomb
@@ -8002,6 +8770,14 @@ export interface TalentInfo {
     [k: string]: number;
   };
 }
+/**
+ * SPD `WarpBeacon.WarpBeaconTracker`: where a Mage's beacon stands.
+ */
+export interface WarpBeaconPlacement {
+  x: number;
+  y: number;
+  floor_id: number;
+}
 export interface Mob {
   id: string;
   type: string;
@@ -8047,7 +8823,6 @@ export interface Mob {
   aggro_windup: number;
   engaged: boolean;
   last_known_target_pos: Position | null;
-  freeze_ticks: number;
   owner_id: string | null;
   summon_lifespan: number;
   aggro_target_id: string | null;

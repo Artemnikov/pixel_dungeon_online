@@ -3,6 +3,7 @@
 
 export interface ObjectTargetingMode {
   ability?: string;
+  option?: string;
   comboMove?: string;
   prepStrike?: boolean;
   duelistFinisher?: boolean;

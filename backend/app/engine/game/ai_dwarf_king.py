@@ -32,7 +32,7 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position, Shield, normal_int_range
 from app.engine.entities.mobs import DKGhoul, DKGolem, DKMonk, DKWarlock, DwarfKing, Ghoul, Golem, Monk, Warlock
 from app.engine.entities.player import Mob as MobEntity, Player
-from app.engine.game.constants import DK_IDLE_CLOCK_MULTIPLIER, TICKS_PER_TURN
+from app.engine.game.constants import BARRIER_SHIELD_PRIORITY, DK_IDLE_CLOCK_MULTIPLIER, TICKS_PER_TURN
 from app.engine.game.floor_state import FloorState
 
 THRONE_POS = (7, 31)
@@ -536,7 +536,7 @@ def _cell_past_target(floor: FloorState, src: Position, dst: Position) -> Option
 def _set_barrier(dk: DwarfKing, amount: int) -> None:
     dk.barrier_hp = max(0, amount)
     dk.shields = (
-        [Shield(name="dwarf_king_barrier", amount=dk.barrier_hp, priority=10, decay=0)]
+        [Shield(name="dwarf_king_barrier", amount=dk.barrier_hp, priority=BARRIER_SHIELD_PRIORITY, decay=0)]
         if dk.barrier_hp > 0 else []
     )
 

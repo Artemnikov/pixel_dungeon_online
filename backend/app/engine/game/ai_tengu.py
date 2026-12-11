@@ -9,6 +9,7 @@ from app.engine.entities.base import Position, chebyshev_distance, is_immune, no
 from app.engine.entities.buffs import add_buff
 from app.engine.entities.mobs import Tengu
 from app.engine.game.constants import GAME_MODE_TURNBASED, GAME_TURN_TICKS, TENGU_BOMB_STEP_TICKS, BURNING_DURATION
+from app.engine.game.dot_death import finish_dot_kill
 from app.engine.game.floor_state import FloorState
 from app.engine.systems.loot import roll_drops
 
@@ -288,10 +289,7 @@ class TenguAIMixin:
                     taken = m.take_damage(2 + depth)
                     shocked = True
                     if not m.is_alive:
-                        m.die(floor_mobs=floor.mobs, tile_x=m.pos.x, tile_y=m.pos.y,
-                              players=list(self._players_on_floor(floor_id)))
-                        self.add_event("DEATH", {"target": m.id}, floor_id=floor_id)
-                        self.handle_mob_death(m, floor, floor_id)
+                        finish_dot_kill(self, m, floor_id)
 
         # Update blob area for visual
         self._emit_shocker_blob(tengu, pattern_cells, sx, sy, floor, floor_id)
@@ -546,7 +544,7 @@ class TenguAIMixin:
                           players=list(self._players_on_floor(floor_id)))
                     self.add_event("DEATH", {"target": m.id}, floor_id=floor_id)
                     self.handle_mob_death(m, floor, floor_id)
-                    for item in roll_drops(m, self.drop_counters, m.pos.x, m.pos.y, players=list(self._players_on_floor(floor_id))):
+                    for item in roll_drops(m, self.drop_counters, m.pos.x, m.pos.y, players=list(self._players_on_floor(floor_id)), run_state=self.run_state):
                         floor.items[item.id] = item
 
         self.add_event("TENGU_BLAST", {"mob": tengu.id, "x": x, "y": y}, floor_id=floor_id)

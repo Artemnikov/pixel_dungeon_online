@@ -75,7 +75,8 @@ class LiquidFlame(PotionEffect):
         game.add_event("DAMAGE", {"target": player.id, "amount": dmg, "burning": True}, floor_id=player.floor_id)
         game.add_event("FLAME_BURST", {"x": player.pos.x, "y": player.pos.y}, floor_id=player.floor_id)
         floor = game._get_or_create_floor(player.floor_id)
-        if _create_fire_blob(floor, (player.pos.x, player.pos.y), 1 + player.floor_id, f"fire_drink_{player.id}"):
+        if _create_fire_blob(floor, (player.pos.x, player.pos.y), 1 + player.floor_id, f"fire_drink_{player.id}",
+                         owner=player.id):
             game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
             game.add_event("PLAY_SOUND", {"sound": "BURNING"}, floor_id=player.floor_id)
 

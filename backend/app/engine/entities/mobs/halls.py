@@ -37,7 +37,6 @@ class YogDzewa(MobEntity):
     dr_max: int = 0
     exp: int = 50
     max_lvl: int = -2
-    flying: bool = True
     view_distance: int = 12
     properties: List[str] = ["BOSS", "DEMONIC", "IMMOVABLE", "STATIC"]
     immunities: List[str] = Field(default_factory=lambda: [

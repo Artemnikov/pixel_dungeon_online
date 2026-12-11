@@ -9,20 +9,22 @@ mechanics from app/engine/turn/world.py, once per completed SPD time unit.
 """
 
 import random
-from typing import List, Tuple
+from typing import List
 
-from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import chebyshev_distance
 from app.engine.entities.buff_type import buff_type
 from app.engine.entities.buffs import get_buff
-from app.engine.entities.items.consumables import Gold
-from app.engine.entities.player import CharacterClass, Player
-from app.engine.entities.talent_enum import Talent
+from app.engine.entities.player import Player
+from app.engine.game.buff_types.warrior import hold_fast_factor
 from app.engine.game.bleeding import tick_bleeding
+from app.engine.game.conserved_damage import tick_conserved_damage
+from app.engine.game.mob_healing import tick_healing
 from app.engine.game.blobs import tick_blob_areas
 from app.engine.game.deferred_damage import tick_deferred_damage
-from app.engine.game.constants import TICKS_PER_TURN
-from app.engine.systems.loot import roll_drops
+from app.engine.game.dot_death import finish_dot_kill
+from app.engine.entities.rings import energy_armor_charge_multiplier
+from app.engine.game.constants import ARMOR_CHARGE_MAX, ARMOR_CHARGE_PER_TURN, TICKS_PER_TURN
+from app.engine.game.locked_floor import regen_on
 
 _TURN_ACCUM_ATTR = '_turn_accum'
 
@@ -36,7 +38,10 @@ def tick_barrier(entity, dt: float) -> None:
     if shield.amount <= 0:
         entity.shields.remove(shield)
         return
-    factor = entity.get_hold_fast_decay_factor() if hasattr(entity, "get_hold_fast_decay_factor") else 1.0
+    if shield.delay > 0:
+        shield.delay -= dt
+        return
+    factor = hold_fast_factor(entity)
     shield.partial += min(1.0, shield.amount / 20.0) * factor * dt
     if shield.partial >= 1.0:
         shield.amount -= 1
@@ -47,10 +52,18 @@ def tick_barrier(entity, dt: float) -> None:
 
 def run_buff_upkeep(game, entity, floor, floor_id: int, is_player: bool, dt: float) -> bool:
     expire = "expire_player" if is_player else "expire_mob"
+    if is_player and entity._levitation_landing_pending:
+        if buff_type("levitation").expire_player(game, entity, None, floor, floor_id):
+            return False
     for buff in entity.buffs.tick(dt):
         if getattr(buff_type(buff.type), expire)(game, entity, buff, floor, floor_id):
             return False
+    if not is_player:
+        for _p, _s, bt, buff in tuple(entity.buffs.hooked("mob_act")):
+            bt.mob_act(game, entity, buff, floor, floor_id)
     tick_bleeding(game, entity, floor_id)
+    tick_healing(game, entity, floor_id)
+    tick_conserved_damage(game, entity)
     tick_deferred_damage(game, entity, floor_id)
     tick_barrier(entity, dt)
     if not entity.is_alive:
@@ -66,8 +79,12 @@ def run_blob_round_upkeep(game, active_ids) -> None:
     active_floors = {fid: game.floors[fid] for fid in active_ids}
     blob_events = tick_blob_areas(active_floors, game.players, game.sim_unit, game.sim_ticks,
                                   game.scaling_depth)
+    kills = []
     for ev in blob_events:
         data = ev.get("data", {})
+        if ev["type"] == "BLOB_KILL":
+            kills.append((data["target"], data["source"]))
+            continue
         if ev["type"] == "DAMAGE" and data.pop("_pylon_energy_hit", False):
             dm_supercharged = data.pop("_dm300_supercharged", False)
             if hasattr(game, "boss_scores") and len(game.boss_scores) > 2:
@@ -77,24 +94,11 @@ def run_blob_round_upkeep(game, active_ids) -> None:
         game.add_event(ev["type"], data,
                        floor_id=ev.get("_floor_id"),
                        source_player_id=ev.get("_source_player_id"))
-    for ev in blob_events:
-        if ev["type"] == "DEATH" and "target" in ev.get("data", {}):
-            target_id = ev["data"]["target"]
-            for fid in active_ids:
-                f = game.floors[fid]
-                mob = f.mobs.get(target_id)
-                if mob is not None and not mob.is_alive:
-                    game.handle_mob_death(mob, f, fid)
-                    drops = roll_drops(mob, game.drop_counters,
-                                       mob.pos.x, mob.pos.y,
-                                       players=list(game._players_on_floor(fid)))
-                    for item in drops:
-                        f.items[item.id] = item
-                    if any(isinstance(d, Gold) for d in drops):
-                        game.add_event("GOLD_DROP",
-                                       {"x": mob.pos.x, "y": mob.pos.y},
-                                       floor_id=fid)
-                    break
+    for target_id, source in kills:
+        for fid in active_ids:
+            if target_id in game.floors[fid].mobs:
+                finish_dot_kill(game, game.floors[fid].mobs[target_id], fid, source)
+                break
 
 
 def run_hazard_round_upkeep(game, floor_id: int) -> None:
@@ -131,7 +135,7 @@ def run_world_round_upkeep(game) -> None:
 
 
 def run_player_heal_upkeep(game, player: Player, dt: float) -> None:
-    game._apply_heal_tick(player)
+    game._apply_heal_tick(player, dt)
     game._apply_aqua_heal_tick(player)
     game._apply_rest_regen(player, dt)
     game._apply_passive_regen(player, dt)
@@ -152,37 +156,32 @@ def advance_turn_accumulator(player: Player, ticks: float = 1.0) -> bool:
 
 
 def run_armor_charge_upkeep(player: Player, is_turn: bool) -> None:
-    if is_turn and player.armor_charge < 100:
-        player.armor_charge = min(100, player.armor_charge + 2)
+    """SPD `ClassArmor.Charger.act`: 500 turns to full charge, scaled by Ring
+    of Energy, paused while a sealed arena stops regeneration."""
+    if not (is_turn and player.armor_ability and regen_on(player)):
+        return
+    gain = ARMOR_CHARGE_PER_TURN * energy_armor_charge_multiplier(player)
+    player.armor_charge = min(ARMOR_CHARGE_MAX, player.armor_charge + gain)
 
 
 def run_class_tick_upkeep(game, player: Player, dt: float, moved: bool) -> None:
     game.tick_rogue(player, dt, moved=moved)
     game.tick_artifacts(player, dt)
-    game.tick_duelist(player, dt)
     game.tick_cleric(player, dt)
 
 
 def run_stationary_upkeep(player: Player, moved: bool, ticks: int = 1) -> None:
     if moved:
         player.stationary_ticks = 0
-        if getattr(player, "patient_strike_tile", None) != (player.pos.x, player.pos.y):
-            player.patient_strike_ready = False
     else:
         player.stationary_ticks += ticks
-        if player.class_type == CharacterClass.DUELIST and player.talent_info.level(Talent.PATIENT_STRIKE) > 0:
-            player.patient_strike_tile = (player.pos.x, player.pos.y)
-            player.patient_strike_ready = True
 
 
-def roll_hold_fast(player: Player) -> Tuple[float, bool]:
-    hf_factor = player.get_hold_fast_decay_factor()
-    return hf_factor, hf_factor >= 1.0 or random.random() < hf_factor
-
-
-def run_shield_decay_upkeep(player: Player, hf_tick: bool) -> None:
-    if hf_tick:
-        player.decay_shields()
+def run_shield_decay_upkeep(player: Player, is_turn: bool) -> None:
+    """Gradual shields wear every upkeep; timed ones (Blocking) lose one turn, slowed by Hold Fast."""
+    player.decay_shields()
+    if is_turn:
+        player.lapse_timed_shields(hold_fast_factor(player))
 
 
 def run_ascension_upkeep(game, player: Player, is_turn: bool) -> None:
@@ -191,22 +190,10 @@ def run_ascension_upkeep(game, player: Player, is_turn: bool) -> None:
         game._ascension_player_turn(player)
 
 
-def run_barkskin_talent_upkeep(game, player: Player, is_turn: bool) -> None:
-    """SPD Hero.act: the Barkskin talent grants `lvl * points / 2` barkskin
-    (1-turn interval) each turn the hero stands on furrowed grass."""
-    if not is_turn:
-        return
-    pts = player.talent_info.level("barkskin")
-    if pts <= 0:
-        return
-    floor = game.floors.get(player.floor_id)
-    if floor is None:
-        return
-    x, y = player.pos.x, player.pos.y
-    if 0 <= y < len(floor.grid) and 0 <= x < len(floor.grid[0]) \
-            and floor.grid[y][x] == TileType.FURROWED_GRASS:
-        from app.engine.game.barkskin import apply_barkskin
-        apply_barkskin(player, (player.level * pts) // 2, 1)
+def run_hero_act_upkeep(game, player: Player, is_turn: bool) -> None:
+    """SPD Hero.act: the talents that react to the hero's turn."""
+    if is_turn:
+        player.talents.fire("on_hero_act", game)
 
 
 def run_thorns_upkeep(game, player: Player, is_turn: bool) -> None:
@@ -252,7 +239,7 @@ def run_player_turn_upkeep(game, player: Player, is_turn: bool) -> None:
     """The once-per-hero-turn upkeep shared by both game modes."""
     run_chaotic_censer_upkeep(game, player, is_turn)
     run_ascension_upkeep(game, player, is_turn)
-    run_barkskin_talent_upkeep(game, player, is_turn)
+    run_hero_act_upkeep(game, player, is_turn)
     run_thorns_upkeep(game, player, is_turn)
     run_buff_turn_upkeep(game, player, is_turn)
 

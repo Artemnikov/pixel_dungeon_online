@@ -22,7 +22,6 @@ from app.engine.game.amulet_flow import VICTORY_KIND_ASCENDED
 from app.engine.game.ai_dwarf_king import _dwarf_king_maybe_seal_arena
 from app.engine.game.yog_arena import maybe_seal as _yog_maybe_seal_arena
 from app.engine.game.terrain_effects import press_cell
-from app.engine.talents.registry import registry
 from typing import Optional
 
 
@@ -105,8 +104,18 @@ class MovementMixin:
             # only validates the final cell -- letting the player teleport
             # through walls and hit anything on the floor in one step.
             if max(abs(dx), abs(dy)) > 1:
+                self._attack_with_reach(player, target, floor)
                 return
             self.move_entity(player_id, dx, dy)
+
+    def _attack_with_reach(self, player: Player, target, floor) -> None:
+        """`Hero.canAttack` for an unarmed hero whose reach is above 1 (Ascended Form): the strike lands from
+        up to `melee_reach()` cells away along open cells."""
+        from app.engine.game.duelist_weapon_skills import can_attack
+        if (player.is_downed or not player.fighting_unarmed() or self.action_blocked(player)
+                or not can_attack(self, floor, player, None, target)):
+            return
+        self._resolve_bump(player, target, floor, player.floor_id)
 
     def move_entity(self, entity_id: str, dx: int, dy: int, seq: Optional[int] = None):
         floor_id, entity = self._get_floor_for_entity(entity_id)
@@ -239,10 +248,10 @@ class MovementMixin:
             _reject_move()
             return
 
-        if tile == TileType.CHASM:
-            # Mobs never voluntarily step into a chasm (AI pathing already
-            # avoids it via AVOID/PIT — see vision.py); this only guards
-            # against an entity somehow ending up adjacent regardless.
+        if tile == TileType.CHASM and not getattr(entity, "flying", False):
+            # Walking mobs never voluntarily step into a chasm (AI pathing
+            # already avoids it via AVOID/PIT — see vision.py); flying ones, a
+            # levitating hero included, cross it.
             if isinstance(entity, Player) and floor_id < MAX_FLOOR_ID:
                 entity.pending_chasm_fall = (new_x, new_y)
                 self.add_event("CHASM_PROMPT", {"x": new_x, "y": new_y}, floor_id=floor_id, player_id=entity.id)
@@ -267,6 +276,8 @@ class MovementMixin:
         self._handle_door_transition(entity, floor, floor_id, old_x, old_y)
         break_stationary_plant_buffs(entity)
         self._invalidate_fov_cache()
+        if isinstance(entity, Player):
+            entity.talents.fire("on_cell_occupied", self, floor)
         self._process_cell_press(floor, entity, floor_id)
 
         if isinstance(entity, Player):
@@ -274,7 +285,7 @@ class MovementMixin:
                 self._player_step_effects(entity, entity_id, floor_id)
             else:
                 self.gain_momentum(entity)
-                registry.dispatch("on_step", entity, self, payload={"floor_id": floor_id})
+                entity.talents.fire("on_step", self, floor_id)
             self._auto_pickup_on_step(entity, floor)
             _dm300_maybe_seal_arena(self, entity, floor, floor_id)
             _dwarf_king_maybe_seal_arena(self, entity, floor, floor_id)
@@ -304,7 +315,7 @@ class MovementMixin:
             self.add_event("MOVE_RESULT", res_data, player_id=entity_id)
 
     def _process_cell_press(self, floor, entity, floor_id: int) -> dict:
-        result = press_cell(floor, (entity.pos.x, entity.pos.y), entity)
+        result = press_cell(floor, (entity.pos.x, entity.pos.y), entity, game=self)
         if result["tile_changed"]:
             self.add_event("MAP_PATCH", {"tiles": [{"x": entity.pos.x, "y": entity.pos.y, "tile": floor.grid[entity.pos.y][entity.pos.x]}]}, floor_id=floor_id)
             self.add_event("PLAY_SOUND", {"sound": "STEP_GRASS", "x": entity.pos.x, "y": entity.pos.y}, floor_id=floor_id, source_player_id=entity.id if isinstance(entity, Player) else None)
@@ -376,7 +387,7 @@ class MovementMixin:
         self.add_event("MOVE", {"entity": entity_id, "x": entity.pos.x, "y": entity.pos.y}, floor_id=floor_id)
         # Freerunner builds Momentum on each step.
         self.gain_momentum(entity)
-        registry.dispatch("on_step", entity, self, payload={"floor_id": floor_id})
+        entity.talents.fire("on_step", self, floor_id)
 
     def _auto_pickup_on_step(self, entity: Player, floor) -> None:
         """SPD-style auto-pickup: items under the hero's feet after a step
@@ -393,6 +404,9 @@ class MovementMixin:
         for i_id, item in items_to_pickup:
             if i_id in floor.items:
                 item.do_pickup(self, entity, floor, i_id)
+        if items_to_pickup:
+            from app.engine.game.item_types_discovered import record_item_type_discoveries
+            record_item_type_discoveries(entity)
 
     def _handle_stairs_tile(self, entity: Player, entity_id: str, tile: int, floor, floor_id: int) -> None:
         """STAIRS_DOWN/STAIRS_UP transitions, including the depth-1 victory

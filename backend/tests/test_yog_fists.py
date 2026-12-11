@@ -213,7 +213,6 @@ def test_new_fist_waits_four_turns_before_acting(room):
     acted = []
     for _ in range(6):
         before = f.ranged_cooldown
-        g._players_acted.add(hero.id)
         g._resolve_dungeon_phase()
         acted.append(f.ranged_cooldown != before)
     assert acted[:4] == [False] * 4

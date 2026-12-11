@@ -14,6 +14,8 @@ export default function WndInfoTalent({
   maxPoints,
   canUpgrade,
   onUpgrade,
+  metamorphed,
+  action,
   onClose,
 }) {
   const { t } = useTranslation();
@@ -22,6 +24,7 @@ export default function WndInfoTalent({
     const key = `talent.descriptions.${talentId}`;
     return t(key, { defaultValue: '' });
   }, [descProp, talentId, t]);
+  const metaDesc = metamorphed || action ? t(`talent.metaDescriptions.${talentId}`, { defaultValue: '' }) : '';
   const atMax = currentLevel >= maxPoints;
 
   return (
@@ -32,12 +35,17 @@ export default function WndInfoTalent({
           <span className="wnd-info-name">{name || talentId}</span>
           {currentLevel > 0 && <span className="wnd-info-level">+{currentLevel}</span>}
         </div>
-        <div className="wnd-info-desc">{desc}</div>
+        <div className="wnd-info-desc">{metaDesc ? `${desc}\n\n${metaDesc}` : desc}</div>
         <div className="wnd-info-points">
           {t('ui.points', { current: currentLevel, max: maxPoints })}
         </div>
         <div className="wnd-info-actions">
-          {canUpgrade ? (
+          {action ? (
+            <button className="wnd-upgrade-btn" onClick={() => { action.onSelect(); onClose?.(); }}>
+              <Icon name="TALENT" scale={1} className="wnd-upgrade-icon" />
+              {action.label}
+            </button>
+          ) : canUpgrade ? (
             <button className="wnd-upgrade-btn" onClick={() => { onUpgrade?.(talentId); onClose?.(); }}>
               <Icon name="TALENT" scale={1} className="wnd-upgrade-icon" />
               {t('ui.upgrade')}

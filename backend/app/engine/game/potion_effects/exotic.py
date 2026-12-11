@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import math
 
+from app.engine.entities.base import consume_backpack_item as _consume_item
 from app.engine.game.potion_effects.base import PotionEffect, register
+from app.engine.game.blobs import seed_storm_clouds
 from app.engine.game.terrain_primitives import _create_gas
 
 
@@ -27,7 +29,7 @@ class CorrosiveGas(PotionEffect):
     def apply(self, game, player, item, tx, ty):
         floor = game._get_or_create_floor(player.floor_id)
         _create_gas(floor, (player.pos.x, player.pos.y), 5 + player.floor_id // 2, "corrosive_gas",
-                    gas_strength=2 + game.scaling_depth(player.floor_id) // 5)
+                    gas_strength=2 + game.scaling_depth(player.floor_id) // 5, owner=player.id)
         dmg = max(1, player.hp // 4)
         player.take_damage(dmg)
         from app.engine.game.ooze import apply_ooze
@@ -64,9 +66,12 @@ class DragonsBreath(PotionEffect):
             for mob in floor.mobs.values():
                 if mob.is_alive and mob.pos.x == nx and mob.pos.y == ny:
                     mob.add_buff("burning", duration=8.0, level=1, stack_mode="extend")
+                    from app.engine.game.dot_death import tag_dot_source
+                    tag_dot_source(mob, player.id, "burning")
         if fire_cells:
             blob_id = f"fire_breath_{player.id}"
-            floor.blob_areas[blob_id] = {"type": "fire", "cells": fire_cells, "volume": fire_vol}
+            floor.blob_areas[blob_id] = {"type": "fire", "cells": fire_cells, "volume": fire_vol,
+                                           "owner": player.id}
             game.add_event("FLAME_BURST", {"x": player.pos.x, "y": player.pos.y}, floor_id=player.floor_id)
 
 
@@ -147,14 +152,19 @@ class StormClouds(PotionEffect):
 
     def apply(self, game, player, item, tx, ty):
         floor = game._get_or_create_floor(player.floor_id)
-        _create_gas(floor, (player.pos.x, player.pos.y), 6 + player.floor_id // 2, "storm_cloud")
+        seed_storm_clouds(floor, (player.pos.x, player.pos.y))
         game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 
 
 @register
 class DivineInspiration(PotionEffect):
-    # Stub: grant 1 talent point to all tiers
+    """`PotionOfDivineInspiration.drink`: no time passes and the potion is not used up until a tier is picked."""
+
     key = "divine_inspiration"
 
-    def apply(self, game, player, item, tx, ty):
-        game.add_event("DIVINE_INSPIRATION", {"player": player.id}, floor_id=player.floor_id, player_id=player.id)
+    def drink(self, game, player, item, tx=None, ty=None):
+        by_id = item.kind not in game.identified_kinds
+        game.identify_kind(item, player)
+        if by_id:
+            _consume_item(player, item)
+        game.begin_divine_inspiration(player, item, by_id)

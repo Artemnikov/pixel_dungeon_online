@@ -12,6 +12,8 @@ const TARGETED_ABILITIES = [
   'elemental_strike',
   'power_of_many',
   'ratmogrify',
+  'wild_magic',
+  'spectral_blades',
 ];
 
 export default function useTargetingExamine({
@@ -22,6 +24,7 @@ export default function useTargetingExamine({
   const [targetingMode, setTargetingMode] = useState(false);
   const [examineMode, setExamineMode] = useState(false);
   const [inspectInfo, setInspectInfo] = useState(null);
+  const [beaconWindow, setBeaconWindow] = useState(null);
 
   const targetingModeRef = useRef(false);
   const examineModeRef = useRef(false);
@@ -96,11 +99,47 @@ export default function useTargetingExamine({
   }, [inspectInfo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sendUseAbility = (ability) => {
+    if (ability === 'warp_beacon') {
+      const me = entitiesRef.current.players?.[myPlayerIdRef.current];
+      if (me?.warp_beacon) {
+        setBeaconWindow({ depth: me.warp_beacon.floor_id });
+        return;
+      }
+      if ((me?.subclass_info?.talent_info?.talents?.remote_beacon || 0) > 0) {
+        setTargetingMode({ ability });
+        return;
+      }
+    }
+    if (ability === 'shadow_clone') {
+      const myId = myPlayerIdRef.current;
+      const directing = Object.values(entitiesRef.current.mobs || {}).some(
+        (m) => m.type === 'shadow_clone' && m.owner_id === myId && m.is_alive !== false,
+      );
+      if (directing) {
+        setTargetingMode({ ability });
+        return;
+      }
+    }
+    if (ability === 'spirit_hawk') {
+      const myId = myPlayerIdRef.current;
+      const directing = Object.values(entitiesRef.current.mobs || {}).some(
+        (m) => m.type === 'spirit_hawk' && m.owner_id === myId && m.is_alive !== false,
+      );
+      if (directing) {
+        setTargetingMode({ ability });
+        return;
+      }
+    }
     if (TARGETED_ABILITIES.includes(ability)) {
       setTargetingMode({ ability });
       return;
     }
     send({ type: 'USE_ARMOR_ABILITY', ability });
+  };
+
+  const sendBeaconOption = (option) => {
+    setBeaconWindow(null);
+    if (option) send({ type: 'USE_ARMOR_ABILITY', ability: 'warp_beacon', option });
   };
 
   const sendUseComboMove = (move) => {
@@ -126,11 +165,12 @@ export default function useTargetingExamine({
     }
     setTargetingMode({ duelistFinisher: true, itemId: weapon?.id });
   };
-  const sendCastSpell = (spell) => send({ type: 'CAST_CLERIC_SPELL', spell });
+  const sendCastSpell = (spell, itemId) => send(itemId ? { type: 'CAST_CLERIC_SPELL', spell, item_id: itemId } : { type: 'CAST_CLERIC_SPELL', spell });
   const sendSetClericQuickSpell = (spell) => send({ type: 'SET_CLERIC_QUICK_SPELL', spell });
 
   return {
     targetingMode, setTargetingMode,
+    beaconWindow, sendBeaconOption,
     examineMode, setExamineMode,
     inspectInfo,
     targetingModeRef,

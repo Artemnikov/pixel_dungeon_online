@@ -35,6 +35,9 @@ class PlayerActor(ActorRef):
         super().__init__(player.id, HERO_PRIO)
         self.player = player
         self.pending_action: Optional["TurnAction"] = None
+        # SPD `Hero.spend` accumulator for the action in progress; None when
+        # the action did not spend, so its listed cost applies.
+        self.spent: Optional[float] = None
         # Floor the queued path was computed on. A walk that outlives a change
         # of floor is stale deltas, not a route, so it is dropped rather than
         # replayed against the new layout.
@@ -68,13 +71,16 @@ class PlayerActor(ActorRef):
         action = self.pending_action
         pre = (self.player.pos.x, self.player.pos.y)
         self.player._moved_this_turn = False
+        self.spent = None
         try:
             if action is not None:
                 self.pending_action = None
-                return action.execute(game, self.player)
-            if self.is_auto_walking():
-                return game._player_walk_turn(self)
-            return TIME_TO_WAIT
+                cost = action.execute(game, self.player)
+            elif self.is_auto_walking():
+                cost = game._player_walk_turn(self)
+            else:
+                cost = TIME_TO_WAIT
+            return self.spent if self.spent is not None else cost
         finally:
             self.player._moved_this_turn = (self.player.pos.x, self.player.pos.y) != pre
             refresh_visible_enemies(game, self)

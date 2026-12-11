@@ -3,8 +3,8 @@ import ArmorAbilityChoice from './ArmorAbilityChoice';
 import LevelUpBanner from './LevelUpBanner';
 import WndHero from './WndHero';
 import AdminItemBrowser from './AdminItemBrowser';
-import WndOptions from './WndOptions';
-import { findTalentDef } from '../game/talents/talentQueries';
+import WndMetamorph from './WndMetamorph';
+import WndDivineInspiration from './WndDivineInspiration';
 
 export default function TalentLayer({
   talent, myStats, gameState, depth, gold,
@@ -25,21 +25,24 @@ export default function TalentLayer({
     armorAbilityOptions,
     showLevelUpBanner, setShowLevelUpBanner,
     levelUpData,
-    showMetamorphMode,
-    metamorphOldTalent,
-    metamorphOptions,
+    metamorph, setMetamorph,
+    divineInspiration, setDivineInspiration,
     sendUpgradeTalent,
     sendMetamorphChoose,
     sendMetamorphReplace,
+    sendMetamorphCancel,
+    sendDivineInspirationTier,
+    sendDivineInspirationCancel,
     handleChooseSubclass,
     handleChooseArmorAbility,
-    resetMetamorph,
   } = talent;
 
   const talentPaneProps = {
     talentDefs,
+    talentTree: myStats.talentTree || [],
     talentLevels: myStats.talentLevels || {},
     talentPoints,
+    metamorphedTalents: myStats.metamorphedTalents || {},
     level: myStats.level || 1,
     subclass: myStats.subclass || null,
     armorAbility: myStats.armorAbility || null,
@@ -49,8 +52,6 @@ export default function TalentLayer({
     onUpgradeTalent: sendUpgradeTalent,
     loading: talentDefsLoading,
     error: talentDefsError,
-    metamorphMode: showMetamorphMode,
-    onMetamorphChoose: sendMetamorphChoose,
   };
 
   return (
@@ -69,7 +70,6 @@ export default function TalentLayer({
       {showArmorAbilityChoice && (
         <ArmorAbilityChoice
           options={armorAbilityOptions}
-          abilitySelectors={talentDefs?.ability_selectors || {}}
           onChoose={(tid) => {
             handleChooseArmorAbility(tid);
             setShowArmorAbilityChoice(false);
@@ -110,20 +110,35 @@ export default function TalentLayer({
         />
       )}
 
-      {metamorphOptions && (
-        <WndOptions
-          icon="§"
-          title="Choose replacement talent"
-          message="Pick a talent from another class to replace your current one."
-          options={metamorphOptions.map(tid => findTalentDef(talentDefs, tid)?.name || tid)}
-          onSelect={(idx) => {
-            const tid = metamorphOptions[idx];
-            if (metamorphOldTalent && tid) {
-              sendMetamorphReplace(metamorphOldTalent, tid);
-            }
-            resetMetamorph();
+      {metamorph && (
+        <WndMetamorph
+          state={metamorph}
+          talentDefs={talentDefs}
+          talentLevels={myStats.talentLevels || {}}
+          armorAbility={myStats.armorAbility || null}
+          onChoose={sendMetamorphChoose}
+          onReplace={(oldTalent, newTalent) => {
+            sendMetamorphReplace(oldTalent, newTalent);
+            setMetamorph(null);
           }}
-          onClose={resetMetamorph}
+          onCancel={() => {
+            sendMetamorphCancel();
+            setMetamorph(null);
+          }}
+        />
+      )}
+
+      {divineInspiration && (
+        <WndDivineInspiration
+          data={divineInspiration}
+          onChoose={(tier) => {
+            sendDivineInspirationTier(tier);
+            setDivineInspiration(null);
+          }}
+          onCancel={() => {
+            sendDivineInspirationCancel();
+            setDivineInspiration(null);
+          }}
         />
       )}
     </>

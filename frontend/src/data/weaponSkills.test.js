@@ -123,3 +123,12 @@ test('WeaponSkill requiresTarget flags', () => {
   assert.equal(new SneakSkill().requiresTarget, true);
   assert.equal(new BrawlerStanceSkill().requiresTarget, false);
 });
+
+test('ItemStatusService shows ? for unknown wand charges and nothing for an unknown level', () => {
+  const unknownCharges = { kind: 'wand', charges: 2, max_charges: 4, level_known: true, cur_charge_known: false };
+  assert.equal(ItemStatusService.getItemStatus(unknownCharges, {}).text, '?/4');
+  const known = { ...unknownCharges, cur_charge_known: true };
+  assert.equal(ItemStatusService.getItemStatus(known, {}).text, '2/4');
+  const unknownLevel = { ...unknownCharges, level_known: false };
+  assert.equal(ItemStatusService.getItemStatus(unknownLevel, {}), null);
+});

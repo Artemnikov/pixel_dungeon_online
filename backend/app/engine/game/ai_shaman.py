@@ -1,9 +1,10 @@
 import random
 import time
 
+from app.engine.entities.base import normal_int_range
 from app.engine.entities.mobs import RedShaman, BlueShaman, PurpleShaman
 from app.engine.game.ai_ranged_common import (
-    ranged_accuracy_roll, ranged_approach, ranged_death_check, ranged_dr_damage,
+    ranged_accuracy_roll, ranged_approach, ranged_death_check, ranged_bolt_damage,
 )
 
 
@@ -45,8 +46,8 @@ def _shaman_zap(game, mob, target, floor, floor_id: int):
     if not ranged_accuracy_roll(game, mob, target, floor_id):
         return
 
-    dmg = round(random.randint(6, 15) * mob.asc_mod)
-    dealt = ranged_dr_damage(game, mob, target, floor_id, dmg, bolt_type, magic=True)
+    dmg = round(normal_int_range(6, 15) * mob.asc_mod)
+    dealt = ranged_bolt_damage(game, mob, target, floor_id, dmg, bolt_type)
 
     if dealt > 0:
         if isinstance(mob, RedShaman) and random.random() < 0.5:

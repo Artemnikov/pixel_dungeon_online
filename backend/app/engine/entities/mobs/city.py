@@ -9,7 +9,7 @@ from pydantic import Field, PrivateAttr
 from app.engine.entities.mobs.caves import Ghoul, Monk, Warlock, Golem
 from app.engine.entities.buffs import add_buff
 from app.engine.entities.player import Mob as MobEntity, DropEntry
-from app.engine.game.constants import CRIPPLE_DURATION, SCORPIO_CRIPPLE_CHANCE
+from app.engine.game.constants import BARRIER_SHIELD_PRIORITY, CRIPPLE_DURATION, SCORPIO_CRIPPLE_CHANCE
 
 # ---------------------------------------------------------------------------
 # City Enemies (depths 16-19) + Boss DwarfKing (floor 20)
@@ -27,7 +27,6 @@ class Succubus(MobEntity):
     dr_max: int = 10
     exp: int = 12
     max_lvl: int = 25
-    flying: bool = True
     view_distance: int = 6
     properties: List[str] = ["DEMONIC"]
     loot_table: List[DropEntry] = [
@@ -40,7 +39,7 @@ class Succubus(MobEntity):
             shield = (self.hp - self.max_hp) + (5 + dmg)
             if shield > 0:
                 self.hp = self.max_hp
-                self.set_shield("barrier", shield, priority=1, decay=0)
+                self.set_shield("barrier", shield, priority=BARRIER_SHIELD_PRIORITY, decay=0)
             else:
                 self.hp = min(self.max_hp, self.hp + 5 + dmg)
         elif random.randint(0, 2) == 0:

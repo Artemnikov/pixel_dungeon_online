@@ -78,3 +78,6 @@ class DamageOverTimeMixin:
             "cells": {(x, y)},
             "volume": {(x, y): 4},
         }
+        burning = entity.buffs.get("burning")
+        if burning is not None and burning.source_id:
+            floor.blob_areas[blob_id]["owner"] = burning.source_id

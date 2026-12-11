@@ -17,7 +17,9 @@ from __future__ import annotations
 import random as _random
 from typing import TYPE_CHECKING, ClassVar, Literal, Optional
 
+from app.engine.entities.degrade import degraded_level
 from app.engine.entities.items.equip import Ring
+from app.engine.game.constants import ENERGY_ARMOR_CHARGE_BASE
 
 if TYPE_CHECKING:
     from app.engine.entities.player import Player
@@ -35,7 +37,7 @@ def solo_bonus(ring: Ring) -> int:
 def solo_buffed_bonus(ring: Ring, owner=None) -> int:
     """SPD Ring.soloBuffedBonus(): solo_bonus on buffedLvl, which is +1 while
     the hero has EnhancedRings."""
-    lvl = ring.level
+    lvl = degraded_level(ring, ring.level)
     if owner is not None and owner.has_buff("enhanced_rings"):
         lvl += 1
     if ring.cursed:
@@ -56,15 +58,9 @@ def ring_buff_class_for_kind(kind: str) -> Optional[str]:
 
 
 def _spirit_form_ring_bonus(player, buff_class: str, buffed: bool) -> int:
-    """SpiritForm.SpiritFormBuff.ring(): the borrowed ring at level
-    `points in Spirit Form` when no worn ring gives this bonus."""
-    buff = player.get_buff("spirit_form") if hasattr(player, "get_buff") else None
-    if buff is None or not buff.source_id or ring_buff_class_for_kind(buff.source_id) != buff_class:
-        return 0
-    lvl = player.talent_info.level("spirit_form")
-    if buffed and player.has_buff("enhanced_rings"):
-        lvl += 1
-    return lvl + 1
+    """SpiritForm.SpiritFormBuff.ring(): the borrowed ring when no worn ring gives this bonus."""
+    from app.engine.game.buff_types.cleric_trinity import spirit_form_ring_bonus
+    return spirit_form_ring_bonus(player, buff_class, buffed)
 
 
 def ring_bonus(player: "Player", buff_class: str) -> int:
@@ -193,13 +189,7 @@ class RingOfMight(Ring):
     )
 
     def on_equip(self, player: "Player") -> None:
-        old_max = player.get_total_max_hp()
-        player.max_hp = int(player.max_hp * might_ht_multiplier(player))
-        player.hp += player.get_total_max_hp() - old_max
-
-    def on_unequip(self, player: "Player") -> None:
-        player.max_hp = int(player.max_hp / might_ht_multiplier(player))
-        player.hp = min(player.hp, player.get_total_max_hp())
+        player.update_ht()
 
     def _info_lines(self, player: Optional["Player"] = None) -> list[str]:
         lines: list[str] = []
@@ -338,7 +328,17 @@ def tenacity_multiplier(player: "Player") -> float:
 def energy_wand_multiplier(player: "Player") -> float:
     """SPD RingOfEnergy: wand recharge *= 1.175^L."""
     L = ring_buffed_bonus(player, "energy")
-    return 1.175 ** L
+    return player.talents.fold("wand_charge_multiplier", 1.175 ** L)
+
+
+def energy_artifact_multiplier(player: "Player") -> float:
+    """SPD RingOfEnergy.artifactChargeMultiplier: artifact recharge *= 1.175^L."""
+    return 1.175 ** ring_buffed_bonus(player, "energy")
+
+
+def energy_armor_charge_multiplier(player: "Player") -> float:
+    """SPD RingOfEnergy.armorChargeMultiplier: class armor charge *= 1.175^L."""
+    return ENERGY_ARMOR_CHARGE_BASE ** ring_buffed_bonus(player, "energy")
 
 
 def arcana_multiplier(player: "Player") -> float:

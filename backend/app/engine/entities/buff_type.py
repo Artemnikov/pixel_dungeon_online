@@ -42,8 +42,28 @@ HOOKS: Tuple[str, ...] = (
     "damage_roll",
     "dr_bonus",
     "attack_mult",
+    "attack_taken",
+    "post_armor_mult",
     "damage_taken_mult",
     "damage_dealt_mult",
+    "hit_taken",
+    "berserking",
+    "exp_gained",
+    "enchant_factor",
+    "attack_delay",
+    "dr_roll_bonus",
+    "mob_defense_proc",
+    "attack_damage_roll",
+    "attack_ko",
+    "loot_chance",
+    "armor_evasion",
+    "deathmarked",
+    "mob_act",
+    "missile_damage_roll",
+    "hero_attack_done",
+    "spell_cast",
+    "weapon_proc",
+    "melee_reach",
 )
 
 
@@ -152,11 +172,84 @@ class BuffType:
     def attack_mult(self, attacker: Any, buff: Any, dmg: int, defender: Any) -> int:
         return dmg
 
+    def attack_taken(self, defender: Any, buff: Any, dmg: int) -> int:
+        """Fold: a Char's attack on `defender`, before defense procs and armor (SPD `Char.attack`)."""
+        return dmg
+
+    def post_armor_mult(self, defender: Any, buff: Any, dmg: int) -> int:
+        """Fold: a Char's attack on `defender` after armor, before `attackProc` (SPD `Char.attack`)."""
+        return dmg
+
     def damage_taken_mult(self, defender: Any, buff: Any, dmg: int) -> int:
         return dmg
 
     def damage_dealt_mult(self, attacker: Any, buff: Any, dmg: int) -> int:
         return dmg
+
+    def hit_taken(self, entity: Any, buff: Any, damage: int) -> None:
+        """An attack of `damage` (before armor) landed on `entity` (SPD Hero.defenseProc)."""
+
+    def berserking(self, entity: Any, buff: Any) -> bool:
+        """Whether `entity` stays alive at 0 HP (SPD Hero.isAlive)."""
+        return False
+
+    def exp_gained(self, entity: Any, buff: Any, percent: float) -> None:
+        """The hero gained `percent` of a level (SPD Hero.earnExp)."""
+
+    def enchant_factor(self, attacker: Any, buff: Any, chance: float) -> float:
+        """Fold: the weapon enchantment proc chance multiplier."""
+        return chance
+
+    def attack_delay(self, entity: Any, buff: Any, delay: float) -> float:
+        """Fold: the hero's attack delay (SPD Hero.attackDelay)."""
+        return delay
+
+    def dr_roll_bonus(self, entity: Any, buff: Any) -> int:
+        """Extra armor rolled on top of the DR range (SPD Hero.drRoll)."""
+        return 0
+
+    def mob_defense_proc(self, entity: Any, buff: Any, game: Any, attacker: Any, damage: int) -> None:
+        """An attack of `damage` (before armor) is about to land on the mob `entity` (SPD Mob.defenseProc)."""
+
+    def attack_damage_roll(self, attacker: Any, buff: Any, dmg: int, reroll: Any) -> int:
+        """Fold: the attacker's damage roll, given `reroll()` for another (SPD Char.attack's `prep.damageRoll`)."""
+        return dmg
+
+    def attack_ko(self, attacker: Any, buff: Any, defender: Any) -> bool:
+        """Whether the attack that just landed finishes `defender` off (SPD Char.attack's `prep.canKO`)."""
+        return False
+
+    def loot_chance(self, entity: Any, buff: Any, bonus: float) -> float:
+        """Fold: the bonus to a mob's loot chance a hero gives (SPD Mob.lootChance)."""
+        return bonus
+
+    def armor_evasion(self, entity: Any, buff: Any, evasion: float, excess_strength: int) -> float:
+        """Fold: the hero's evasion with armor, given its excess strength (SPD Armor.evasionFactor)."""
+        return evasion
+
+    def deathmarked(self, entity: Any, buff: Any) -> bool:
+        """Whether `entity` stays alive at 0 HP (SPD Char.deathMarked)."""
+        return False
+
+    def missile_damage_roll(self, attacker: Any, buff: Any, dmg: int) -> int:
+        """Fold: the damage roll of a hero's thrown weapon (SPD MissileWeapon.damageRoll)."""
+        return dmg
+
+    def hero_attack_done(self, attacker: Any, buff: Any) -> None:
+        """A hero's melee attack finished, hit or miss (SPD Hero.attack)."""
+
+    def spell_cast(self, entity: Any, buff: Any, game: Any, spell: Any, charge_use: float) -> None:
+        """The cleric `entity` cast `spell` for `charge_use` (SPD ClericSpell.onSpellCast)."""
+
+    def melee_reach(self, entity: Any, buff: Any, reach: int) -> int:
+        """Fold: the reach of the hero's melee attacks (SPD Weapon.reachFactor / Hero.canAttack)."""
+        return reach
+
+    def weapon_proc(self, attacker: Any, buff: Any, defender: Any, became_ally: bool) -> None:
+        """A hero's melee hit after the weapon enchantment procced (SPD Weapon.proc, Hero.attackProc)."""
+
+    def mob_act(self, game: Any, mob: Any, buff: Any, floor: Any, floor_id: int) -> None:
+        """Every upkeep of a mob carrying this buff (SPD Buff.act)."""
 
 
 class Immobilizing(BuffType):

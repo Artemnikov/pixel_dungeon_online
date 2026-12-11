@@ -20,6 +20,7 @@ from app.engine.entities.items.potions import *
 from app.engine.entities.items.scrolls import *
 from app.engine.entities.items.consumables import *
 from app.engine.entities.items.artifacts import *
+from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle, Embers, RotberrySeed
 
 class Scenery(ItemBase):
@@ -228,6 +229,10 @@ from app.engine.entities.runestones import (
     StoneOfAggression, StoneOfFlock, StoneOfShock, StoneOfFear,
     StoneOfIntuition, StoneOfAugmentation, StoneOfDetectMagic, StoneOfEnchantment,
 )  # noqa: E402
+from app.engine.entities.items.darts import (
+    Dart, RotDart, IncendiaryDart, AdrenalineDart, HealingDart, ChillingDart, ShockingDart, PoisonDart,
+    CleansingDart, ParalyticDart, HolyDart, DisplacingDart, BlindingDart,
+)  # noqa: E402
 from app.engine.entities.items.bombs import (
     Bomb, Firebomb, FrostBomb, SmokeBomb, FlashBangBomb, HolyBomb,
     RegrowthBomb, WoollyBomb, Noisemaker, ArcaneBomb, ShrapnelBomb, MetalShard,
@@ -235,7 +240,9 @@ from app.engine.entities.items.bombs import (
 
 AnyItem = Annotated[
     Union[
-        MeleeWeapon, Dagger, WornShortsword, Bow, SpiritBow, Staff, MissileWeapon, Shuriken,
+        MeleeWeapon, Dagger, WornShortsword, Bow, SpiritBow, Staff, MissileWeapon, Shuriken, ThrowingKnife,
+        Dart, RotDart, IncendiaryDart, AdrenalineDart, HealingDart, ChillingDart, ShockingDart, PoisonDart,
+        CleansingDart, ParalyticDart, HolyDart, DisplacingDart, BlindingDart,
         Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Ring, RingOfAccuracy, RingOfEvasion, RingOfHaste, RingOfFuror,
         RingOfMight, RingOfTenacity, RingOfEnergy, RingOfArcana, RingOfSharpshooting,
         RingOfForce, RingOfElements, RingOfWealth,
@@ -273,10 +280,10 @@ AnyItem = Annotated[
         ScrollOfPrismaticImage, ScrollOfPsionicBlast, ScrollOfSirensSong,
         Scroll,
         Gold,
-        MysteryMeat, FrozenCarpaccio, StewedMeat, MeatPie, Berry, SmallRation, Ration, Pasty, ChargrilledMeat, Blandfruit, Food,
+        MysteryMeat, FrozenCarpaccio, StewedMeat, MeatPie, Berry, SmallRation, Ration, SupplyRation, Pasty, ChargrilledMeat, Blandfruit, Food,
         Key,
         TenguMask, KingsCrown,
-        Seed, Dewdrop, Waterskin, Amulet, Ankh, LostBackpack, Stone, Boomerang, ThrowableDagger, Throwable,
+        Seed, Dewdrop, Waterskin, Amulet, Ankh, LostBackpack, Stone, Boomerang, Throwable,
         EnergyCrystal,
         Bomb, Firebomb, FrostBomb, SmokeBomb, FlashBangBomb, HolyBomb,
         RegrowthBomb, WoollyBomb, Noisemaker, ArcaneBomb, ShrapnelBomb,

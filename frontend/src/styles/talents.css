@@ -340,38 +340,9 @@
 .talent-btn:hover {
   filter: brightness(1.3);
 }
-.talent-btn.locked {
-  cursor: default;
-}
 .talent-btn.pressed {
   filter: brightness(1.5);
 }
-.talent-btn.locked:hover {
-  filter: none;
-}
-.talent-btn.locked.pressed {
-  filter: none;
-}
-
-/* Metamorph target glow */
-.talent-btn.metamorph-target {
-  box-shadow: 0 0 8px 3px rgba(255, 200, 50, 0.7);
-  animation: metamorph-pulse 1s ease-in-out infinite;
-}
-.talent-btn.metamorph-target:hover {
-  box-shadow: 0 0 12px 5px rgba(255, 200, 50, 1);
-}
-@keyframes metamorph-pulse {
-  0%, 100% { box-shadow: 0 0 8px 3px rgba(255, 200, 50, 0.7); }
-  50% { box-shadow: 0 0 8px 3px rgba(255, 200, 50, 0.3); }
-}
-.talent-metamorph-hint {
-  font-size: 11px;
-  color: #ffcc33;
-  margin-left: 8px;
-  font-style: italic;
-}
-
 /* Upgrade particle burst */
 .talent-burst {
   position: absolute;

@@ -18,7 +18,9 @@ def test_shop_floor_has_shopkeeper_and_stock(depth):
     assert len(shopkeepers) == 1
 
     for_sale = [i for i in floor.items.values() if i.for_sale]
-    assert len(for_sale) == 19
+    assert len(for_sale) == 18
+    darts = [i for i in for_sale if i.kind.endswith("_dart")]
+    assert len(darts) == 1 and darts[0].quantity == 2 and darts[0].tipped
 
     # Artifacts are intentionally priceless (value()==0, matches SPD); every
     # other shop item should have a positive sell-back value.

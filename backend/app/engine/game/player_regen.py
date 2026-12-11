@@ -14,23 +14,25 @@ from app.engine.entities.wands import Wand
 from app.engine.entities.player import Player
 from app.engine.entities.scroll_predicates import player_inventory_items
 from app.engine.game.constants import (
-    HEAL_TICK_INTERVAL,
+    HEAL_TICK_TURNS,
     NOURISHED_COMBAT_HEAL_FRACTION,
     NOURISHED_HEAL_BOOST,
     RECHARGE_BUFF_BONUS,
     REST_ENEMY_RADIUS,
     REST_HEAL_INTERVAL,
     REST_STILL_TICKS,
+    TURN_TIME_EPSILON,
 )
+from app.engine.game.locked_floor import regen_on
 
 
 class PlayerRegenMixin:
-    def _apply_heal_tick(self, player: Player):
+    def _apply_heal_tick(self, player: Player, dt: float):
         if player.heal_left <= 0:
             return
 
-        player.heal_cooldown -= 1
-        if player.heal_cooldown > 0:
+        player.heal_cooldown -= dt
+        if player.heal_cooldown > TURN_TIME_EPSILON:
             return
 
         amt = int(round(player.heal_left * player.heal_pct_per_tick) + player.heal_flat_per_tick)
@@ -48,7 +50,7 @@ class PlayerRegenMixin:
             player.hp = int(min(player.get_total_max_hp(), player.hp + amt))
 
         player.heal_left -= amt
-        player.heal_cooldown = HEAL_TICK_INTERVAL
+        player.heal_cooldown = HEAL_TICK_TURNS
 
         self.add_event(
             "HEAL",
@@ -111,7 +113,7 @@ class PlayerRegenMixin:
             rate *= _SaltCube.hunger_gain_multiplier(lvl)
         player.hunger = min(self._HUNGER_STARVING + 50, player.hunger + rate)
         if player.hunger >= self._HUNGER_STARVING:
-            dmg = max(1, player.max_hp // 100)
+            dmg = max(1, player.get_total_max_hp() // 100)
             player.take_damage(dmg)
 
     # SPD WellFed.act(): +1 HP every 18 turns, independent of the normal
@@ -170,9 +172,7 @@ class PlayerRegenMixin:
         if not player.has_buff("well_fed"):
             player._well_fed_heal_timer = 0.0
             return
-        # SPD Regeneration.regenOn(): LockedFloor (sealed boss arena) pauses
-        # passive regen once its timer runs out.
-        if player.locked_floor_left is not None and player.locked_floor_left < 1:
+        if not regen_on(player):
             return
         if player.hp <= 0 or player.hp >= player.get_total_max_hp():
             return
@@ -194,7 +194,7 @@ class PlayerRegenMixin:
             return
         # LockedFloor (sealed boss arena) pauses rest healing, matching the
         # well_fed passive-regen rule.
-        if player.locked_floor_left is not None and player.locked_floor_left < 1:
+        if not regen_on(player):
             player._rest_heal_accum = 0.0
             return
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 import uuid
 from typing import List, Optional, Tuple
 
+from app.engine.game.visited_cells import clear_visited
 from app.engine.dungeon.constants import TileType, TrapType
 from app.engine.dungeon.models import TrapInfo
 from app.engine.dungeon.spd_levelgen import patch
@@ -428,6 +429,7 @@ class PrisonBossMixin:
         floor.traps.clear()
         floor.rebuild_flags()
         floor.map_version += 1
+        clear_visited(floor)
 
         # Tengu leaves the world during FIGHT_PAUSE; restored in FIGHT_ARENA.
         del floor.mobs[tengu.id]
@@ -448,6 +450,7 @@ class PrisonBossMixin:
         floor.grid = _grid_from_level(level)
         floor.rebuild_flags()
         floor.map_version += 1
+        clear_visited(floor)
 
         tengu = floor.generation_meta.pop("tengu_pending", None)
         if tengu is None:
@@ -545,6 +548,7 @@ class PrisonBossMixin:
         floor.exit_pos = (layout.LEVEL_EXIT.x, layout.LEVEL_EXIT.y)
         floor.rebuild_flags()
         floor.map_version += 1
+        clear_visited(floor)
 
         for item in floor.prison_stored_items:
             cell = layout.random_tengu_cell_pos(rng, level)

@@ -149,131 +149,76 @@ async def get_items_catalog():
     return get_item_catalog()
 
 
+def _talent_entry(tid: str) -> dict:
+    from app.engine.entities.subclasses import TALENT_DESCRIPTIONS, TALENT_TITLES
+    from app.engine.entities.talent_data.common import HEROIC_ENERGY_RAT_TITLE
+    from app.engine.entities.talent_data.tree import (
+        SUBCLASS_OF, TALENT_OWNER, TALENT_TIER, max_points,
+    )
+    from app.engine.entities.talent_enum import Talent
+
+    entry = {
+        "id": tid,
+        "name": TALENT_TITLES.get(tid, tid),
+        "description": TALENT_DESCRIPTIONS.get(tid, ""),
+        "max_pts": max_points(tid),
+        "tier": TALENT_TIER[tid],
+        "owner": TALENT_OWNER[tid],
+        "subclass": SUBCLASS_OF.get(tid),
+    }
+    if tid == Talent.HEROIC_ENERGY:
+        entry["rat_title"] = HEROIC_ENERGY_RAT_TITLE
+    return entry
+
+
+@router.get("/api/talents")
+async def get_talent_catalog():
+    from app.engine.entities.talent_data.tree import SPD_ORDER, TIER_THRESHOLDS
+
+    return {
+        "talents": {tid: _talent_entry(tid) for tid in SPD_ORDER},
+        "tier_unlock_levels": {t: TIER_THRESHOLDS[t] for t in (1, 2, 3, 4)},
+    }
+
+
 @router.get("/api/talents/{class_type}")
 async def get_talents(class_type: str):
-    from app.engine.entities.subclasses import (
-        TALENT_DEFS, TALENT_TITLES, TALENT_DESCRIPTIONS,
-        TALENT_CLASS_REQ, ABILITY_TALENTS, TIER_UNLOCK_LEVELS,
-        TIER_MAX_POINTS, CLASS_SUBCLASSES,
-        T4_ABILITY_TALENTS, CLASS_ARMOR_ABILITIES, CLASS_TALENT_BASE, Talent,
-        UNIVERSAL_ABILITY_T4_TALENTS,
+    from app.engine.entities.talent_data.tree import (
+        ARMOR_ABILITY_TALENTS, CLASS_ABILITIES, CLASS_SUBCLASSES, CLASS_TALENTS,
+        SUBCLASS_TALENTS, TIER_MAX_POINTS, TIER_THRESHOLDS, base_class,
     )
-    from app.engine.entities.talent_data.common import HEROIC_ENERGY_RAT_TITLE
     from app.engine.entities.talent_enum import ArmorAbilityType
-    from app.engine.entities.player import CharacterClass
 
-    valid = {
-        CharacterClass.WARRIOR,
-        CharacterClass.MAGE,
-        CharacterClass.ROGUE,
-        CharacterClass.HUNTRESS,
-        CharacterClass.DUELIST,
-        CharacterClass.CLERIC,
-        *CLASS_TALENT_BASE.keys(),
-    }
-    if class_type not in valid:
+    base = base_class(class_type)
+    if base not in CLASS_TALENTS:
         return {"error": f"Unknown class: {class_type}"}, 404
 
-    base_class = CLASS_TALENT_BASE.get(class_type, class_type)
-    # Talents belong to a class if they're in TALENT_CLASS_REQ for that class,
-    # OR their subclass_req is one of the class's subclass options.
-    own_subclasses = set(CLASS_SUBCLASSES.get(base_class, ()))
+    abilities = (*CLASS_ABILITIES[base], ArmorAbilityType.RATMOGRIFY)
+    tier_ids = [list(CLASS_TALENTS[base][0]), list(CLASS_TALENTS[base][1]), list(CLASS_TALENTS[base][2]), []]
+    for sub in CLASS_SUBCLASSES[base]:
+        tier_ids[2].extend(SUBCLASS_TALENTS[sub])
+    ability_of: dict = {}
+    for ability in abilities:
+        for tid in ARMOR_ABILITY_TALENTS[ability]:
+            if tid not in ability_of:
+                tier_ids[3].append(tid)
+                ability_of[tid] = ability
+    ability_of.pop("heroic_energy", None)
 
-    def _belongs_to_class(tid: str, sreq: Optional[str]) -> bool:
-        # HEROIC_ENERGY is a shared T4 universal talent, available to any class
-        # once T4 is unlocked (see TALENT_CLASS_REQ comment); the Ratmogrify
-        # talents ride on the Rat King's class-agnostic armor ability.
-        if tid == Talent.HEROIC_ENERGY or tid in UNIVERSAL_ABILITY_T4_TALENTS:
-            return True
-        if TALENT_CLASS_REQ.get(tid) == base_class:
-            return True
-        if sreq is not None and sreq in own_subclasses:
-            return True
-        return False
-
-    tiers: dict = {}
-
-    for talent_id, (max_pts, tier, subclass_req) in TALENT_DEFS.items():
-        if not _belongs_to_class(talent_id, subclass_req):
-            continue
-
-        entry = {
-            "id": talent_id,
-            "name": TALENT_TITLES.get(talent_id, talent_id),
-            "description": TALENT_DESCRIPTIONS.get(talent_id, ""),
-            "max_pts": max_pts,
-            "tier": tier,
-            "subclass": subclass_req,
-            "is_ability_selector": talent_id in ABILITY_TALENTS,
-            "ability": T4_ABILITY_TALENTS.get(talent_id),
+    tiers = {}
+    for t, ids in enumerate(tier_ids, start=1):
+        tiers[str(t)] = {
+            "unlock_level": TIER_THRESHOLDS[t],
+            "max_total_points": TIER_MAX_POINTS[t],
+            "talents": [{**_talent_entry(tid), "ability": ability_of.get(tid)} for tid in ids],
         }
-
-        if talent_id in ABILITY_TALENTS:
-            entry["unlocks_ability"] = ABILITY_TALENTS[talent_id]
-        if talent_id == Talent.HEROIC_ENERGY:
-            entry["rat_title"] = HEROIC_ENERGY_RAT_TITLE
-
-        tier_key = str(tier)
-        if tier_key not in tiers:
-            tiers[tier_key] = {
-                "unlock_level": TIER_UNLOCK_LEVELS.get(tier, 99),
-                "max_total_points": TIER_MAX_POINTS.get(tier, 0),
-                "talents": [],
-            }
-        tiers[tier_key]["talents"].append(entry)
-
-    # Build ability → T4 talents map (only for ability-gated T4 talents, i.e.
-    # those with subclass_req=None). Subclass-gated T4 talents appear in the
-    # tier list with their subclass field and are NOT duplicated here.
-    ability_to_talents: dict = {}
-    universal_t4: list = []
-    has_t4_mapping = False
-    for tid, (_, t, sreq) in TALENT_DEFS.items():
-        if t != 4 or sreq is not None or not _belongs_to_class(tid, sreq):
-            continue
-        if tid in UNIVERSAL_ABILITY_T4_TALENTS:
-            continue
-        ability = T4_ABILITY_TALENTS.get(tid)
-        if ability is not None:
-            has_t4_mapping = True
-            ability_to_talents.setdefault(ability, []).append(tid)
-        else:
-            universal_t4.append(tid)
-
-    if has_t4_mapping:
-        # Append the class's universal T4 talent(s) (e.g. Heroic Energy) to
-        # every armor ability's talent list, per SPD's ArmorAbility.talents().
-        for ability in CLASS_ARMOR_ABILITIES.get(base_class, ()):
-            for tid in universal_t4:
-                ability_to_talents.setdefault(ability, []).append(tid)
-    else:
-        for tid in universal_t4:
-            for ability_tid, ability in ABILITY_TALENTS.items():
-                _, _, asr = TALENT_DEFS.get(ability_tid, (0, 0, None))
-                a_req = TALENT_CLASS_REQ.get(ability_tid)
-                if a_req == base_class or (asr and asr in own_subclasses):
-                    ability_to_talents.setdefault(ability, []).append(tid)
-                    break
-
-    # SPD Ratmogrify.talents(): any class can get it from the Rat King.
-    ability_to_talents[ArmorAbilityType.RATMOGRIFY] = [
-        tid for tid in TALENT_DEFS
-        if T4_ABILITY_TALENTS.get(tid) == ArmorAbilityType.RATMOGRIFY
-    ] + [Talent.HEROIC_ENERGY]
-
-    ability_selectors: dict = {}
-    for tid, ability in ABILITY_TALENTS.items():
-        _, _, sreq = TALENT_DEFS.get(tid, (0, 0, None))
-        if _belongs_to_class(tid, sreq):
-            ability_selectors[tid] = ability
 
     return {
         "class": class_type,
-        "subclasses": list(own_subclasses),
-        "armor_abilities": list(CLASS_ARMOR_ABILITIES.get(base_class, ())),
-        "tiers": {k: tiers[k] for k in sorted(tiers.keys(), key=int)},
-        "ability_selectors": ability_selectors,
-        "ability_tier4": ability_to_talents,
+        "subclasses": list(CLASS_SUBCLASSES[base]),
+        "armor_abilities": list(CLASS_ABILITIES[base]),
+        "tiers": tiers,
+        "ability_tier4": {a: list(ARMOR_ABILITY_TALENTS[a]) for a in abilities},
     }
 
 

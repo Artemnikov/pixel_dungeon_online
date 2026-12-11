@@ -3,23 +3,13 @@
 Only genuinely universal talents live here. Everything else is owned by the
 per-class modules in this package. HEROIC_ENERGY is a Tier 4 charge-cost
 reduction available to any class once T4 is unlocked; the Ratmogrify talents
-belong to the Rat King's class-agnostic armor ability. All of them are
-intentionally absent from TALENT_CLASS_REQ.
+belong to the Rat King's class-agnostic armor ability.
 """
 
-from typing import Dict, Optional
+from typing import Dict
 
 from app.engine.entities.talent_enum import Talent
 
-
-COMMON_TALENT_DEFS: Dict[str, tuple[int, int, Optional[str]]] = {
-    Talent.HEROIC_ENERGY: (4, 4, None),
-    Talent.RATSISTANCE: (4, 4, None),
-    Talent.RATLOMACY: (4, 4, None),
-    Talent.RATFORCEMENTS: (4, 4, None),
-}
-
-COMMON_TALENT_CLASS_REQ: Dict[str, str] = {}
 
 COMMON_TALENT_TITLES: Dict[str, str] = {
     Talent.HEROIC_ENERGY: "Heroic Energy",

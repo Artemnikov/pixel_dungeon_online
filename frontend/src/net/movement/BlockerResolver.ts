@@ -8,7 +8,8 @@ import type {
   MoveResult,
   BumpAction,
 } from '../types';
-import { getTileDescriptor } from '../../constants.js';
+import { BACKEND_TILE, getTileDescriptor } from '../../constants.js';
+import { isLevitating } from '../../pathfinding/passableLookup.js';
 
 const BUMP_PRECEDENCE: Record<BumpAction, number> = {
   'melee-attack': 8,
@@ -273,7 +274,8 @@ export class BlockerResolver {
 
     const row = grid[newY];
     const tile = row?.[newX];
-    const tileB = this.tileEvaluator.evaluate(tile);
+    const overChasm = tile === BACKEND_TILE.CHASM.id && isLevitating(player);
+    const tileB = overChasm ? null : this.tileEvaluator.evaluate(tile);
     if (tileB) blockers.push(tileB);
 
     const trap = entities.traps?.find(t => t.x === newX && t.y === newY);

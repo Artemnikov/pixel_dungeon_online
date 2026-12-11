@@ -1,7 +1,7 @@
 # Copyright (C) 2026 ArtemNikov
 """Regression coverage for the ranged-spellcaster mob AI update functions
 (DM-100, DM-200, Shaman, Warlock, Spinner, Newborn Fire Elemental) --
-locks in the shared targeting/cooldown/accuracy-roll/DR-damage shape that
+locks in the shared targeting/cooldown/accuracy-roll/bolt-damage shape that
 these ai_*.py modules duplicate, ahead of extracting the common pieces."""
 import itertools
 import random
@@ -18,6 +18,7 @@ from app.engine.game.ai_newborn_elemental import _update_newborn_elemental
 from app.engine.game.ai_shaman import _update_shaman
 from app.engine.game.ai_spinner import _update_spinner
 from app.engine.game.ai_warlock import _update_warlock
+from app.engine.game.constants import DM200_VENT_PATH_GAS, DM200_VENT_TARGET_GAS
 from app.engine.entities.mobs import DM100
 
 
@@ -107,9 +108,9 @@ def test_dm100_respects_attack_cooldown(open_game_factory, monkeypatch):
     assert _update_dm100(g, mob, floor, p.floor_id) is False
 
 
-# --- DM-200 (always-hit, DR, decrementing counter cooldown) ----------------
+# --- DM-200 (gas vent, no direct damage, decrementing counter cooldown) ----------------
 
-def test_dm200_hit_applies_dr_damage_and_poison(open_game_factory, monkeypatch):
+def test_dm200_vent_seeds_toxic_gas_along_the_line_and_deals_no_direct_damage(open_game_factory, monkeypatch):
     g, p, floor = _room(open_game_factory, px=10, py=10)
     mob = _hunting(DM200(id="m", pos=Position(x=6, y=10)))
     floor.mobs[mob.id] = mob
@@ -117,8 +118,11 @@ def test_dm200_hit_applies_dr_damage_and_poison(open_game_factory, monkeypatch):
 
     start_hp = p.hp
     assert _update_dm200(g, mob, floor, p.floor_id) is True
-    assert p.hp < start_hp
-    assert get_buff(p.buffs, "poison") is not None
+    assert p.hp == start_hp
+    assert get_buff(p.buffs, "poison") is None
+    gas = next(b for b in floor.blob_areas.values() if b["type"] == "toxic_gas")
+    assert gas["volume"][(7, 10)] == DM200_VENT_PATH_GAS
+    assert gas["volume"][(10, 10)] == DM200_VENT_PATH_GAS + DM200_VENT_TARGET_GAS
     assert mob.vent_cooldown == 30
 
 
@@ -133,9 +137,9 @@ def test_dm200_cooldown_blocks_immediate_refire(open_game_factory, monkeypatch):
     assert mob.vent_cooldown == 29  # decremented even though it didn't fire
 
 
-# --- Shaman (accuracy-gated, DR, per-colour proc) ---------------------------
+# --- Shaman (accuracy-gated, no DR, per-colour proc) ---------------------------
 
-def test_shaman_hit_applies_dr_damage_and_proc(open_game_factory, monkeypatch):
+def test_shaman_hit_applies_damage_and_proc(open_game_factory, monkeypatch):
     g, p, floor = _room(open_game_factory, px=10, py=10)
     mob = _hunting(RedShaman(id="m", pos=Position(x=8, y=10)))
     floor.mobs[mob.id] = mob
@@ -155,9 +159,9 @@ def test_shaman_out_of_range_is_noop(open_game_factory):
     assert _update_shaman(g, mob, floor, p.floor_id) is False
 
 
-# --- Warlock (accuracy-gated, DR, no built-in cooldown) ---------------------
+# --- Warlock (accuracy-gated, no DR, no built-in cooldown) ---------------------
 
-def test_warlock_hit_applies_dr_damage(open_game_factory, monkeypatch):
+def test_warlock_hit_applies_damage(open_game_factory, monkeypatch):
     g, p, floor = _room(open_game_factory, px=10, py=10)
     mob = _hunting(Warlock(id="m", pos=Position(x=6, y=10)))
     floor.mobs[mob.id] = mob
@@ -267,9 +271,9 @@ def test_spinner_out_of_range_is_noop(open_game_factory):
     assert _update_spinner(g, mob, floor, p.floor_id) is False
 
 
-# --- Newborn Fire Elemental (always-hit, DR, decrementing counter cooldown) -
+# --- Newborn Fire Elemental (fireball, no direct damage, decrementing counter cooldown) -
 
-def test_newborn_elemental_hit_applies_burning(open_game_factory, monkeypatch):
+def test_newborn_elemental_fireball_burns_without_direct_damage(open_game_factory, monkeypatch):
     g, p, floor = _room(open_game_factory, px=10, py=10)
     mob = _hunting(NewbornFireElemental(id="m", pos=Position(x=6, y=10)))
     floor.mobs[mob.id] = mob
@@ -277,6 +281,7 @@ def test_newborn_elemental_hit_applies_burning(open_game_factory, monkeypatch):
 
     start_hp = p.hp
     assert _update_newborn_elemental(g, mob, floor, p.floor_id) is True
-    assert p.hp < start_hp
+    assert p.hp == start_hp
     assert get_buff(p.buffs, "burning") is not None
+    assert any(b["type"] == "fire" for b in floor.blob_areas.values())
     assert mob.ranged_cooldown == 40

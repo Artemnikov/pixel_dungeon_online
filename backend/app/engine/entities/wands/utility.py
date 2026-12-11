@@ -25,15 +25,16 @@ class WandOfCorrosion(Wand):
         lvl = self.level if self.level_known else 0
         return [
             f"Creates a cloud of corrosive gas (tier {2 + lvl}).",
-            f"It currently holds {self.charges} of {self.max_charges} charges.",
+            self._charges_line(),
         ]
 
     def on_hit(self, attacker, defender, damage, floor_mobs=None, tile_x=None, tile_y=None, floor=None, add_event=None):
         """Staff proc: apply Ooze to chars in 3×3 around target."""
         if defender is None or floor is None:
             return
+        from app.engine.game.dot_death import tag_dot_source
         lvl = max(0, self.level)
-        proc_chance = (lvl + 1) / (lvl + 3)
+        proc_chance = (lvl + 1) / (lvl + 3) * Wand.proc_chance_multiplier(attacker)
         if _random.random() < proc_chance:
             power_mult = max(1.0, proc_chance)
             cx, cy = defender.pos.x, defender.pos.y
@@ -45,6 +46,7 @@ class WandOfCorrosion(Wand):
                     for m in floor.mobs.values():
                         if m.is_alive and m.pos.x == nx and m.pos.y == ny:
                             apply_ooze(m, 20.0 * power_mult)
+                            tag_dot_source(m, attacker.id, "ooze")
                     for p in (getattr(floor, "players", {}) or {}).values():
                         if getattr(p, "is_alive", True) and p.pos.x == nx and p.pos.y == ny:
                             apply_ooze(p, 20.0 * power_mult)
@@ -76,13 +78,16 @@ class WandOfCorrosion(Wand):
                     "cells": {cell},
                     "volume": {cell: volume_val},
                     "strength": strength,
+                    "owner": ctx.attacker.id,
                 }
-            if add_event:
-                ctx.add_event("BLOB_UPDATE", {
-                    "id": blob_id, "type": "corrosive_gas",
-                    "cells": [(cx, cy, volume_val)],
-                })
+            ctx.add_event("BLOB_UPDATE", {
+                "id": blob_id, "type": "corrosive_gas",
+                "cells": [(cx, cy, volume_val)],
+            })
             ctx.add_event("PLAY_SOUND", {"sound": "GAS"}, floor_id=ctx.floor_id)
+        for ch in list(floor.mobs.values()) + list(ctx.floor_players or []):
+            if getattr(ch, "is_alive", True) and abs(ch.pos.x - cx) <= 1 and abs(ch.pos.y - cy) <= 1:
+                ctx.proc(ch)
         # Staff proc on all chars in 3×3
         self.on_hit(ctx.attacker, ctx.target_entity, ctx.damage_dealt,
                      floor_mobs=ctx.floor_mobs, tile_x=cx, tile_y=cy,
@@ -129,7 +134,7 @@ class WandOfCorruption(Wand):
         if defender is None:
             return
         lvl = max(0, self.level)
-        proc_chance = (lvl + 1) / (lvl + 6)
+        proc_chance = (lvl + 1) / (lvl + 6) * Wand.proc_chance_multiplier(attacker)
         if _random.random() < proc_chance:
             power_mult = max(1.0, proc_chance)
             defender.add_buff("amok", duration=float(round((4 + lvl * 2) * power_mult)), level=1)
@@ -144,6 +149,7 @@ class WandOfCorruption(Wand):
             return
         if getattr(target, "name", "") == "Dwarf King" and ctx.game is not None:
             ctx.game.qualified_for_boss_challenge = False
+        ctx.proc(target)
         lvl = self.buffed_lvl()
         corrupting_power = 3.0 + lvl / 3.0
         # SPD: base enemy resistance from depth/exp
@@ -171,6 +177,8 @@ class WandOfCorruption(Wand):
                 target.add_buff("corruption", duration=999.0, level=1)
                 if hasattr(target, "heal"):
                     target.hp = target.get_total_max_hp()
+                if ctx.game is not None and hasattr(ctx.game, "ally_converted"):
+                    ctx.game.ally_converted(player, target)
                 ctx.add_event("PLAY_SOUND", {"sound": "CURSE"}, floor_id=ctx.floor_id)
         else:
             debuff_chance = corrupting_power / enemy_resist

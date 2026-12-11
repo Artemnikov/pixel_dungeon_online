@@ -2,6 +2,7 @@
 #
 from __future__ import annotations
 
+import math
 import uuid as _uuid
 import random as _random
 from typing import Annotated, Any, ClassVar, Literal, Optional, List, Dict, Tuple, Union, Set, TYPE_CHECKING
@@ -9,13 +10,18 @@ from typing import Annotated, Any, ClassVar, Literal, Optional, List, Dict, Tupl
 if TYPE_CHECKING:
     from app.engine.game.movement.controller import PlayerMovementController
 
-from pydantic import BaseModel, Field, computed_field, model_validator, SerializeAsAny
+from pydantic import BaseModel, Field, PrivateAttr, computed_field, model_validator, SerializeAsAny
 
-from app.engine.entities.buffs import Buff, add_buff, remove_buff, has_buff, get_buff, is_immobilized
-from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent, Subclass
+from app.engine.entities.buffs import Buff, add_buff, remove_buff, get_buff, is_immobilized, fold_buffs
+from app.engine.game.constants import (
+    PERMANENT_BUFF_DURATION,
+    SWORD_DANCE_SPEED_BONUS,
+)
+from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Subclass
+from app.engine.entities.talent_list import ReplacementMap, TalentList, TalentPoints
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
-from app.engine.talents.registry import MODIFIERS
 
+from app.engine.entities.degrade import degraded_level
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.equip import *
 from app.engine.entities.wands import *
@@ -82,6 +88,14 @@ class QuickSlot(BaseModel):
 
 
 # --- belongings ------------------------------------------------------------
+class WarpBeaconPlacement(BaseModel):
+    """SPD `WarpBeacon.WarpBeaconTracker`: where a Mage's beacon stands."""
+
+    x: int
+    y: int
+    floor_id: int
+
+
 class Belongings(BaseModel):
     backpack: Bag = Field(default_factory=lambda: Bag(id="backpack", name="Backpack"))
     weapon: Optional[AnyItem] = None
@@ -92,12 +106,19 @@ class Belongings(BaseModel):
     secondary_weapon: Optional[AnyItem] = None
 
     _EQUIP_SLOT_NAMES = ("weapon", "armor", "artifact", "misc", "ring", "secondary_weapon")
+    _ability_weapon: Optional[Any] = PrivateAttr(default=None)
+    _borrowed_id: Optional[str] = PrivateAttr(default=None)
+
+    def attacking_weapon(self) -> Optional["ItemBase"]:
+        """SPD `Belongings.attackingWeapon`: the weapon whose ability is in use, else the wielded one."""
+        return self._ability_weapon if self._ability_weapon is not None else self.weapon
 
     def equipped_slots(self) -> List[Optional["ItemBase"]]:
         return [self.weapon, self.armor, self.artifact, self.misc, self.ring, self.secondary_weapon]
 
     def is_equipped(self, item_id: str) -> bool:
-        return any(s is not None and s.id == item_id for s in self.equipped_slots())
+        """Whether `item_id` is worn; the artifact Trinity's Spirit Form borrows counts as worn while it acts."""
+        return item_id == self._borrowed_id or any(s is not None and s.id == item_id for s in self.equipped_slots())
 
     def find_equipped_slot(self, item_id: str) -> Optional[str]:
         """Name of whichever equip slot holds `item_id`, or None."""
@@ -241,6 +262,7 @@ class Mob(Entity):
         return any(k in mob_kind or k in mob_name for k in self.UNHOLY_KEYWORDS)
     ai_state: str = "idle"
     target_id: Optional[str] = None
+    split_death: bool = Field(default=False, exclude=True)
     difficulty: str = Difficulty.NORMAL
     exp: int = 1
     loot_table: List[DropEntry] = Field(default_factory=list)
@@ -271,8 +293,6 @@ class Mob(Entity):
     # the mob moves toward this position before degrading to wandering (mirrors
     # SPD's HUNTING state where the mob paths to the last-seen cell).
     last_known_target_pos: Optional[Position] = None
-    # TimekeepersHourglass: remaining ticks of time-freeze (0 = not frozen).
-    freeze_ticks: int = 0
     # Summoned ally (e.g. Rogue's Shadow Clone): the owning player's id and the
     # remaining real-time lifespan in seconds (0 = permanent until killed).
     owner_id: Optional[str] = None
@@ -312,6 +332,11 @@ class Mob(Entity):
     def die(self, attacker=None, floor_mobs=None, tile_x=0, tile_y=0, players=None):
         pass
 
+    def delegated_weapon(self):
+        """The owner's weapon whose enchantment procs through this ally's
+        hits (SPD `MirrorImage.attackProc`)."""
+        return getattr(self, "_owner_weapon", None)
+
 def hurt_warning_sound(damage_dealt: int, post_hp: int, max_hp: int) -> Optional[str]:
     """SPD Hero.damage(): picks between the low-health warning sound and the
     louder critical one based on a "flash intensity" combining how much of
@@ -333,6 +358,7 @@ class Player(Entity):
     type: str = EntityType.PLAYER
     faction: str = Faction.PLAYER
     class_type: str = CharacterClass.WARRIOR # Default
+    _equip_weapon_slot: Optional[str] = PrivateAttr(default=None)
     experience: int = 0
     level: int = 1
     active_effects: List[Effect] = []
@@ -385,7 +411,7 @@ class Player(Entity):
     heal_left: float = 0.0
     heal_pct_per_tick: float = 0.0
     heal_flat_per_tick: float = 0.0
-    heal_cooldown: int = 0
+    heal_cooldown: float = 0.0
     # Elixir of Aquatic Rejuvenation healing pool (SPD AquaHealing buff): heals
     # max(1, maxHP/50) per turn while standing in water, until exhausted.
     aqua_heal_left: float = 0.0
@@ -404,6 +430,11 @@ class Player(Entity):
     pending_ascend: bool = False
     # SPD HallsBossLevel.activateTransition: the Amulet holder stepped on the
     # depth-25 entrance and is being asked whether to start the ascent.
+    target_id: Optional[str] = Field(default=None, exclude=True)
+    recalled_stones: Dict[str, Any] = Field(default_factory=dict, exclude=True)
+    spirit_toolkit: Optional[Any] = Field(default=None, exclude=True)
+    spirit_toolkit_pos: Optional[Any] = Field(default=None, exclude=True)
+    intuition_first_use_now: bool = Field(default=False, exclude=True)
     pending_amulet_ascent: bool = Field(default=False, exclude=True)
     action_until: float = 0.0
     # Hold Fast (warrior T3): ticks since the player last moved.
@@ -423,11 +454,13 @@ class Player(Entity):
     # mechanics in turn/world.py know whether this turn included a step. The
     # real-time path derives the same signal from player.movement.is_active().
     _moved_this_turn: bool = False
-    # SPD time the player's last turn-room action cost (`hero.cooldown()`).
-    _last_turn_cost: Optional[float] = None
-    # SPD hero.spend(-hero.cooldown()): set by an action that refunds its own
-    # time (first Amulet pickup); a turn room then doesn't count the turn.
-    _turn_refund: bool = False
+    # Set when Levitation is removed off its timer, so the next upkeep lands the hero.
+    _levitation_landing_pending: bool = False
+
+    @property
+    def flying(self) -> bool:
+        """`Char.flying`: only `Levitation` lifts a hero off the ground."""
+        return self.has_buff("levitation")
 
     @property
     def is_active(self) -> bool:
@@ -512,57 +545,26 @@ class Player(Entity):
     # Subclass and talents
     subclass_info: SubclassInfo = Field(default_factory=SubclassInfo)
 
-    # Berserker rage (0.0 – 1.0 + endless_rage bonus)
-    berserk_power: float = 0.0
-    berserk_active: bool = False
-    berserk_cooldown: int = 0
-    # Rage % at the moment Berserk last triggered (for Endless Rage's
-    # cooldown-reduction effect when power > 1.0).
-    berserk_trigger_power: float = 0.0
     # Last action type (for followup strike tracking)
     _last_action: str = ""
 
-    # Gladiator combo (uncapped hit-counter, SPD actors/buffs/Combo.java)
-    combo_count: int = 0
-    combo_timer: float = 0.0
-    # SPD Combo.initialComboTime: the combo time set by the last hit (fade).
-    combo_initial_time: float = 5.0
     prismatic_hp: float = 0.0  # SPD PrismaticGuard.HP
     # SPD ScrollOfChallenge.ChallengeArena.arenaPositions (server-only).
     challenge_arena_cells: Set[Tuple[int, int]] = Field(default_factory=set, exclude=True)
     challenge_arena_floor: int = Field(default=0, exclude=True)
-    # Once-per-buff-lifetime combo move flags
-    clobber_used: bool = False
-    parry_used: bool = False
-
-    # Ring of Wealth bonus drop counters (SPD TriesToDrop / DropsToEquip)
-    wealth_tries_to_drop: float = 0.0
-    wealth_drops_to_equip: int = 0
-
-    # Broken Seal (all Warriors): cooldown (in ticks) before the seal can
-    # trigger its shield again. 150 on trigger, can go negative via Lethal
-    # Defense (instant re-trigger once <= 0).
-    seal_cooldown: int = 0
-    # Turns since a hostile mob was last nearby, while the seal shield is up.
-    # Float to support Hold Fast's buffDecayFactor (0/0.25/0.5/1.0 per turn).
-    seal_no_enemy_ticks: float = 0.0
-    # maxShield() snapshot at activation time — used for the cooldown refund
-    # ratio when the shield decays with no enemies nearby (WarriorShield.act).
-    seal_initial_shield: int = 0
-
-    # Endure (warrior armor ability): banked outgoing-damage bonus
-    endure_damage_bonus: float = 0.0
-    endure_hits_left: int = 0
-    endure_banked: float = 0.0
-
-    # Heroic Leap "Double Jump" (warrior T4): one free re-leap charge ready
-    double_jump_ready: bool = False
+    # Ring of Wealth bonus drop counters (SPD TriesToDropTracker / DropsToEquipTracker): unset until the
+    # ring first drops, then kept for the whole run.
+    _wealth_tries_to_drop: Optional[float] = None
+    _wealth_drops_to_equip: Optional[float] = None
 
     # Armor ability charge (0–100, shared resource for Leap/Shockwave/Endure)
-    armor_charge: int = 0
+    armor_charge: float = 0.0
 
     # Armor ability selected by player (Leap/Shockwave/Endure), set via talent
     armor_ability: str = ""
+
+    # Mage Warp Beacon: each Mage owns at most one beacon (SPD WarpBeaconTracker).
+    warp_beacon: Optional[WarpBeaconPlacement] = None
 
     # Unlock gates (SPD: Tengu's Mask / Kings Crown grant the choice, not level).
     # Worn = the item was consumed and the choice window is open; cleared once
@@ -570,150 +572,154 @@ class Player(Entity):
     _tengu_mask_worn: bool = False
     _kings_crown_worn: bool = False
 
-    # Broken Seal was affixed to armor (permanently consumed)
-    seal_affixed: bool = False
+    _talent_list: Optional[TalentList] = None
+    _talent_key: Tuple[Any, ...] = ()
 
-    # --- Rogue ----------------------------------------------------------------
-    # Cloak of Shadows sustained stealth: while active the hero is invisible and
-    # the cloak bleeds charge (see tick.py). `_cloak_drain_accum` accumulates
-    # real seconds toward the next charge drain; `_cloak_recharge_accum` toward
-    # the next regenerated charge while not stealthed.
+    _pending_seal: Optional[Dict[str, Any]] = None
+    _pending_metamorph: Optional[Dict[str, Any]] = None
+    _pending_divine_inspiration: Optional[Dict[str, Any]] = None
+
     # Hunger: 0=full, 300=hungry warning, 450=starving (takes damage)
     hunger: float = 0.0
 
-    cloak_stealth_active: bool = False
-    _cloak_drain_accum: float = 0.0
-    _cloak_recharge_accum: float = 0.0
-    # Assassin Preparation: real seconds spent invisible this stealth window.
-    # Drives the surprise damage tier / KO threshold / blink range (see combat).
-    prep_seconds: float = 0.0
-    # Freerunner Momentum: stacks build per move and decay while standing still;
-    # spending them grants a short freerun (speed + evasion).
-    momentum_stacks: int = 0
-    _momentum_decay_accum: float = 0.0
-    freerun_seconds: float = 0.0
-
     # --- Duelist --------------------------------------------------------------
-    # Weapon charge: fractional/integer capacity scaling with level and subclass.
-    weapon_charge: float = 0.0
-    # Finisher eligibility: True once weapon_charge >= 1 for Duelist.
-    finisher_ready: bool = False
-    # Duel mode: set while Challenge armor ability 1v1 is active.
-    duel_mode_active: bool = False
-    duel_mode_target_id: Optional[str] = None
-    duel_mode_taken_damage: int = 0
-    duel_mode_turns_left: float = 0.0
-    last_duel_ended_turn: int = -100
-    # Elemental strike last weapon kind (for enchant cone bonus).
-    last_weapon_enchant: str = ""
-    # Monk Energy (0-20)
-    monk_energy: float = 0.0
-    # Stances and trackers
-    brawler_stance: bool = False
-    brawler_stance_turns: int = 0
-    last_weapon_ability_id: Optional[str] = None
-    last_weapon_ability_weapon_name: Optional[str] = None
-    last_monk_ability_id: Optional[str] = None
-    last_weapon_ability_turn: int = 0
-    last_monk_ability_turn: int = 0
-    swift_equip_charges: int = 0
-    swift_equip_cooldown: float = 0.0
-    patient_strike_tile: Optional[Tuple[int, int]] = None
-    patient_strike_ready: bool = False
-    feint_afterimage_pos: Optional[Tuple[int, int]] = None
-    feint_cooldown_refund_ready: bool = False
+    # Weapon charges, Monk energy, Swift Equip and the rest of the Duelist's
+    # state live in her buffs (game/buff_types/duelist.py); these are views.
+    @computed_field
+    @property
+    def weapon_charge(self) -> float:
+        """The Charger's charges plus its partial charge (SPD `MeleeWeapon.Charger`)."""
+        from app.engine.game.buff_types.duelist import charge_total
+        return charge_total(self)
+
+    @computed_field
+    @property
+    def finisher_ready(self) -> bool:
+        from app.engine.game.buff_types.duelist import charge_total
+        return charge_total(self) >= 1.0
+
+    @computed_field
+    @property
+    def monk_energy(self) -> float:
+        """The Monk's energy (SPD `MonkEnergy.energy`)."""
+        from app.engine.game.buff_types.duelist import monk_energy_value
+        return monk_energy_value(self)
+
+    @computed_field
+    @property
+    def monk_cooldown(self) -> int:
+        buff = self.buffs.get("monk_energy")
+        return buff.state.cooldown if buff is not None else 0
+
+    @computed_field
+    @property
+    def brawler_stance(self) -> bool:
+        """Whether Brawler's Stance is active (SPD `RingOfForce.BrawlersStance.active`)."""
+        buff = self.buffs.get("brawlers_stance")
+        return buff is not None and buff.state.active
+
+    @computed_field
+    @property
+    def patient_strike_ready(self) -> bool:
+        return self.buffs.get("patient_strike_tracker") is not None
 
     def get_max_weapon_charges(self) -> int:
-        """SPD-faithful max weapon charges calculation."""
-        subclass = getattr(self.subclass_info, "subclass", None)
-        if subclass == Subclass.CHAMPION:
-            return min(10, 4 + (self.level - 1) // 3)
-        return min(8, 2 + (self.level - 1) // 3)
+        """SPD `Charger.chargeCap`."""
+        from app.engine.game.buff_types.duelist import charge_cap
+        return charge_cap(self)
 
     def get_max_monk_energy(self) -> int:
-        """SPD-faithful max monk energy calculation."""
-        return max(10, 5 + self.level // 2)
+        """SPD `MonkEnergy.energyCap`."""
+        from app.engine.game.buff_types.duelist import energy_cap
+        return energy_cap(self)
 
     def is_monk_empowered(self) -> bool:
-        vigor = self.talent_info.level(Talent.MONASTIC_VIGOR)
-        threshold_pct = max(0.40, 1.00 - 0.20 * vigor)
-        max_e = max(1, self.get_max_monk_energy())
-        return (self.monk_energy / max_e) >= threshold_pct
-
-    def can_swift_equip(self) -> bool:
-        """Whether Duelist Swift Equip can be used for instant 0-delay weapon equip."""
-        se_level = self.talent_info.level(Talent.SWIFT_EQUIP)
-        return se_level > 0 and self.swift_equip_charges > 0
-
-    def consume_swift_equip_charge(self) -> bool:
-        """Consume a Swift Equip charge and trigger/maintain 20-turn cooldown."""
-        if not self.can_swift_equip():
-            return False
-        self.swift_equip_charges -= 1
-        if self.swift_equip_cooldown <= 0.0:
-            self.swift_equip_cooldown = 20.0
-        return True
-
-    def gain_weapon_charge(self, amount: float) -> None:
-        """Add weapon charge up to max capacity."""
-        max_c = float(self.get_max_weapon_charges())
-        self.weapon_charge = min(max_c, self.weapon_charge + amount)
-        self.finisher_ready = self.weapon_charge >= 1.0
-
-    def spend_weapon_charge(self, amount: float) -> bool:
-        """Deduct weapon charge if available. Returns True if spent."""
-        if self.weapon_charge >= amount:
-            self.weapon_charge = max(0.0, self.weapon_charge - amount)
-            self.finisher_ready = self.weapon_charge >= 1.0
-            return True
-        return False
-
-    def gain_monk_energy(self, amount: float) -> None:
-        """Add monk energy up to max capacity."""
-        max_e = float(self.get_max_monk_energy())
-        self.monk_energy = min(max_e, self.monk_energy + amount)
-
-    def spend_monk_energy(self, amount: float) -> bool:
-        """Deduct monk energy if available. Returns True if spent."""
-        if self.monk_energy >= amount:
-            self.monk_energy = max(0.0, self.monk_energy - amount)
-            return True
-        return False
+        from app.engine.game.buff_types.duelist import abilities_empowered
+        return abilities_empowered(self)
 
     # --- Cleric ---------------------------------------------------------------
-    spell_cooldowns: Dict[str, float] = Field(default_factory=dict)
     cleric_quick_spell: Optional[str] = None
-    guiding_light_priest_cd: float = 0.0
-    current_trinity_forms: List[str] = Field(default_factory=list)
-    ascended_form_active: bool = False
-    ascended_form_timer: float = 0.0
-    ascended_form_casts: int = 0
-    flash_casts: int = 0
-    divine_intervention_used: bool = False
+    item_types_discovered: Set[str] = Field(default_factory=set)
     _has_active_wall: Optional[int] = None
-    powered_ally_id: Optional[str] = None
-    last_used_inscription: Optional[Dict[str, Any]] = None
 
     def get_holy_tome(self):
-        """Returns equipped Holy Tome, or Holy Tome from backpack if Light Reading is learned."""
+        """SPD `belongings.getItem(HolyTome.class)`: the tome the hero carries."""
         from app.engine.entities.items.artifacts import HolyTome
-        for slot in (getattr(self.belongings, "artifact", None), getattr(self.belongings, "misc", None)):
-            if isinstance(slot, HolyTome):
-                return slot
-        if self.talent_info.has("light_reading"):
-            for it in self.belongings.backpack.items:
-                if isinstance(it, HolyTome):
-                    return it
-        return None
+        return next((it for it in self.belongings.all_items() if isinstance(it, HolyTome)), None)
 
     @property
     def talent_info(self):
         return self.subclass_info.talent_info
 
+    @property
+    def talents(self) -> TalentList:
+        """SPD `Hero.talents`: the hero's tree and points, indexed by hook.
+        Rebuilt whenever the class, subclass, armor ability, metamorphosis
+        replacements or any talent's points change."""
+        info = self.subclass_info
+        ti = info.talent_info
+        points = ti.talents
+        if type(points) is not TalentPoints:
+            points = TalentPoints(points)
+            object.__setattr__(ti, "talents", points)
+        repl = info.metamorphed_talents
+        if type(repl) is not ReplacementMap:
+            repl = ReplacementMap(repl)
+            object.__setattr__(info, "metamorphed_talents", repl)
+        key = (points, points.version, repl, repl.version,
+               info.subclass, self.armor_ability, self.class_type)
+        cached = self._talent_key
+        tl = self._talent_list
+        if (tl is None or tl.hero is not self or cached[0] is not points
+                or cached[1] != key[1] or cached[2] is not repl or cached[3:] != key[3:]):
+            tl = TalentList.for_hero(self, self.class_type, info.subclass,
+                                     self.armor_ability, repl, points)
+            self._talent_list = tl
+            self._talent_key = key
+        return tl
+
     # Backward-compat views over Belongings so existing engine/UI code and the
     # current front-end snapshot keep working until the SPD-style UI lands.
     # `inventory` returns the live backpack list, so .append/.pop/.remove still
     # mutate the real store; rebind sites (= []) were migrated to belongings.
+    @computed_field
+    @property
+    def berserk_power(self) -> float:
+        """The Berserker's rage while it can still be spent (SPD `Berserk.power`)."""
+        buff = self.buffs.get("berserk")
+        return buff.state.power if buff is not None and buff.state.mode == "normal" else 0.0
+
+    @computed_field
+    @property
+    def prep_turns(self) -> int:
+        """Turns the Assassin has stayed invisible (SPD `Preparation.turnsInvis`)."""
+        from app.engine.game.buff_types.rogue import preparation_turns
+        return preparation_turns(self)
+
+    @computed_field
+    @property
+    def momentum_stacks(self) -> int:
+        """The Freerunner's stacks, ready to spend (SPD `Momentum.momentumStacks`)."""
+        buff = self.buffs.get("momentum")
+        return buff.state.stacks if buff is not None else 0
+
+    @computed_field
+    @property
+    def snipers_mark_action(self) -> Optional[str]:
+        """The special shot a Sniper's Mark offers, by the Spirit Bow's augment (SPD `SnipersMark.actionName`)."""
+        from app.engine.game.sniper import spirit_bow
+        bow = spirit_bow(self) if self.buffs.get("snipers_mark") is not None else None
+        if bow is None:
+            return None
+        return {"speed": "volley", "damage": "sniper"}.get(bow.augment, "snapshot")
+
+    @computed_field
+    @property
+    def combo_count(self) -> int:
+        """The Gladiator's running combo (SPD `Combo.getComboCount`)."""
+        buff = self.buffs.get("combo")
+        return buff.state.count if buff is not None else 0
+
     @computed_field
     @property
     def inventory(self) -> List[AnyItem]:
@@ -729,9 +735,6 @@ class Player(Entity):
     def equipped_wearable(self) -> Optional[AnyItem]:
         return self.belongings.armor
 
-    def life_link_partner(self) -> Optional[Any]:
-        return getattr(self, "_active_powered_ally", None)
-
     def take_damage(self, amount: int, is_split_damage: bool = False):
         if self.is_admin:
             return 0
@@ -741,71 +744,32 @@ class Player(Entity):
         if amount is None:
             return 0
 
-        # Deathless Fury (warrior T3 berserker): a fatal blow while raging with
-        # power>=1 triggers Berserk instead of killing (cheat death, SPD
-        # Berserk.berserking()).
-        if (
-            self.hp - amount <= 0
-            and self.subclass_info.subclass == Subclass.BERSERKER
-            and self.berserk_power >= 1.0
-            and not self.berserk_active
-        ):
-            df = self.subclass_info.talent_info.level("deathless_fury")
-            if df > 0:
-                self.hp = 1
-                self.berserk_active = True
-                self.berserk_trigger_power = self.berserk_power
-                from app.engine.entities.buffs import add_buff as _add_buff, remove_buff as _remove_buff
-                _add_buff(self.buffs, "berserk", duration=10.0, level=1)
-                _remove_buff(self.buffs, "berserk_ready")
-                self.add_shield("berserk", self.get_berserk_shield_amount(), priority=2, decay=40)
-                cooldown = 200 - 50 * df
-                if self.berserk_power > 1.0:
-                    cooldown = round(cooldown * (2.0 - self.berserk_power))
-                self.berserk_cooldown = cooldown
-                return 0
-
-        # Broken Seal (WarriorShield): a hit that drops HP to <=50% (or
-        # HP is already at <=50%) grants instant shielding, then starts a
-        # 150-turn cooldown (Char.java:937-946 / WarriorShield.activate).
-        # The freshly-activated shield absorbs part of the incoming hit.
-        max_hp = self.get_total_max_hp()
-        seal_max = self.get_broken_seal_max_shield()
-        if (
-            seal_max > 0
-            and self.seal_cooldown <= 0
-            and amount > 0
-            and (
-                self.hp <= max_hp * 0.5
-                or self.hp + self.get_total_shield() - amount <= max_hp * 0.5
-            )
-        ):
-            self.add_shield("broken_seal", seal_max, priority=2, decay=0)
-            self.seal_cooldown = 150
-            self.seal_no_enemy_ticks = 0
-            self.seal_initial_shield = seal_max
-
         # Shield absorption (SPD ShieldBuff.processDamage): shields absorb
         # damage before it reaches HP, by priority (highest first).
         amount, broken = self.process_shields(amount)
-
-        # Provoked Anger (warrior T1): any shield destroyed by this hit primes
-        # a damage bonus on the hero's next attack (SPD ShieldBuff.processDamage
-        # / ProvokedAngerTracker, 5 turns).
-        pa = self.subclass_info.talent_info.level("provoked_anger")
-        if pa > 0 and broken:
-            add_buff(self.buffs, "provoked_anger_tracker", duration=5.0, level=1)
+        if broken:
+            self.talents.fire("on_shield_broken")
 
         # Duel mode damage tracking for Invigorating Victory
-        if getattr(self, "duel_mode_active", False):
-            self.duel_mode_taken_damage += amount
+        duel = self.buffs.get("duel_participant")
+        if duel is not None:
+            duel.state.taken_dmg += amount
 
         self.hp -= amount
         if self.hp <= 0:
-            self.hp = 0
-            self.is_downed = True
-            self.is_alive = False
+            self.settle_death()
         return max(0, amount)
+
+    def settle_death(self) -> None:
+        """SPD `Hero.isAlive` at 0 HP: only a running Berserk keeps the hero up."""
+        if self.hp > 0 or not self.is_alive:
+            return
+        self.hp = 0
+        for _p, _s, bt, buff in tuple(self.buffs.hooked("berserking")):
+            if bt.berserking(self, buff):
+                return
+        self.is_downed = True
+        self.is_alive = False
 
     def get_total_attack(self) -> int:
         w = self.belongings.weapon
@@ -813,56 +777,100 @@ class Player(Entity):
         return self.attack + bonus
 
     def get_effective_weapon_level(self, weapon: Optional[KindOfWeapon]) -> int:
+        """SPD `MeleeWeapon.buffedLvl`: the weapon's level under Degrade, as Twin Upgrades raises it."""
         if weapon is None:
             return 0
-        lvl = getattr(weapon, "level", 0)
-        subclass = getattr(self.subclass_info, "subclass", None)
-        if subclass != Subclass.CHAMPION:
+        lvl = degraded_level(weapon, getattr(weapon, "level", 0))
+        belongings = self.belongings
+        if weapon is belongings.weapon:
+            other = belongings.secondary_weapon
+        elif weapon is belongings.secondary_weapon:
+            other = belongings.weapon
+        else:
             return lvl
-        tu = self.talent_info.level(Talent.TWIN_UPGRADES)
-        if tu <= 0:
-            return lvl
-        other = self.belongings.secondary_weapon if weapon is self.belongings.weapon else self.belongings.weapon
-        if other is None:
-            return lvl
-        other_lvl = getattr(other, "level", 0)
-        if other_lvl <= lvl:
-            return lvl
-        w_tier = getattr(weapon, "tier", 1)
-        o_tier = getattr(other, "tier", 1)
-        tier_deficit = o_tier - w_tier
-        required_deficit = 3 - tu
-        if tier_deficit >= required_deficit:
-            return other_lvl
-        return lvl
+        return self.talents.fold("weapon_buffed_lvl", lvl, weapon, other)
+
+    def _brawler_stance(self):
+        buff = self.buffs.get("brawlers_stance")
+        return buff if buff is not None and buff.state.active else None
+
+    def fighting_unarmed(self) -> bool:
+        """SPD `RingOfForce.fightingUnarmed`: bare hands, a Monk's unarmed ability, or
+        Brawler's Stance with a Ring of Force worn (the stance lapses without one)."""
+        if self.belongings.attacking_weapon() is None or self.has_buff("unarmed_ability_tracker"):
+            return True
+        if self.belongings._ability_weapon is not None:
+            return False
+        stance = self._brawler_stance()
+        if stance is None:
+            return False
+        from app.engine.entities.rings.ring_mechanics import using_force
+        if not using_force(self):
+            stance.state.active = False
+            return False
+        return True
+
+    def unarmed_gets_weapon_enchantment(self) -> bool:
+        """SPD `RingOfForce.unarmedGetsWeaponEnchantment`."""
+        if self.belongings.attacking_weapon() is None:
+            return False
+        if self.has_buff("unarmed_ability_tracker"):
+            return self.has_buff("flurry_empower_tracker")
+        return self._brawler_stance() is not None
+
+    def unarmed_gets_weapon_augment(self) -> bool:
+        """SPD `RingOfForce.unarmedGetsWeaponAugment`."""
+        if self.belongings.attacking_weapon() is None or self.has_buff("unarmed_ability_tracker"):
+            return False
+        return self._brawler_stance() is not None
+
+    def melee_reach(self) -> int:
+        """SPD `MeleeWeapon.reachFactor`: unarmed strikes reach 1, plus Projecting if the weapon's enchantment applies."""
+        weapon = self.belongings.attacking_weapon()
+        if weapon is None:
+            reach = 1
+        elif self.fighting_unarmed():
+            if not self.unarmed_gets_weapon_enchantment():
+                return 1
+            reach = 1 + (1 if getattr(weapon, "enchantment", None) == "projecting" else 0)
+        else:
+            reach = weapon.get_reach()
+        return fold_buffs(self, "melee_reach", reach)
+
+    def _unarmed_range(self) -> Tuple[int, int]:
+        """SPD `RingOfForce.damageRoll`: the ring's damage (plus Brawler's Stance), or 1 to STR-8 without one."""
+        from app.engine.entities.rings.ring_mechanics import brawler_damage_bonus, force_damage_range, using_force
+        if using_force(self) and not self.has_buff("unarmed_ability_tracker"):
+            lo, hi = force_damage_range(self)
+            if self._brawler_stance() is not None:
+                bonus = brawler_damage_bonus(self)
+                return lo + bonus, hi + bonus
+            return lo, hi
+        return 1, max(self.get_effective_strength() - 8, 1)
 
     def get_damage_min(self) -> int:
-        w = self.belongings.weapon
+        if self.fighting_unarmed():
+            return self._unarmed_range()[0]
+        w = self.belongings.attacking_weapon()
         if isinstance(w, MeleeWeapon):
-            lvl = self.get_effective_weapon_level(w)
-            return w.dmg_min(lvl)
+            return w.dmg_min(self.get_effective_weapon_level(w))
         elif isinstance(w, KindOfWeapon):
             return w.damage
-        from app.engine.entities.rings.ring_mechanics import using_force, force_damage_range
-        if using_force(self):
-            return force_damage_range(self)[0]
         return self.damage_min
 
     def get_damage_max(self) -> int:
-        w = self.belongings.weapon
+        if self.fighting_unarmed():
+            return self._unarmed_range()[1]
+        w = self.belongings.attacking_weapon()
         if isinstance(w, MeleeWeapon):
-            lvl = self.get_effective_weapon_level(w)
-            return w.dmg_max(lvl)
+            return w.dmg_max(self.get_effective_weapon_level(w))
         elif isinstance(w, KindOfWeapon):
             return w.damage
-        from app.engine.entities.rings.ring_mechanics import using_force, force_damage_range
-        if using_force(self):
-            return force_damage_range(self)[1]
         return self.damage_max
 
     def get_surprise_damage_floor(self) -> float:
-        w = self.belongings.weapon
-        if isinstance(w, KindOfWeapon):
+        w = self.belongings.attacking_weapon()
+        if isinstance(w, KindOfWeapon) and not self.fighting_unarmed():
             return w.surprise_damage_floor
         return 0.0
 
@@ -875,7 +883,7 @@ class Player(Entity):
     def get_effective_strength(self) -> int:
         """Strongman (warrior T3): effective STR = STR * (1 + 0.03 + 0.05*pts).
         Ring of Might: +ring_bonus (unbuffed)."""
-        base = MODIFIERS.apply("strength", self, self.strength)
+        base = self.strength + self.talents.fold("strength", 0, self.strength)
         from app.engine.entities.rings import might_str_bonus
         base += might_str_bonus(self)
         # SPD Hero.STR: + AdrenalineSurge.boost (one point lost per interval).
@@ -883,73 +891,39 @@ class Player(Entity):
         base += decaying_level(self, "adrenaline_surge")
         return base
 
-    def get_berserk_shield_amount(self) -> int:
-        """Berserk shield on trigger (Berserk.currentShieldBoost):
-        base 8 + 2*armor level, multiplier 1..3x by missing HP (cubic), and
-        scaled further by rage% above 100% (Endless Rage)."""
-        hp_ratio = self.hp / max(self.get_total_max_hp(), 1)
-        shield_mult = 1.0 + 2 * (1.0 - hp_ratio) ** 3
-        if self.berserk_power > 1.0:
-            shield_mult *= self.berserk_power
-        armor = self.belongings.armor
-        base_shield = 8 + (2 * armor.level if isinstance(armor, Armor) else 0)
-        return round(base_shield * shield_mult)
-
     def get_total_shield(self) -> int:
         """Total shielding from all active shield entries (SPD shielding())."""
         return sum(s.amount for s in self.shields)
 
     def get_broken_seal_max_shield(self) -> int:
-        """Broken Seal (WarriorShield.maxShield): requires Iron Will talent
-        to be upgraded. Base = 3 + 2*armorTier, +1/+2 per Iron Will point.
-        Returns 0 if seal not affixed or Iron Will not upgraded."""
-        if not self.seal_affixed:
-            return 0
-        iw = self.subclass_info.talent_info.level(Talent.IRON_WILL)
-        if iw <= 0:
-            return 0
+        """SPD `WarriorShield.maxShield`: the affixed seal's shield on the
+        equipped armor (3 + 2 per armor tier), as Iron Will changes it."""
+        shield = 0
         armor = self.belongings.armor
-        armor_tier = armor.tier if isinstance(armor, Armor) else 0
-        return 3 + 2 * armor_tier + iw
-
-    def get_hold_fast_dr_range(self) -> Tuple[int, int]:
-        """Hold Fast (warrior T3): bonus armor DR range while stationary, (pts, 2*pts)."""
-        hf = self.subclass_info.talent_info.level(Talent.HOLD_FAST)
-        if hf <= 0 or self.stationary_ticks <= 0:
-            return (0, 0)
-        return (hf, 2 * hf)
-
-    def get_hold_fast_decay_factor(self) -> float:
-        """Hold Fast (warrior T3): while stationary, combo decay and the
-        Broken Seal no-enemy counter tick at 50%/25%/0% of normal speed
-        for +1/+2/+3 (HoldFast.buffDecayFactor)."""
-        hf = self.subclass_info.talent_info.level(Talent.HOLD_FAST)
-        if hf <= 0 or self.stationary_ticks <= 0:
-            return 1.0
-        return (1.0, 0.5, 0.25, 0.0)[min(hf, 3)]
+        if isinstance(armor, Armor) and armor.seal is not None:
+            shield = armor.seal.max_shield(armor.tier)
+        return self.talents.fold("seal_max_shield", shield)
 
     def _weapon_dr_bonus(self) -> int:
         w = self.belongings.weapon
-        if isinstance(w, KindOfWeapon):
-            return w.dr_bonus_base + w.dr_bonus_per_lvl * w.level
+        if isinstance(w, KindOfWeapon) and not self.fighting_unarmed():
+            return w.dr_bonus_base + w.dr_bonus_per_lvl * degraded_level(w, w.level)
         return 0
 
     def get_dr_min(self) -> int:
-        bonus_min, _ = self.get_hold_fast_dr_range()
-        bonus_min += self._weapon_dr_bonus()
+        bonus_min = self._weapon_dr_bonus()
         a = self.belongings.armor
         if a is not None and isinstance(a, Armor):
-            base = a.dr_min(a.level)
+            base = a.dr_min(degraded_level(a, a.level))
             deficit = max(0, a.strength_requirement - self.get_effective_strength())
             return max(0, base - 2 * deficit) + bonus_min
         return bonus_min
 
     def get_dr_max(self) -> int:
-        _, bonus_max = self.get_hold_fast_dr_range()
-        bonus_max += self._weapon_dr_bonus()
+        bonus_max = self._weapon_dr_bonus()
         a = self.belongings.armor
         if a is not None and isinstance(a, Armor):
-            base = a.dr_max(a.level)
+            base = a.dr_max(degraded_level(a, a.level))
             deficit = max(0, a.strength_requirement - self.get_effective_strength())
             return max(0, base - 2 * deficit) + bonus_max
         return bonus_max
@@ -964,11 +938,9 @@ class Player(Entity):
                 base = int(base / (1.5 ** deficit))
             excess_str = max(0, self.get_effective_strength() - a.strength_requirement)
 
-        ea = self.subclass_info.talent_info.level(Talent.EVASIVE_ARMOR)
-        if ea > 0 and self.freerun_seconds > 0:
-            base += self.level // 2 + excess_str * ea
         from app.engine.entities.rings import evasion_multiplier
         base = int(base * evasion_multiplier(self))
+        base = int(fold_buffs(self, "armor_evasion", base, excess_str))
         # FerretTuft trinket: multiplies evasion
         from app.engine.entities.trinkets import FerretTuft as _FerretTuft
         from app.engine.entities.trinkets import trinket_level
@@ -983,13 +955,14 @@ class Player(Entity):
     def set_heal(self, amount: float, percent_per_tick: float, flat_per_tick: float):
         # Multiple healing sources don't stack; they combine the best of each
         # property (mirrors Healing.setHeal in the original game).
+        if self.heal_left <= 0:
+            self.heal_cooldown = 0.0
         self.heal_left = max(self.heal_left, amount)
         self.heal_pct_per_tick = max(self.heal_pct_per_tick, percent_per_tick)
         self.heal_flat_per_tick = max(self.heal_flat_per_tick, flat_per_tick)
-        self.heal_cooldown = 0  # first tick applies immediately
 
     def get_view_distance(self) -> int:
-        return MODIFIERS.apply("view_distance", self, self.view_distance)
+        return self.talents.fold("view_distance", self.view_distance)
 
     def ht_boost(self) -> int:
         """ElixirOfMight.HTBoost.boost(): `round(left * boost(15 + 5*lvl) / 5)`
@@ -1001,13 +974,19 @@ class Player(Entity):
         return int(buff.level * per / 5.0 + 0.5)
 
     def get_total_max_hp(self) -> int:
+        """SPD `Hero.updateHT`: Ring of Might scales the base HT, then Elixir of Might's boost is added."""
         from app.engine.entities.rings import might_ht_multiplier
-        return int((self.max_hp + self.ht_boost()) * might_ht_multiplier(self))
+        return math.floor(self.max_hp * might_ht_multiplier(self) + 0.5) + self.ht_boost()
+
+    def update_ht(self) -> None:
+        """SPD `Hero.updateHT(false)`: HP never exceeds a lowered HT."""
+        self.hp = min(self.hp, self.get_total_max_hp())
 
     def add_to_inventory(self, item: ItemBase) -> bool:
         ok = self.belongings.backpack.collect(item)
         if ok:
             self.quickslot.replace_placeholder(item)
+            self.talents.fire("on_item_collected", item)
         return ok
 
     def add_key(self, key_id: str, depth: int, name: str = "", quantity: int = 1) -> None:
@@ -1045,7 +1024,7 @@ class Player(Entity):
     def has_guide_page(self, page_id: str) -> bool:
         return page_id in self.guide_pages
 
-    def equip_item(self, item_id: str) -> bool:
+    def equip_item(self, item_id: str, weapon_slot: Optional[str] = None) -> bool:
         item = self.belongings.backpack.find(item_id)
         if item is None or not isinstance(item, EquipableItem):
             return False
@@ -1053,7 +1032,9 @@ class Player(Entity):
         if slot is None:
             return False
         if slot == "weapon" and getattr(self.subclass_info, "subclass", None) == Subclass.CHAMPION:
-            if self.belongings.weapon is not None and self.belongings.secondary_weapon is None:
+            if weapon_slot == "secondary":
+                slot = "secondary_weapon"
+            elif weapon_slot is None and self.belongings.weapon is not None and self.belongings.secondary_weapon is None:
                 slot = "secondary_weapon"
         self.belongings.backpack.detach_all(item_id)
         prev = getattr(self.belongings, slot)
@@ -1061,19 +1042,29 @@ class Player(Entity):
             prev.on_unequip(self)
             self.belongings.backpack.collect(prev)
         setattr(self.belongings, slot, item)
+        self._drop_charged_shot_without_crossbow()
         item.on_equip(self)
         item.cursed_known = True
-        # Adventurer's Intuition (Duelist T1): rank 2 auto-identifies weapon on equip
-        if isinstance(item, KindOfWeapon) and self.talent_info.level(Talent.ADVENTURERS_INTUITION) >= 2:
-            item.level_known = True
+        self.talents.fire("on_item_equipped", item)
+        if isinstance(item, MeleeWeapon):
+            from app.engine.game.buff_types.duelist import ensure_charger, is_duelist
+            if is_duelist(self):
+                ensure_charger(self)
         return True
+
+    def _drop_charged_shot_without_crossbow(self) -> None:
+        """SPD `Crossbow.doUnequip`: a charged shot lapses once no Crossbow is wielded."""
+        b = self.belongings
+        if not any(getattr(w, "name", "") == "Crossbow" for w in (b.weapon, b.secondary_weapon)):
+            remove_buff(self.buffs, "charged_shot")
 
     def count_worn_unidentified(self) -> int:
         count = 0
-        for item in self.belongings.equipped_slots():
+        b = self.belongings
+        for item in (b.weapon, b.armor, b.ring, b.misc):
             if item is not None and not item.is_identified():
                 count += 1
-        # ShardOfOblivion.lootChanceMultiplier also counts recent use of an
+        # ShardOfOblivion.lootChanceMultiplier counts the worn weapon, armor and rings, and recent use of an
         # unidentified wand or thrown weapon.
         count += int(self.has_buff("wand_use_tracker")) + int(self.has_buff("thrown_use_tracker"))
         return count
@@ -1090,44 +1081,23 @@ class Player(Entity):
         cur.on_unequip(self)
         setattr(self.belongings, slot, None)
         self.belongings.backpack.collect(cur)
+        self._drop_charged_shot_without_crossbow()
+        self.update_ht()
         return True
 
-    def get_talent_damage_bonus(self) -> float:
-        """Return a flat damage bonus from talents (added to damage roll)."""
-        if has_buff(self.buffs, "provoked_anger_tracker"):
-            pa = self.subclass_info.talent_info.level("provoked_anger")
-            if pa > 0:
-                remove_buff(self.buffs, "provoked_anger_tracker")
-                return 1 + 2 * pa
-        return 0.0
-
     def attack_proc(self, target) -> None:
-        # Hero.attack: Aggressive Barrier for non-Duelists, 50-turn cooldown.
-        ab = self.talent_info.level("aggressive_barrier")
-        if (ab > 0 and self.class_type != CharacterClass.DUELIST
-                and not self.has_buff("aggressive_barrier_cooldown")
-                and self.hp / max(1, self.get_total_max_hp()) <= 0.5):
-            from app.engine.game.charm import set_barrier
-            set_barrier(self, 1 + 2 * ab)
-            add_buff(self.buffs, "aggressive_barrier_cooldown", duration=50.0, level=1)
-        if self.subclass_info.subclass == Subclass.BERSERKER and self.berserk_cooldown <= 0:
-            endless_level = self.subclass_info.talent_info.level("endless_rage")
-            max_power = 1.0 + 0.1667 * endless_level
-            self.berserk_power = min(max_power, self.berserk_power + 0.05)
-        if self.subclass_info.subclass == Subclass.GLADIATOR:
-            self.combo_count += 1
-            self.combo_timer = max(self.combo_timer, 5.0)
-            self.combo_initial_time = self.combo_timer
+        """SPD `Hero.attackProc` effects that need no talent; talents run in `on_attack_proc`."""
 
     def defense_proc(self, raw_damage: int, attacker, floor_mobs: dict, tile_x: int, tile_y: int, **kwargs) -> int:
+        if raw_damage > 0 and self.subclass_info.subclass == Subclass.BERSERKER and self.buffs.get("berserk") is None:
+            add_buff(self.buffs, "berserk", PERMANENT_BUFF_DURATION)
+        for _p, _s, bt, buff in tuple(self.buffs.hooked("hit_taken")):
+            bt.hit_taken(self, buff, raw_damage)
+
         for _p, _s, bt, buff in tuple(self.buffs.hooked("defense_proc")):
             raw_damage = bt.defense_proc(self, buff, raw_damage, attacker)
 
-        # Protective Shadows (rogue T1): DR while invisible
-        ps = self.subclass_info.talent_info.level("protective_shadows")
-        if ps > 0 and self.invisible > 0:
-            dr_pct = 0.08 * ps
-            raw_damage = max(0, raw_damage - int(raw_damage * dr_pct))
+        raw_damage = self.talents.fold("hit_taken_reduction", raw_damage, kwargs.get("game"), attacker)
 
         # CapeOfThorns.Thorns.proc (Hero.defenseProc).
         from app.engine.game.cape_of_thorns import thorns_proc
@@ -1154,12 +1124,17 @@ class Player(Entity):
         if amount <= 0:
             return False
         self._toolkit_gain_charge(amount)
+        percent = amount / self.max_exp()
+        self._wands_gain_exp(percent)
+        for _p, _s, bt, buff in tuple(self.buffs.hooked("exp_gained")):
+            bt.exp_gained(self, buff, percent)
         if self.level >= self.MAX_LEVEL:
             return False
         self.experience += amount
         leveled_up = False
         while self.experience >= self.max_exp() and self.level < self.MAX_LEVEL:
             self.experience -= self.max_exp()
+            self.talents.fire("on_level_gained")
             self.level += 1
             boost = get_buff(self.buffs, "ht_boost")
             if boost is not None:
@@ -1184,10 +1159,18 @@ class Player(Entity):
         for ring in self.belongings.equipped_slots():
             if not isinstance(ring, Ring) or ring.is_identified():
                 continue
-            ring.levels_to_id -= 1.0
+            ring.levels_to_id -= self.talents.fold("ring_id_speed", 1.0)
             if ring.levels_to_id <= 0:
-                ring.level_known = True
-                ring.cursed_known = True
+                from app.engine.game.shard_of_oblivion import identify_or_ready
+                identify_or_ready(self, ring)
+
+    def _wands_gain_exp(self, percent: float) -> None:
+        """SPD Hero.earnExp: every carried item hears of the experience; wands
+        use it to refill the uses that can identify them."""
+        from app.engine.entities.wands import Wand
+        for item in self.belongings.all_items():
+            if isinstance(item, Wand):
+                item.on_hero_gain_exp(percent, self)
 
     def _refill_item_id_uses(self) -> None:
         """SPD Weapon.onHeroGainExp / Armor.onHeroGainExp: refill
@@ -1219,7 +1202,7 @@ class Player(Entity):
 
         from app.engine.entities.char_speed import buff_speed_multiplier, time_scale
         mult = buff_speed_multiplier(self)
-        mult = MODIFIERS.apply("movement_speed", self, mult)
+        mult = self.talents.fold("movement_speed", mult)
         mult *= time_scale(self)
 
         from app.engine.entities.rings import haste_multiplier
@@ -1229,6 +1212,10 @@ class Player(Entity):
         armor = getattr(self.belongings, "armor", None)
         if armor is not None:
             mult *= speed_boost(self, armor, enemies_nearby=enemies_nearby)
+        from app.engine.game.buff_types.cleric_trinity import body_form_glyph_armor
+        lent = body_form_glyph_armor(self)
+        if lent is not None:
+            mult *= speed_boost(self, lent, enemies_nearby=enemies_nearby)
 
         for _p, _s, bt, buff in self.buffs.hooked("clamp_speed"):
             mult = bt.clamp_speed(self, buff, mult)
@@ -1254,18 +1241,15 @@ class Player(Entity):
     def get_attack_delay(self) -> float:
         """SPD Hero.attackDelay(): base 1.0, scaled by weapon delay factor,
         strength encumbrance, weapon augment, Ring of Furor, and buffs."""
-        if self.has_buff("lethal_momentum"):
-            return 0.0
-
         delay = 1.0
-        weapon = self.equipped_weapon
+        unarmed = self.fighting_unarmed()
+        weapon = None if unarmed else self.belongings.attacking_weapon()
+        if unarmed and self.unarmed_gets_weapon_augment():
+            from app.engine.game.buff_types.weapon_abilities import augment_delay
+            delay = augment_delay(self.belongings.attacking_weapon(), delay)
         if weapon is not None:
-            delay = getattr(weapon, "attack_cooldown", 1.0)
-            aug = getattr(weapon, "augment", None)
-            if aug == "speed":
-                delay *= 2.0 / 3.0
-            elif aug == "damage":
-                delay *= 5.0 / 3.0
+            from app.engine.game.buff_types.weapon_abilities import augment_delay
+            delay = augment_delay(weapon, getattr(weapon, "attack_cooldown", 1.0))
             str_req = getattr(weapon, "strength_requirement", 10)
             encumbrance = str_req - self.get_effective_strength()
             if encumbrance > 0:
@@ -1274,13 +1258,13 @@ class Player(Entity):
         from app.engine.entities.rings import furor_multiplier
         speed = furor_multiplier(self)
         if self.has_buff("sword_dance"):
-            speed += 0.6
+            speed += SWORD_DANCE_SPEED_BONUS
         if self.has_buff("adrenaline"):
             speed *= 1.5
         from app.engine.entities.char_speed import time_scale
         speed *= time_scale(self)
 
-        return delay / max(0.1, speed)
+        return fold_buffs(self, "attack_delay", delay / max(0.1, speed))
 
 
 # Legacy aliases — keep existing imports/constructors working during migration.

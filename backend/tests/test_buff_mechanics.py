@@ -414,16 +414,6 @@ def test_natures_power_ability_buffs_huntress_speed():
     assert p.armor_charge == 65
 
 
-def test_spirit_form_borrows_trinity_ring_bonus():
-    from app.engine.entities.rings.rings import ring_bonus
-    _, p = _player()
-    p.talent_info.talents["spirit_form"] = 2
-    assert ring_bonus(p, "accuracy") == 0
-    p.add_buff("spirit_form", duration=20.0, source_id="ring_accuracy")
-    assert ring_bonus(p, "accuracy") == 3
-    assert ring_bonus(p, "evasion") == 0
-
-
 def test_physical_empower_keeps_stronger_total():
     from app.engine.game.physical_empower import set_physical_empower, use_physical_empower
     _, p = _player()

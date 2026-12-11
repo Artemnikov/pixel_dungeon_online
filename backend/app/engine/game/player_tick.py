@@ -7,12 +7,11 @@ combo/shield/berserk decay, and trinket procs. Extracted from TickMixin.update_t
 import time
 from typing import Optional
 
-from app.engine.entities.base import Faction, chebyshev_distance
-from app.engine.entities.player import CharacterClass, Player
+from app.engine.entities.player import Player
 from app.engine.game.constants import PATH_BLOCKED_GIVE_UP_TICKS
+from app.engine.game.buff_types.warrior import hold_fast_factor
 from app.engine.game.tick_steps import (
     advance_turn_accumulator,
-    roll_hold_fast,
     run_armor_charge_upkeep,
     run_class_tick_upkeep,
     run_player_heal_upkeep,
@@ -103,11 +102,11 @@ class PlayerTickMixin:
 
         # Hold Fast (warrior T3): while stationary, slows combo/shield
         # decay and the Broken Seal cooldown (0% decay at +3).
-        hf_factor, hf_tick = roll_hold_fast(player)
+        hf_factor = hold_fast_factor(player)
 
         # self._apply_hunger_tick(player)  # disabled per request
 
-        run_shield_decay_upkeep(player, hf_tick)
+        run_shield_decay_upkeep(player, is_turn)
         run_player_turn_upkeep(self, player, is_turn)
 
         # Class-specific per-turn abilities (Broken Seal, Berserk, combo,
@@ -122,9 +121,7 @@ class PlayerTickMixin:
     # growing if/else ladder. Only classes with per-turn abilities register a
     # ticker; the rest fall through with no additional work.
     # -----------------------------------------------------------------------
-    _PLAYER_CLASS_TICKERS = {
-        CharacterClass.WARRIOR: "_tick_warrior",
-    }
+    _PLAYER_CLASS_TICKERS: dict = {}
 
     def _tick_player_by_class_type(self, player: Player, dt: float, is_turn: bool, hf_factor: float) -> None:
         """Route this player's per-turn abilities by class_type to their
@@ -133,58 +130,3 @@ class PlayerTickMixin:
         ticker = self._PLAYER_CLASS_TICKERS.get(player.class_type)
         if ticker is not None:
             getattr(self, ticker)(player, dt, is_turn, hf_factor)
-
-    def _tick_warrior(self, player: Player, dt: float, is_turn: bool, hf_factor: float) -> None:
-        self._tick_warrior_broken_seal(player, is_turn, hf_factor)
-        self._tick_warrior_berserk_fury_combo(player, dt, is_turn)
-
-    def _tick_warrior_broken_seal(self, player: Player, is_turn: bool, hf_factor: float) -> None:
-        """Broken Seal: once triggered (see Player.take_damage), the shield
-        holds until no enemies are nearby for 5 turns; unused shield then
-        reduces the remaining cooldown by up to 50%. The cooldown itself
-        ticks down toward 0 regardless of Hold Fast (only the no-enemy
-        counter is slowed). Combo keeps the shield from decaying (treated
-        as enemies nearby)."""
-        if not player.seal_affixed:
-            return
-        seal_shield = player.get_shield("broken_seal")
-        if seal_shield is not None:
-            floor = self._get_or_create_floor(player.floor_id)
-            nearby = any(
-                m.is_alive and m.faction != player.faction
-                and chebyshev_distance(m.pos.x, m.pos.y, player.pos.x, player.pos.y) <= player.get_view_distance()
-                for m in floor.mobs.values()
-            )
-            if nearby or player.combo_count > 0:
-                player.seal_no_enemy_ticks = 0
-            else:
-                player.seal_no_enemy_ticks += hf_factor
-                if player.seal_no_enemy_ticks >= 5:
-                    initial = max(1, player.seal_initial_shield)
-                    unused_frac = seal_shield.amount / initial
-                    player.seal_cooldown = max(0, player.seal_cooldown - round(150 * unused_frac * 0.5))
-                    player.shields = [s for s in player.shields if s.name != "broken_seal"]
-                    player.seal_no_enemy_ticks = 0
-        if is_turn and player.seal_cooldown > 0:
-            player.seal_cooldown -= 1
-
-    def _tick_warrior_berserk_fury_combo(self, player: Player, dt: float, is_turn: bool) -> None:
-        """Warrior-subclass per-turn mechanics: Berserk power drain, Gladiator
-        combo timer decay, and berserker Fury turn countdown."""
-        if player.berserk_active:
-            self.update_berserk(player)
-
-        # Combo decay lives in TalentsMixin.update_combo; reuse it rather than
-        # duplicating the timer logic here. Its GLADIATOR subclass guard never
-        # trips for a combo-carrying warrior (combo is only granted by
-        # Gladiator-gated moves), so the behavior matches the old inline block.
-        self.update_combo(player, dt)
-
-        if is_turn and player.berserk_cooldown > 0:
-            player.berserk_cooldown -= 1
-
-        if is_turn and player.has_fury:
-            player.fury_turns_remaining -= 1
-            if player.fury_turns_remaining <= 0:
-                player.has_fury = False
-                player.fury_turns_remaining = 0

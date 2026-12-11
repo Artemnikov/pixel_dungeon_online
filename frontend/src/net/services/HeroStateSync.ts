@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { Player, Mob, Difficulty, AmuletState } from '../../types/contract';
-import type { MyStats } from '../types';
+import type { MyStats, ClericSpellState } from '../types';
 import type { Effect } from '../../types/generated/entities';
 import { calculateMaxCharges } from '../../data/weaponSkills';
 
@@ -78,21 +78,24 @@ export class HeroStateSync {
       subclass: sp.subclass_info?.subclass || null,
       armorAbility: sp.armor_ability || null,
       armorCharge: sp.armor_charge || 0,
+      armorAbilityCost: (sp as { armor_ability_cost?: number | null }).armor_ability_cost ?? null,
       berserkPower: sp.berserk_power || 0,
       invisible: sp.invisible || 0,
-      prepSeconds: sp.prep_seconds || 0,
+      prepTurns: sp.prep_turns || 0,
+      momentumStacks: sp.momentum_stacks || 0,
+      snipersMarkAction: sp.snipers_mark_action || null,
       comboCount: sp.combo_count || 0,
       weaponCharge: sp.weapon_charge || 0,
       maxWeaponCharges: (sp as { max_weapon_charges?: number }).max_weapon_charges ?? calculateMaxCharges(sp.level || 1, sp.subclass_info?.subclass),
       finisherReady: sp.finisher_ready || false,
-      spellCooldowns: sp.spell_cooldowns || {},
+      clericSpells: (sp as { cleric_spells?: ClericSpellState[] }).cleric_spells || [],
       clericQuickSpell: sp.cleric_quick_spell || null,
-      ascendedFormActive: sp.ascended_form_active || false,
-      poweredAllyId: sp.powered_ally_id || null,
       pos: sp.pos ? { x: sp.pos.x, y: sp.pos.y } : null,
       talentLevels: sp.subclass_info?.talent_info?.talents || {},
       talentPoints: sp.subclass_info?.talent_points || {},
       bonusTalentPoints: sp.subclass_info?.bonus_talent_points || {},
+      metamorphedTalents: sp.subclass_info?.metamorphed_talents || {},
+      talentTree: (sp as { talent_tree?: string[][] }).talent_tree || [],
       keys: sp.keys || [],
       guidePages: sp.guide_pages || [],
       respawnsUsed: sp.respawns_used ?? 0,

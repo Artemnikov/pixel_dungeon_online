@@ -59,3 +59,10 @@ export function spawnConfusionGas(particlesRef, cx, cy) {
     count: 3 + Math.floor(Math.random() * 3),
   });
 }
+
+export function spawnStormCloud(particlesRef, cx, cy) {
+  spawnGasParticle(particlesRef, cx, cy, '#8FB8D8', {
+    colorEnd: '#4A6E8C',
+    count: 3 + Math.floor(Math.random() * 3),
+  });
+}

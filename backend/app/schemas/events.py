@@ -413,21 +413,47 @@ class AffixSealData(_EventData):
     armor: str
 
 
+class SealAffixChoiceAvailableData(_EventData):
+    player: str
+    seal_id: str
+    candidates: List[str]
+
+
+class SealPromptData(_EventData):
+    player: str
+    prompt: str
+    armor_glyph: str
+    seal_glyph: str
+
+
 class MetamorphOpenData(_EventData):
     player: str
+    by_id: bool
+    choices: List[List[str]]
+    """The class talents that can be metamorphosed, per unlocked tier."""
 
 
 class MetamorphOptionsData(_EventData):
     player: str
     old_talent: str
-    options: List[dict]
-    """[{id, name, tier, subclass, max_pts, description}] eligible replacements."""
+    tier: int
+    options: List[str]
+    """The replacement talents to pick from."""
 
 
 class TalentMetamorphData(_EventData):
     player: str
     old_talent: str
     new_talent: str
+    tier: int
+
+
+class DivineInspirationData(_EventData):
+    player: str
+    item: str
+    by_id: bool
+    enabled: List[int]
+    """The talent tiers that can still be boosted."""
 
 
 class BossSlainData(_EventData):
@@ -620,6 +646,21 @@ class ScrollSelectTargetData(_EventData):
     candidates: List[str]
 
 
+class DartOptionsData(_EventData):
+    player: str
+    mode: str
+    dart_id: str
+    result_name: str
+    dart_quantity: int
+    seed_id: Optional[str] = None
+    result_locale_key: Optional[str] = None
+    result_desc: Optional[str] = None
+    max_to_tip: Optional[int] = None
+    max_seeds: Optional[int] = None
+    single_darts: Optional[int] = None
+    can_tip_all: Optional[bool] = None
+
+
 class ShockingProcData(_EventData):
     source: str
     defender: str
@@ -730,6 +771,11 @@ class SacrificeRewardData(_EventData):
 
 
 class LeafBurstData(_EventData):
+    x: int
+    y: int
+
+
+class GeyserSplashData(_EventData):
     x: int
     y: int
 
@@ -940,9 +986,12 @@ EVENT_MODELS = {
     "BERSERK_ACTIVATED": BerserkActivatedData,
     "RAGE_CHANGED": RageChangedData,
     "AFFIX_SEAL": AffixSealData,
+    "SEAL_AFFIX_CHOICE_AVAILABLE": SealAffixChoiceAvailableData,
+    "SEAL_PROMPT": SealPromptData,
     "METAMORPH_OPEN": MetamorphOpenData,
     "METAMORPH_OPTIONS": MetamorphOptionsData,
     "TALENT_METAMORPHED": TalentMetamorphData,
+    "DIVINE_INSPIRATION": DivineInspirationData,
     "BOSS_SLAIN": BossSlainData,
     "TENGU_BADGE_QUALIFIED": TenguBadgeQualifiedData,
     "GOO_BADGE_QUALIFIED": GooBadgeQualifiedData,
@@ -987,6 +1036,7 @@ EVENT_MODELS = {
     "GHOST_DIRECT": GhostDirectData,
     "GHOST_GEAR_OPEN": GhostGearOpenData,
     "SCROLL_SELECT_TARGET": ScrollSelectTargetData,
+    "DART_OPTIONS": DartOptionsData,
     "TELEPORT": TeleportData,
     "MIRROR_IMAGE": MirrorImageData,
     "SHOCKING_PROC": ShockingProcData,
@@ -1010,6 +1060,7 @@ EVENT_MODELS = {
     "SACRIFICE_FEED": SacrificeFeedData,
     "SACRIFICE_REWARD": SacrificeRewardData,
     "LEAF_BURST": LeafBurstData,
+    "GEYSER_SPLASH": GeyserSplashData,
     "SPELL_SPRITE": SpellSpriteData,
     "EYE_CHARGE": EyeChargeData,
     "EYE_DEATH_RAY": EyeDeathRayData,

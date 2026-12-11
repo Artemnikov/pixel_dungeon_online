@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-11
+
+### Added
+- **SPD Talents, Subclasses & Armor Abilities**: All six heroes (Warrior, Mage, Rogue, Huntress, Duelist and Cleric) now use SPD's own tier 1–4 talent trees, subclasses and armor abilities. The invented talents are gone, including the tier-3 talents that picked an armor ability: the King's Crown is now the only way to get one.
+- **Subclass Mechanics (SPD ports)**: Berserk, Combo, Preparation, Momentum, the Cloak of Shadows, the Duelist's weapon charges, Monk energy and the Cleric's Holy Tome work as in SPD. New controls: the Freerunner's Momentum button, the Sniper's Mark button, the Assassin's prepared-strike button, the Cleric's spell cast bar, and a Primary / Secondary slot choice when a Champion equips a weapon.
+- **New Armor Abilities**: Elemental Blast, Wild Magic and Warp Beacon (Mage), Spectral Blades and Spirit Hawk (Huntress), and Trinity and Power of Many (Cleric). All 18 SPD armor abilities are now in the game.
+- **Metamorphosis & Divine Inspiration**: The Scroll of Metamorphosis swaps a talent for one from another class; talents that SPD changes for other classes use that changed version. The Potion of Divine Inspiration gives +2 talent points in a tier of your choice, once per tier.
+- **Darts & Tipped Darts (SPD port)**: Darts and the 12 tipped darts, with Tip (use a seed on one dart or the whole stack) and Clean actions. Beneficial darts work on allies and other players. Shops sell a stack of tipped darts instead of two runestones.
+- **Per-Hero Time in Turn-Based Rooms**: Every action costs the hero its own SPD time (attack delay, eating, abilities), so each hero acts at their own pace and the turn indicator shows how many turns you are busy. Abilities that are refused cost no time.
+
+### Changed
+- **SPD Time Rates**: Armor charge rises 0.2 per turn, starts at 50 after using the King's Crown and scales with the Ring of Energy. Heals and recharges tick once per SPD turn in both room modes (1 SPD turn = 1 second in real-time rooms). The Timekeeper's Hourglass freezes only mobs.
+- **Wands**: Zaps always hit, ignore armor and are not attacks (no surprise hits, crits or weapon procs); Battlemage staff zaps use the wand's damage and procs hit every target. Wands identify through use, and the Scroll of Identify identifies them fully. Wand of Blast Wave, Frost, Transfusion and Wondrous Resin follow SPD. Zap is hidden for a wand known to be empty, zapping without enough charges fizzles, and Degrade lowers wand level.
+- **Weapons & Thrown Weapons**: Thrown weapons wear out and break, identify after hits and can't be equipped; they have ×0.5 accuracy against adjacent targets and ×1.5 at range. Melee weapons have SPD accuracy factors, and Wayward divides accuracy by 5. Bows and thrown weapons roll their own damage and proc their own enchantment, and augments scale damage and attack speed. The Rogue's knives are SPD Throwing Knives. Every enchantment and curse procs as in SPD. Bare hands deal 1 to STR−8 damage. Degrade affects every item and no longer cuts damage by 15%.
+- **Rings**: The Ring of Might raises max HP once (the shown max HP is now the total), the Ring of Force adds its armed bonus, and the Ring of Wealth uses SPD's drop generator, its 1.2^level drop chance and bonus chest drops.
+- **Combat & Mobs**: Armor now applies after defense effects, shields are spent in SPD order and Vulnerable works. Warlock and Shaman bolts ignore armor, DM-200s and Newborn Elementals no longer deal direct damage, and the Skeleton's death burst goes through armor. Flying follows SPD (Fire Elementals fly; Succubi and Yog-Dzewa don't), and flying characters skip traps, plants and chasms. Knockback follows SPD's trajectories (Heroic Leap, Shockwave and Clobber keep their current geometry), and allies path like SPD mobs.
+- **Multiplayer Rules**: Where SPD has a single hero, effects go to the hero who owns, killed or marked the target. Loot bonuses (Ring of Wealth, Bounty Hunter) come from the hero credited with the kill: an ally's owner, a bomb's thrower or whoever applied the damage over time. Ally kills drop loot, and kills by gases, fire and damage over time give XP to the credited hero. Talent drops in level generation are tracked per hero. Beneficial abilities can target other players, and damaging ones hit only enemies.
+- **Warrior & Duelist**: The Broken Seal works per armor and activates as in SPD. Only the Champion can swap weapons, and the swap is free. Picking up items counts as resting for Patient Strike and Hold Fast.
+- **Cleric in Multiplayer**: Power of Many can empower other players, Holy Lance passes through allies, and Smite can't target allies. Wall of Light doesn't block sight, and each caster keeps one set of walls and one Hallowed Ground.
+- **Movement**: A levitating hero crosses chasms and falls if levitation ends over one. Flash and Warp Beacon need a cell you have visited or mapped.
+- **Items, Traps & Wells**: The Cracked Spyglass, Shard of Oblivion, Chalice of Blood, Geyser trap, Aqua Brew, Potion of Storm Clouds, cursed-wand geyser and Well of Awareness follow SPD. Rock Armor reduces only attacks, and Earthroot blocks the full amount. The Mage starts in Cloth Armor.
+
+### Fixed
+- **Wands**: Cursed wands, the Wand of Corrosion and the Wand of Disintegration no longer crash the game, and the artifact recharge buff now works.
+- **Item Comparison**: The item-comparison text is fixed.
+
+### Internal
+- Talents are `TalentType` hook classes with a per-hero `TalentList`; game code calls only `talents.fold/fire`, and `test_talent_dispatch_ratchet.py` blocks new talent-point reads outside the owning module. The legacy `TALENT_DEFS` / `TALENT_CLASS_REQ` layer is removed, and subclass mechanics are `BuffType`s.
+- Turn-based rooms charge each hero's time with `spend_hero` / `refund_hero_turn` / `_advance_world`; the payload carries `my_time`, `busy_turns` and `due`.
+- The Potion of Divine Inspiration is in the admin catalog.
+
 ## [1.4.0] - 2026-12-03
 
 ### Added

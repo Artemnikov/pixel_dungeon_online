@@ -9,6 +9,7 @@ dew drops and small positioning utilities.
 import random
 import time
 import uuid
+from typing import Optional
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Faction, Position
@@ -16,8 +17,9 @@ from app.engine.entities.items.union import Chest
 from app.engine.entities.items.consumables import Dewdrop, Waterskin
 from app.engine.entities.mobs import CrystalMimic, EbonyMimic, GoldenMimic, Mimic, Wraith
 from app.engine.entities.player import Player
-from app.engine.entities.scroll_actions import _apply_identify, _apply_remove_curse
+from app.engine.entities.scroll_actions import _apply_remove_curse
 from app.engine.game.constants import KEY_TIME_TO_UNLOCK, MAX_FLOOR_ID
+from app.engine.game.dew import consume_dew
 
 
 class ChestMixin:
@@ -86,9 +88,11 @@ class ChestMixin:
             floor.mobs[wid] = wraith
             self.add_event("SPAWN_MOB", {"mob": wraith.model_dump()}, floor_id=floor_id)
 
-    def _drop_chest_contents(self, floor, chest: Chest, x: int, y: int) -> None:
-        for contained in chest.contents:
-            item = contained.model_copy(deep=True)
+    def _drop_chest_contents(self, floor, chest: Chest, x: int, y: int, opener: Optional[Player] = None) -> None:
+        """`Heap.open`: the contents drop, led by the opener's Ring of Wealth bonus drops."""
+        from app.engine.systems.wealth_drops import try_for_bonus_drop
+        bonus = try_for_bonus_drop(opener, 1, self.run_state) if opener is not None else []
+        for item in [*bonus, *(c.model_copy(deep=True) for c in chest.contents)]:
             item.id = str(uuid.uuid4())
             item.pos = Position(x=x, y=y)
             item.dropped_at = time.time()
@@ -130,27 +134,10 @@ class ChestMixin:
             self.add_event("COLLECT_DEW", {"player": player.id, "item": waterskin.id}, floor_id=floor_id)
             return True
 
-        max_hp = player.get_total_max_hp()
-        effect = round(max_hp * 0.05 * dew.quantity)
-        heal = min(max_hp - player.hp, effect)
-
-        shield = 0
-        shielding_dew = player.talent_info.level("shielding_dew")
-        if shielding_dew > 0:
-            max_shield = round(max_hp * 0.2 * shielding_dew)
-            cur_shield = player.get_shield("dew").amount if player.get_shield("dew") else 0
-            shield = min(effect - heal, max_shield - cur_shield)
-
         tile = floor.grid[player.pos.y][player.pos.x]
         force = tile in (TileType.STAIRS_UP, TileType.STAIRS_DOWN)
-        if heal <= 0 and shield <= 0 and not force:
+        if not consume_dew(self, player, dew.quantity, force):
             return False  # already full: leave the drop on the ground
-
-        if heal > 0:
-            player.hp += heal
-            self.add_event("HEAL", {"target": player.id, "amount": heal, "x": player.pos.x, "y": player.pos.y}, floor_id=floor_id)
-        if shield > 0:
-            player.add_shield("dew", shield, priority=0)
         del floor.items[item_id]
         self.add_event("PLAY_SOUND", {"sound": "DEWDROP"}, floor_id=floor_id, source_player_id=player.id)
         return True
@@ -215,10 +202,17 @@ class ChestMixin:
             self.add_event("PLAY_SOUND", {"sound": "BONES", "x": x, "y": y}, floor_id=floor_id)
         else:
             self.add_event("PLAY_SOUND", {"sound": "UNLOCK"}, floor_id=floor_id)
-        self._drop_chest_contents(floor, chest, x, y)
+        self._drop_chest_contents(floor, chest, x, y, player)
         self.add_event("OPEN_CHEST", {"player": player.id, "x": x, "y": y, "chest_type": chest.chest_type}, floor_id=floor_id)
         self._queue_chest_respawn(floor, chest)
         return True
+
+    def _spend_well(self, floor, floor_id: int, well: dict, x: int, y: int) -> None:
+        """`WellWater.affectCell`: the used-up well becomes plain floor."""
+        well["used"] = True
+        floor.grid[y][x] = TileType.FLOOR
+        self.add_event("MAP_PATCH", {"tiles": [{"x": x, "y": y, "tile": TileType.FLOOR}]}, floor_id=floor_id)
+        floor.rebuild_flags()
 
     def _drink_from_well(self, player: Player, floor, floor_id: int, x: int, y: int) -> None:
         """Port of WellWater.affectCell/affectHero for the two MagicWellRoom
@@ -230,10 +224,7 @@ class ChestMixin:
         well = next((w for w in wells if w.get("pos") == (x, y) and not w.get("used")), None)
         if well is None:
             return
-        well["used"] = True
-
-        floor.grid[y][x] = TileType.FLOOR
-        self.add_event("MAP_PATCH", {"tiles": [{"x": x, "y": y, "tile": TileType.FLOOR}]}, floor_id=floor_id)
+        self._spend_well(floor, floor_id, well, x, y)
 
         if well["water_type"] == "health":
             player.hp = player.get_total_max_hp()
@@ -244,19 +235,5 @@ class ChestMixin:
             self.emit_drink(player, "well_of_health")
             self.add_event("HEAL", {"target": player.id, "amount": player.get_total_max_hp()}, floor_id=floor_id)
         else:
-            for item in player.belongings.all_items():
-                if not item.is_identified():
-                    _apply_identify(self, player, item)
-            for (tx, ty), actual_tile in list(floor.hidden_doors.items()):
-                floor.hidden_doors.pop((tx, ty))
-                floor.grid[ty][tx] = actual_tile
-                self.add_event("MAP_PATCH", {"tiles": [{"x": tx, "y": ty, "tile": actual_tile}]}, floor_id=floor_id)
-            for (tx, ty), trap in floor.traps.items():
-                if trap.hidden:
-                    trap.hidden = False
-                    if floor.grid[ty][tx] == TileType.SECRET_TRAP:
-                        floor.grid[ty][tx] = TileType.TRAP
-                        self.add_event("MAP_PATCH", {"tiles": [{"x": tx, "y": ty, "tile": TileType.TRAP}]}, floor_id=floor_id)
-            self.emit_drink(player, "well_of_awareness")
-
-        floor.rebuild_flags()
+            from app.engine.game.well_of_awareness import affect_hero
+            affect_hero(self, player, floor, floor_id)

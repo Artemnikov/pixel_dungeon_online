@@ -1,7 +1,7 @@
 import { getTileDescriptor } from '../constants.js';
 import { bfsPath } from '../pathfinding/bfs';
 
-export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid, playerFaction }) {
+export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid, playerFaction, talentLevels, flying }) {
   if (!playerTile) {
     return { type: 'PATH_STEPS', steps: [] };
   }
@@ -27,6 +27,19 @@ export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid
     const tileBlocker = getTileDescriptor(tile).onInteract(tile);
     if (tileBlocker?.action === 'open-alchemy') {
       return { type: 'OPEN_ALCHEMY' };
+    }
+  }
+
+  const allyWarpRange = 2 * (talentLevels?.ally_warp || 0);
+  const perfectCopyRange = talentLevels?.perfect_copy || 0;
+  if (chebyshev > 1 && chebyshev <= Math.max(allyWarpRange, perfectCopyRange) && mobs) {
+    const ally = Object.values(mobs).find(
+      m => m.is_alive !== false && m.type !== 'npc' && m.faction === playerFaction
+        && Math.round(m.pos.x) === tileX && Math.round(m.pos.y) === tileY
+    );
+    const reach = ally && ally.type === 'shadow_clone' ? Math.max(allyWarpRange, perfectCopyRange) : allyWarpRange;
+    if (ally && chebyshev <= reach) {
+      return { type: 'ALLY_INTERACT', ally_id: ally.id };
     }
   }
 
@@ -66,7 +79,7 @@ export function resolveTapAction({ tileX, tileY, playerTile, mobs, players, grid
       }
     }
 
-    const steps = bfsPath(grid, width, height, px, py, tileX, tileY, { hostileMobs });
+    const steps = bfsPath(grid, width, height, px, py, tileX, tileY, { hostileMobs, flying });
     return { type: 'PATH_STEPS', steps };
   }
 

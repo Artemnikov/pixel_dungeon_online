@@ -22,9 +22,9 @@ Two things are deliberately absent compared with the real-time tick:
 
 import math
 
+from app.engine.game.buff_types.warrior import hold_fast_factor
 from app.engine.game.tick_steps import (
     finalize_dead_players,
-    roll_hold_fast,
     run_armor_charge_upkeep,
     run_blob_round_upkeep,
     run_buff_upkeep,
@@ -109,9 +109,9 @@ def _tick_player_turn(game, player, dt: float) -> None:
     run_class_tick_upkeep(game, player, dt, moved)
     run_stationary_upkeep(player, moved, ticks=game.sim_ticks)
 
-    hf_factor, hf_tick = roll_hold_fast(player)
+    hf_factor = hold_fast_factor(player)
 
-    run_shield_decay_upkeep(player, hf_tick)
+    run_shield_decay_upkeep(player, is_turn)
     run_player_turn_upkeep(game, player, is_turn)
 
     game._tick_player_by_class_type(player, dt, is_turn, hf_factor)

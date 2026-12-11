@@ -52,7 +52,6 @@ def _drop_berry(floor: FloorState, pos: Tuple[int, int]):
         id=str(uuid.uuid4()),
         name="Berry",
         pos=Position(x=pos[0], y=pos[1]),
-        quantity=random.randint(1, 2),
     )
     floor.items[berry.id] = berry
     return berry.id
@@ -129,28 +128,19 @@ def roll_grass_loot(floor: FloorState, trampler: Entity) -> list:
     if random.random() < dew_chance:
         _drop_dewdrop(floor, (trampler.pos.x, trampler.pos.y))
 
-    # Berries: Nature's Bounty talent check
-    if isinstance(trampler, Player):
-        talent_level = 0
-        talent_info = getattr(trampler, "talent_info", None)
-        if talent_info:
-            talent_level = talent_info.talents.get("natures_bounty", 0)
-        if talent_level > 0:
-            berry_floor = getattr(floor, "floor_id", 1)
-            berry_rate = max(0.0, 1.0 - (berry_floor - 2) * 0.02 * talent_level)
-            if berry_rate > 0 and random.random() < berry_rate * 0.01 * loot_mult:
-                _drop_berry(floor, (trampler.pos.x, trampler.pos.y))
-
     return drops
 
 
-def press_cell(floor: FloorState, pos: Tuple[int, int], trampler: Optional[Entity] = None, players: Optional[Iterable[Entity]] = None) -> dict:
+def press_cell(floor: FloorState, pos: Tuple[int, int], trampler: Optional[Entity] = None, players: Optional[Iterable[Entity]] = None, game=None) -> dict:
     result = {
         "tile_changed": False,
         "grass_trampled": False,
         "drops": [],
         "triggered_plant": None,
     }
+
+    if getattr(trampler, "flying", False):
+        return result
 
     tile = floor.grid[pos[1]][pos[0]]
 
@@ -181,7 +171,8 @@ def press_cell(floor: FloorState, pos: Tuple[int, int], trampler: Optional[Entit
         if tile == TileType.HIGH_GRASS and trampler is not None:
             result["drops"] = roll_grass_loot(floor, trampler)
             _trigger_camouflage(trampler)
-            _trigger_rejuvenating_steps(floor, pos, trampler)
+            if isinstance(trampler, Player):
+                trampler.talents.fire("on_high_grass_trampled", floor, pos)
 
     # --- Trigger plant at this cell -----------------------------------------
     # Plant values are runtime dicts ({"pos","plant_type","triggered"}); guard
@@ -192,7 +183,7 @@ def press_cell(floor: FloorState, pos: Tuple[int, int], trampler: Optional[Entit
         result["triggered_plant"] = plant
         plant_type = plant.get("plant_type", "sungrass")
         if trampler is not None:
-            _trigger_plant_effect(floor, pos, plant, trampler, players=players)
+            _trigger_plant_effect(floor, pos, plant, trampler, players=players, game=game)
         else:
             if plant_type in ("firebloom", "icecap", "sorrowmoss", "blindweed", "stormvine", "rotberry", "blandfruit_bush", "seedpod", "dewcatcher"):
                 dummy = type("_PlantDummy", (Entity,), {
@@ -200,7 +191,7 @@ def press_cell(floor: FloorState, pos: Tuple[int, int], trampler: Optional[Entit
                     "take_damage": lambda self, d: 0, "has_buff": lambda self, b: False,
                     "add_buff": lambda self, *a, **kw: None, "get_total_max_hp": lambda self: 1, "hp": 1,
                 })()
-                _trigger_plant_effect(floor, pos, plant, dummy, players=players)
+                _trigger_plant_effect(floor, pos, plant, dummy, players=players, game=game)
 
         # Uproot/wither plant
         if pos in floor.plants:
@@ -238,25 +229,6 @@ def _trigger_camouflage(trampler: Entity):
         level = armor.enchantment.level
         duration = 3.0 + level * 0.5
         trampler.add_buff("invisibility", duration=duration)
-
-
-def _trigger_rejuvenating_steps(floor: FloorState, pos: Tuple[int, int], trampler: Entity):
-    if not isinstance(trampler, Player):
-        return
-    talent_info = getattr(trampler, "talent_info", None)
-    talent_level = talent_info.talents.get("rejuvenating_steps", 0) if talent_info else 0
-    if talent_level <= 0:
-        return
-
-    cooldown = max(5, 15 - talent_level * 5)
-    if trampler.has_buff("rejuvenating_steps_cooldown"):
-        return
-
-    tile = floor.grid[pos[1]][pos[0]]
-    if tile == TileType.FLOOR_GRASS or tile == 14:  # EMBERS (when added)
-        floor.grid[pos[1]][pos[0]] = TileType.HIGH_GRASS
-        floor.rebuild_flags()
-        trampler.add_buff("rejuvenating_steps_cooldown", duration=cooldown)
 
 
 class PlantEffect:
@@ -297,8 +269,7 @@ class FirebloomPlantEffect(PlantEffect):
     def activate(self, floor: FloorState, pos: Tuple[int, int], plant: dict, activator: Entity, **kwargs) -> None:
         if _is_warden(activator):
             activator.add_buff("fire_imbue", duration=50.0 * 0.3)
-        else:
-            _explode_fire(floor, pos)
+        _explode_fire(floor, pos)
 
 
 class IcecapPlantEffect(PlantEffect):
@@ -411,15 +382,19 @@ PLANT_REGISTRY: Dict[str, PlantEffect] = {
 }
 
 
-def _trigger_plant_effect(floor: FloorState, pos: Tuple[int, int], plant: dict, activator: Entity, **kwargs):
-    plant_type = plant.get("plant_type", "sungrass")
-    is_warden = _is_warden(activator)
+def _notify_plant_triggered(game, floor: FloorState, pos: Tuple[int, int]) -> None:
+    """SPD Plant.trigger: every hero that sees the plant gets its talents' reaction."""
+    for hero in game._players_on_floor(floor.floor_id):
+        if hero.is_alive and game._is_in_los(hero.pos, Position(x=pos[0], y=pos[1]), floor_id=floor.floor_id,
+                                              distance=game._view_distance(hero), viewer_id=hero.id):
+            hero.talents.fire("on_plant_triggered", floor, pos)
 
-    if is_warden:
-        talent_info = getattr(activator, "talent_info", None)
-        if talent_info and talent_info.talents.get("natures_aid", 0) > 0:
-            pts = talent_info.talents.get("natures_aid", 0)
-            apply_barkskin(activator, 2, 1 + 2 * pts)
+
+def _trigger_plant_effect(floor: FloorState, pos: Tuple[int, int], plant: dict, activator: Entity, game=None, **kwargs):
+    plant_type = plant.get("plant_type", "sungrass")
+
+    if game is not None:
+        _notify_plant_triggered(game, floor, pos)
 
     if not isinstance(activator, Player) and plant_type not in ("blandfruit_bush", "seedpod", "dewcatcher"):
         activator.add_buff("hazard_assist_tracker", duration=10.0, level=1)

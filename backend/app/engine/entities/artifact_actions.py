@@ -12,7 +12,7 @@ import random
 from app.engine.dungeon.constants import TileType
 from app.engine.game.constants import TICKS_PER_TURN as _TICKS_PER_TURN
 from app.engine.game.terrain_primitives import _plant_seed_at
-from app.engine.entities.base import Action, Position, chebyshev_distance as _chebyshev
+from app.engine.entities.base import Action, Position, chebyshev_distance as _chebyshev, normal_int_range
 from app.engine.entities.items.artifacts import AlchemistsToolkit, ChaliceOfBlood, EtherealChains, HolyTome, HornOfPlenty, LloydsBeacon, MasterThievesArmband, SandalsOfNature, SkeletonKey, TalismanOfForesight, TimekeepersHourglass, UnstableSpellbook, gain_artifact_exp as _artifact_gain_exp
 
 
@@ -66,9 +66,7 @@ def _max_prick_dmg(level: int) -> int:
 
 
 def _roll_prick_damage(level: int) -> int:
-    # SPD Random.NormalIntRange — mean-biased (average of two uniforms).
-    lo, hi = _min_prick_dmg(level), _max_prick_dmg(level)
-    return round((random.randint(lo, hi) + random.randint(lo, hi)) / 2)
+    return normal_int_range(_min_prick_dmg(level), _max_prick_dmg(level))
 
 
 def action_prick(game, player, item, tx=None, ty=None) -> None:
@@ -78,7 +76,14 @@ def action_prick(game, player, item, tx=None, ty=None) -> None:
         return
     if player.has_buff("time_stasis"):   # SPD: unavailable while invulnerable
         return
+    from app.engine.game.rock_armor import absorb_rock_armor
+    from app.engine.systems.combat import _apply_earthroot_armor
     damage = _roll_prick_damage(item.level)
+    damage = _apply_earthroot_armor(player, damage, game.scaling_depth(player.floor_id))
+    if player.has_buff("magic_immune") and player.has_buff("holy_ward"):
+        from app.engine.game.cleric_subclass import get_cleric_subclass_strategy
+        damage -= get_cleric_subclass_strategy(player).holy_ward_block
+    damage = absorb_rock_armor(player, damage)
     damage -= player.dr_roll()  # drRoll
     if damage < 1:
         damage = 1
@@ -100,6 +105,11 @@ def action_prick(game, player, item, tx=None, ty=None) -> None:
 # ---------------------------------------------------------------------------
 # EtherealChains
 # ---------------------------------------------------------------------------
+
+def _artifact_proc(game, player, target) -> None:
+    from app.engine.game.artifact_proc import artifact_proc
+    artifact_proc(game, player, target)
+
 
 def action_cast_chains(game, player, item, tx=None, ty=None) -> None:
     if not isinstance(item, EtherealChains) or item.cursed:
@@ -144,6 +154,7 @@ def action_cast_chains(game, player, item, tx=None, ty=None) -> None:
             "from_x": from_x, "from_y": from_y, "to_x": dest[0], "to_y": dest[1],
         }, floor_id=player.floor_id)
         game.add_event("PLAY_SOUND", {"sound": "CHAINS"}, floor_id=player.floor_id)
+        _artifact_proc(game, player, enemy)
         return
 
     # chainLocation: pull the hero to the collision cell if it's a grabbable
@@ -361,6 +372,7 @@ def action_steal(game, player, item, tx=None, ty=None) -> None:
             "player": player.id, "target": target_mob.id,
             "gold": 0, "success": False,
         }, floor_id=player.floor_id, source_player_id=player.id)
+    _artifact_proc(game, player, target_mob)
 
 
 # ---------------------------------------------------------------------------
@@ -404,6 +416,9 @@ def action_plant_seed_from_sandals(game, player, item, tx=None, ty=None) -> None
     seed_kind = item.stored_seeds.pop(0)
     floor.grid[ty][tx] = TileType.FLOOR_GRASS
     _plant_seed_at(floor, (tx, ty), seed_kind.replace("_seed", ""))
+    for mob in floor.mobs.values():
+        if mob.is_alive and (mob.pos.x, mob.pos.y) == (tx, ty):
+            _artifact_proc(game, player, mob)
     _artifact_gain_exp(item, 10)
     game.add_event("PLAY_SOUND", {"sound": "PLANT", "x": tx, "y": ty}, floor_id=player.floor_id)
     game.add_event("MAP_PATCH", {"tiles": [{"x": tx, "y": ty, "tile": TileType.FLOOR_GRASS}]},
@@ -481,6 +496,9 @@ def action_scry(game, player, item, tx=None, ty=None) -> None:
                 patches.append({"x": hx, "y": hy, "tile": TileType.TRAP})
     item.charge -= 20
     _artifact_gain_exp(item, 20)
+    for mob in tuple(floor.mobs.values()):
+        if mob.is_alive and abs(mob.pos.x - px) <= radius and abs(mob.pos.y - py) <= radius:
+            _artifact_proc(game, player, mob)
     if patches:
         floor.rebuild_flags()
         game.add_event("MAP_PATCH", {"tiles": patches}, floor_id=player.floor_id)
@@ -495,8 +513,7 @@ def action_scry(game, player, item, tx=None, ty=None) -> None:
 # ---------------------------------------------------------------------------
 
 # SPD Hourglass spends charge at ~1 per 2 turns of freeze and 5 turns of stasis.
-# A "turn" is 20 ticks (_TICKS_PER_TURN); freeze burns per-mob freeze_ticks.
-_FREEZE_TICKS_PER_CHARGE = 2 * _TICKS_PER_TURN   # 2 turns of freeze per charge
+_FREEZE_TURNS_PER_CHARGE = 2.0
 _STASIS_SECONDS_PER_CHARGE = 5.0                 # 5 turns of stasis per charge
 
 
@@ -508,17 +525,21 @@ def action_freeze(game, player, item, tx=None, ty=None) -> None:
         return
     used = min(item.charge, 2)
     item.charge -= used
-    freeze_ticks = used * _FREEZE_TICKS_PER_CHARGE
+    freeze_turns = used * _FREEZE_TURNS_PER_CHARGE
     # TimekeepersHourglass.timeFreeze: the hero's indicator for the freeze
     # (one charge per 2 turns of frozen time).
-    from app.engine.game.constants import GAME_TURN_TICKS
-    player.add_buff("time_freeze", duration=freeze_ticks / GAME_TURN_TICKS, level=used, stack_mode="extend")
+    player.add_buff("time_freeze", duration=freeze_turns, level=used, stack_mode="extend")
     floor = game._get_or_create_floor(player.floor_id)
+    from app.engine.game.boss_targets import player_fov
+    visible = player_fov(game, player)
+    for mob in tuple(floor.mobs.values()):
+        if mob.is_alive and (mob.pos.x, mob.pos.y) in visible:
+            _artifact_proc(game, player, mob)
     for mob in floor.mobs.values():
         if mob.is_alive and getattr(mob, "faction", "") != "player":
-            mob.freeze_ticks = freeze_ticks
+            mob.add_buff("time_frozen", duration=freeze_turns)
     game.add_event("TIME_FREEZE", {
-        "player": player.id, "ticks": freeze_ticks,
+        "player": player.id, "ticks": int(freeze_turns * _TICKS_PER_TURN),
     }, floor_id=player.floor_id, source_player_id=player.id)
     game.add_event("PLAY_SOUND", {"sound": "SHATTER"}, floor_id=player.floor_id)
 
@@ -610,8 +631,32 @@ def _construct_scroll(kind: str):
     return None
 
 
+_AREA_BOOK_SCROLLS = frozenset({
+    "scroll_of_lullaby", "scroll_of_sirens_song", "scroll_of_remove_curse", "scroll_of_anti_magic",
+    "scroll_of_terror", "scroll_of_dread",
+})
+_RAGE_BOOK_SCROLLS = frozenset({"scroll_of_rage", "scroll_of_challenge"})
+
+
+def _check_for_artifact_proc(game, player, kind: str) -> None:
+    """`UnstableSpellbook.checkForArtifactProc`: an area scroll procs on the mobs in view, Rage on every mob."""
+    floor = game._get_or_create_floor(player.floor_id)
+    if kind in _AREA_BOOK_SCROLLS:
+        from app.engine.game.boss_targets import player_fov
+        visible = player_fov(game, player)
+        mobs = [m for m in floor.mobs.values() if (m.pos.x, m.pos.y) in visible]
+    elif kind in _RAGE_BOOK_SCROLLS:
+        mobs = list(floor.mobs.values())
+    else:
+        return
+    for mob in mobs:
+        if mob.is_alive:
+            _artifact_proc(game, player, mob)
+
+
 def _apply_book_scroll(game, player, kind: str) -> None:
     """Apply a scroll's read effect for a transient (book-conjured) scroll."""
+    _check_for_artifact_proc(game, player, kind)
     from app.engine.entities.scroll_actions import action_read as _read
     scroll = _construct_scroll(kind)
     if scroll is None:

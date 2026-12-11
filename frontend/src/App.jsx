@@ -7,6 +7,7 @@ import { RESUME, clearResumeBundle, RESUME_SESSION_KEY, RESUME_RUN_KEY } from '.
 import useGameHooks from './hooks/gameHooks';
 import useInputHooks from './hooks/inputHooks';
 import useRenderingHooks from './hooks/renderingHooks';
+import WndWarpBeacon from './ui/WndWarpBeacon';
 import Screens from './screens';
 
 import LoadingOverlay from './ui/LoadingOverlay';
@@ -91,13 +92,17 @@ function App() {
     subclass: null,
     armorAbility: null,
     armorCharge: 0,
+    armorAbilityCost: null,
     berserkPower: 0,
     invisible: 0,
-    prepSeconds: 0,
+    prepTurns: 0,
+    momentumStacks: 0,
+    snipersMarkAction: null,
     comboCount: 0,
     talentLevels: {},
     talentPoints: {},
     bonusTalentPoints: {},
+    metamorphedTalents: {},
     pos: null,
     keys: [],
     guidePages: [],
@@ -252,6 +257,7 @@ function App() {
     examineMode, inspectInfo, handleExamineOrReveal,
     sendUseAbility, sendPrepStrike, sendUseComboMove,
     sendDuelistFinisher, sendCastSpell, sendSetClericQuickSpell, toolbarItems,
+    beaconWindow, sendBeaconOption,
   } = rendering;
 
   // --- screen flow ---
@@ -443,6 +449,8 @@ function App() {
             onSlotContextMenu={(item, idx) => modals.openQuickslotPicker(idx)}
             onUseAbility={sendUseAbility}
             onTriggerBerserk={() => send({ type: 'TRIGGER_BERSERK' })}
+            onTriggerMomentum={() => send({ type: 'TRIGGER_MOMENTUM' })}
+            onTriggerSnipersMark={() => send({ type: 'TRIGGER_SNIPERS_MARK' })}
             onPrepStrike={sendPrepStrike}
             onUseComboMove={sendUseComboMove}
             onDuelistFinisher={sendDuelistFinisher}
@@ -451,6 +459,15 @@ function App() {
             onDefaultAction={(item) => executeItemAction(item.id, item.default_action)}
             onCloseInventory={() => modals.setShowInventory(false)}
             onLayout={setInventoryPos}
+          />
+        )}
+
+        {beaconWindow && (
+          <WndWarpBeacon
+            depth={beaconWindow.depth}
+            onTeleport={() => sendBeaconOption('teleport')}
+            onClear={() => sendBeaconOption('clear')}
+            onCancel={() => sendBeaconOption(null)}
           />
         )}
 

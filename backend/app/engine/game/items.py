@@ -8,6 +8,7 @@ identification of potion/scroll kinds.
 from typing import Optional
 
 from app.engine.entities import scroll_actions
+from app.engine.game import broken_seal
 from app.engine.entities.items import actions as item_actions
 from app.engine.entities.base import Position, consume_backpack_item
 from app.engine.entities.runestones import Runestone
@@ -18,6 +19,7 @@ from app.engine.entities.runestone_actions import (
     apply_stone_target,
 )
 from app.engine.entities.scroll_predicates import PREDICATE
+from app.engine.game.item_types_discovered import record_item_type_discoveries
 from app.engine.dungeon.spd_levelgen.run_state import GUIDE_PAGE_ORDER
 
 
@@ -37,9 +39,21 @@ class ItemsMixin:
         if handler is not None:
             charge_before = getattr(item, "charge", None) if getattr(item, "type", "") == "artifact" else None
             handler(self, player, item, target_x, target_y)
+            record_item_type_discoveries(player)
             if charge_before is not None and getattr(item, "charge", charge_before) < charge_before:
                 from app.engine.game.artifact_use import on_artifact_used
                 on_artifact_used(self, player)
+
+    def equip_item_in_slot(self, player_id: str, item_id: str, weapon_slot: Optional[str] = None):
+        """`KindOfWeapon.execute(AC_EQUIP)`: a Champion's choice of main or second weapon slot."""
+        player = self.players.get(player_id)
+        if player is None:
+            return
+        player._equip_weapon_slot = weapon_slot
+        try:
+            self.execute_item_action(player_id, item_id, "EQUIP")
+        finally:
+            player._equip_weapon_slot = None
 
     def set_quickslot(self, player_id: str, index: int, item_id: Optional[str]):
         player = self.players.get(player_id)
@@ -99,6 +113,7 @@ class ItemsMixin:
         if target is None or not predicate(target, self):
             return
         scroll_actions.apply_scroll_target(self, player, scroll, target)
+        record_item_type_discoveries(player)
         player._pending_scroll_kind = None
         player._pending_scroll_id = None
 
@@ -106,11 +121,19 @@ class ItemsMixin:
         player = self.players.get(player_id)
         if not player:
             return
-        stone = player.belongings.get_item(stone_id)
+        from app.engine.entities.runestone_actions import stone_for
+        stone = stone_for(player, stone_id)
         if stone is None:
             return
         if stone.kind == "magical_infusion":
             self.use_magical_infusion(player_id, item_id, infusion_id=stone_id)
+            return
+        if stone.kind == "shard_of_oblivion":
+            from app.engine.game.shard_of_oblivion import apply_identify_selection
+            target = player.belongings.get_item(item_id)
+            if target is not None:
+                apply_identify_selection(self, player, target)
+                record_item_type_discoveries(player)
             return
         if stone.kind == "arcane_stylus":
             target = player.belongings.get_item(item_id)
@@ -124,6 +147,7 @@ class ItemsMixin:
         if target is None:
             return
         apply_stone_target(self, player, stone, target)
+        record_item_type_discoveries(player)
 
     def stone_intuition_pick(self, player_id: str, stone_id: str, item_id: str):
         player = self.players.get(player_id)
@@ -137,6 +161,7 @@ class ItemsMixin:
         if not player:
             return
         apply_stone_intuition_guess(self, player, stone_id, item_id, guessed_kind)
+        record_item_type_discoveries(player)
 
     def stone_augment_choose(self, player_id: str, stone_id: str, item_id: str,
                               augment_type: str):
@@ -144,6 +169,16 @@ class ItemsMixin:
         if not player:
             return
         apply_stone_augment(self, player, stone_id, item_id, augment_type)
+
+    def choose_seal_armor(self, player_id: str, seal_id: str, armor_id: str):
+        player = self.players.get(player_id)
+        if player and player.is_alive:
+            broken_seal.choose_affix_target(self, player, seal_id, armor_id)
+
+    def answer_seal_prompt(self, player_id: str, index: int):
+        player = self.players.get(player_id)
+        if player and player.is_alive:
+            broken_seal.answer_prompt(self, player, index)
 
     def imbue_wand(self, player_id: str, staff_id: str, wand_id: str):
         """Handle imbue wand choice from IMBUE_WAND_CHOICE_AVAILABLE dialog."""
@@ -258,6 +293,7 @@ class ItemsMixin:
         self.identified_kinds.add(item.kind)
         if player is not None:
             player.discovered_kinds.add(item.kind)
+            player.item_types_discovered.add(item.kind)
         item.level_known = True
         item.cursed_known = True
 
@@ -268,7 +304,10 @@ class ItemsMixin:
         if not player:
             return
         floor = self._get_or_create_floor(player.floor_id)
+        had_heap = any(it.pos.x == player.pos.x and it.pos.y == player.pos.y for it in floor.items.values())
         self._auto_pickup_on_step(player, floor)
+        if had_heap:
+            player.talents.fire("on_rest", self)
 
     def _next_missing_guide_page(self, player) -> Optional[str]:
         """Return the first undiscovered guide page, or None if all found

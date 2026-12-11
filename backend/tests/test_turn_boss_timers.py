@@ -10,6 +10,11 @@ from app.engine.game.constants import TENGU_BOMB_STEP_TICKS
 from app.engine.turn.instance import TurnBasedGameInstance
 
 
+def _busy_for(g, hero, turns):
+    g._reconcile_actors()
+    g._player_actors[hero.id].scheduled_time = g.scheduler.now + turns
+
+
 def _room(depth):
     g = TurnBasedGameInstance("timers")
     g.players = {}
@@ -44,7 +49,7 @@ def test_dm300_rocks_land_on_the_targets_next_action():
     g, hero, floor = _room(15)
     dm = DM300(id="dm", pos=Position(x=8, y=8), faction=Faction.DUNGEON)
     floor.mobs[dm.id] = dm
-    hero._last_turn_cost = 1.0
+    _busy_for(g, hero, 1.0)
     _dm300_drop_rocks(g, dm, hero, floor, 15)
     assert dm.pending_rockfall is not None
     _tick_dm300_pending_rockfall(g, dm, floor, 15)

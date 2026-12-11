@@ -20,8 +20,10 @@ from app.engine.entities.base import Faction, Position
 from app.engine.entities.player import CharacterClass, Player, hurt_warning_sound
 from app.engine.game.floor_state import FloorState
 from app.engine.game.bleeding import apply_bleeding
-from app.engine.game.constants import KEY_TIME_TO_UNLOCK
+from app.engine.entities.talent_data.tree import base_class
+from app.engine.game.constants import BASE_SEARCH_DISTANCE, KEY_TIME_TO_UNLOCK, ROGUE_SEARCH_DISTANCE
 from app.engine.entities.buffs import remove_roots
+from app.engine.game.visited_cells import clear_visited
 
 _FIRE_CARDINALS = [(0, -1), (1, 0), (0, 1), (-1, 0)]
 _ELECTRIC_CARDINALS = [(0, -1), (1, 0), (0, 1), (-1, 0)]
@@ -230,10 +232,8 @@ def _trap_gripping(game, floor, player, floor_id, is_player, patches):
 
 
 def _trap_geyser(game, floor, player, floor_id, is_player, patches):
-    _spawn_trap_electricity(floor, player.pos.x, player.pos.y, 1, 5)
-    game.add_event("PLAY_SOUND", {"sound": "LIGHTNING",
-                                  "x": player.pos.x, "y": player.pos.y},
-                   floor_id=floor_id)
+    from app.engine.game.geyser import activate_geyser
+    activate_geyser(game, floor, floor_id, player.pos.x, player.pos.y, patches=patches)
     return 0, 0
 
 
@@ -252,6 +252,15 @@ def _trap_explosive(game, floor, player, floor_id, is_player, patches):
     game.add_event("SCREEN_SHAKE", {"intensity": 2, "duration_ms": 300},
                    floor_id=floor_id)
     return damage, dealt
+
+
+def mob_chasm_fall(game, mob, floor, floor_id) -> None:
+    """`Chasm.mobFall`: a mob over a pit falls to its death (the DEATH event
+    plays the client's death animation alongside the fall VFX)."""
+    mob.is_alive = False
+    game.add_event("MOB_CHASM_FALL", {"mob": mob.id, "x": mob.pos.x, "y": mob.pos.y}, floor_id=floor_id)
+    game.add_event("DEATH", {"target": mob.id}, floor_id=floor_id)
+    game.handle_mob_death(mob, floor, floor_id)
 
 
 def _trap_pitfall(game, floor, player, floor_id, is_player, patches):
@@ -296,18 +305,10 @@ def _trap_pitfall(game, floor, player, floor_id, is_player, patches):
         for mob in list(floor.mobs.values()):
             if mob.is_alive and mob.pos.x == cx and mob.pos.y == cy:
                 if not mob.flying and mob.faction != Faction.PLAYER:
-                    mob.is_alive = False
-                    game.add_event("MOB_CHASM_FALL",
-                        {"mob": mob.id, "x": cx, "y": cy},
-                        floor_id=floor_id)
-                    # DEATH event so the client's death animation
-                    # triggers alongside the fall VFX.
-                    game.add_event("DEATH", {"target": mob.id},
-                        floor_id=floor_id)
-                    game.handle_mob_death(mob, floor, floor_id)
+                    mob_chasm_fall(game, mob, floor, floor_id)
 
     # Hero falls last (SPD: "process hero falling last").
-    if is_player and not player.has_buff("levitation"):
+    if is_player and not player.flying:
         # Emit TRAP_TRIGGERED before the fall moves the player to
         # the next floor (after which floor_id is stale).
         if patches:
@@ -319,13 +320,8 @@ def _trap_pitfall(game, floor, player, floor_id, is_player, patches):
         game._perform_chasm_fall(player, floor_id, player.pos.x, player.pos.y)
         return None
     # Non-player entity falls to death in the pit.
-    elif not is_player and not player.has_buff("levitation"):
-        player.is_alive = False
-        game.add_event("MOB_CHASM_FALL",
-            {"mob": player.id, "x": player.pos.x, "y": player.pos.y},
-            floor_id=floor_id)
-        game.add_event("DEATH", {"target": player.id}, floor_id=floor_id)
-        game.handle_mob_death(player, floor, floor_id)
+    elif not is_player and not player.flying:
+        mob_chasm_fall(game, player, floor, floor_id)
     return 0, dealt
 
 
@@ -487,9 +483,11 @@ def _trap_gateway(game, floor, player, floor_id, is_player, patches):
 
 def _trap_warping(game, floor, player, floor_id, is_player, patches):
     """WarpingTrap extends TeleportationTrap. SPD also wipes the hero's
-    visited/mapped memory when triggered up close -- skipped here: this
-    engine doesn't track per-player fog-of-war server-side (it's purely a
-    frontend rendering concern), so there's no server state to wipe."""
+    visited memory when triggered up close; the shared `mapped` memory is not
+    wiped here."""
+    for other in game._players_on_floor(floor_id):
+        if max(abs(other.pos.x - player.pos.x), abs(other.pos.y - player.pos.y)) <= 1:
+            clear_visited(floor, other.id)
     return _trap_teleportation(game, floor, player, floor_id, is_player, patches)
 
 
@@ -526,7 +524,7 @@ def _trap_disarming(game, floor, player, floor_id, is_player, patches):
         game.handle_mob_death(player, floor, floor_id)
         return 0, 0
 
-    if is_player and not player.has_buff("levitation"):
+    if is_player and not player.flying:
         weapon = player.belongings.weapon
         if weapon is not None and not weapon.cursed:
             occupied = {(m.pos.x, m.pos.y) for m in floor.mobs.values() if m.is_alive}
@@ -584,7 +582,7 @@ def _trap_cursing(game, floor, player, floor_id, is_player, patches):
     """CursingTrap.activate(): curses the hero's weapon/armor. (Cursing item
     heaps already on the trap cell is skipped -- see
     _trap_teleportation's docstring.)"""
-    if is_player and not player.has_buff("levitation"):
+    if is_player and not player.flying:
         _curse_hero_equipment(player)
         game.add_event("MESSAGE", {"text": "You feel a malevolent aura!"}, player_id=player.id)
     game.add_event("PLAY_SOUND", {"sound": "CURSED"}, floor_id=floor_id)
@@ -630,9 +628,10 @@ def _trap_grim(game, floor, player, floor_id, is_player, patches):
     char in LOS") only fires when Actor.findChar(pos) finds nobody there,
     which can't happen given this engine's trigger model, so it's dropped
     rather than ported."""
-    dmg = round(player.max_hp / 2.0 + player.hp / 2.0)
+    max_hp = player.get_total_max_hp() if isinstance(player, Player) else player.max_hp
+    dmg = round(max_hp / 2.0 + player.hp / 2.0)
     if isinstance(player, Player):
-        dmg = min(dmg, int(player.max_hp * 0.9))
+        dmg = min(dmg, int(max_hp * 0.9))
     # GrimTrap is in AntiMagic.RESISTS: Arcane Armor reduces it.
     dealt = player.take_magic_damage(dmg)
     return dmg, dealt
@@ -764,12 +763,9 @@ class WorldInteractionMixin:
         checked: List[List[int]] = []
         found_secret = False
 
-        wide_search = player.subclass_info.talent_info.level("wide_search")
-        distance = 2 if player.class_type == CharacterClass.ROGUE else 1
-        circular = False
-        if wide_search > 0:
-            distance += 1
-            circular = wide_search == 1
+        distance = ROGUE_SEARCH_DISTANCE if base_class(player.class_type) == CharacterClass.ROGUE else BASE_SEARCH_DISTANCE
+        distance = player.talents.fold("search_distance", distance)
+        circular = player.talents.fold("search_circular", False)
 
         for dy in range(-distance, distance + 1):
             for dx in range(-distance, distance + 1):
@@ -898,7 +894,7 @@ class WorldInteractionMixin:
             floor.rebuild_flags()
 
     def _trigger_trap_if_needed(self, floor: FloorState, player, floor_id: int):
-        if player.has_buff("levitation"):
+        if getattr(player, "flying", False):
             return
         self.trigger_trap_at(floor, player.pos.x, player.pos.y, floor_id)
 

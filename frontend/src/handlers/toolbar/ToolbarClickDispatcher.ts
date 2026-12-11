@@ -3,6 +3,7 @@ import {
   isDuelistFinisherArmed,
   isTargetingArmedForItem,
 } from '../../game/targetingMode';
+import { isRangedWeapon } from '../../game/targetingModeInfo';
 import {
   buildWeaponSkillContext,
   type DuelistStats,
@@ -36,6 +37,7 @@ export interface ToolbarClickContext {
   equippedItems?: { weapon?: ToolbarItem | null };
   belongings?: {
     secondary_weapon?: ToolbarItem | null;
+    ring?: ToolbarItem | null;
     artifact?: ToolbarItem | null;
     misc?: ToolbarItem | null;
     backpack?: { items?: ToolbarItem[] };
@@ -96,7 +98,7 @@ export class StaffClickHandler implements IToolbarClickHandler {
 
 export class DuelistWeaponClickHandler implements IToolbarClickHandler {
   public canHandle(item: ToolbarItem, ctx: ToolbarClickContext): boolean {
-    return item.type === 'weapon' && ctx.myStats?.classType === 'duelist';
+    return item.type === 'weapon' && item.throw_behavior !== 'missile' && ctx.myStats?.classType === 'duelist';
   }
 
   public handle(item: ToolbarItem, ctx: ToolbarClickContext): boolean {
@@ -126,6 +128,18 @@ export class DuelistWeaponClickHandler implements IToolbarClickHandler {
   }
 }
 
+export class RingOfForceClickHandler implements IToolbarClickHandler {
+  public canHandle(item: ToolbarItem, ctx: ToolbarClickContext): boolean {
+    const worn = ctx.belongings?.ring?.id === item.id || ctx.belongings?.misc?.id === item.id;
+    return item.name === 'Ring of Force' && worn && ctx.myStats?.classType === 'duelist';
+  }
+
+  public handle(_item: ToolbarItem, ctx: ToolbarClickContext): boolean {
+    ctx.send({ type: 'USE_WEAPON_ABILITY', use_ring: true });
+    return true;
+  }
+}
+
 export class TargetedWeaponClickHandler implements IToolbarClickHandler {
   public canHandle(item: ToolbarItem): boolean {
     if (item.type !== 'weapon' || !item.default_action) return false;
@@ -147,12 +161,12 @@ export class EquippableWeaponClickHandler implements IToolbarClickHandler {
     const isEquipped = ctx.equippedItems?.weapon?.id === item.id;
     if (!isEquipped) {
       ctx.equipItem(item.id);
-      if (item.range && item.range > 1) {
+      if (isRangedWeapon(item)) {
         ctx.setTargetingMode(item.id);
       } else {
         ctx.setTargetingMode(false);
       }
-    } else if (item.range && item.range > 1) {
+    } else if (isRangedWeapon(item)) {
       // Functional update: React setState supports updaters; toggles armed/unarmed.
       ctx.setTargetingMode((prev: unknown) => !prev);
     }
@@ -225,6 +239,7 @@ export class ToolbarClickDispatcher {
       new PotionClickHandler(),
       new StaffClickHandler(),
       new DuelistWeaponClickHandler(),
+      new RingOfForceClickHandler(),
       new TargetedWeaponClickHandler(),
       new EquippableWeaponClickHandler(),
       new WearableClickHandler(),

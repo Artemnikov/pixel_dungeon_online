@@ -7,7 +7,8 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Entity, is_immune
 from app.engine.game.corrosion import apply_corrosion
 from app.engine.entities.buffs import add_buff
-from app.engine.game.constants import BURNING_DURATION, GAS_TICK_INTERVAL, TICK_DURATION
+from app.engine.game.constants import BURNING_DURATION, GAS_TICK_INTERVAL, STORM_CLOUD_VOLUME, TICK_DURATION
+from app.engine.game.cleric_blobs import evolve_hallowed_ground, evolve_light_wall
 from app.engine.game.floor_state import FloorState
 
 _FIRE_IGNITE_STRENGTH = 4
@@ -38,6 +39,12 @@ def _blob_ev(origin, kind: str, data: dict) -> dict:
     if origin:
         data["x"], data["y"] = origin
     return {"type": kind, "data": data}
+
+
+def _blob_kill(origin, mob, blob: dict) -> dict:
+    """A mob a blob's damage killed. The tick's caller runs the whole death (`Mob.die`: loot, kill credit,
+    exp) once it has the game; `source` is the hero who released the blob, if any."""
+    return _blob_ev(origin, "BLOB_KILL", {"target": mob.id, "source": blob.get("owner")})
 
 
 def _blob_depth(floor: FloorState, depth_of: Optional[Callable[[int], int]]) -> int:
@@ -114,9 +121,7 @@ def _evolve_electricity_blob(
                                                {"target": m.id, "amount": taken, "shock": True}))
                         damaged = True
                         if not m.is_alive:
-                            m.die(floor_mobs=floor.mobs, tile_x=m.pos.x, tile_y=m.pos.y,
-                                  players=list(players.values()))
-                            events.append(_blob_ev(origin, "DEATH", {"target": m.id}))
+                            events.append(_blob_kill(origin, m, blob))
 
         # Charge wands on ground
         for item_id, item in list(floor.items.items()):
@@ -216,9 +221,7 @@ def _evolve_pylon_energy_blob(
                 events.append({"type": "DAMAGE", "data": {"target": m.id, "amount": taken, "shock": True}})
                 damaged = True
                 if not m.is_alive:
-                    m.die(floor_mobs=floor.mobs, tile_x=m.pos.x, tile_y=m.pos.y,
-                          players=list(players.values()))
-                    events.append({"type": "DEATH", "data": {"target": m.id}})
+                    events.append(_blob_kill(None, m, blob))
 
     if damaged:
         events.append({"type": "PLAY_SOUND", "data": {"sound": "LIGHTNING"}})
@@ -237,6 +240,8 @@ def _merge_same_type_blobs(floor: FloorState, btype: str) -> None:
     same.sort(key=lambda x: len(x[1].get("cells", set())), reverse=True)
     _, keep = same[0]
     for bid, b in same[1:]:
+        if not keep.get("owner") and b.get("owner"):
+            keep["owner"] = b["owner"]
         b_cells: set = b.get("cells", set())
         b_vol: dict = b.get("volume", {})
         keep_cells: set = keep.setdefault("cells", set())
@@ -333,7 +338,7 @@ def seed_gas(floor: FloorState, gas_type: str, cell: Tuple[int, int], amount: in
         volume[cell] = volume.get(cell, 0) + amount
 
 
-def _fire_burn(floor: FloorState, cx: int, cy: int, players: Dict[str, Entity]) -> bool:
+def _fire_burn(floor: FloorState, cx: int, cy: int, players: Dict[str, Entity], owner=None) -> bool:
     """SPD `Fire.burn(pos)`: reignite a char, burn the heap, wither the plant."""
     burned = False
     for p in players.values():
@@ -346,6 +351,8 @@ def _fire_burn(floor: FloorState, cx: int, cy: int, players: Dict[str, Entity]) 
         if m.is_alive and m.pos.x == cx and m.pos.y == cy and not is_immune(m, "burning") \
                 and not is_immune(m, "fire"):
             add_buff(m.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
+            from app.engine.game.dot_death import tag_dot_source
+            tag_dot_source(m, owner, "burning")
             burned = True
     if (cx, cy) in floor.plants:
         del floor.plants[(cx, cy)]
@@ -397,7 +404,7 @@ def _fire_turn(
         if here > 0:
             if floor.grid[cy][cx] == TileType.FLOOR_WATER:
                 continue
-            burned = _fire_burn(floor, cx, cy, players) or burned
+            burned = _fire_burn(floor, cx, cy, players, blob.get("owner")) or burned
             fire = here - 1
             if fire <= 0 and is_flamable:
                 tile = floor.grid[cy][cx]
@@ -406,7 +413,7 @@ def _fire_turn(
                 destroyed_tiles.append((cx, cy, new_tile))
         elif is_flamable and any(cur.get((cx + dx, cy + dy), 0) > 0 for dx, dy in _FIRE_CARDINALS):
             fire = _FIRE_IGNITE_STRENGTH
-            burned = _fire_burn(floor, cx, cy, players) or burned
+            burned = _fire_burn(floor, cx, cy, players, blob.get("owner")) or burned
         else:
             fire = 0
         if fire > 0:
@@ -431,6 +438,7 @@ def _fire_turn(
 
 
 _GAS_CARDINALS = [(0, -1), (1, 0), (0, 1), (-1, 0)]
+_STORM_NEIGHBOURS = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
 
 
 def _evolve_gas_blob(
@@ -529,18 +537,21 @@ def _gas_turn(
                     taken = m.take_damage(dmg)
                     events.append({"type": "DAMAGE", "data": {"target": m.id, "amount": taken}})
                     if not m.is_alive:
-                        m.die(floor_mobs=floor.mobs, tile_x=m.pos.x, tile_y=m.pos.y,
-                              players=list(players.values()))
-                        events.append({"type": "DEATH", "data": {"target": m.id}})
+                        events.append(_blob_kill(None, m, blob))
                 elif btype == "paralytic_gas" and not is_immune(m, "paralytic_gas"):
                     add_buff(m.buffs, "paralysis", duration=3.0, level=1, stack_mode="extend")
                 elif btype == "corrosive_gas" and not is_immune(m, "corrosive_gas"):
                     apply_corrosion(m, 2.0, blob.get("strength", 0))
+                    from app.engine.game.dot_death import tag_dot_source
+                    tag_dot_source(m, blob.get("owner"), "corrosion")
                 elif btype == "confusion_gas" and not is_immune(m, "confusion_gas"):
                     add_buff(m.buffs, "vertigo", duration=2.0, level=1, stack_mode="replace")
                 elif btype == "shrouding_fog" and not is_immune(m, "shrouding_fog"):
                     # SPD SmokeScreen: chars inside thick smoke are blinded.
                     add_buff(m.buffs, "blindness", duration=2.0, level=1, stack_mode="extend")
+
+    if btype == "storm_cloud":
+        _storm_cloud_effects(floor, blob, new_cells, depth, events)
 
     if new_cells:
         blob["cells"] = new_cells
@@ -552,93 +563,40 @@ def _gas_turn(
         events.append({"type": "BLOB_DEPLETED", "data": {"id": blob_id}})
 
 
-def _evolve_hallowed_ground_blob(floor: FloorState, blob_id: str, blob: dict, players: Dict[str, Entity], events: List[dict], dt: float = TICK_DURATION) -> None:
-    cells_data = blob.get("cells", [])
-    if not cells_data:
-        if blob_id in floor.blob_areas:
-            del floor.blob_areas[blob_id]
-        events.append({"type": "BLOB_DEPLETED", "data": {"id": blob_id}})
-        return
+def seed_storm_clouds(floor: FloorState, cell: Tuple[int, int]) -> None:
+    """`PotionOfStormClouds.shatter`: 120 on every open neighbour, the centre taking 120 more per solid one."""
+    solid = floor.flags.solid if floor.flags else None
+    centre = STORM_CLOUD_VOLUME
+    for dx, dy in _STORM_NEIGHBOURS:
+        x, y = cell[0] + dx, cell[1] + dy
+        if not (0 <= x < floor.width and 0 <= y < floor.height) or (solid and solid[y][x]):
+            centre += STORM_CLOUD_VOLUME
+        else:
+            seed_gas(floor, "storm_cloud", (x, y), STORM_CLOUD_VOLUME)
+    seed_gas(floor, "storm_cloud", cell, centre)
 
-    # Check fire destroying hallowed ground
-    fire_cells = set()
-    for bid, b in floor.blob_areas.items():
-        if b.get("type") in ("fire", "tengu_fire", "sacrificial_fire"):
-            for fc in b.get("cells", []):
-                fire_cells.add((fc[0], fc[1]))
 
-    valid_cells = []
-    rebuild = False
-    cell_changed = False
-    if len(fire_cells) > 0:
-        for c in cells_data:
-            if (c[0], c[1]) not in fire_cells:
-                valid_cells.append(c)
-            else:
-                cell_changed = True
-    else:
-        valid_cells = list(cells_data)
-
-    if not valid_cells:
-        if blob_id in floor.blob_areas:
-            del floor.blob_areas[blob_id]
-        events.append({"type": "BLOB_DEPLETED", "data": {"id": blob_id}})
-        return
-
-    blob["cells"] = valid_cells
-    remaining = blob.get("remaining", 20.0)
-    remaining -= dt
-    if remaining <= 0:
-        if blob_id in floor.blob_areas:
-            del floor.blob_areas[blob_id]
-        events.append({"type": "BLOB_DEPLETED", "data": {"id": blob_id}})
-        return
-    blob["remaining"] = remaining
-
-    # Accumulate time to tick effects once per second (1 turn)
-    tick_accum = blob.get("tick_accum", 0.0) + dt
-    if tick_accum >= 1.0 - 1e-9:
-        tick_accum -= 1.0
-        cell_set = set((c[0], c[1]) for c in valid_cells)
-
-        for c in valid_cells:
-            gx, gy = c[0], c[1]
-            if 0 <= gy < len(floor.grid) and 0 <= gx < len(floor.grid[0]):
-                if floor.grid[gy][gx] in (TileType.FLOOR, TileType.EMBERS, TileType.EMPTY_DECO):
-                    floor.grid[gy][gx] = TileType.FLOOR_GRASS
-                elif floor.grid[gy][gx] == TileType.FLOOR_GRASS:
-                    if random.random() < 0.05:
-                        floor.grid[gy][gx] = TileType.HIGH_GRASS
-                        rebuild = True
-
-        if rebuild:
-            floor.rebuild_flags()
-
-        for p in players.values():
-            if getattr(p, "floor_id", None) == floor.floor_id and getattr(p, "is_alive", False) and (p.pos.x, p.pos.y) in cell_set:
-                max_hp = getattr(p, "get_total_max_hp", lambda: getattr(p, "max_hp", 1))()
-                if p.hp < max_hp:
-                    p.hp = min(max_hp, p.hp + 1)
-                else:
-                    p.add_shield("barrier", 1, priority=1, decay=0)
-
-        for m in floor.mobs.values():
-            if not getattr(m, "is_alive", False) or (m.pos.x, m.pos.y) not in cell_set:
-                continue
-            if getattr(m, "faction", "") == "player":
-                if m.hp < m.max_hp:
-                    m.hp = min(m.max_hp, m.hp + 1)
-                else:
-                    m.add_shield("barrier", 1, priority=1, decay=0)
-            else:
-                if not getattr(m, "flying", False):
-                    m.add_buff("crippled", duration=1.0)
-
-    blob["tick_accum"] = tick_accum
-
-    if cell_changed:
-        cell_list = [(c[0], c[1], 1.0) for c in valid_cells]
-        events.append({"type": "BLOB_UPDATE", "data": {"id": blob_id, "type": "hallowed_ground", "cells": cell_list}})
+def _storm_cloud_effects(floor: FloorState, blob: dict, cells: Set[Tuple[int, int]], depth: int,
+                         events: List[dict]) -> None:
+    """`StormCloud.evolve`: every cloud cell turns to water (without pressing it) and loses its fire; a fiery
+    character in it takes toxic-gas damage."""
+    from app.engine.game.geyser import set_cell_to_water
+    from app.engine.game.elemental_blast import _clear_fire
+    patches = []
+    for cx, cy in cells:
+        if set_cell_to_water(floor, cx, cy, True):
+            patches.append({"x": cx, "y": cy, "tile": TileType.FLOOR_WATER})
+        _clear_fire(floor, (cx, cy))
+        for m in list(floor.mobs.values()):
+            if m.is_alive and (m.pos.x, m.pos.y) == (cx, cy) and "FIERY" in (getattr(m, "properties", None) or ()) \
+                    and not is_immune(m, "storm_cloud"):
+                taken = m.take_damage(1 + depth // 5)
+                events.append({"type": "DAMAGE", "data": {"target": m.id, "amount": taken}})
+                if not m.is_alive:
+                    events.append(_blob_kill(None, m, blob))
+    if patches:
+        floor.rebuild_flags()
+        events.append({"type": "MAP_PATCH", "data": {"tiles": patches}})
 
 
 def tick_blob_areas(
@@ -701,21 +659,11 @@ def tick_blob_areas(
                     continue
                 blob["remaining"] = remaining
 
-            elif btype in ("light_wall", "wall_of_light"):
-                remaining = blob.get("remaining", 20.0)
-                remaining -= dt
-                if remaining <= 0:
-                    owner_id = blob.get("owner")
-                    if owner_id and owner_id in players:
-                        setattr(players[owner_id], "_has_active_wall", False)
-                    del floor.blob_areas[blob_id]
-                    events.append({"type": "BLOB_DEPLETED", "data": {"id": blob_id}})
-                    floor.rebuild_flags()
-                    continue
-                blob["remaining"] = remaining
+            elif btype == "light_wall":
+                evolve_light_wall(floor, blob_id, blob, ticks, events)
 
             elif btype == "hallowed_ground":
-                _evolve_hallowed_ground_blob(floor, blob_id, blob, players, events, dt)
+                evolve_hallowed_ground(floor, blob_id, blob, players, ticks, events)
 
             elif btype == "fire":
                 _evolve_fire_blob(floor, blob_id, blob, players, events, ticks)
@@ -727,7 +675,7 @@ def tick_blob_areas(
                 _evolve_pylon_energy_blob(floor, blob_id, blob, players, events, ticks)
 
             elif btype in ("toxic_gas", "paralytic_gas", "corrosive_gas",
-                           "confusion_gas", "shrouding_fog"):
+                           "confusion_gas", "shrouding_fog", "storm_cloud"):
                 _evolve_gas_blob(floor, blob_id, blob, players, events, ticks, depth_of)
 
             elif btype in ("tengu_fire", "tengu_shocker"):

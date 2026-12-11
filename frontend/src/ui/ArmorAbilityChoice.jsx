@@ -6,18 +6,12 @@ import WndOverlay from './WndOverlay';
 import WndInfoArmorAbility from './WndInfoArmorAbility';
 import { WindowLevel, WindowBackdrop } from '../game/window/WindowTypes';
 
-function talentIdToAbility(tid) {
-  return tid.replace(/_(talent|ability)$/, '');
-}
-
-export default function ArmorAbilityChoice({ options, onChoose, onSkip, abilitySelectors }) {
+export default function ArmorAbilityChoice({ options, onChoose, onSkip }) {
   const { t } = useTranslation();
   const [confirm, setConfirm] = useState(null);
   const [info, setInfo] = useState(null);
 
   if (!options || options.length === 0) return null;
-
-  const confirmAbility = abilitySelectors?.[confirm] || talentIdToAbility(confirm || '');
 
   if (confirm) {
     return (
@@ -30,10 +24,10 @@ export default function ArmorAbilityChoice({ options, onChoose, onSkip, abilityS
       >
         <div className="wnd-options" onClick={(e) => e.stopPropagation()}>
           <div className="wnd-options-icon">
-            <HeroIcon index={getHeroIconIndex('ability', confirmAbility)} size={32} />
+            <HeroIcon index={getHeroIconIndex('ability', confirm)} size={32} />
           </div>
           <div className="wnd-options-title">
-            {t(`ability.${confirmAbility}.name`, { defaultValue: confirmAbility.replace(/_/g, ' ') })}
+            {t(`ability.${confirm}.name`, { defaultValue: confirm.replace(/_/g, ' ') })}
           </div>
           <div className="wnd-options-msg">{t('ability.confirm')}</div>
           <div className="wnd-options-buttons">
@@ -50,8 +44,7 @@ export default function ArmorAbilityChoice({ options, onChoose, onSkip, abilityS
   }
 
   if (info) {
-    const infoAbility = abilitySelectors?.[info] || talentIdToAbility(info || '');
-    return <WndInfoArmorAbility ability={infoAbility} onClose={() => setInfo(null)} />;
+    return <WndInfoArmorAbility ability={info} onClose={() => setInfo(null)} />;
   }
 
   return (
@@ -69,13 +62,12 @@ export default function ArmorAbilityChoice({ options, onChoose, onSkip, abilityS
         </div>
         <p className="choice-subtitle">{t('ability.subtitle')}</p>
         <div className="choice-list">
-          {options.map(tid => {
-            const ability = abilitySelectors?.[tid] || talentIdToAbility(tid);
+          {options.map(ability => {
             return (
-              <div key={tid} className="choice-list-item">
+              <div key={ability} className="choice-list-item">
                 <button
                   className="choice-list-btn"
-                  onClick={() => setConfirm(tid)}
+                  onClick={() => setConfirm(ability)}
                 >
                   <span className="choice-list-name">{t(`ability.${ability}.name`, { defaultValue: ability.replace(/_/g, ' ') })}</span>
                   <span className="choice-list-desc">{t(`ability.${ability}.desc`)}</span>
@@ -83,7 +75,7 @@ export default function ArmorAbilityChoice({ options, onChoose, onSkip, abilityS
                 <button
                   className="choice-info-btn"
                   title={t('subclass.info')}
-                  onClick={() => setInfo(tid)}
+                  onClick={() => setInfo(ability)}
                 >
                   ?
                 </button>

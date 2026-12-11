@@ -4,7 +4,8 @@ from typing import ClassVar, List, Literal, Optional, TYPE_CHECKING
 
 from pydantic import Field
 
-from app.engine.entities.base import ItemBase
+from app.engine.entities.base import Action, ItemBase
+from app.engine.entities.degrade import degraded_level
 
 if TYPE_CHECKING:
     from app.engine.entities.player import Player
@@ -247,6 +248,9 @@ class ShardOfOblivion(Trinket):
     kind: Literal["shard_of_oblivion"] = "shard_of_oblivion"
     name: str = "Shard of Oblivion"
 
+    def actions(self, player: Optional["Player"] = None) -> List[str]:
+        return super().actions(player) + [Action.IDENTIFY]
+
     @staticmethod
     def loot_chance_multiplier(level: int = -1, worn_un_id: int = 0) -> float:
         if level == -1:
@@ -339,4 +343,4 @@ def trinket_level(player, trinket_kind: str) -> int:
                  if getattr(i, "kind", None) == trinket_kind), None)
     if item is None:
         return -1
-    return max(0, item.level) if not item.cursed else 0
+    return max(0, degraded_level(item, item.level)) if not item.cursed else 0

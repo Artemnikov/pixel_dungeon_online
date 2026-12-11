@@ -1,8 +1,8 @@
 # Copyright (C) 2026 ArtemNikov
 #
 """Port of SPD `WandOfLivingEarth.RockArmor`: armor capped at twice the
-guardian threshold (`8 + 4*wandLevel`); it absorbs half of each hit the hero
-takes until used up."""
+guardian threshold (`8 + 4*wandLevel`); it absorbs half of each attack the
+hero takes (`Hero.defenseProc`, before DR) until used up."""
 
 from app.engine.entities.buffs import add_buff, get_buff, remove_buff
 

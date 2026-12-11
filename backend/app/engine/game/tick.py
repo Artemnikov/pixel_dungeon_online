@@ -34,6 +34,9 @@ class TickMixin:
             floor = self.floors[floor_id]
             for mob in list(floor.mobs.values()):
                 if not mob.is_alive:
+                    if mob.split_death:
+                        mob.split_death = False
+                        self._finish_kill(None, mob, floor, floor_id)
                     continue
                 run_buff_upkeep(self, mob, floor, floor_id, False, dt)
 

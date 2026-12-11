@@ -1,31 +1,32 @@
 ## Summary
 
-This release (v1.4.0) ports SPD's ending: the Amulet of Yendor scene, a room-wide victory flow with SPD scoring and badges, and the Ascension challenge (the Amulet's curse). It also replaces the buff system with SPD-style `BuffType` hooks and SPD's buff indicator, ports about 20 buffs and debuffs, aligns speed, Burning, scrolls, artifacts and several talents with SPD, and fixes the drink sound.
+This release (v1.5.0) ports SPD's talents, subclasses and armor abilities for all six heroes, strictly: SPD's tier 1–4 trees, every subclass mechanic and all 18 armor abilities, with the King's Crown as the only source of an armor ability. Turn-based rooms now charge each hero their own SPD time per action. It also aligns wands, weapons, thrown weapons, rings, kill credit and many items with SPD, and adds SPD darts and tipped darts.
 
 ## Key Changes
 
 ### Backend
-- **Amulet & Victory Flow** — The first Amulet pickup opens the Amulet scene for its holder (end the run or keep playing). There is one Amulet per run, and the first victory (End, or carrying the Amulet up the Floor 1 stairs) ends the run for the whole room. Survivors get `VICTORY` and fallen players get `RUN_ENDED`, both with a score breakdown. Winners' items are identified, the instance freezes (`run_over`), and the next joiner gets a fresh game.
-- **Ascension Challenge** — `ASCEND_PROMPT` on the Floor 25 entrance. A party-wide `ascension` buff with a shared stack counter: each new floor climbed adds stacks, wipes hostile mobs and spawns a distant wanderer. Enemies get per-mob stat multipliers and speed up at stack thresholds, kills decay stacks, shopkeepers flee below Floor 20, and scaling depth is fixed at 26.
-- **Amulet Run Rules** — Lloyd's Beacon and teleportation scrolls are blocked, and teleport traps and Fadeleaf stay on the current floor. Floor 1 respawns enemies again, and respawn cooldowns follow SPD's Amulet values.
-- **SPD Scoring & Badges** — `run_score.py` ports SPD's `calculateScore` (explore percent, bosses, quests, gold collected). Victory, Champion, Happy End and Pacifist Ascent badges are announced through `BADGE_UNLOCKED` and are not persisted.
-- **BuffType Refactor** — Buffs are `BuffType` hook classes indexed by hook (`buff_hooks` / `fold_buffs`), replacing `has_buff` ladders and `ATTACK_BUFF_PROCS`. Potion effects moved to the `potion_effects/` registry.
-- **Ported Buffs** — Barkskin, Thorns, Prismatic Guard, Rock Armor, Charm, Corrosion, Ooze, Gravity Chaos, Greater Haste, Pin Cushion, Physical Empower, Challenge Arena, Cleanse, Nature's Power, Lost Inventory, Time Freeze, Foresight, Magical Sight and Vertigo. Bleeding, deferred damage and damage-over-time were reworked.
+- **Talent Architecture** — Every talent is a `TalentType` hook class (`entities/talent_type.py`, `game/talent_types/*`) and each hero has a `TalentList`. Game code calls only `talents.fold/fire`; only the class that owns a mechanic reads talent points, as SPD's `pointsInTalent` does, and `test_talent_dispatch_ratchet.py` fails on any new point-reading accessor. The legacy `TALENT_DEFS` / `TALENT_CLASS_REQ` layer is removed.
+- **Strict SPD Trees** — The invented talents are gone, including the 12 tier-3 ability-selector talents; the King's Crown is the only source of armor abilities. Metamorphosis and Divine Inspiration follow SPD, and a metamorphosed talent uses its foreign variant.
+- **Subclass Mechanics** — Berserk, Combo, Preparation, Momentum, the Cloak of Shadows, the weapon Charger, Monk energy, the Holy Tome and the trackers are SPD `BuffType`s.
+- **All Six Classes** — Warrior, Mage, Rogue, Huntress, Duelist and Cleric with their subclasses, T1–T4 talents and the 18 armor abilities. Newly added: Elemental Blast, Wild Magic, Warp Beacon, Spectral Blades, Spirit Hawk, Trinity and Power of Many.
+- **Per-Hero Time in Turn Rooms** — Each action costs the hero their own SPD time (`spend_hero`, `refund_hero_turn`, `_advance_world`); the payload carries `my_time`, `busy_turns` and `due`. Refused abilities cost no time.
+- **SPD Rates** — Armor charge rises 0.2 per turn, the crown sets it to 50 and Ring of Energy scales it. The hourglass freezes mobs only. Heals and recharges tick once per SPD turn in both modes (1 SPD turn = 1 second in real-time rooms).
+- **Multiplayer Mapping** — Where SPD has a single hero, effects go to the owning, killing or marking hero; level-gen talent drops are tracked per hero; beneficial effects can target other players and damaging abilities hit enemies only.
 - **SPD Mechanics Alignment**
-  - Combat and speed: `char_speed.py` applies SPD time scaling for Slow, Chill and attack delay. Burning lasts 8 turns from every source and stacks by extending, and fire-immune characters aren't burned.
-  - Items: the Scroll of Challenge arena, Prismatic Image as Prismatic Guard, the Cape of Thorns rework, and Talisman of Foresight trap warnings.
-  - Talents: the Followup Strike mark, instant Shuriken, Seer Shot and Sniper's Mark.
-  - Other: Succubus charm, Magical Sight through walls, and the SPD blind-sense radius.
-- **Drink Feedback** — `emit_drink` echoes `DRINK` to the drinker for every potion, elixir, waterskin and well, and the double well sound is removed.
-- **Buff Icons & Locales** — Buff icon specs are sent to the client. `scripts/export_buff_locales.py` exports SPD buff names and descriptions to en/ru.
+  - Combat: armor applies after `defenseProc`, mob bolts go through `defense_proc`, shields are spent in SPD order and Vulnerable works.
+  - Wands: zaps always hit, ignore armor and are not attacks; staff zaps use the wand's damage; wands identify by use; procs hit every target; Blast Wave, Frost, Transfusion and Wondrous Resin follow SPD; empty wands hide ZAP and under-charged zaps fizzle; Degrade lowers wand level.
+  - Weapons: thrown weapons wear out, break and identify after hits; adjacent / ranged accuracy, melee accuracy factors, Wayward, augments, bow and thrown damage and enchantments, and every enchantment and curse follow SPD; Rogue knives are Throwing Knives; bare hands deal 1 to STR−8; Degrade affects every item.
+  - Mobs: Warlock and Shaman bolts ignore armor, DM-200 and Newborn deal no direct damage, flying flags match SPD, flying characters skip traps, plants and chasms, allies path like `Mob.getCloser`, and knockback follows the Ballistica.
+  - Kill credit: Wealth and Bounty Hunter loot comes from the killing hero (ally owner, bomb thrower, DoT applier); ally kills drop loot; blob and DoT kills go through the normal death path and give exp.
+  - Items: SPD Dart and the 12 tipped darts (shops sell a tipped-dart stack instead of 2 runestones); Ring of Might, Force and Wealth; Cracked Spyglass, Shard of Oblivion, Rock Armor, Earthroot, Chalice, Geyser trap, Aqua Brew, Storm Clouds and the Well of Awareness follow SPD; the Mage starts in Cloth Armor.
+  - Movement: a levitating hero crosses chasms; visited cells are tracked per hero, and Flash and Warp Beacon require a visited or mapped cell.
+- **Fixes** — Crashes in cursed wands, Wand of Corrosion and Wand of Disintegration; the `artifact_recharge` buff now works.
 
 ### Frontend
-- **Victory UI** — `WndAmulet`, `WndAscend`, a reworked `VictoryScreen` (won / ascended, holder name, score breakdown), badge banners, and `victory.ts` event handlers.
-- **SPD Buff Indicator** — `BuffIconView` uses the small and large SPD sheets, with tint, fade, level text and SPD layout. There is no longer a buff cap. `WndInfoBuff`, `WndHero`, `WndInfoMob` and `BossHealthBar` (up to 12 buffs) share it.
-- **Amulet Music & Navigation** — After the Amulet is taken, the tense theme plays and the stairs arrow points to the entrance. Floor 26 plays the finale until the Amulet is taken.
-- **Version** — The in-game version comes from `package.json` (`__APP_VERSION__`).
+- **Talent UI** — Strict SPD talent trees, crown ability choice, the metamorphosis window (`WndMetamorph`), `WndDivineInspiration` and `WndTrinity`.
+- **Subclass Controls** — Momentum, Sniper's Mark and Assassin prepared-strike buttons, the Cleric cast bar, the Champion weapon-slot prompt and the Warp Beacon window.
+- **Darts** — `DartOptionsWindow` for tipping and cleaning darts.
+- **Turn Indicator** — Shows how many turns the hero is busy.
+- **Fixes** — Item-comparison text.
 
-### Tooling
-- **Deploy Guard** — `deploy.sh` aborts when the top `changelog.js` entry differs from `package.json`. Pass `--allow-stale-changelog` to deploy anyway.
-
-## Release Version: 1.4.0
+## Release Version: 1.5.0

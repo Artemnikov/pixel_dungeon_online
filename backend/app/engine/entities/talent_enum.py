@@ -1,10 +1,8 @@
 """Shared talent identifiers and enums.
 
 The full Talent enum is a single registry on purpose: talent IDs are
-cross-cutting (serialization, API, engine gating), and a duplicate id between
-two classes silently overwrote a TALENT_DEFS entry in the past (see
-PRIEST_EMPOWERED_STRIKE). Per-class *data* (definitions, requirements, titles,
-descriptions) lives in talent_data/.
+cross-cutting (serialization, API, engine gating). The trees live in
+talent_data/tree.py; per-class titles and descriptions in talent_data/.
 """
 
 from enum import StrEnum
@@ -170,10 +168,6 @@ class Talent(StrEnum):
     SOUL_EATER = "soul_eater"
     SOUL_SIPHON = "soul_siphon"
     NECROMANCERS_MINIONS = "necromancers_minions"
-    # Tier 3 — armor ability selection
-    ELEMENTAL_BLAST_ABILITY = "elemental_blast_talent"
-    WILD_MAGIC_ABILITY = "wild_magic_talent"
-    WARP_BEACON_ABILITY = "warp_beacon_talent"
     # Tier 4 (level 21) — Elemental Blast
     BLAST_RADIUS = "blast_radius"
     ELEMENTAL_POWER_TALENT = "elemental_power_talent"
@@ -210,10 +204,6 @@ class Talent(StrEnum):
     DURABLE_TIPS = "durable_tips"
     BARKSKIN = "barkskin"
     SHIELDING_DEW = "shielding_dew"
-    # Tier 3 — armor ability selection
-    SPECTRAL_BLADES_ABILITY = "spectral_blades_talent"
-    NATURES_POWER_ABILITY = "natures_power_talent"
-    SPIRIT_HAWK_ABILITY = "spirit_hawk_talent"
     # Tier 4 (level 21) — Spectral Blades
     FAN_OF_BLADES = "fan_of_blades"
     PROJECTING_BLADES = "projecting_blades"
@@ -255,10 +245,6 @@ class Talent(StrEnum):
     MONASTIC_VIGOR = "monastic_vigor"
     COMBINED_ENERGY = "combined_energy"
 
-    # Tier 4 (armor abilities)
-    CHALLENGE_ABILITY = "challenge_talent"
-    ELEMENTAL_STRIKE_ABILITY = "elemental_strike_talent"
-    FEINT_ABILITY = "feint_talent"
 
     # Tier 4 — Challenge
     CLOSE_THE_GAP = "close_the_gap"
@@ -298,10 +284,6 @@ class Talent(StrEnum):
     LAY_ON_HANDS = "lay_on_hands"
     AURA_OF_PROTECTION = "aura_of_protection"
     WALL_OF_LIGHT = "wall_of_light"
-    # Tier 4 (armor abilities)
-    ASCENDED_FORM_ABILITY = "ascended_form_talent"
-    TRINITY_ABILITY = "trinity_talent"
-    POWER_OF_MANY_ABILITY = "power_of_many_talent"
     # Tier 4 — Ascended Form
     DIVINE_INTERVENTION = "divine_intervention"
     JUDGEMENT = "judgement"

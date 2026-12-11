@@ -438,7 +438,7 @@ def test_newborn_fire_elemental_ranged_attack_burns_target():
     fired = _update_newborn_elemental(g, elem, floor, p.floor_id)
 
     assert fired is True
-    assert p.hp < 20
+    assert p.hp == 20
     assert p.has_buff("burning")
     assert elem.ranged_cooldown > 0
 

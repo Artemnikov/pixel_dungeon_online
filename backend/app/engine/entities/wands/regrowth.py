@@ -71,6 +71,8 @@ class WandOfRegrowth(Wand):
         return round(20 + hero_lvl * (2 + wand_lvl) * (1.0 + wand_lvl / (50.0 - 5.0 * wand_lvl)))
 
     def charges_per_cast(self) -> int:
+        if getattr(self, "_wild_magic", False):
+            return 1
         consumed = (self.charges * 3 + 9) // 10
         return max(1, min(3, consumed))
 
@@ -90,7 +92,7 @@ class WandOfRegrowth(Wand):
         if on_grass:
             from app.engine.entities.buffs import get_buff
             lvl = max(0, self.level)
-            healing = round(damage * (lvl + 2) / (lvl + 6) / 2)
+            healing = round(damage * (lvl + 2) / (lvl + 6) / 2 * Wand.proc_chance_multiplier(attacker))
             if healing <= 0:
                 return
             max_hp = attacker.get_total_max_hp() if hasattr(attacker, "get_total_max_hp") else getattr(attacker, "max_hp", 20)
@@ -167,9 +169,11 @@ class WandOfRegrowth(Wand):
                 if m.is_alive and m.pos.x == cx and m.pos.y == cy:
                     if getattr(m, "name", "") == "Dwarf King" and ctx.game is not None:
                         ctx.game.qualified_for_boss_challenge = False
+                    ctx.proc(m)
                     m.add_buff("roots", duration=4.0 * cpc, level=1)
             for p in (getattr(floor, "players", {}) or {}).values():
                 if getattr(p, "is_alive", True) and p.pos.x == cx and p.pos.y == cy:
+                    ctx.proc(p)
                     p.add_buff("roots", duration=4.0 * cpc, level=1)
             filtered.append((cx, cy))
 

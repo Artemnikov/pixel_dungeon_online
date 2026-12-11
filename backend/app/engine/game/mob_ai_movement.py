@@ -31,11 +31,10 @@ class MobAIMovementMixin:
         move_interval = 2 * AUTO_MOVE_INTERVAL / max(0.1, mob_speed(mob)) / time_scale(mob)
         if mob.has_buff("paralysis") or mob.has_buff("spectator_freeze"):
             move_interval = 9999
-        if mob.has_buff("stagger") or mob.has_buff("spectator_freeze"):
+        if mob.has_buff("stagger") or mob.has_buff("spectator_freeze") or mob.has_buff("feint_confusion"):
             return
         # TimekeepersHourglass: frozen mobs skip AI entirely.
-        if getattr(mob, "freeze_ticks", 0) > 0:
-            mob.freeze_ticks -= 1
+        if mob.has_buff("time_frozen"):
             return
         # SPD Frost paralyses: a frozen mob does nothing until it thaws.
         if is_frozen(mob.buffs):
@@ -111,12 +110,8 @@ class MobAIMovementMixin:
                 target_player = None
             else:
                 stealth = target_player.get_stealth()
-                detect_chance = 1.0 / max(0.01, dist + stealth)
-                subclass_info = getattr(target_player, "subclass_info", None)
-                if subclass_info:
-                    silent_level = subclass_info.talent_info.level("silent_steps")
-                    if silent_level > 0 and dist >= 4 - silent_level:
-                        detect_chance = 0.0
+                detect_chance = target_player.talents.fold(
+                    "mob_notice_chance", 1.0 / max(0.01, dist + stealth), dist)
                 if random.random() >= detect_chance:
                     target_player = None
                 else:
@@ -132,9 +127,6 @@ class MobAIMovementMixin:
                 target_player = None
             else:
                 stealth = target_player.get_stealth()
-                subclass_info = getattr(target_player, "subclass_info", None)
-                if subclass_info:
-                    stealth += subclass_info.talent_info.level("heightened_senses") * 2
                 detect_chance = 1.0 / max(0.01, dist / 2 + stealth)
                 if random.random() >= detect_chance:
                     target_player = None

@@ -29,6 +29,7 @@ import crabSprite from '../assets/pixel-dungeon/sprites/crab.png';
 import slimeSprite from '../assets/pixel-dungeon/sprites/slime.png';
 import snakeSprite from '../assets/pixel-dungeon/sprites/snake.png';
 import batSprite from '../assets/pixel-dungeon/sprites/bat.png';
+import hawkSprite from '../assets/pixel-dungeon/sprites/spirit_hawk.png';
 import gnollSprite from '../assets/pixel-dungeon/sprites/gnoll.png';
 import shopkeeperSprite from '../assets/pixel-dungeon/sprites/shopkeeper.png';
 import impSprite from '../assets/pixel-dungeon/sprites/demon.png';
@@ -107,6 +108,7 @@ export default function useAssetImages() {
     slime: null,
     snake: null,
     bat: null,
+    hawk: null,
     gnoll: null,
     shopkeeper: null,
     imp: null,
@@ -234,6 +236,7 @@ export default function useAssetImages() {
     loadImage(slimeSprite, 'slime');
     loadImage(snakeSprite, 'snake');
     loadImage(batSprite, 'bat');
+    loadImage(hawkSprite, 'hawk');
     loadImage(gnollSprite, 'gnoll');
     loadImage(shopkeeperSprite, 'shopkeeper');
     loadImage(impSprite, 'imp');

@@ -13,13 +13,8 @@ export function hasAvailablePoints(talentPoints) {
 }
 
 export function findTalentDef(talentDefs, talentId) {
-  if (!talentDefs?.tiers || !talentId) return null;
-  for (const tierObj of Object.values(talentDefs.tiers)) {
-    if (!tierObj?.talents) continue;
-    const match = tierObj.talents.find((t) => t.id === talentId);
-    if (match) return match;
-  }
-  return null;
+  if (!talentDefs?.talents || !talentId) return null;
+  return talentDefs.talents[talentId] || null;
 }
 
 export function canUpgradeTalent(talentId, talentDefs, talentLevels, talentPoints) {
@@ -29,4 +24,8 @@ export function canUpgradeTalent(talentId, talentDefs, talentLevels, talentPoint
   const maxPts = def.max_pts ?? 1;
   const tierPts = talentPoints?.[def.tier] || 0;
   return currentLvl < maxPts && tierPts > 0;
+}
+
+export function isMetamorphed(metamorphedTalents, talentId) {
+  return !!talentId && Object.values(metamorphedTalents || {}).includes(talentId);
 }

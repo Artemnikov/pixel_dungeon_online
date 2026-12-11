@@ -22,7 +22,6 @@ from app.engine.game.constants import (
     AUTO_MOVE_INTERVAL,
     DEFAULT_TURN_TIMER_SECONDS,
     GAME_MODE_REALTIME,
-    HEAL_TICK_INTERVAL,
     MAP_HEIGHT,
     MAP_WIDTH,
     MAX_FLOOR_ID,
@@ -34,18 +33,23 @@ from app.engine.game.constants import (
 )
 from app.engine.game.floor_state import FloorState
 from app.engine.game.alchemy import AlchemyMixin
+from app.engine.game.ally_warp import AllyWarpMixin
 from app.engine.game.bombs import BombsMixin
 from app.engine.game.armor_abilities import ArmorAbilitiesMixin
 from app.engine.game.chat import ChatMixin
 from app.engine.game.events import EventsMixin
 from app.engine.game.floors import FloorAccessMixin
 from app.engine.game.generation import GenerationMixin
+from app.engine.game.hero_time import HeroTimeMixin
 from app.engine.game.items import ItemsMixin
 from app.engine.game.movement import MovementCombatMixin
 from app.engine.game.players import PlayersMixin
 from app.engine.game.rogue import RogueMixin
+from app.engine.game.sniper import SniperMixin
 from app.engine.game.serialization import SerializationMixin
 from app.engine.game.talents import TalentsMixin
+from app.engine.game.metamorphosis import MetamorphosisMixin
+from app.engine.game.divine_inspiration import DivineInspirationMixin
 from app.engine.game.tengu_arena import PrisonBossMixin
 from app.engine.game.ai_tengu import TenguAIMixin
 from app.engine.game.player_tick import PlayerTickMixin
@@ -64,6 +68,7 @@ from app.engine.game.npc_economy import NpcEconomyMixin
 from app.engine.game.artifacts import ArtifactsMixin
 from app.engine.game.duelist import DuelistMixin
 from app.engine.game.cleric import ClericMixin
+from app.engine.game.darts import DartsMixin
 from app.engine.game.public_room import PublicRoomMixin
 from app.engine.game.amulet_flow import AmuletFlowMixin
 from app.engine.game.ascension import AscensionMixin
@@ -80,6 +85,7 @@ class GameInstance(
     PendingUnlocksMixin,
     MobDeathMixin,
     NpcEconomyMixin,
+    AllyWarpMixin,
     MovementCombatMixin,
     ItemsMixin,
     AlchemyMixin,
@@ -93,13 +99,18 @@ class GameInstance(
     SpawnTickMixin,
     StatusEffectsTickMixin,
     PlayerRegenMixin,
+    HeroTimeMixin,
     TickMixin,
     ArmorAbilitiesMixin,
     TalentsMixin,
+    MetamorphosisMixin,
+    DivineInspirationMixin,
     RogueMixin,
+    SniperMixin,
     ArtifactsMixin,
     DuelistMixin,
     ClericMixin,
+    DartsMixin,
     VisionMixin,
     SerializationMixin,
     PublicRoomMixin,
@@ -232,7 +243,9 @@ class GameInstance(
         return None
 
     def wait(self, player_id: str) -> None:
-        return None
+        player = self.players.get(player_id)
+        if player is not None:
+            self.rest(player)
 
     def submit_turn_action(self, player_id: str, message) -> bool:
         """Turn-room action intake; real-time rooms have no scheduler.

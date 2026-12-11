@@ -263,6 +263,31 @@ export function drawMobs(ctx, { entitiesRef, visionRef, assetImages, mobAnimRef,
     }
 
     // Scroll of Mirror Image: a translucent copy of the owner's hero sprite.
+    if (mob.type === 'light_ally') {
+      const classSprite = assetImages[mob.hero_class] || assetImages.cleric || assetImages.warrior;
+      if (classSprite) {
+        const cx = mob.renderPos.x * TILE_SIZE;
+        const cy = mob.renderPos.y * TILE_SIZE - ENTITY_LIFT;
+        const fw = 12;
+        const dw = fw * (TILE_SIZE / 16);
+        const off = (TILE_SIZE - dw) / 2;
+        ctx.save();
+        ctx.globalAlpha = 0.75;
+        ctx.drawImage(classSprite, 0, 0, fw, 16, cx + off, cy, dw, TILE_SIZE);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.3;
+        ctx.drawImage(classSprite, 0, 0, fw, 16, cx + off, cy, dw, TILE_SIZE);
+        ctx.restore();
+        const w = TILE_SIZE - 8;
+        const pct = (mob.hp || 0) / (mob.max_hp || 1);
+        ctx.fillStyle = '#111';
+        ctx.fillRect(cx + 4, cy - 4, w, 3);
+        ctx.fillStyle = '#f1c40f';
+        ctx.fillRect(cx + 4, cy - 4, w * pct, 3);
+      }
+      return;
+    }
+
     if (mob.type === 'mirror_image') {
       const ownerPlayer = entitiesRef.current.players?.[mob.owner_id];
       let cloneSprite = assetImages.warrior;

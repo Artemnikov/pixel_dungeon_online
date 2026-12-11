@@ -275,7 +275,7 @@ def test_monster_class_creation():
     assert gnoll.subclass_info.talent_points[1] > 0
     ok = game.upgrade_talent("g1", Talent.HEARTY_MEAL)
     assert ok is True
-    assert gnoll.subclass_info.talent_info.level(Talent.HEARTY_MEAL) == 1
+    assert gnoll.talents.points(Talent.HEARTY_MEAL) == 1
     
     skeleton = game.add_player("s1", "Skelly", class_type=CharacterClass.SKELETON, faction=Faction.DUNGEON)
     assert skeleton.class_type == "skeleton"
@@ -284,15 +284,13 @@ def test_monster_class_creation():
 
 def test_duelist_weapon_skill_targets_opposing_player():
     from app.engine.entities.player import CharacterClass
-    from app.engine.game.duelist_weapon_skills import CleaveSkill, SpikeSkill
-    from app.engine.entities.items.equip import WornShortsword, make_named_melee_weapon
+    from app.engine.entities.items.equip import WornShortsword
 
     game = GameInstance("test_duelist_pvp")
     duelist = game.add_player("d1", "Duelist", class_type=CharacterClass.DUELIST, faction=Faction.PLAYER)
     duelist.pos = Position(x=1, y=1)
     sword = WornShortsword()
     duelist.belongings.weapon = sword
-    duelist.weapon_charge = 2.0
     duelist.attack_skill = 100
 
     dungeon_p = game.add_player("dung1", "DungeonGuy", class_type=CharacterClass.GNOLL, faction=Faction.DUNGEON)
@@ -305,20 +303,9 @@ def test_duelist_weapon_skill_targets_opposing_player():
     floor.grid[1][1] = 1
     floor.grid[1][2] = 1
     floor.grid[1][3] = 1
+    floor.rebuild_flags()
 
-    cleave = CleaveSkill()
-    can_use, err = cleave.can_execute(game, duelist, sword, 2, 1)
-    assert can_use is True
-    assert err is None
-    ok = cleave.execute(game, duelist, sword, 2, 1)
-    assert ok is True
+    assert game.use_weapon_ability("d1", 2, 1) is True
     assert dungeon_p.hp < init_hp
 
-    spear = make_named_melee_weapon("Spear")
-    duelist.belongings.weapon = spear
-    dungeon_p.pos = Position(x=3, y=1)
-    spike = SpikeSkill()
-    can_spike, err = spike.can_execute(game, duelist, spear, 3, 1)
-    assert can_spike is True
-    assert err is None
 

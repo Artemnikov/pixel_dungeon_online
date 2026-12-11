@@ -916,7 +916,6 @@ def test_noop_wall_bump_spends_no_turn_but_rearms_the_client(turn_game):
     turn_game.should_broadcast()
 
     assert turn_game.submit_turn_action(hero.id, msg.Move(type="MOVE", direction=Direction.RIGHT)) is False
-    assert hero.id not in turn_game._players_acted
     assert turn_game.should_broadcast() is True
     assert turn_game.turn_state_for(hero.id)["is_my_turn"] is True
 
@@ -933,21 +932,20 @@ def test_out_of_turn_rejection_marks_the_room_dirty(turn_game):
 
 
 def test_dungeon_phase_failure_does_not_lock_the_round(turn_game, monkeypatch):
-    """A mob-AI crash mid-dungeon-phase must not strand the hero in
-    `_players_acted`: every later action would be rejected out of turn and
-    the room would never accept input again."""
+    """A mob-AI crash mid-advance must not strand the hero busy: the clock
+    still moves, so the hero is due again and the room accepts input."""
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
 
-    def _boom():
+    def _boom(end):
         raise RuntimeError("mob ai exploded")
 
-    monkeypatch.setattr(turn_game, "_run_dungeon_mob_turns", _boom)
+    monkeypatch.setattr(turn_game, "_run_mobs_until", _boom)
     assert turn_game.submit_turn_action(hero.id, msg.Wait(type="WAIT")) is True
     with pytest.raises(RuntimeError):
         turn_game.update_tick(TICK)
 
-    assert hero.id not in turn_game._players_acted
+    assert turn_game.turn_state_for(hero.id)["is_my_turn"] is True
     assert turn_game.should_broadcast() is True
 
     assert turn_game.submit_turn_action(hero.id, msg.Wait(type="WAIT")) is True
@@ -1282,7 +1280,7 @@ def test_weapon_attack_delays_match_spd(turn_game):
     assert action.cost == pytest.approx(1.5 / (1.09051 ** 3))
 
     # Lethal Momentum buff reduces attack delay to 0
-    hero.add_buff("lethal_momentum", duration=5)
+    hero.add_buff("lethal_momentum_tracker", duration=5)
     action = build_turn_action(turn_game, hero, msg.Attack(type="ATTACK", target_id="mob1"))
     assert action is not None
     assert action.cost == 0.0
@@ -1311,7 +1309,6 @@ def test_equip_and_drop_costs_match_spd(turn_game):
     dagger = Dagger(id="dag2")
     hero.belongings.backpack.collect(dagger)
     hero.talent_info.talents[Talent.SWIFT_EQUIP] = 1
-    hero.swift_equip_charges = 1
     equip_dag = build_turn_action(turn_game, hero, msg.EquipItem(type="EQUIP_ITEM", item_id="dag2"))
     assert equip_dag is not None
     assert equip_dag.cost == 0.0
@@ -1587,10 +1584,10 @@ def test_turn_based_flail_cannot_surprise_attack(turn_game):
     assert result["crit"] is False
 
 
-def test_turn_based_wand_surprise_attack_on_los_break(turn_game):
-    """Wand zap on a mob that lost LOS lands as a surprise crit in turn-based mode."""
-    from app.engine.entities.items.wands import WandOfMagicMissile
-    from app.engine.systems.combat import resolve_ranged_attack
+def test_turn_based_thrown_surprise_attack_on_los_break(turn_game):
+    """A thrown weapon at a mob that lost LOS lands as a surprise crit in turn-based mode."""
+    from app.engine.entities.items.equip import Shuriken
+    from app.engine.systems.combat import resolve_ranged_attack, resolve_zap
     hero = _add_hero(turn_game, 2, 5)
     mob = _add_mob(turn_game, 5, 5)
     mob.ai_state = "hunting"
@@ -1598,15 +1595,19 @@ def test_turn_based_wand_surprise_attack_on_los_break(turn_game):
     mob.hp = 50
     mob.max_hp = 50
 
-    wand = WandOfMagicMissile(id="w1", charges=3)
     result = resolve_ranged_attack(
-        hero, mob, wand, {}, hero.pos.x, hero.pos.y,
+        hero, mob, Shuriken(id="s1", quantity=3), {}, hero.pos.x, hero.pos.y,
         is_in_los=lambda a, b: True,
         game=turn_game,
     )
     assert result["hit"] is True
     assert result["surprise"] is True
     assert result["crit"] is True
+
+    zap = resolve_zap(hero, mob, 5, game=turn_game)
+    assert zap["hit"] is True
+    assert zap["surprise"] is False
+    assert zap["crit"] is False
 
 
 def test_turn_based_multiplayer_per_player_surprise_isolation(turn_game):

@@ -2,10 +2,12 @@
 #
 from __future__ import annotations
 
+import math
 from typing import ClassVar, Literal, Optional, TYPE_CHECKING
 
 from app.engine.entities.items.equip import Ring
 from app.engine.entities.rings import ring_bonus, ring_buffed_bonus
+from app.engine.entities.rings.rings import _spirit_form_ring_bonus
 
 if TYPE_CHECKING:
     from app.engine.entities.player import Player
@@ -28,8 +30,8 @@ class RingOfForce(Ring):
             tier = _force_tier(str_val)
             if L <= 0:
                 tier = 1
-            dmin = max(0, round(tier + L))
-            dmax = max(0, round(5 * (tier + 1) + L * (tier + 1)))
+            dmin = max(0, _java_round(tier + L))
+            dmax = max(0, _java_round(5 * (tier + 1) + L * (tier + 1)))
             lines.append(f"Unarmed damage: {dmin}-{dmax}")
         return lines
 
@@ -80,9 +82,29 @@ def _force_tier(str_val: int) -> float:
     return tier
 
 
+def _java_round(value: float) -> int:
+    return math.floor(value + 0.5)
+
+
 def using_force(player: Player) -> bool:
-    """True if the player has a Ring of Force equipped (any bonus > 0)."""
-    return ring_buffed_bonus(player, "force") > 0
+    """SPD `hero.buff(Force.class) != null`: a Ring of Force is worn (whatever its level) or Spirit Form lends one."""
+    for slot in ("ring", "misc"):
+        ring = getattr(player.belongings, slot, None)
+        if isinstance(ring, Ring) and ring.buff_class == "force":
+            return True
+    return _spirit_form_ring_bonus(player, "force", buffed=False) > 0
+
+
+def armed_damage_bonus(player: Player) -> int:
+    """SPD `RingOfForce.armedDamageBonus`: the ring's buffed level added to an armed hero's non-missile damage roll."""
+    return ring_buffed_bonus(player, "force")
+
+
+def brawler_damage_bonus(player: Player) -> int:
+    """SPD `RingOfForce.damageRoll` Brawler's Stance bonus: round(3 + tier + level * (4 + 2 * tier) / 8)."""
+    level = ring_buffed_bonus(player, "force")
+    tier = _force_tier(player.get_effective_strength())
+    return _java_round(3 + tier + level * ((4 + 2 * tier) / 8))
 
 
 def force_damage_range(player: Player) -> tuple[int, int]:
@@ -93,8 +115,8 @@ def force_damage_range(player: Player) -> tuple[int, int]:
     tier = _force_tier(str_val)
     if L <= 0:
         tier = 1
-    dmin = max(0, round(tier + L))
-    dmax = max(0, round(5 * (tier + 1) + L * (tier + 1)))
+    dmin = max(0, _java_round(tier + L))
+    dmax = max(0, _java_round(5 * (tier + 1) + L * (tier + 1)))
     return (dmin, dmax)
 
 

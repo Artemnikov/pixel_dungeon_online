@@ -42,7 +42,7 @@ import type {
   Seed,
   Stone,
   Boomerang,
-  ThrowableDagger,
+  ThrowingKnife,
   Throwable,
   VelvetPouch,
   ScrollHolder,
@@ -91,7 +91,7 @@ export type GeneratedItem =
   | Seed
   | Stone
   | Boomerang
-  | ThrowableDagger
+  | ThrowingKnife
   | Throwable
   | VelvetPouch
   | ScrollHolder
@@ -389,6 +389,11 @@ export interface ReadEvent {
 export interface EatEvent {
   type: 'EAT';
   data: { player: string; item: string };
+}
+
+export interface ElementalBlastEvent {
+  type: 'ELEMENTAL_BLAST';
+  data: { player: string; x: number; y: number; projectile: string; rays: Array<[number, number]> };
 }
 
 export interface EnergyBurstEvent {
@@ -714,9 +719,80 @@ export interface ArmorAbilityChoiceAvailableEvent {
   data: { player: string; options: string[] };
 }
 
+export interface TrinityEffectOption {
+  id: string;
+  name: string;
+  use: { key: string; charge: number; level: number };
+}
+
+export interface TrinityFormInfo extends TrinityEffectOption {
+  enabled: boolean;
+  targeted: boolean;
+}
+
+export interface TrinityUseEvent {
+  type: 'TRINITY_USE';
+  data: { player: string; forms: { body?: TrinityFormInfo; mind?: TrinityFormInfo; spirit?: TrinityFormInfo } };
+}
+
+export interface TrinitySelectEvent {
+  type: 'TRINITY_SELECT';
+  data: { player: string; spell: string; options: TrinityEffectOption[] };
+}
+
+export interface TrinityFormEvent {
+  type: 'TRINITY_FORM';
+  data: { player: string; form: 'body' | 'mind' | 'spirit'; effect: string; name: string };
+}
+
+export interface TrinityFormUsedEvent {
+  type: 'TRINITY_FORM_USED';
+  data: { player: string };
+}
+
+export interface SpellCastEvent {
+  type: 'SPELL_CAST';
+  data: { player: string; spell: string; cost: number };
+}
+
+export interface SpellFailedEvent {
+  type: 'SPELL_FAILED';
+  data: { player: string; spell: string; reason: string };
+}
+
+export interface SpellNoChargesEvent {
+  type: 'SPELL_NO_CHARGES';
+  data: { player: string; spell?: string };
+}
+
+export interface RecallInscriptionEvent {
+  type: 'RECALL_INSCRIPTION';
+  data: { player: string };
+}
+
+export interface AscendedFormEvent {
+  type: 'ASCENDED_FORM';
+  data: { player: string };
+}
+
+export interface ArtifactUsedEvent {
+  type: 'ARTIFACT_USED';
+  data: { player: string };
+}
+
 export interface ImbueWandChoiceAvailableEvent {
   type: 'IMBUE_WAND_CHOICE_AVAILABLE';
   data: { player: string; staff_id: string; candidates: string[] };
+}
+
+export interface SealAffixChoiceAvailableEvent {
+  type: 'SEAL_AFFIX_CHOICE_AVAILABLE';
+  data: { player: string; seal_id: string; candidates: string[] };
+}
+
+export interface SealPromptEvent {
+  type: 'SEAL_PROMPT';
+  data: { player: string; prompt: 'glyph' | 'transfer'; armor_glyph: string; seal_glyph: string };
 }
 
 export interface ImbueWandDoneEvent {
@@ -786,17 +862,22 @@ export interface ShieldEvent {
 /** Every event the server can place in `STATE_UPDATE.events`. */
 export interface MetamorphOpenEvent {
   type: 'METAMORPH_OPEN';
-  data: { player: string };
+  data: { player: string; by_id: boolean; choices: string[][] };
 }
 
 export interface MetamorphOptionsEvent {
   type: 'METAMORPH_OPTIONS';
-  data: { player: string; old_talent: string; options: string[] };
+  data: { player: string; old_talent: string; tier: number; options: string[] };
 }
 
 export interface TalentMetamorphedEvent {
   type: 'TALENT_METAMORPHED';
-  data: { player: string; old_talent: string; new_talent: string };
+  data: { player: string; old_talent: string; new_talent: string; tier: number };
+}
+
+export interface DivineInspirationEvent {
+  type: 'DIVINE_INSPIRATION';
+  data: { player: string; item: string; by_id: boolean; enabled: number[] };
 }
 
 /** Scroll item-selector flow: server asks the player to pick a target item
@@ -811,6 +892,26 @@ export interface ScrollSelectTargetEvent {
 export interface StoneSelectTargetEvent {
   type: 'STONE_SELECT_TARGET';
   data: { player: string; stone_id: string; stone_kind: string; candidates: string[] };
+}
+
+/** Dart tipping / cleaning: server offers how many darts to tip with the chosen
+ * seed (`mode: 'tip'`), or to strip (`mode: 'clean'`). */
+export interface DartOptionsEvent {
+  type: 'DART_OPTIONS';
+  data: {
+    player: string;
+    mode: 'tip' | 'clean';
+    dart_id: string;
+    seed_id?: string;
+    result_name: string;
+    result_locale_key?: string | null;
+    result_desc?: string;
+    dart_quantity: number;
+    max_to_tip?: number;
+    max_seeds?: number;
+    single_darts?: number;
+    can_tip_all?: boolean;
+  };
 }
 
 /** Stone of Intuition: server asks the player to pick an unidentified item. */
@@ -1173,6 +1274,12 @@ export interface LeafBurstEvent {
   data: { x: number; y: number };
 }
 
+/** Geyser trap or Aqua Brew — a spray of water over the cell. */
+export interface GeyserSplashEvent {
+  type: 'GEYSER_SPLASH';
+  data: { x: number; y: number };
+}
+
 /** Sheep spawned from Stone of Flock at each sheep position. */
 export interface FlockEvent {
   type: 'FLOCK';
@@ -1505,6 +1612,7 @@ export type GameEvent =
   | DrinkEvent
   | EatEvent
   | EnergyBurstEvent
+  | ElementalBlastEvent
   | ReadEvent
   | MapPatchEvent
   | ChasmPromptEvent
@@ -1551,13 +1659,27 @@ export type GameEvent =
   | ShieldEvent
   | SubclassChoiceAvailableEvent
   | ArmorAbilityChoiceAvailableEvent
+  | TrinityUseEvent
+  | TrinitySelectEvent
+  | TrinityFormEvent
+  | TrinityFormUsedEvent
+  | SpellCastEvent
+  | SpellFailedEvent
+  | SpellNoChargesEvent
+  | RecallInscriptionEvent
+  | AscendedFormEvent
+  | ArtifactUsedEvent
   | ImbueWandChoiceAvailableEvent
+  | SealAffixChoiceAvailableEvent
+  | SealPromptEvent
   | ImbueWandDoneEvent
   | MetamorphOpenEvent
+  | DivineInspirationEvent
   | MetamorphOptionsEvent
   | TalentMetamorphedEvent
   | ScrollSelectTargetEvent
   | StoneSelectTargetEvent
+  | DartOptionsEvent
   | StoneIntuitionPickItemEvent
   | StoneIntuitionGuessKindEvent
   | StoneAugmentPickItemEvent
@@ -1636,6 +1758,7 @@ export type GameEvent =
   | SacrificeRewardEvent
   | FlameBurstEvent
   | LeafBurstEvent
+  | GeyserSplashEvent
   | FlockEvent
   | WoolBurstEvent
   | BombLitEvent
@@ -1694,7 +1817,8 @@ export type GameMode = 'realtime' | 'turnbased';
 
 /**
  * One entry of the room-global turn queue, as previewed by the server.
- * `needs_input` marks the actor the room is blocked on.
+ * `needs_input` marks the actor the room is blocked on. `due` is whether the
+ * hero acts now, and `ready_in` the SPD turns until it does.
  */
 export interface TurnOrderEntry {
   id: string;
@@ -1704,6 +1828,8 @@ export interface TurnOrderEntry {
   class_type?: string;
   appearance_class?: string;
   has_acted?: boolean;
+  due?: boolean;
+  ready_in?: number;
 }
 
 /**
@@ -1713,6 +1839,9 @@ export interface TurnOrderEntry {
  * `timer` is seconds left before the room auto-Waits, and is only sent to the
  * player the room is currently waiting on -- the client interpolates between
  * frames rather than expecting a countdown per frame.
+ *
+ * `time` is the world's SPD time, `my_time` the viewer's own time of next act
+ * (null without a hero) and `busy_turns` how long the viewer must wait for it.
  */
 export interface TurnState {
   game_mode?: string;
@@ -1720,6 +1849,9 @@ export interface TurnState {
   turn: number;
   order: TurnOrderEntry[];
   timer?: number | null;
+  time?: number;
+  my_time?: number | null;
+  busy_turns?: number;
 }
 
 /** Sent on connect and whenever the player changes floor (main.py:154). */
@@ -1832,7 +1964,7 @@ export type ClientMessage =
     }
   | { type: 'SET_QUICKSLOT'; index: number; item_id: string }
   | { type: 'USE_QUICKSLOT'; index: number; target_x?: number; target_y?: number }
-  | { type: 'EQUIP_ITEM'; item_id: string }
+  | { type: 'EQUIP_ITEM'; item_id: string; slot?: 'primary' | 'secondary' }
   | { type: 'DROP_ITEM'; item_id: string }
   | { type: 'USE_ITEM'; item_id: string }
   | { type: 'RANGED_ATTACK'; item_id: string; target_x: number; target_y: number; target_entity_id?: string | null }
@@ -1841,32 +1973,43 @@ export type ClientMessage =
   | { type: 'WAIT' }
   | { type: 'CHOOSE_SUBCLASS'; subclass: string }
   | { type: 'UPGRADE_TALENT'; talent: string }
-  | { type: 'USE_ARMOR_ABILITY'; ability: string; target_x?: number; target_y?: number }
+  | { type: 'USE_ARMOR_ABILITY'; ability: string; target_x?: number; target_y?: number; option?: string }
   | { type: 'CHOOSE_ARMOR_ABILITY'; ability: string }
-  | { type: 'USE_WEAPON_ABILITY'; target_x?: number; target_y?: number; use_secondary?: boolean }
+  | { type: 'USE_WEAPON_ABILITY'; target_x?: number; target_y?: number; use_secondary?: boolean; use_ring?: boolean }
   | { type: 'USE_COMBO_MOVE'; move: string; target_x?: number; target_y?: number }
   | { type: 'DUELIST_FINISHER'; target_x?: number; target_y?: number }
-  | { type: 'CAST_CLERIC_SPELL'; spell: string; target_x?: number; target_y?: number }
+  | { type: 'CAST_CLERIC_SPELL'; spell: string; target_x?: number; target_y?: number; item_id?: string }
   | { type: 'SET_CLERIC_QUICK_SPELL'; spell?: string }
   | { type: 'GHOST_CLAIM_REWARD'; npc_id: string; choice: 'weapon' | 'armor' }
   | { type: 'WANDMAKER_CLAIM_REWARD'; npc_id: string; choice: 'wand1' | 'wand2' }
   | { type: 'RAT_KING_CROWN_CHOICE'; npc_id: string; accept: boolean }
   | { type: 'TRIGGER_BERSERK' }
+  | { type: 'TRIGGER_MOMENTUM' }
+  | { type: 'TRIGGER_SNIPERS_MARK' }
   | { type: 'PREPARATION_STRIKE'; target_x: number; target_y: number }
   | { type: 'CHOOSE_IMBUE_WAND'; staff_id: string; wand_id: string }
+  | { type: 'CHOOSE_SEAL_ARMOR'; seal_id: string; armor_id: string }
+  | { type: 'ANSWER_SEAL_PROMPT'; index: number }
   | { type: 'EQUIP_GHOST_ITEM'; rose_id: string; slot: 'weapon' | 'armor'; item_id?: string }
   | { type: 'METAMORPH_CHOOSE'; talent: string }
   | { type: 'METAMORPH_REPLACE'; old_talent: string; new_talent: string }
+  | { type: 'METAMORPH_CANCEL' }
+  | { type: 'CHOOSE_DIVINE_INSPIRATION_TIER'; tier: number }
+  | { type: 'CANCEL_DIVINE_INSPIRATION' }
   | { type: 'ADMIN_TELEPORT'; target_floor: number }
   | { type: 'ADMIN_LEVEL_UP' }
   | { type: 'ADMIN_GIVE_ITEM'; item_kind: string; level?: number; cursed?: boolean; enchant?: string }
   | { type: 'ADMIN_SET_HP'; hp?: number; hp_pct?: number }
   | { type: 'NPC_INTERACT'; npc_id: string }
+  | { type: 'ALLY_INTERACT'; ally_id: string }
   | { type: 'SHOP_BUY'; npc_id: string; item_id: string }
   | { type: 'SHOP_SELL'; item_id: string }
   | { type: 'IMP_CLAIM_REWARD'; npc_id: string }
   | { type: 'SELECT_SCROLL_TARGET'; scroll_id: string; item_id: string }
   | { type: 'SELECT_STONE_TARGET'; stone_id: string; item_id: string }
+  | { type: 'SELECT_DART_SEED'; dart_id: string; seed_id: string }
+  | { type: 'TIP_DARTS'; dart_id: string; seed_id: string; all: boolean }
+  | { type: 'CLEAN_DARTS'; dart_id: string; all: boolean }
   | { type: 'STONE_INTUITION_CHOOSE_ITEM'; stone_id: string; item_id: string }
   | { type: 'STONE_INTUITION_GUESS'; stone_id: string; item_id: string; guessed_kind: string }
   | { type: 'STONE_AUGMENT_CHOOSE'; stone_id: string; item_id: string; augment_type: string }

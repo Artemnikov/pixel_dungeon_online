@@ -205,6 +205,7 @@ class FireElemental(MobEntity):
     dr_max: int = 5
     exp: int = 10
     max_lvl: int = 20
+    flying: bool = True
     properties: List[str] = ["FIERY", "INORGANIC"]
     immunities: List[str] = Field(default_factory=lambda: ["burning"])
 

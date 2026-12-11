@@ -76,6 +76,28 @@ export function createProgressionEventHandlers(): IGameEventHandler[] {
       },
     },
     {
+      eventType: 'SEAL_AFFIX_CHOICE_AVAILABLE',
+      handle(event: Extract<GameEvent, { type: 'SEAL_AFFIX_CHOICE_AVAILABLE' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) {
+          ctx.ui.sealAffixChoiceAvailable({ seal_id: event.data.seal_id, candidates: event.data.candidates });
+        }
+        return true;
+      },
+    },
+    {
+      eventType: 'SEAL_PROMPT',
+      handle(event: Extract<GameEvent, { type: 'SEAL_PROMPT' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) {
+          ctx.ui.sealPrompt({
+            prompt: event.data.prompt,
+            armor_glyph: event.data.armor_glyph,
+            seal_glyph: event.data.seal_glyph,
+          });
+        }
+        return true;
+      },
+    },
+    {
       eventType: 'IMBUE_WAND_DONE',
       handle(event: Extract<GameEvent, { type: 'IMBUE_WAND_DONE' }>, ctx: GameEventContext) {
         if (event.data.player === ctx.myPlayerId) {
@@ -99,7 +121,7 @@ export function createProgressionEventHandlers(): IGameEventHandler[] {
       eventType: 'METAMORPH_OPEN',
       handle(event: Extract<GameEvent, { type: 'METAMORPH_OPEN' }>, ctx: GameEventContext) {
         if (event.data.player === ctx.myPlayerId) {
-          ctx.ui.metamorphOpen();
+          ctx.ui.metamorphOpen(event.data);
         }
         return true;
       },
@@ -109,6 +131,15 @@ export function createProgressionEventHandlers(): IGameEventHandler[] {
       handle(event: Extract<GameEvent, { type: 'METAMORPH_OPTIONS' }>, ctx: GameEventContext) {
         if (event.data.player === ctx.myPlayerId) {
           ctx.ui.metamorphOptions(event.data);
+        }
+        return true;
+      },
+    },
+    {
+      eventType: 'DIVINE_INSPIRATION',
+      handle(event: Extract<GameEvent, { type: 'DIVINE_INSPIRATION' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) {
+          ctx.ui.divineInspiration(event.data);
         }
         return true;
       },
@@ -252,6 +283,13 @@ export function createProgressionEventHandlers(): IGameEventHandler[] {
       eventType: 'STONE_SELECT_TARGET',
       handle(event: Extract<GameEvent, { type: 'STONE_SELECT_TARGET' }>, ctx: GameEventContext) {
         if (event.data.player === ctx.myPlayerId) ctx.ui.stoneSelectTarget(event.data);
+        return true;
+      },
+    },
+    {
+      eventType: 'DART_OPTIONS',
+      handle(event: Extract<GameEvent, { type: 'DART_OPTIONS' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) ctx.ui.dartOptions(event.data);
         return true;
       },
     },

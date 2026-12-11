@@ -9,25 +9,17 @@ export default function useTalentUI() {
   const [armorAbilityOptions, setArmorAbilityOptions] = useState([]);
   const [showLevelUpBanner, setShowLevelUpBanner] = useState(false);
   const [levelUpData, setLevelUpData] = useState({});
-  const [showMetamorphMode, setShowMetamorphMode] = useState(false);
-  const [metamorphOldTalent, setMetamorphOldTalent] = useState(null);
-  const [metamorphOptions, setMetamorphOptions] = useState(null);
+  const [metamorph, setMetamorph] = useState(null);
+  const [divineInspiration, setDivineInspiration] = useState(null);
 
   const openHero = useCallback((tab) => {
     setHeroTab(tab);
     setShowHeroWindow(true);
   }, []);
 
-  const resetMetamorph = useCallback(() => {
-    setShowMetamorphMode(false);
-    setMetamorphOptions(null);
-    setMetamorphOldTalent(null);
-  }, []);
-
   const closeHero = useCallback(() => {
     setShowHeroWindow(false);
-    resetMetamorph();
-  }, [resetMetamorph]);
+  }, []);
 
   return {
     showHeroWindow,
@@ -46,14 +38,11 @@ export default function useTalentUI() {
     setShowLevelUpBanner,
     levelUpData,
     setLevelUpData,
-    showMetamorphMode,
-    setShowMetamorphMode,
-    metamorphOldTalent,
-    setMetamorphOldTalent,
-    metamorphOptions,
-    setMetamorphOptions,
+    metamorph,
+    setMetamorph,
+    divineInspiration,
+    setDivineInspiration,
     openHero,
     closeHero,
-    resetMetamorph,
   };
 }

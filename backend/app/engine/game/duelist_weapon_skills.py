@@ -1,1218 +1,787 @@
 # Copyright (C) 2026 ArtemNikov
 #
-"""Polymorphic Weapon Skills Strategy Hierarchy for Duelist.
+"""The Duelist's melee weapon abilities: `MeleeWeapon.duelistAbility` of every
+weapon in items/weapon/melee/*.java, with the shared `beforeAbilityUsed` /
+`afterAbilityUsed` / `onAbilityKill` flow of items/weapon/melee/MeleeWeapon.java.
 
-Every melee weapon in Shattered Pixel Dungeon has a unique weapon skill
-that costs weapon charges to execute.
-"""
+An ability is a strategy per weapon family; `use` runs one whole ability and
+returns False when it was refused, which costs no charge and no time."""
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
+import math
 import random
-from typing import Any, Dict, Optional, Tuple, TYPE_CHECKING
+import time
+from typing import Any, Dict, Optional, Tuple
 
-from app.engine.dungeon.constants import TileType
-from app.engine.entities.base import chebyshev_distance
+from app.engine.entities.player import Mob as _MobBase
 from app.engine.entities.buffs import add_buff, get_buff, has_buff, remove_buff
-from app.engine.entities.talent_enum import Subclass, Talent
-from app.engine.game.armor_ability_base import resolve_target_entity as _find_target
-from app.engine.game.bleeding import apply_bleeding
-from app.engine.systems.combat import resolve_melee_attack
+from app.engine.game.armor_ability_base import resolve_target_entity
+from app.engine.game.boss_targets import player_fov
+from app.engine.game.buff_types.duelist import (
+    BRAWLERS_STANCE,
+    reset_brawlers_stance,
+    spend_charge,
+)
+from app.engine.game.buff_types.weapon_abilities import (
+    CHARGED_SHOT,
+    CLEAVE_TRACKER,
+    COMBO_STRIKE_TRACKER,
+    DEFENSIVE_STANCE,
+    GUARD_TRACKER,
+    HARVEST_BLEED_TRACKER,
+    RUNIC_SLASH_TRACKER,
+    SPIN_TRACKER,
+    SWORD_DANCE,
+    augment_damage,
+)
+from app.engine.game.buff_types.warrior import java_round
+from app.engine.game.constants import (
+    CLEAVE_BOOST,
+    CLEAVE_TRACKER_DURATION,
+    COMBO_STRIKE_BOOST,
+    COMBO_STRIKE_DURATION,
+    FLAIL_MAX_SPINS,
+    FLAIL_SPIN_DURATION,
+    GREATAXE_BOOST,
+    GREATAXE_BOOST_PER_LEVEL,
+    GREATAXE_HP_LIMIT,
+    GUARD_DURATION,
+    HARVEST_BLEED,
+    HEAVY_BLOW_BOOST,
+    HEAVY_BLOW_DAZE,
+    LUNGE_BOOST,
+    PICKAXE_BOOST,
+    PICKAXE_BOOST_PER_LEVEL,
+    PICKAXE_ORGANIC_EXCEPTIONS,
+    PICKAXE_VULNERABLE,
+    RUNIC_SLASH_BOOST,
+    RUNIC_SLASH_BOOST_PER_LEVEL,
+    SNEAK_INVISIBILITY_BASE,
+    SNEAK_RANGE,
+    SPIKE_BOOST,
+    SPIKE_KNOCKBACK,
+    STANCE_DURATION_BASE,
+    PERMANENT_BUFF_DURATION,
+)
+from app.engine.systems.combat import _is_surprise_attack, resolve_melee_attack
 
-if TYPE_CHECKING:
-    from app.engine.entities.items.equip import KindOfWeapon
-    from app.engine.entities.player import Player
-    from app.engine.manager import GameInstance
+NO_TARGET = "ability_no_target"
+TARGET_RANGE = "ability_target_range"
+OCCUPIED = "ability_occupied"
+NEIGHBOURS8 = ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1))
 
 
-class WeaponSkill(ABC):
-    """Abstract Strategy interface for all weapon skills."""
+def _lvl(player, weapon) -> int:
+    """`buffedLvl()`: the weapon's level, as Twin Upgrades raises it."""
+    return player.get_effective_weapon_level(weapon)
 
-    id: str = "base_skill"
-    name: str = "Base Skill"
-    description: str = ""
 
-    def charge_cost(self, player: Player, weapon: KindOfWeapon) -> float:
-        """Base charge cost (typically 1.0)."""
+def _refuse(game, player, reason: str) -> bool:
+    game.add_event("ACTION_FAILED", {"player": player.id, "reason": reason}, floor_id=player.floor_id, player_id=player.id)
+    return False
+
+
+def _floor(game, player):
+    return game._get_or_create_floor(player.floor_id)
+
+
+def _true_distance(ax: int, ay: int, bx: int, by: int) -> float:
+    return math.hypot(ax - bx, ay - by)
+
+
+def _blocked_by_char(game, floor, player, x: int, y: int, through_allies: bool = False) -> bool:
+    blocker = game._entity_at(floor, player.floor_id, x, y, exclude_id=player.id)
+    return blocker is not None and not (through_allies and blocker.faction == player.faction)
+
+
+def can_attack(game, floor, player, weapon, enemy, through_allies: bool = False) -> bool:
+    """`Hero.canAttack` with the weapon in use: adjacent, or within its reach
+    along cells no other character blocks (`KindOfWeapon.canReach`); `through_allies` lets the strike pass
+    the hero's allies."""
+    ex, ey = enemy.pos.x, enemy.pos.y
+    dist = max(abs(ex - player.pos.x), abs(ey - player.pos.y))
+    if dist == 0:
+        return False
+    if dist == 1:
+        return True
+    reach = player.melee_reach() if player.fighting_unarmed() else (weapon.get_reach() if weapon is not None else 1)
+    if dist > reach:
+        return False
+    flags = floor.flags
+    seen = {(ex, ey): 0}
+    frontier = [(ex, ey)]
+    for step in range(1, reach + 1):
+        nxt = []
+        for cx, cy in frontier:
+            for dx, dy in NEIGHBOURS8:
+                nx, ny = cx + dx, cy + dy
+                if (nx, ny) in seen or not (0 <= nx < floor.width and 0 <= ny < floor.height):
+                    continue
+                if flags is not None and flags.solid[ny][nx]:
+                    continue
+                if (nx, ny) != (player.pos.x, player.pos.y) and _blocked_by_char(game, floor, player, nx, ny, through_allies):
+                    continue
+                seen[(nx, ny)] = step
+                nxt.append((nx, ny))
+        frontier = nxt
+    return seen.get((player.pos.x, player.pos.y), reach + 1) <= reach
+
+
+def find_enemy(game, floor, player, tx: Optional[int], ty: Optional[int], fov=None) -> Optional[Any]:
+    """The foe on the chosen cell, as the abilities' target check accepts it."""
+    if tx is None or ty is None:
+        return None
+    enemy = resolve_target_entity(game, player, floor, tx, ty)
+    if enemy is None or enemy is player or not enemy.is_alive or enemy.faction == player.faction:
+        return None
+    if fov is None:
+        fov = player_fov(game, player)
+    return enemy if (tx, ty) in fov else None
+
+
+def hero_attack(game, player, floor, enemy, weapon, dmg_multi: float = 1.0, flat: int = 0,
+                hit_sound: bool = True, guaranteed_hit: bool = True) -> dict:
+    """`hero.attack(enemy, dmgMulti, dmgBonus, Char.INFINITE_ACCURACY)`."""
+    floor_id = player.floor_id
+    res = resolve_melee_attack(
+        attacker=player, defender=enemy, floor_mobs=floor.mobs, tile_x=enemy.pos.x, tile_y=enemy.pos.y,
+        is_in_los=lambda a, b: game._is_in_los(a, b, floor_id=floor_id),
+        dmg_multi=dmg_multi, flat_bonus=flat, guaranteed_hit=guaranteed_hit, surprise_check=True, round_damage=True,
+        floor=floor, add_event=lambda t, d, **kw: game.add_event(t, d, floor_id=floor_id, **kw), game=game,
+    )
+    _emit_attack_events(game, player, enemy, res, weapon, hit_sound)
+    return res
+
+
+def _emit_attack_events(game, player, target, res: dict, weapon, hit_sound: bool) -> None:
+    floor_id = player.floor_id
+    if res.get("missed"):
+        game.add_event("MISS", {"source": player.id, "target": target.id,
+                                "defense_verb": res.get("defense_verb", "dodged")}, floor_id=floor_id)
+        game.add_event("ATTACK", {"source": player.id, "target": target.id, "damage": 0, "surprise": False},
+                       floor_id=floor_id)
+        return
+    dmg = res.get("damage", 0)
+    game.add_event("ATTACK", {"source": player.id, "target": target.id, "damage": dmg,
+                              "surprise": res.get("surprise", False), "crit": True,
+                              "grim_proc": res.get("grim_proc", False)}, floor_id=floor_id)
+    if dmg > 0:
+        game.add_event("DAMAGE", {"target": target.id, "amount": dmg}, floor_id=floor_id)
+    jitter = random.uniform(0.87, 1.15)
+    sound = getattr(weapon, "hit_sound", None) or "HIT_SLASH"
+    game.add_event("PLAY_SOUND", {"sound": sound, "rate": jitter * (getattr(weapon, "hit_sound_pitch", 1.0) or 1.0)},
+                   floor_id=floor_id, source_player_id=player.id, echo_to_source=True)
+    if hit_sound:
+        game.add_event("PLAY_SOUND", {"sound": "HIT_STRONG", "rate": jitter}, floor_id=floor_id,
+                       source_player_id=player.id, echo_to_source=True)
+
+
+def _relocate(game, player, floor, x: int, y: int) -> None:
+    """The hero lands on a cell (`Dungeon.level.occupyCell`)."""
+    player.pos.x, player.pos.y = x, y
+    game._invalidate_fov_cache()
+    game.add_event("MOVE", {"entity": player.id, "x": x, "y": y}, floor_id=player.floor_id)
+    game._process_cell_press(floor, player, player.floor_id)
+    game._trigger_trap_if_needed(floor, player, player.floor_id)
+
+
+def clear_line(game, floor, player, tx: int, ty: int) -> bool:
+    """A projectile line from the hero reaches `(tx, ty)` unobstructed (`Ballistica.PROJECTILE`)."""
+    from app.engine.systems.spd_ballistica import PROJECTILE, Ballistica, char_lookup
+    line = Ballistica((player.pos.x, player.pos.y), (tx, ty), PROJECTILE, floor,
+                      char_lookup(game, floor, player.floor_id))
+    return line.collision_pos == (tx, ty)
+
+
+def _spend(game, player, turns: float) -> None:
+    """`hero.spendAndNext(turns)`; in a real-time room it also holds back her next swing."""
+    game.spend_hero(player, turns)
+    if turns > 0:
+        player.last_attack_time = time.time()
+
+
+class WeaponAbility:
+    """`MeleeWeapon.duelistAbility` of one weapon family."""
+
+    id = "ability"
+    targeted = True
+
+    def charge_use(self, player, weapon) -> float:
+        """`baseChargeUse`: one charge by default."""
         return 1.0
 
-    @abstractmethod
-    def requires_target(self) -> bool:
-        """Whether this skill requires explicit target coordinates."""
-        ...
+    def use(self, game, player, weapon, tx: Optional[int], ty: Optional[int]) -> bool:
+        raise NotImplementedError
 
-    @abstractmethod
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        """Validates prerequisites before charge deduction."""
-        ...
+    # --- MeleeWeapon.beforeAbilityUsed / afterAbilityUsed / onAbilityKill ---
 
-    @abstractmethod
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        """Executes the skill."""
-        ...
+    def before_used(self, game, player, weapon) -> None:
+        """Pay for the ability and let the weapon's own attacks begin."""
+        player.belongings._ability_weapon = weapon
+        spend_charge(player, self.charge_use(player, weapon))
+        player.talents.fire("before_ability_used", game, weapon)
 
-    def on_melee_hit(self, game: GameInstance, player: Player) -> None:
-        """Hook fired when the duelist lands a melee hit while wielding this
-        weapon. Base: no-op; subclasses track per-skill state (e.g. combo
-        hits for weapons using Combo Strike)."""
+    def after_used(self, game, player, weapon) -> None:
+        player.belongings._ability_weapon = None
+        player.talents.fire("after_ability_used", game, weapon)
 
-    def _emit_attack_events(
-        self,
-        game: GameInstance,
-        player: Player,
-        target: Any,
-        res: dict,
-        weapon: KindOfWeapon,
-        hit_sound: Optional[str] = None,
-        hit_sound_pitch: Optional[float] = None,
-        extra_sound: str = "HIT_STRONG",
-    ) -> None:
-        floor_id = player.floor_id
-        if res.get("missed"):
-            game.add_event("MISS", {"source": player.id, "target": target.id, "defense_verb": res.get("defense_verb", "dodged")}, floor_id=floor_id)
-            game.add_event(
-                "ATTACK",
-                {
-                    "source": player.id,
-                    "target": target.id,
-                    "damage": 0,
-                    "surprise": False,
-                },
-                floor_id=floor_id,
-            )
-            return
+    def killed(self, game, player, floor, enemy) -> None:
+        """`MeleeWeapon.onAbilityKill`: the kill's rewards."""
+        player.talents.fire("on_ability_kill", game, enemy)
+        game._finish_kill(player, enemy, floor, player.floor_id)
 
-        dmg = res.get("damage", 0)
-        game.add_event(
-            "ATTACK",
-            {
-                "source": player.id,
-                "target": target.id,
-                "damage": dmg,
-                "surprise": res.get("surprise", False),
-                "crit": True,
-                "grim_proc": res.get("grim_proc", False),
-            },
-            floor_id=floor_id,
-        )
-        pitch_jitter = random.uniform(0.87, 1.15)
-        sound = hit_sound or getattr(weapon, "hit_sound", None) or "HIT_SLASH"
-        pitch = hit_sound_pitch if hit_sound_pitch is not None else getattr(weapon, "hit_sound_pitch", 1.0)
-        rate = pitch_jitter * (pitch or 1.0)
-        game.add_event(
-            "PLAY_SOUND",
-            {"sound": sound, "rate": rate},
-            floor_id=floor_id,
-            source_player_id=player.id,
-            echo_to_source=True,
-        )
-        if extra_sound:
-            game.add_event(
-                "PLAY_SOUND",
-                {"sound": extra_sound, "rate": pitch_jitter},
-                floor_id=floor_id,
-                source_player_id=player.id,
-                echo_to_source=True,
-            )
+    def abort(self, player) -> None:
+        player.belongings._ability_weapon = None
 
-    def _apply_aggressive_barrier(self, game: GameInstance, player: Player) -> None:
-        """Grants shielding if player has Aggressive Barrier and HP <= 50%."""
-        if player.hp <= player.get_total_max_hp() * 0.5:
-            ab_level = player.talent_info.level(Talent.AGGRESSIVE_BARRIER)
-            if ab_level > 0:
-                shield_amt = 1 + 2 * ab_level  # 3 at rank 1, 5 at rank 2
-                from app.engine.game.charm import set_barrier
-                set_barrier(player, shield_amt)
-                game.add_event(
-                    "SHIELD",
-                    {"player": player.id, "amount": shield_amt, "source": "aggressive_barrier"},
-                    floor_id=player.floor_id,
-                    source_player_id=player.id,
-                )
+    # --- shared target checks ---
 
-    def _apply_lethal_haste_on_kill(self, game: GameInstance, player: Player) -> None:
-        """Grants Greater Haste if player has Lethal Haste talent."""
-        lh_level = player.talent_info.level(Talent.LETHAL_HASTE)
-        if lh_level > 0:
-            # MeleeWeapon.onAbilityKill: effectively 3/5 turns of greater haste.
-            from app.engine.game.greater_haste import apply_greater_haste
-            apply_greater_haste(player, 2 + 2 * lh_level)
-
-    def _apply_precise_assault_tracker(self, game: GameInstance, player: Player) -> None:
-        """Grants accuracy boost tracker on next melee attack if talent learned."""
-        pa_level = player.talent_info.level(Talent.PRECISE_ASSAULT)
-        if pa_level > 0:
-            add_buff(player.buffs, "precise_assault_tracker", duration=5.0, level=pa_level)
-
-    def _apply_varied_charge_check(self, game: GameInstance, player: Player, weapon: KindOfWeapon) -> None:
-        """Champion Varied Charge: using 2 different weapon abilities sequentially restores charge."""
-        subclass = getattr(player.subclass_info, "subclass", None)
-        w_name = getattr(weapon, "name", "")
-        if subclass == Subclass.CHAMPION:
-            vc_level = player.talent_info.level(Talent.VARIED_CHARGE)
-            if vc_level > 0 and player.last_weapon_ability_weapon_name and player.last_weapon_ability_weapon_name != w_name:
-                # Regains +0.17 | +0.33 | +0.50 weapon charge
-                refund = round(vc_level / 6.0, 2)
-                player.gain_weapon_charge(refund)
-        player.last_weapon_ability_id = self.id
-        player.last_weapon_ability_weapon_name = w_name
-        player.last_weapon_ability_turn = getattr(game, "turns", 0)
-
-    def _apply_counter_ability_refund(self, game: GameInstance, player: Player) -> None:
-        """Feint Counter Ability: Using weapon ability within 3t of afterimage trigger refunds charge."""
-        if getattr(player, "feint_cooldown_refund_ready", False):
-            player.feint_cooldown_refund_ready = False
-            ca_level = player.talent_info.level(Talent.COUNTER_ABILITY)
-            if ca_level > 0:
-                refund = ca_level * 0.375
-                player.gain_weapon_charge(refund)
-
-    def _apply_combined_energy_check(self, game: GameInstance, player: Player) -> None:
-        """Monk Combined Energy: Using weapon ability within 5t of qualifying Monk ability refunds 1 Monk energy."""
-        subclass = getattr(player.subclass_info, "subclass", None)
-        if subclass == Subclass.MONK:
-            ce_level = player.talent_info.level(Talent.COMBINED_ENERGY)
-            if ce_level > 0 and player.last_monk_ability_id:
-                from app.engine.game.duelist_monk import get_monk_ability
-                ability = get_monk_ability(player.last_monk_ability_id)
-                threshold = 5 - ce_level
-                if ability is not None and ability.base_cost >= threshold:
-                    turns_since_monk = getattr(game, "turns", 0) - player.last_monk_ability_turn
-                    if 0 <= turns_since_monk <= 5:
-                        player.gain_monk_energy(1.0)
-                        player.last_monk_ability_id = None
-                        player.last_monk_ability_turn = -100
-                        game.add_event(
-                            "COMBINED_ENERGY",
-                            {"player": player.id, "refund": 1.0},
-                            floor_id=player.floor_id,
-                        )
-
-    def _post_execute(self, game: GameInstance, player: Player, weapon: KindOfWeapon) -> None:
-        """Shared post-execution triggers for weapon abilities."""
-        self._apply_aggressive_barrier(game, player)
-        self._apply_precise_assault_tracker(game, player)
-        self._apply_varied_charge_check(game, player, weapon)
-        self._apply_counter_ability_refund(game, player)
-        self._apply_combined_energy_check(game, player)
+    def target_in_reach(self, game, player, weapon, tx, ty, *, not_adjacent: bool = False):
+        """The foe on `(tx, ty)` if it can be hit, else a refusal reason."""
+        floor = _floor(game, player)
+        enemy = find_enemy(game, floor, player, tx, ty)
+        if enemy is None:
+            return None, NO_TARGET
+        player.belongings._ability_weapon = weapon
+        try:
+            ok = can_attack(game, floor, player, weapon, enemy)
+        finally:
+            player.belongings._ability_weapon = None
+        if not ok or (not_adjacent and max(abs(enemy.pos.x - player.pos.x), abs(enemy.pos.y - player.pos.y)) == 1):
+            return None, TARGET_RANGE
+        return enemy, None
 
 
-class LungeSkill(WeaponSkill):
-    """Rapier / Katana: Leaps to adjacent cell and strikes with infinite accuracy."""
-
-    id = "lunge"
-    name = "Lunge"
-    description = "Leap to an adjacent tile to strike an enemy 2 tiles away with infinite accuracy and bonus damage."
-
-    def requires_target(self) -> bool:
-        return True
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        if tx is None or ty is None:
-            return False, "Target required"
-        dist = chebyshev_distance(player.pos.x, player.pos.y, tx, ty)
-        if dist != 2:
-            return False, "Target must be exactly 2 tiles away"
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None or getattr(target, "faction", None) == player.faction:
-            return False, "No valid enemy target"
-        # Find intermediate landing cell
-        dx = tx - player.pos.x
-        dy = ty - player.pos.y
-        step_x = player.pos.x + (1 if dx > 0 else (-1 if dx < 0 else 0))
-        step_y = player.pos.y + (1 if dy > 0 else (-1 if dy < 0 else 0))
-        if not (0 <= step_x < floor.width and 0 <= step_y < floor.height):
-            return False, "Landing tile out of bounds"
-        if floor.grid[step_y][step_x] == TileType.WALL:
-            return False, "Landing tile blocked"
-        if any(m.is_alive and m.pos.x == step_x and m.pos.y == step_y for m in floor.mobs.values()):
-            return False, "Landing tile occupied"
-        if hasattr(game, "_players_on_floor") and any(
-            p.is_alive and not p.is_downed and p.pos.x == step_x and p.pos.y == step_y
-            for p in game._players_on_floor(player.floor_id)
-        ):
-            return False, "Landing tile occupied"
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        if tx is None or ty is None:
-            return False
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None:
-            return False
-        dx = tx - player.pos.x
-        dy = ty - player.pos.y
-        step_x = player.pos.x + (1 if dx > 0 else (-1 if dx < 0 else 0))
-        step_y = player.pos.y + (1 if dy > 0 else (-1 if dy < 0 else 0))
-
-        # Leap to landing tile
-        game.add_event("PLAY_SOUND", {"sound": "MISS", "rate": 1.0}, floor_id=player.floor_id, source_player_id=player.id)
-        player.pos.x = step_x
-        player.pos.y = step_y
-        game.add_event("MOVE", {"entity": player.id, "x": step_x, "y": step_y}, floor_id=player.floor_id)
-
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        params = _skill_params(weapon)
-        bonus = params.get("bonus", 5) + round(params.get("per_lvl", 1.5) * lvl)
-
-        res = resolve_melee_attack(
-            attacker=player,
-            defender=target,
-            floor_mobs=floor.mobs,
-            tile_x=tx,
-            tile_y=ty,
-            dmg_bonus=bonus,
-            guaranteed_hit=True,
-            floor=floor,
-            add_event=lambda t, d: game.add_event(t, d, floor_id=player.floor_id),
-            game=game,
-        )
-
-        self._emit_attack_events(game, player, target, res, weapon, hit_sound_pitch=1.3)
-        self._post_execute(game, player, weapon)
-
-        if not target.is_alive:
-            self._apply_lethal_haste_on_kill(game, player)
-            game._finish_kill(player, target, floor, player.floor_id)
-        return True
-
-
-class SneakSkill(WeaponSkill):
-    """Dagger / Dirk / Assassin's Blade: Teleport within range and gain Invisibility."""
-
-    id = "sneak"
-    name = "Sneak"
-    description = "Instantly teleport to a target visible tile and turn invisible."
-
-    def requires_target(self) -> bool:
-        return True
-
-    def _get_max_range(self, weapon: KindOfWeapon) -> int:
-        return _skill_params(weapon).get("range", 3)  # Assassin's Blade default
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        if tx is None or ty is None:
-            return False, "Target tile required"
-        max_r = self._get_max_range(weapon)
-        dist = chebyshev_distance(player.pos.x, player.pos.y, tx, ty)
-        if dist < 1 or dist > max_r:
-            return False, f"Target out of range (max {max_r})"
-        floor = game._get_or_create_floor(player.floor_id)
-        if not (0 <= tx < floor.width and 0 <= ty < floor.height):
-            return False, "Out of bounds"
-        if floor.grid[ty][tx] == TileType.WALL:
-            return False, "Target is a wall"
-        if any(m.is_alive and m.pos.x == tx and m.pos.y == ty for m in floor.mobs.values()):
-            return False, "Target tile occupied"
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        if tx is None or ty is None:
-            return False
-        floor = game._get_or_create_floor(player.floor_id)
-        player.pos.x = tx
-        player.pos.y = ty
-        game.add_event("MOVE", {"entity": player.id, "x": tx, "y": ty}, floor_id=player.floor_id)
-
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        duration = 2.0 + lvl
-        add_buff(player.buffs, "invisibility", duration=duration)
-        game.add_event("PLAY_SOUND", {"sound": "PUFF", "rate": 1.0}, floor_id=player.floor_id, source_player_id=player.id)
-        game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
-
-        self._post_execute(game, player, weapon)
-        return True
-
-
-class CleaveSkill(WeaponSkill):
-    """Shortsword / Sword / Greatsword: Infinite accuracy strike; free follow-up & instant on kill."""
+class CleaveAbility(WeaponAbility):
+    """Sword family (`Sword.cleaveAbility`): an unmissable strike; a kill is
+    free and makes the next Cleave free too."""
 
     id = "cleave"
-    name = "Cleave"
-    description = "Strike an adjacent enemy with infinite accuracy. If it dies, the action is instant and the next Cleave is free."
 
-    def charge_cost(self, player: Player, weapon: KindOfWeapon) -> float:
-        if has_buff(player.buffs, "cleave_tracker"):
-            return 0.0
-        return 1.0
+    def charge_use(self, player, weapon) -> float:
+        return 0.0 if has_buff(player.buffs, CLEAVE_TRACKER) else 1.0
 
-    def requires_target(self) -> bool:
-        return True
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        if tx is None or ty is None:
-            return False, "Target required"
-        dist = chebyshev_distance(player.pos.x, player.pos.y, tx, ty)
-        if dist > 1:
-            return False, "Enemy must be adjacent"
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None or getattr(target, "faction", None) == player.faction:
-            return False, "No valid enemy target"
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        if tx is None or ty is None:
-            return False
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None:
-            return False
-
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        bonus = lvl + _skill_params(weapon).get("bonus", 3)
-
-        remove_buff(player.buffs, "cleave_tracker")
-
-        res = resolve_melee_attack(
-            attacker=player,
-            defender=target,
-            floor_mobs=floor.mobs,
-            tile_x=tx,
-            tile_y=ty,
-            dmg_bonus=bonus,
-            guaranteed_hit=True,
-            floor=floor,
-            add_event=lambda t, d: game.add_event(t, d, floor_id=player.floor_id),
-            game=game,
-        )
-
-        self._emit_attack_events(game, player, target, res, weapon)
-        self._post_execute(game, player, weapon)
-
-        if not target.is_alive:
-            add_buff(player.buffs, "cleave_tracker", duration=5.0, level=1)
-            self._apply_lethal_haste_on_kill(game, player)
-            game._finish_kill(player, target, floor, player.floor_id)
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        enemy, err = self.target_in_reach(game, player, weapon, tx, ty)
+        if enemy is None:
+            return _refuse(game, player, err)
+        floor = _floor(game, player)
+        boost = augment_damage(weapon, CLEAVE_BOOST[weapon.name] + _lvl(player, weapon))
+        try:
+            self.before_used(game, player, weapon)
+            hero_attack(game, player, floor, enemy, weapon, 1.0, boost)
+            if not enemy.is_alive:
+                _spend(game, player, 0.0)
+                self.killed(game, player, floor, enemy)
+                if has_buff(player.buffs, CLEAVE_TRACKER):
+                    remove_buff(player.buffs, CLEAVE_TRACKER)
+                else:
+                    add_buff(player.buffs, CLEAVE_TRACKER, CLEAVE_TRACKER_DURATION, stack_mode="extend")
+            else:
+                _spend(game, player, player.get_attack_delay())
+                remove_buff(player.buffs, CLEAVE_TRACKER)
+        finally:
+            self.after_used(game, player, weapon)
         return True
 
 
-class SpikeSkill(WeaponSkill):
-    """Spear / Glaive: Reach strike knocking target back 1 tile."""
-
-    id = "spike"
-    name = "Spike"
-    description = "Strike an enemy at reach range with infinite accuracy and knock them back 1 tile."
-
-    def requires_target(self) -> bool:
-        return True
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        if tx is None or ty is None:
-            return False, "Target required"
-        dist = chebyshev_distance(player.pos.x, player.pos.y, tx, ty)
-        if dist != 2:
-            return False, "Target must be at reach distance (2 tiles)"
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None or getattr(target, "faction", None) == player.faction:
-            return False, "No valid enemy target"
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        if tx is None or ty is None:
-            return False
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None:
-            return False
-
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        params = _skill_params(weapon)
-        bonus = params.get("bonus", 9) + round(params.get("per_lvl", 2.0) * lvl)
-
-        res = resolve_melee_attack(
-            attacker=player,
-            defender=target,
-            floor_mobs=floor.mobs,
-            tile_x=tx,
-            tile_y=ty,
-            dmg_bonus=bonus,
-            guaranteed_hit=True,
-            floor=floor,
-            add_event=lambda t, d: game.add_event(t, d, floor_id=player.floor_id),
-            game=game,
-        )
-
-        self._emit_attack_events(game, player, target, res, weapon, hit_sound="HIT_STAB")
-
-        if target.is_alive:
-            # Knock back 1 tile along trajectory
-            dx = target.pos.x - player.pos.x
-            dy = target.pos.y - player.pos.y
-            kx = target.pos.x + (1 if dx > 0 else (-1 if dx < 0 else 0))
-            ky = target.pos.y + (1 if dy > 0 else (-1 if dy < 0 else 0))
-            if 0 <= kx < floor.width and 0 <= ky < floor.height and floor.grid[ky][kx] != TileType.WALL:
-                if not any(m.is_alive and m.pos.x == kx and m.pos.y == ky for m in floor.mobs.values()):
-                    target.pos.x = kx
-                    target.pos.y = ky
-                    game.add_event("MOVE", {"entity": target.id, "x": kx, "y": ky}, floor_id=player.floor_id)
-
-        self._post_execute(game, player, weapon)
-
-        if not target.is_alive:
-            self._apply_lethal_haste_on_kill(game, player)
-            game._finish_kill(player, target, floor, player.floor_id)
-        return True
-
-
-class DefensiveStanceSkill(WeaponSkill):
-    """Quarterstaff: Triples evasion for 4 + lvl turns."""
-
-    id = "defensive_stance"
-    name = "Defensive Stance"
-    description = "Assume a defensive stance, tripling your evasion for several turns."
-
-    def requires_target(self) -> bool:
-        return False
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        duration = 4.0 + lvl
-        add_buff(player.buffs, "defensive_stance", duration=duration, level=1)
-        game.add_event("DEFENSIVE_STANCE", {"player": player.id, "duration": duration}, floor_id=player.floor_id)
-        game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
-
-        self._post_execute(game, player, weapon)
-        return True
-
-
-class SwordDanceSkill(WeaponSkill):
-    """Scimitar: +60% attack speed and +50% accuracy for 4 + lvl turns."""
-
-    id = "sword_dance"
-    name = "Sword Dance"
-    description = "Enter a fluid sword dance, granting +60% attack speed and +50% accuracy for several turns."
-
-    def requires_target(self) -> bool:
-        return False
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        duration = 4.0 + lvl
-        add_buff(player.buffs, "sword_dance", duration=duration, level=1)
-        game.add_event("SWORD_DANCE", {"player": player.id, "duration": duration}, floor_id=player.floor_id)
-        game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
-
-        self._post_execute(game, player, weapon)
-        return True
-
-
-class HarvestSkill(WeaponSkill):
-    """Sickle / War Scythe: Strikes with infinite accuracy, inflicting Bleeding."""
-
-    id = "harvest"
-    name = "Harvest"
-    description = "Reap an adjacent enemy with infinite accuracy, inflicting severe bleeding damage over time."
-
-    def requires_target(self) -> bool:
-        return True
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        if tx is None or ty is None:
-            return False, "Target required"
-        dist = chebyshev_distance(player.pos.x, player.pos.y, tx, ty)
-        if dist > 1:
-            return False, "Enemy must be adjacent"
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None or getattr(target, "faction", None) == player.faction:
-            return False, "No valid enemy target"
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        if tx is None or ty is None:
-            return False
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None:
-            return False
-
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        params = _skill_params(weapon)
-        total_bleed = round(params.get("total", 15) + params.get("per_lvl", 2.5) * lvl)
-        apply_bleeding(target, total_bleed)
-        game.add_event("BLEED", {"target": target.id, "amount": total_bleed}, floor_id=player.floor_id)
-
-        res = resolve_melee_attack(
-            attacker=player,
-            defender=target,
-            floor_mobs=floor.mobs,
-            tile_x=tx,
-            tile_y=ty,
-            guaranteed_hit=True,
-            floor=floor,
-            add_event=lambda t, d: game.add_event(t, d, floor_id=player.floor_id),
-            game=game,
-        )
-
-        self._emit_attack_events(game, player, target, res, weapon, hit_sound="HIT_SLASH")
-        self._post_execute(game, player, weapon)
-        if not target.is_alive:
-            self._apply_lethal_haste_on_kill(game, player)
-            game._finish_kill(player, target, floor, player.floor_id)
-        return True
-
-
-class LashSkill(WeaponSkill):
-    """Whip: Strikes all visible enemies within 3 tiles simultaneously."""
-
-    id = "lash"
-    name = "Lash"
-    description = "Lash all visible enemies within reach 3 simultaneously with infinite accuracy."
-
-    def requires_target(self) -> bool:
-        return False
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        floor = game._get_or_create_floor(player.floor_id)
-        targets: list[Any] = [
-            m for m in floor.mobs.values()
-            if m.is_alive and m.faction != player.faction
-            and chebyshev_distance(player.pos.x, player.pos.y, m.pos.x, m.pos.y) <= 3
-        ]
-        if hasattr(game, "_players_on_floor"):
-            targets.extend([
-                p for p in game._players_on_floor(player.floor_id)
-                if p.id != player.id and p.is_alive and not p.is_downed and not p.is_afk and p.faction != player.faction
-                and chebyshev_distance(player.pos.x, player.pos.y, p.pos.x, p.pos.y) <= 3
-            ])
-        game.add_event("PLAY_SOUND", {"sound": "MISS", "rate": 1.2}, floor_id=player.floor_id, source_player_id=player.id)
-        game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
-        for mob in targets:
-            res = resolve_melee_attack(
-                attacker=player,
-                defender=mob,
-                floor_mobs=floor.mobs,
-                tile_x=mob.pos.x,
-                tile_y=mob.pos.y,
-                guaranteed_hit=True,
-                floor=floor,
-                add_event=lambda t, d: game.add_event(t, d, floor_id=player.floor_id),
-                game=game,
-            )
-            self._emit_attack_events(game, player, mob, res, weapon, hit_sound="HIT_SLASH", extra_sound="")
-            if not mob.is_alive:
-                self._apply_lethal_haste_on_kill(game, player)
-                game._finish_kill(player, mob, floor, player.floor_id)
-
-        self._post_execute(game, player, weapon)
-        return True
-
-
-class SpinSkill(WeaponSkill):
-    """Flail: Channels power up to 3 stacks. Free on stacks 2 and 3."""
-
-    id = "spin"
-    name = "Spin"
-    description = "Spin the flail to build momentum up to 3 stacks. Next melee attack gains infinite accuracy and massive bonus damage."
-
-    def charge_cost(self, player: Player, weapon: KindOfWeapon) -> float:
-        buff = get_buff(player.buffs, "spin_tracker")
-        if buff is not None and buff.level >= 1:
-            return 0.0
-        return 1.0
-
-    def requires_target(self) -> bool:
-        return False
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        buff = get_buff(player.buffs, "spin_tracker")
-        if buff is not None and buff.level >= 3:
-            return False, "Already at maximum spin stacks (3)"
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        buff = get_buff(player.buffs, "spin_tracker")
-        cur_level = buff.level if buff else 0
-        new_level = min(3, cur_level + 1)
-        add_buff(player.buffs, "spin_tracker", duration=5.0, level=new_level)
-        game.add_event("SPIN_UPDATE", {"player": player.id, "stacks": new_level}, floor_id=player.floor_id)
-        game.add_event("PLAY_SOUND", {"sound": "CHAINS", "rate": 0.9 + 0.1 * new_level}, floor_id=player.floor_id, source_player_id=player.id)
-        game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
-
-        self._post_execute(game, player, weapon)
-        return True
-
-
-class ComboStrikeSkill(WeaponSkill):
-    """Gloves / Sai / Gauntlet: Consumes combo hits for bonus damage."""
-
-    id = "combo_strike"
-    name = "Combo Strike"
-    description = "Unleash a flurry consuming all combo hits accumulated, dealing bonus damage per hit."
-
-    def requires_target(self) -> bool:
-        return True
-
-    def on_melee_hit(self, game: GameInstance, player: Player) -> None:
-        """Accumulate combo hits on every landed melee hit; consumed by the
-        Combo Strike skill itself."""
-        combo_buff = get_buff(player.buffs, "combo_hits_tracker")
-        cur = combo_buff.level if combo_buff else 0
-        add_buff(player.buffs, "combo_hits_tracker", duration=5.0, level=cur + 1)
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        if tx is None or ty is None:
-            return False, "Target required"
-        dist = chebyshev_distance(player.pos.x, player.pos.y, tx, ty)
-        if dist > 1:
-            return False, "Enemy must be adjacent"
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None or getattr(target, "faction", None) == player.faction:
-            return False, "No valid enemy target"
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        if tx is None or ty is None:
-            return False
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None:
-            return False
-
-        combo_buff = get_buff(player.buffs, "combo_hits_tracker")
-        combo_count = combo_buff.level if combo_buff else 1
-        remove_buff(player.buffs, "combo_hits_tracker")
-
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        per_hit = lvl + _skill_params(weapon).get("per_hit", 3)
-        bonus = per_hit * combo_count
-
-        res = resolve_melee_attack(
-            attacker=player,
-            defender=target,
-            floor_mobs=floor.mobs,
-            tile_x=tx,
-            tile_y=ty,
-            dmg_bonus=bonus,
-            guaranteed_hit=True,
-            floor=floor,
-            add_event=lambda t, d: game.add_event(t, d, floor_id=player.floor_id),
-            game=game,
-        )
-
-        self._emit_attack_events(game, player, target, res, weapon, hit_sound="HIT_BODY")
-        self._post_execute(game, player, weapon)
-
-        if not target.is_alive:
-            self._apply_lethal_haste_on_kill(game, player)
-            game._finish_kill(player, target, floor, player.floor_id)
-        return True
-
-
-class HeavyBlowSkill(WeaponSkill):
-    """Cudgel / Hand Axe / Mace / Battle Axe / War Hammer: Inflicts Daze and bonus surprise damage."""
+class HeavyBlowAbility(WeaponAbility):
+    """Mace family (`Mace.heavyBlowAbility`): bonus damage only against a
+    surprised foe, and it dazes a survivor."""
 
     id = "heavy_blow"
-    name = "Heavy Blow"
-    description = "Strike an adjacent enemy with infinite accuracy, inflicting Daze for 5 turns and high surprise bonus damage."
 
-    def requires_target(self) -> bool:
-        return True
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        if tx is None or ty is None:
-            return False, "Target required"
-        dist = chebyshev_distance(player.pos.x, player.pos.y, tx, ty)
-        if dist > 1:
-            return False, "Enemy must be adjacent"
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None or getattr(target, "faction", None) == player.faction:
-            return False, "No valid enemy target"
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        if tx is None or ty is None:
-            return False
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None:
-            return False
-
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        base_bonus = _skill_params(weapon).get("base", 3)
-        bonus = base_bonus + round(1.5 * lvl)
-
-        res = resolve_melee_attack(
-            attacker=player,
-            defender=target,
-            floor_mobs=floor.mobs,
-            tile_x=tx,
-            tile_y=ty,
-            dmg_bonus=bonus,
-            guaranteed_hit=True,
-            floor=floor,
-            add_event=lambda t, d: game.add_event(t, d, floor_id=player.floor_id),
-            game=game,
-        )
-
-        self._emit_attack_events(game, player, target, res, weapon, hit_sound="HIT_CRUSH")
-
-        if target.is_alive:
-            add_buff(target.buffs, "daze", duration=5.0, level=1)
-
-        self._post_execute(game, player, weapon)
-
-        if not target.is_alive:
-            self._apply_lethal_haste_on_kill(game, player)
-            game._finish_kill(player, target, floor, player.floor_id)
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        enemy, err = self.target_in_reach(game, player, weapon, tx, ty)
+        if enemy is None:
+            return _refuse(game, player, err)
+        floor = _floor(game, player)
+        base, per_level = HEAVY_BLOW_BOOST[weapon.name]
+        boost = augment_damage(weapon, base + java_round(per_level * _lvl(player, weapon)))
+        floor_id = player.floor_id
+        if isinstance(enemy, _MobBase) and not _is_surprise_attack(
+                player, enemy, lambda a, b: game._is_in_los(a, b, floor_id=floor_id), weapon):
+            boost = 0
+        try:
+            self.before_used(game, player, weapon)
+            res = hero_attack(game, player, floor, enemy, weapon, 1.0, boost)
+            if res.get("hit") and not res.get("missed"):
+                if enemy.is_alive:
+                    add_buff(enemy.buffs, "daze", HEAVY_BLOW_DAZE, level=1, stack_mode="extend")
+                else:
+                    self.killed(game, player, floor, enemy)
+            _spend(game, player, player.get_attack_delay())
+        finally:
+            self.after_used(game, player, weapon)
         return True
 
 
-class RetributionSkill(WeaponSkill):
-    """Greataxe: Low HP execute (HP < 50%), instant on kill."""
+class SpikeAbility(WeaponAbility):
+    """Spear and Glaive (`Spear.spikeAbility`): a reach attack that shoves its foe back."""
 
-    id = "retribution"
-    name = "Retribution"
-    description = "Available only below 50% HP. Strike with extreme bonus damage; takes 0 turns if it kills the enemy."
+    id = "spike"
 
-    def requires_target(self) -> bool:
-        return True
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        if player.hp >= player.get_total_max_hp() * 0.5:
-            return False, "Retribution requires HP < 50%"
-        if tx is None or ty is None:
-            return False, "Target required"
-        dist = chebyshev_distance(player.pos.x, player.pos.y, tx, ty)
-        if dist > 1:
-            return False, "Enemy must be adjacent"
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None or getattr(target, "faction", None) == player.faction:
-            return False, "No valid enemy target"
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        if tx is None or ty is None:
-            return False
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None:
-            return False
-
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        bonus = 15 + 2 * lvl
-
-        res = resolve_melee_attack(
-            attacker=player,
-            defender=target,
-            floor_mobs=floor.mobs,
-            tile_x=tx,
-            tile_y=ty,
-            dmg_bonus=bonus,
-            guaranteed_hit=True,
-            floor=floor,
-            add_event=lambda t, d: game.add_event(t, d, floor_id=player.floor_id),
-            game=game,
-        )
-
-        self._emit_attack_events(game, player, target, res, weapon, hit_sound="HIT_SLASH")
-        self._post_execute(game, player, weapon)
-
-        if not target.is_alive:
-            self._apply_lethal_haste_on_kill(game, player)
-            game._finish_kill(player, target, floor, player.floor_id)
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        enemy, err = self.target_in_reach(game, player, weapon, tx, ty, not_adjacent=True)
+        if enemy is None:
+            return _refuse(game, player, err)
+        floor = _floor(game, player)
+        base, per_level = SPIKE_BOOST[weapon.name]
+        boost = augment_damage(weapon, base + java_round(per_level * _lvl(player, weapon)))
+        old_pos = (enemy.pos.x, enemy.pos.y)
+        try:
+            self.before_used(game, player, weapon)
+            res = hero_attack(game, player, floor, enemy, weapon, 1.0, boost)
+            if res.get("hit") and not res.get("missed"):
+                if enemy.is_alive and (enemy.pos.x, enemy.pos.y) == old_pos:
+                    from app.engine.game.throw_char import throw_past
+                    throw_past(game, floor, player.floor_id, enemy, (player.pos.x, player.pos.y),
+                               SPIKE_KNOCKBACK, True, False, game.add_event)
+                elif not enemy.is_alive:
+                    self.killed(game, player, floor, enemy)
+            _spend(game, player, player.get_attack_delay())
+        finally:
+            self.after_used(game, player, weapon)
         return True
 
 
-class GuardSkill(WeaponSkill):
-    """Round Shield / Greatshield: Grants Infinite Evasion against attacks."""
+class ComboStrikeAbility(WeaponAbility):
+    """Gloves, Sai and Gauntlet (`Sai.comboStrikeAbility`): each recent melee
+    hit adds to a single unmissable blow."""
+
+    id = "combo_strike"
+
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        enemy, err = self.target_in_reach(game, player, weapon, tx, ty)
+        if enemy is None:
+            return _refuse(game, player, err)
+        floor = _floor(game, player)
+        boost = augment_damage(weapon, COMBO_STRIKE_BOOST[weapon.name] + _lvl(player, weapon))
+        try:
+            self.before_used(game, player, weapon)
+            tracker = get_buff(player.buffs, COMBO_STRIKE_TRACKER)
+            recent = tracker.level if tracker is not None else 0
+            if tracker is not None:
+                remove_buff(player.buffs, COMBO_STRIKE_TRACKER)
+            res = hero_attack(game, player, floor, enemy, weapon, 1.0, boost * recent, hit_sound=False)
+            hit = bool(res.get("hit")) and not res.get("missed")
+            if hit and not enemy.is_alive:
+                self.killed(game, player, floor, enemy)
+            if recent >= 2 and hit:
+                game.add_event("PLAY_SOUND", {"sound": "HIT_STRONG"}, floor_id=player.floor_id,
+                               source_player_id=player.id, echo_to_source=True)
+            _spend(game, player, player.get_attack_delay())
+        finally:
+            self.after_used(game, player, weapon)
+        return True
+
+
+def add_combo_hit(player) -> None:
+    """`Sai.ComboStrikeTracker.addHit`: a landed melee hit of a Duelist."""
+    tracker = get_buff(player.buffs, COMBO_STRIKE_TRACKER)
+    hits = (tracker.level if tracker is not None else 0) + 1
+    tracker = add_buff(player.buffs, COMBO_STRIKE_TRACKER, COMBO_STRIKE_DURATION)
+    tracker.level = hits
+    tracker.remaining = COMBO_STRIKE_DURATION
+
+
+class HarvestAbility(WeaponAbility):
+    """Sickle and War Scythe (`Sickle.harvestAbility`): the blow's damage is dealt as bleeding."""
+
+    id = "harvest"
+
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        enemy, err = self.target_in_reach(game, player, weapon, tx, ty)
+        if enemy is None:
+            return _refuse(game, player, err)
+        floor = _floor(game, player)
+        base, per_level = HARVEST_BLEED[weapon.name]
+        bleed = augment_damage(weapon, java_round(base + per_level * _lvl(player, weapon)))
+        try:
+            self.before_used(game, player, weapon)
+            tracker = add_buff(enemy.buffs, HARVEST_BLEED_TRACKER, 1.0, stack_mode="extend")
+            tracker.source_id = f"harvest:{player.id}"
+            hero_attack(game, player, floor, enemy, weapon, 0.0, bleed)
+            remove_buff(enemy.buffs, HARVEST_BLEED_TRACKER)
+            _spend(game, player, player.get_attack_delay())
+            if not enemy.is_alive:
+                self.killed(game, player, floor, enemy)
+        finally:
+            self.after_used(game, player, weapon)
+        return True
+
+
+class LungeAbility(WeaponAbility):
+    """Rapier and Katana (`Rapier.lungeAbility`): leap beside a foe two cells
+    or more away and strike it."""
+
+    id = "lunge"
+
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        if tx is None or ty is None:
+            return False
+        floor = _floor(game, player)
+        fov = player_fov(game, player)
+        enemy = None
+        if (tx, ty) in fov:
+            enemy = find_enemy(game, floor, player, tx, ty, fov)
+            if enemy is None:
+                return _refuse(game, player, NO_TARGET)
+        reach = weapon.get_reach()
+        dist = max(abs(tx - player.pos.x), abs(ty - player.pos.y))
+        if has_buff(player.buffs, "roots") or dist < 2 or dist - 1 > reach:
+            return _refuse(game, player, TARGET_RANGE)
+        dest = self._lunge_cell(game, floor, player, tx, ty, reach)
+        if dest is None:
+            return _refuse(game, player, TARGET_RANGE)
+        base, per_level = LUNGE_BOOST[weapon.name]
+        boost = augment_damage(weapon, base + java_round(per_level * _lvl(player, weapon)))
+        game.add_event("PLAY_SOUND", {"sound": "MISS", "rate": 1.0}, floor_id=player.floor_id, source_player_id=player.id)
+        _relocate(game, player, floor, dest[0], dest[1])
+        player.belongings._ability_weapon = weapon
+        try:
+            if enemy is not None and can_attack(game, floor, player, weapon, enemy):
+                self.before_used(game, player, weapon)
+                res = hero_attack(game, player, floor, enemy, weapon, 1.0, boost)
+                if res.get("hit") and not res.get("missed") and not enemy.is_alive:
+                    self.killed(game, player, floor, enemy)
+                _spend(game, player, player.get_attack_delay())
+                self.after_used(game, player, weapon)
+            else:
+                player.belongings._ability_weapon = None
+                spend_charge(player, 1.0)
+                _refuse(game, player, NO_TARGET)
+                _spend(game, player, 1.0 / max(0.1, player.get_movement_speed()))
+        finally:
+            player.belongings._ability_weapon = None
+        return True
+
+    @staticmethod
+    def _lunge_cell(game, floor, player, tx, ty, reach) -> Optional[Tuple[int, int]]:
+        best = None
+        flags = floor.flags
+        for dx, dy in NEIGHBOURS8:
+            nx, ny = player.pos.x + dx, player.pos.y + dy
+            if not (0 <= nx < floor.width and 0 <= ny < floor.height):
+                continue
+            if max(abs(nx - tx), abs(ny - ty)) > reach or _blocked_by_char(game, floor, player, nx, ny):
+                continue
+            if flags is not None and not (flags.passable[ny][nx] or (flags.avoid[ny][nx] and player.flying)):
+                continue
+            if best is None or _true_distance(nx, ny, tx, ty) < _true_distance(best[0], best[1], tx, ty):
+                best = (nx, ny)
+        return best
+
+
+class SneakAbility(WeaponAbility):
+    """Dagger, Dirk and Assassin's Blade (`Dagger.sneakAbility`): step to a
+    nearby cell in sight and turn invisible for a moment."""
+
+    id = "sneak"
+
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        if tx is None or ty is None:
+            return False
+        floor = _floor(game, player)
+        max_dist = SNEAK_RANGE[weapon.name]
+        if (has_buff(player.buffs, "roots") or (tx, ty) not in player_fov(game, player)
+                or not self._within_walk(floor, player, tx, ty, max_dist)):
+            return _refuse(game, player, TARGET_RANGE)
+        if _blocked_by_char(game, floor, player, tx, ty):
+            return _refuse(game, player, OCCUPIED)
+        try:
+            self.before_used(game, player, weapon)
+            add_buff(player.buffs, "invisibility", SNEAK_INVISIBILITY_BASE + _lvl(player, weapon) - 1,
+                     level=1, stack_mode="extend")
+            _relocate(game, player, floor, tx, ty)
+            game.add_event("PLAY_SOUND", {"sound": "PUFF", "rate": 1.0}, floor_id=player.floor_id,
+                           source_player_id=player.id)
+            _spend(game, player, 0.0)
+        finally:
+            self.after_used(game, player, weapon)
+        return True
+
+    @staticmethod
+    def _within_walk(floor, player, tx: int, ty: int, max_dist: int) -> bool:
+        flags = floor.flags
+        seen = {(player.pos.x, player.pos.y)}
+        frontier = [(player.pos.x, player.pos.y)]
+        for _ in range(max_dist):
+            nxt = []
+            for cx, cy in frontier:
+                for dx, dy in NEIGHBOURS8:
+                    nx, ny = cx + dx, cy + dy
+                    if (nx, ny) in seen or not (0 <= nx < floor.width and 0 <= ny < floor.height):
+                        continue
+                    if flags is not None and not (flags.passable[ny][nx] or flags.avoid[ny][nx]):
+                        continue
+                    seen.add((nx, ny))
+                    nxt.append((nx, ny))
+            frontier = nxt
+        return (tx, ty) in seen
+
+
+class GuardAbility(WeaponAbility):
+    """Round Shield and Greatshield (`RoundShield.guardAbility`): every attack
+    on the hero misses for a few turns."""
 
     id = "guard"
-    name = "Guard"
-    description = "Raise your shield, granting infinite evasion against all incoming attacks until your next action."
+    targeted = False
 
-    def requires_target(self) -> bool:
-        return False
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        duration = lvl + _skill_params(weapon).get("duration", 5.0)
-        add_buff(player.buffs, "guard_tracker", duration=duration, level=1)
-        game.add_event("GUARD_ACTIVE", {"player": player.id, "duration": duration}, floor_id=player.floor_id)
-        game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
-
-        self._post_execute(game, player, weapon)
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        try:
+            self.before_used(game, player, weapon)
+            duration = GUARD_DURATION[weapon.name] + _lvl(player, weapon)
+            tracker = add_buff(player.buffs, GUARD_TRACKER, duration, stack_mode="extend")
+            tracker.state.has_blocked = False
+            game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
+            _spend(game, player, 1.0)
+        finally:
+            self.after_used(game, player, weapon)
         return True
 
 
-class ChargedShotSkill(WeaponSkill):
-    """Crossbow: Next attack gains infinite accuracy and special payload effects."""
+class StanceAbility(WeaponAbility):
+    """Quarterstaff (`DefensiveStance`) and Scimitar (`SwordDance`): an instant buff."""
+
+    id = "stance"
+    targeted = False
+
+    def __init__(self, buff_key: str) -> None:
+        self.buff_key = buff_key
+
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        try:
+            self.before_used(game, player, weapon)
+            add_buff(player.buffs, self.buff_key, STANCE_DURATION_BASE + _lvl(player, weapon), stack_mode="extend")
+            game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
+            _spend(game, player, 0.0)
+        finally:
+            self.after_used(game, player, weapon)
+        return True
+
+
+class LashAbility(WeaponAbility):
+    """Whip (`Whip.duelistAbility`): strike every enemy in reach and sight."""
+
+    id = "lash"
+    targeted = False
+
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        floor = _floor(game, player)
+        fov = player_fov(game, player)
+        player.belongings._ability_weapon = weapon
+        try:
+            targets = [
+                m for m in list(floor.mobs.values()) + [p for p in game._players_on_floor(player.floor_id) if p is not player]
+                if m.is_alive and m.faction != player.faction and (m.pos.x, m.pos.y) in fov
+                and can_attack(game, floor, player, weapon, m)
+            ]
+        finally:
+            player.belongings._ability_weapon = None
+        if not targets:
+            return _refuse(game, player, NO_TARGET)
+        try:
+            self.before_used(game, player, weapon)
+            game.add_event("PLAY_SOUND", {"sound": "MISS", "rate": 1.0}, floor_id=player.floor_id, source_player_id=player.id)
+            for enemy in targets:
+                if not enemy.is_alive:
+                    continue
+                hero_attack(game, player, floor, enemy, weapon, 1.0, 0, hit_sound=False)
+                if not enemy.is_alive:
+                    self.killed(game, player, floor, enemy)
+            _spend(game, player, player.get_attack_delay())
+        finally:
+            self.after_used(game, player, weapon)
+        return True
+
+
+class SpinAbility(WeaponAbility):
+    """Flail (`Flail.duelistAbility`): wind up to three spins, 1 turn each, and
+    the next attack is unmissable and hits harder per spin."""
+
+    id = "spin"
+    targeted = False
+
+    def charge_use(self, player, weapon) -> float:
+        return 0.0 if has_buff(player.buffs, SPIN_TRACKER) else 1.0
+
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        spin = get_buff(player.buffs, SPIN_TRACKER)
+        if spin is not None and spin.level >= FLAIL_MAX_SPINS:
+            return _refuse(game, player, "spin_warn")
+        try:
+            self.before_used(game, player, weapon)
+            spins = (spin.level if spin is not None else 0) + 1
+            spin = add_buff(player.buffs, SPIN_TRACKER, FLAIL_SPIN_DURATION, stack_mode="extend")
+            spin.level = spins
+            spin.remaining = max(spin.remaining, FLAIL_SPIN_DURATION)
+            game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
+            _spend(game, player, 1.0)
+        finally:
+            self.after_used(game, player, weapon)
+        return True
+
+
+class ChargedShotAbility(WeaponAbility):
+    """Crossbow (`Crossbow.duelistAbility`): the next shot cannot miss and flings its target."""
 
     id = "charged_shot"
-    name = "Charged Shot"
-    description = "Charge your crossbow. Next attack knocks back in melee or supercharges fired darts."
+    targeted = False
 
-    def requires_target(self) -> bool:
-        return False
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        add_buff(player.buffs, "charged_shot", duration=10.0, level=1)
-        game.add_event("CHARGED_SHOT_READY", {"player": player.id}, floor_id=player.floor_id)
-        game.add_event("PLAY_SOUND", {"sound": "CHARGEUP", "rate": 1.0}, floor_id=player.floor_id, source_player_id=player.id)
-        game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
-
-        self._post_execute(game, player, weapon)
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        if has_buff(player.buffs, CHARGED_SHOT):
+            return _refuse(game, player, "ability_cant_use")
+        try:
+            self.before_used(game, player, weapon)
+            add_buff(player.buffs, CHARGED_SHOT, PERMANENT_BUFF_DURATION, stack_mode="extend")
+            game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
+            _spend(game, player, 0.0)
+        finally:
+            self.after_used(game, player, weapon)
         return True
 
 
-class RunicSlashSkill(WeaponSkill):
-    """Runic Blade: Multiplies enchantment proc power."""
+class RunicSlashAbility(WeaponAbility):
+    """Runic Blade (`RunicBlade.duelistAbility`): an unmissable strike with a boosted enchantment."""
 
     id = "runic_slash"
-    name = "Runic Slash"
-    description = "Strike with infinite accuracy, dramatically amplifying enchantment power and proc rate."
 
-    def requires_target(self) -> bool:
-        return True
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        if tx is None or ty is None:
-            return False, "Target required"
-        dist = chebyshev_distance(player.pos.x, player.pos.y, tx, ty)
-        if dist > 1:
-            return False, "Enemy must be adjacent"
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None or getattr(target, "faction", None) == player.faction:
-            return False, "No valid enemy target"
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        if tx is None or ty is None:
-            return False
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None:
-            return False
-
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        add_buff(player.buffs, "runic_slash_power", duration=1.0, level=3 + lvl)
-
-        res = resolve_melee_attack(
-            attacker=player,
-            defender=target,
-            floor_mobs=floor.mobs,
-            tile_x=tx,
-            tile_y=ty,
-            guaranteed_hit=True,
-            floor=floor,
-            add_event=lambda t, d: game.add_event(t, d, floor_id=player.floor_id),
-            game=game,
-        )
-
-        remove_buff(player.buffs, "runic_slash_power")
-
-        self._emit_attack_events(game, player, target, res, weapon, hit_sound="HIT_SLASH")
-        self._post_execute(game, player, weapon)
-
-        if not target.is_alive:
-            self._apply_lethal_haste_on_kill(game, player)
-            game._finish_kill(player, target, floor, player.floor_id)
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        floor = _floor(game, player)
+        enemy = find_enemy(game, floor, player, tx, ty)
+        if enemy is None:
+            return _refuse(game, player, NO_TARGET)
+        boost = RUNIC_SLASH_BOOST + RUNIC_SLASH_BOOST_PER_LEVEL * _lvl(player, weapon)
+        tracker = add_buff(player.buffs, RUNIC_SLASH_TRACKER, PERMANENT_BUFF_DURATION, stack_mode="extend")
+        tracker.level = boost * 2
+        player.belongings._ability_weapon = weapon
+        try:
+            if not can_attack(game, floor, player, weapon, enemy):
+                remove_buff(player.buffs, RUNIC_SLASH_TRACKER)
+                return _refuse(game, player, TARGET_RANGE)
+            self.before_used(game, player, weapon)
+            res = hero_attack(game, player, floor, enemy, weapon, 1.0, 0)
+            if res.get("hit") and not res.get("missed") and not enemy.is_alive:
+                self.killed(game, player, floor, enemy)
+            remove_buff(player.buffs, RUNIC_SLASH_TRACKER)
+            _spend(game, player, player.get_attack_delay())
+        finally:
+            self.after_used(game, player, weapon)
         return True
 
 
-class PierceSkill(WeaponSkill):
-    """Pickaxe: Inflicts Vulnerable and deals massive bonus against inorganic foes."""
+class RetributionAbility(WeaponAbility):
+    """Greataxe (`Greataxe.duelistAbility`): only below half health, one
+    crushing unmissable blow; a kill is free."""
+
+    id = "retribution"
+
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        if player.hp / max(player.get_total_max_hp(), 1) >= GREATAXE_HP_LIMIT:
+            return _refuse(game, player, "ability_cant_use")
+        enemy, err = self.target_in_reach(game, player, weapon, tx, ty)
+        if enemy is None:
+            return _refuse(game, player, err)
+        floor = _floor(game, player)
+        boost = augment_damage(weapon, GREATAXE_BOOST + GREATAXE_BOOST_PER_LEVEL * _lvl(player, weapon))
+        try:
+            self.before_used(game, player, weapon)
+            hero_attack(game, player, floor, enemy, weapon, 1.0, boost)
+            if not enemy.is_alive:
+                _spend(game, player, 0.0)
+                self.killed(game, player, floor, enemy)
+            else:
+                _spend(game, player, player.get_attack_delay())
+        finally:
+            self.after_used(game, player, weapon)
+        return True
+
+
+class PierceAbility(WeaponAbility):
+    """Pickaxe (`Pickaxe.duelistAbility`): a bonus against inorganic and tough-shelled foes, then Vulnerable."""
 
     id = "pierce"
-    name = "Pierce"
-    description = "Strike with infinite accuracy, inflicting Vulnerable and dealing bonus damage against inorganic foes."
 
-    def requires_target(self) -> bool:
-        return True
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        if tx is None or ty is None:
-            return False, "Target required"
-        dist = chebyshev_distance(player.pos.x, player.pos.y, tx, ty)
-        if dist > 1:
-            return False, "Enemy must be adjacent"
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None or getattr(target, "faction", None) == player.faction:
-            return False, "No valid enemy target"
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        if tx is None or ty is None:
-            return False
-        floor = game._get_or_create_floor(player.floor_id)
-        target = _find_target(game, player, floor, tx, ty)
-        if target is None:
-            return False
-
-        lvl = weapon.buffed_lvl() if hasattr(weapon, "buffed_lvl") else weapon.level
-        is_inorganic = "INORGANIC" in getattr(target, "properties", []) or any(
-            k in getattr(target, "name", "").lower() for k in ("crab", "spinner", "scorpio", "bee", "swarm", "statue", "golem")
-        )
-        bonus = 8 + 2 * lvl if is_inorganic else 0
-
-        res = resolve_melee_attack(
-            attacker=player,
-            defender=target,
-            floor_mobs=floor.mobs,
-            tile_x=tx,
-            tile_y=ty,
-            dmg_bonus=bonus,
-            guaranteed_hit=True,
-            floor=floor,
-            add_event=lambda t, d: game.add_event(t, d, floor_id=player.floor_id),
-            game=game,
-        )
-
-        self._emit_attack_events(game, player, target, res, weapon, hit_sound="HIT_STAB")
-
-        if target.is_alive:
-            add_buff(target.buffs, "vulnerable", duration=3.0, level=1)
-
-        self._post_execute(game, player, weapon)
-
-        if not target.is_alive:
-            self._apply_lethal_haste_on_kill(game, player)
-            game._finish_kill(player, target, floor, player.floor_id)
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        enemy, err = self.target_in_reach(game, player, weapon, tx, ty)
+        if enemy is None:
+            return _refuse(game, player, err)
+        floor = _floor(game, player)
+        boost = 0
+        if "INORGANIC" in (getattr(enemy, "properties", None) or ()) or type(enemy).__name__ in PICKAXE_ORGANIC_EXCEPTIONS:
+            boost = augment_damage(weapon, PICKAXE_BOOST + PICKAXE_BOOST_PER_LEVEL * _lvl(player, weapon))
+        try:
+            self.before_used(game, player, weapon)
+            res = hero_attack(game, player, floor, enemy, weapon, 1.0, boost)
+            if res.get("hit") and not res.get("missed"):
+                if enemy.is_alive:
+                    add_buff(enemy.buffs, "vulnerable", PICKAXE_VULNERABLE, level=1, stack_mode="extend")
+                else:
+                    self.killed(game, player, floor, enemy)
+            _spend(game, player, player.get_attack_delay())
+        finally:
+            self.after_used(game, player, weapon)
         return True
 
 
-class BrawlerStanceSkill(WeaponSkill):
-    """Ring of Force: Toggles unarmed brawler stance."""
+class BrawlersStanceAbility(WeaponAbility):
+    """Ring of Force (`RingOfForce.execute(AC_ABILITY)`): toggle Brawler's Stance; no charge, no time."""
 
     id = "brawlers_stance"
-    name = "Brawler's Stance"
-    description = "Toggle unarmed brawling combat while retaining weapon attributes; reduces weapon charge regeneration."
+    targeted = False
 
-    def charge_cost(self, player: Player, weapon: KindOfWeapon) -> float:
+    def charge_use(self, player, weapon) -> float:
         return 0.0
 
-    def requires_target(self) -> bool:
-        return False
-
-    def can_execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> Tuple[bool, Optional[str]]:
-        return True, None
-
-    def execute(
-        self, game: GameInstance, player: Player, weapon: KindOfWeapon, tx: Optional[int], ty: Optional[int]
-    ) -> bool:
-        player.brawler_stance = not player.brawler_stance
-        player.brawler_stance_turns = 50 if player.brawler_stance else 0
-        game.add_event(
-            "BRAWLER_STANCE_TOGGLE",
-            {"player": player.id, "active": player.brawler_stance},
-            floor_id=player.floor_id,
-        )
+    def use(self, game, player, weapon, tx, ty) -> bool:
+        stance = get_buff(player.buffs, BRAWLERS_STANCE)
+        if stance is not None:
+            if not stance.state.active:
+                reset_brawlers_stance(player)
+            else:
+                stance.state.active = False
+        else:
+            reset_brawlers_stance(player)
+        game.add_event("BRAWLER_STANCE_TOGGLE", {"player": player.id, "active": player.brawler_stance},
+                       floor_id=player.floor_id)
         game.add_event("PLAY_ANIMATION", {"player": player.id, "animation": "operate"}, floor_id=player.floor_id)
         return True
 
 
-# ---------------------------------------------------------------------------
-# Per-weapon skill parameters. Each skill family reads only its own tuning
-# keys (bonus/per_lvl, range, base, per_hit, total, duration) from this table
-# instead of string-matching weapon names. Missing entries fall back to the
-# family's per-skill defaults, which mirror the original bonus tables.
-# ---------------------------------------------------------------------------
-WEAPON_SKILL_PARAMS: Dict[str, dict] = {
-    # Lunge (Rapier / Katana)
-    "Katana": {"bonus": 8, "per_lvl": 2.0},
-    "Rapier": {"bonus": 5, "per_lvl": 1.5},
-    # Sneak (Dagger / Dirk / Assassin's Blade) -- range per weapon
-    "Dagger": {"range": 5},
-    "Dirk": {"range": 4},
-    "Assassin's Blade": {"range": 3},
-    # Cleave (sword family) -- bonus damage
-    "Greatsword": {"bonus": 7},
-    "Longsword": {"bonus": 6},
-    "Sword": {"bonus": 5},
-    "Shortsword": {"bonus": 4},
-    "Worn Shortsword": {"bonus": 3},
-    # Spike (Spear / Glaive) -- bonus damage
-    "Glaive": {"bonus": 12, "per_lvl": 2.5},
-    "Spear": {"bonus": 9, "per_lvl": 2.0},
-    # Harvest (Sickle / War Scythe) -- total bleed
-    "War Scythe": {"total": 30, "per_lvl": 4.5},
-    "Sickle": {"total": 15, "per_lvl": 2.5},
-    # Combo Strike (Gloves / Sai / Gauntlet) -- damage per combo hit
-    "Gauntlet": {"per_hit": 5},
-    "Sai": {"per_hit": 4},
-    "Gloves": {"per_hit": 3},
-    # Heavy Blow (maces / axes) -- base bonus
-    "War Hammer": {"base": 6},
-    "Mace": {"base": 5},
-    "Battle Axe": {"base": 5},
-    "Hand Axe": {"base": 4},
-    "Cudgel": {"base": 3},
-    # Guard (Round Shield / Greatshield) -- stance duration
-    "Greatshield": {"duration": 3.0},
-    "Round Shield": {"duration": 5.0},
+CLEAVE = CleaveAbility()
+HEAVY_BLOW = HeavyBlowAbility()
+SPIKE = SpikeAbility()
+COMBO_STRIKE = ComboStrikeAbility()
+HARVEST = HarvestAbility()
+LUNGE = LungeAbility()
+SNEAK = SneakAbility()
+GUARD = GuardAbility()
+LASH = LashAbility()
+SPIN = SpinAbility()
+CHARGED_SHOT_ABILITY = ChargedShotAbility()
+RUNIC_SLASH = RunicSlashAbility()
+RETRIBUTION = RetributionAbility()
+PIERCE = PierceAbility()
+BRAWLERS_STANCE_ABILITY = BrawlersStanceAbility()
+
+WEAPON_SKILL_MAP: Dict[str, WeaponAbility] = {
+    "Worn Shortsword": CLEAVE, "Shortsword": CLEAVE, "Sword": CLEAVE, "Longsword": CLEAVE, "Greatsword": CLEAVE,
+    "Cudgel": HEAVY_BLOW, "Hand Axe": HEAVY_BLOW, "Mace": HEAVY_BLOW, "Battle Axe": HEAVY_BLOW, "War Hammer": HEAVY_BLOW,
+    "Spear": SPIKE, "Glaive": SPIKE,
+    "Gloves": COMBO_STRIKE, "Sai": COMBO_STRIKE, "Gauntlet": COMBO_STRIKE,
+    "Sickle": HARVEST, "War Scythe": HARVEST,
+    "Rapier": LUNGE, "Katana": LUNGE,
+    "Dagger": SNEAK, "Dirk": SNEAK, "Assassin's Blade": SNEAK,
+    "Round Shield": GUARD, "Greatshield": GUARD,
+    "Quarterstaff": StanceAbility(DEFENSIVE_STANCE), "Scimitar": StanceAbility(SWORD_DANCE),
+    "Whip": LASH, "Flail": SPIN, "Crossbow": CHARGED_SHOT_ABILITY, "Runic Blade": RUNIC_SLASH,
+    "Greataxe": RETRIBUTION, "Pickaxe": PIERCE,
+    "Ring of Force": BRAWLERS_STANCE_ABILITY,
 }
 
 
-def _skill_params(weapon: Optional[KindOfWeapon]) -> dict:
-    """Per-weapon skill tuning for the equipped weapon (empty for none)."""
-    if weapon is None:
-        return {}
-    return WEAPON_SKILL_PARAMS.get(getattr(weapon, "name", ""), {})
-
-
-# Registry mapping weapon names / IDs to WeaponSkill strategies
-SKILL_LUNGE = LungeSkill()
-SKILL_SNEAK = SneakSkill()
-SKILL_CLEAVE = CleaveSkill()
-SKILL_SPIKE = SpikeSkill()
-SKILL_DEFENSIVE_STANCE = DefensiveStanceSkill()
-SKILL_SWORD_DANCE = SwordDanceSkill()
-SKILL_HARVEST = HarvestSkill()
-SKILL_LASH = LashSkill()
-SKILL_SPIN = SpinSkill()
-SKILL_COMBO_STRIKE = ComboStrikeSkill()
-SKILL_HEAVY_BLOW = HeavyBlowSkill()
-SKILL_RETRIBUTION = RetributionSkill()
-SKILL_GUARD = GuardSkill()
-SKILL_CHARGED_SHOT = ChargedShotSkill()
-SKILL_RUNIC_SLASH = RunicSlashSkill()
-SKILL_PIERCE = PierceSkill()
-SKILL_BRAWLER_STANCE = BrawlerStanceSkill()
-
-# Fallback strategy for weapons not yet mapped to a unique skill (mirrors
-# SPD's default-like behavior); explicit so unlisted weapons stay usable.
-DEFAULT_SKILL: WeaponSkill = SKILL_CLEAVE
-
-WEAPON_SKILL_MAP: Dict[str, WeaponSkill] = {
-    # T1
-    "Rapier": SKILL_LUNGE,
-    "Dagger": SKILL_SNEAK,
-    "Gloves": SKILL_COMBO_STRIKE,
-    "Cudgel": SKILL_HEAVY_BLOW,
-    "Worn Shortsword": SKILL_CLEAVE,
-    # T2
-    "Shortsword": SKILL_CLEAVE,
-    "Hand Axe": SKILL_HEAVY_BLOW,
-    "Spear": SKILL_SPIKE,
-    "Quarterstaff": SKILL_DEFENSIVE_STANCE,
-    "Dirk": SKILL_SNEAK,
-    "Sickle": SKILL_HARVEST,
-    "Pickaxe": SKILL_PIERCE,
-    # T3
-    "Sword": SKILL_CLEAVE,
-    "Mace": SKILL_HEAVY_BLOW,
-    "Scimitar": SKILL_SWORD_DANCE,
-    "Round Shield": SKILL_GUARD,
-    "Sai": SKILL_COMBO_STRIKE,
-    "Whip": SKILL_LASH,
-    # T4
-    "Longsword": SKILL_CLEAVE,
-    "Battle Axe": SKILL_HEAVY_BLOW,
-    "Flail": SKILL_SPIN,
-    "Runic Blade": SKILL_RUNIC_SLASH,
-    "Assassin's Blade": SKILL_SNEAK,
-    "Crossbow": SKILL_CHARGED_SHOT,
-    "Katana": SKILL_LUNGE,
-    # T5
-    "Greatsword": SKILL_CLEAVE,
-    "War Hammer": SKILL_HEAVY_BLOW,
-    "Glaive": SKILL_SPIKE,
-    "Greataxe": SKILL_RETRIBUTION,
-    "Greatshield": SKILL_GUARD,
-    "Gauntlet": SKILL_COMBO_STRIKE,
-    "War Scythe": SKILL_HARVEST,
-    # Unarmed / Ring of Force
-    "Ring of Force": SKILL_BRAWLER_STANCE,
-}
-
-
-def get_weapon_skill_for_weapon(weapon: Optional[KindOfWeapon]) -> Optional[WeaponSkill]:
-    """Retrieve the WeaponSkill strategy for a given weapon."""
+def get_weapon_skill_for_weapon(weapon) -> Optional[WeaponAbility]:
+    """The ability of a wielded weapon; the Mage's Staff has none."""
     if weapon is None:
         return None
-    name = getattr(weapon, "name", "")
-    return WEAPON_SKILL_MAP.get(name, DEFAULT_SKILL)
+    return WEAPON_SKILL_MAP.get(getattr(weapon, "name", ""))

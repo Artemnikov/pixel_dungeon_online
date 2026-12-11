@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import uuid as _uuid
 import random as _random
-from typing import Any, Annotated, ClassVar, Iterable, Literal, Optional, List, Dict, Tuple, Union
+from typing import Any, Annotated, ClassVar, Iterable, Literal, Optional, List, Dict, Tuple, Union, Set
 
 from pydantic import BaseModel, Field, computed_field, model_validator, SerializeAsAny
 
 from app.engine.entities.buffs import Buff, BuffList, canonical_buff, has_buff
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent
+from app.engine.entities.talent_list import NO_TALENTS, TalentList
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 
 
@@ -87,12 +88,23 @@ def spd_chances(weights) -> int:
     return -1
 
 
+def _record_discovery(player, item) -> None:
+    """`Statistics.itemTypesDiscovered`: using an item up (reading, drinking, throwing) reveals its type."""
+    from app.engine.game.item_types_discovered import item_type_keys
+    keys = item_type_keys(item)
+    if getattr(item, "type", "") in ("potion", "scroll") and hasattr(player, "item_types_discovered"):
+        keys = keys or [item.kind]
+    if hasattr(player, "item_types_discovered"):
+        player.item_types_discovered.update(keys)
+
+
 def consume_backpack_item(player, item, detach_all: bool = False):
     """Detach a consumed (drunk/read/thrown-and-used-up) item from the
     backpack, converting any quickslot binding to a placeholder so the slot
     index is preserved for the next stack/replacement item. `detach_all`
     removes the whole stack in one go instead of peeling a single unit.
     Returns the detached item (or None if it wasn't found)."""
+    _record_discovery(player, item)
     if detach_all:
         removed = player.belongings.backpack.detach_all(item.id)
     else:
@@ -108,6 +120,9 @@ class Shield(BaseModel):
     decay: int = 1  # min(1, amount/decay) removed per tick
     name: str = ""  # logical id for identifying a specific shield
     partial: float = 0.0  # SPD Barrier.partialLostShield
+    left: float = 0.0  # turns until a timed shield lapses (SPD Blocking.BlockBuff); 0 = untimed
+    delay: float = 0.0  # turns before the shield starts to decay (SPD ShieldBuff.delay)
+    mnemonic_extended: bool = False
 
 
 # SPD BlobImmunity.immunities: every harmful blob.
@@ -168,12 +183,16 @@ class Entity(BaseModel):
 
     # Crit / surprise-attack damage bonus multiplier (e.g. 0.5 = +50%)
     crit_damage_bonus: float = 0.0
-    # Grim enchantment: max execute chance at 0 HP
+    # `Grim.GrimTracker.maxChance` on a character a Grim weapon just hit; spent as the blow lands
     grim_max_chance: float = 0.0
-    # Kinetic enchantment: overflow damage carried to next hit
-    conserved_damage: int = 0
+    # Kinetic enchantment: overflow damage carried to next hit (`ConservedDamage.preservedDamage`)
+    conserved_damage: float = 0.0
+    conserved_ticks: int = Field(default=0, exclude=True)
+    mnemonic_pools: Set[str] = Field(default_factory=set, exclude=True)
     # Fury buff: flat 1.5x damage multiplier
     has_fury: bool = False
+    # Set while a Char's attack deals damage: `Char.attack` already ran the pre-armor buff reductions
+    _hit_by_attack: bool = False
     fury_turns_remaining: int = 0
 
     # Stealth / invisibility
@@ -222,6 +241,10 @@ class Entity(BaseModel):
     def has_buff(self, buff_type: str) -> bool:
         return self.buffs.get(buff_type) is not None
 
+    @property
+    def talents(self) -> TalentList:
+        return NO_TALENTS
+
     def get_buff(self, buff_type: str) -> Optional[Buff]:
         return self.buffs.get(buff_type)
 
@@ -240,6 +263,10 @@ class Entity(BaseModel):
             armor = getattr(belongings, "armor", None)
             if armor is not None:
                 base += stealth_boost(self, armor)
+            from app.engine.game.buff_types.cleric_trinity import body_form_glyph_armor
+            lent = body_form_glyph_armor(self)
+            if lent is not None:
+                base += stealth_boost(self, lent)
         return base
 
     def get_dr_min(self) -> int:
@@ -256,6 +283,8 @@ class Entity(BaseModel):
         bark = barkskin_level(self)
         if bark > 0:
             dr += normal_int_range(0, bark)
+        for _p, _s, bt, buff in tuple(self.buffs.hooked("dr_roll_bonus")):
+            dr += bt.dr_roll_bonus(self, buff)
         return dr
 
     def get_damage_min(self) -> int:
@@ -337,20 +366,27 @@ class Entity(BaseModel):
         return s
 
     def decay_shields(self):
+        """Wear the gradually decaying shields down."""
         active = []
         for s in self.shields:
             if s.decay == 0:
                 # SPD Barrier: undecaying shields only shrink by absorbing damage.
                 active.append(s)
                 continue
-            if s.name == "broken_seal":
-                # Doesn't decay over time; removed explicitly when no enemies
-                # are nearby (see TickMixin).
-                active.append(s)
-                continue
             s.amount -= max(1, s.amount // max(1, s.decay))
             if s.amount > 0:
                 active.append(s)
+        self.shields = active
+
+    def lapse_timed_shields(self, factor: float = 1.0):
+        """One turn passes for the timed shields (SPD `BlockBuff.act`: `left -= buffDecayFactor`)."""
+        active = []
+        for s in self.shields:
+            if s.left > 0:
+                s.left -= factor
+                if s.left <= 0:
+                    continue
+            active.append(s)
         self.shields = active
 
     def life_link_partner(self) -> Optional[Any]:
@@ -379,8 +415,13 @@ class Entity(BaseModel):
         self.hp -= amount
         if self.hp <= 0:
             self.hp = 0
-            self.is_alive = False
+            if not self.is_deathmarked():
+                self.is_alive = False
         return max(0, amount)
+
+    def is_deathmarked(self) -> bool:
+        """SPD `Char.deathMarked`: a marked character stays up at 0 HP."""
+        return any(bt.deathmarked(self, buff) for _p, _s, bt, buff in self.buffs.hooked("deathmarked"))
 
 # Sort order inside a bag (mirrors SPD's itemComparator grouping by item type).
 CATEGORY_ORDER = [
@@ -404,6 +445,7 @@ class Action:
     EAT = "EAT"
     OPEN = "OPEN"
     AFFIX = "AFFIX"
+    DETACH_SEAL = "DETACH_SEAL"  # Armor: take the broken seal off
     INFO = "INFO"
     STEALTH = "STEALTH"  # Cloak of Shadows: toggle invisibility
     WEAR = "WEAR"        # TengusMask: choose subclass
@@ -412,6 +454,8 @@ class Action:
     DIRECT = "DIRECT"    # DriedRose: direct the ghost ally to a target
     SHOOT = "SHOOT"      # SpiritBow: fire an arrow
     INSCRIBE = "INSCRIBE"  # ArcaneStylus: inscribe a glyph on armor
+    TIP = "TIP"          # Dart: tip darts with a seed
+    CLEAN = "CLEAN"      # TippedDart: strip the tips
     # Artifact actions
     BREW = "BREW"          # AlchemistsToolkit
     ENERGIZE = "ENERGIZE"  # AlchemistsToolkit
@@ -425,6 +469,7 @@ class Action:
     STEAL = "STEAL"        # MasterThievesArmband
     PLANT_SEED = "PLANT_SEED"    # SandalsOfNature
     IDENTIFY_SEED = "IDENTIFY_SEED"  # SandalsOfNature
+    IDENTIFY = "IDENTIFY"  # ShardOfOblivion: identify an item that is ready
     UNLOCK = "UNLOCK"      # SkeletonKey
     KEY_REVEAL = "KEY_REVEAL"    # SkeletonKey
     SCRY = "SCRY"          # TalismanOfForesight
@@ -552,6 +597,8 @@ class ItemBase(BaseModel):
         """Default pickup behavior: add to player inventory / backpack (SPD Item.doPickUp).
         Returns True if item was collected (and should be removed from floor), False otherwise."""
         if player.add_to_inventory(self):
+            from app.engine.game.darts import spill_lost_darts
+            spill_lost_darts(game, player, floor)
             del floor.items[item_id]
             self.levelgen = False
             game.add_event("PICKUP", {

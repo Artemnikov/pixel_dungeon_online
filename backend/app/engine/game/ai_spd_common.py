@@ -132,7 +132,7 @@ def move_cost(mob) -> float:
 def is_paralysed(mob) -> bool:
     from app.engine.entities.buffs import is_frozen
     return (mob.has_buff("paralysis") or mob.has_buff("stagger")
-            or is_frozen(mob.buffs) or getattr(mob, "freeze_ticks", 0) > 0)
+            or is_frozen(mob.buffs) or mob.has_buff("time_frozen"))
 
 
 def interrupt_players_near(game, floor_id: int, cells) -> None:

@@ -2,13 +2,19 @@
 #
 from __future__ import annotations
 
+import math
 import random
-from collections import deque
-from typing import TYPE_CHECKING, Callable, Dict, Optional, Tuple
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
 
 from app.engine.dungeon.constants import TileType
-from app.engine.entities.talent_enum import Subclass
-from app.engine.game.terrain_primitives import plant_grass
+from app.engine.entities.base import factions_hostile, is_immune, normal_int_range
+from app.engine.entities.buffs import add_buff, fold_buffs, remove_buff
+from app.engine.game.constants import (
+    BLINDNESS_DURATION, BLOCKING_SHIELD_PRIORITY, BLOCKING_SHIELD_TURNS, BURNING_DURATION, CHARM_DURATION, EXPLOSIVE_CURSE_DURABILITY,
+    EXPLOSIVE_CURSE_HOT_DURABILITY, EXPLOSIVE_CURSE_WARM_DURABILITY, EXPLOSIVE_CURSE_WEAPON_DAMAGE,
+    WAYWARD_DURATION,
+)
 
 if TYPE_CHECKING:
     from app.engine.entities.base import Entity
@@ -45,17 +51,19 @@ CURSES: Tuple[str, ...] = (
     "friendly", "polarized", "sacrificial", "wayward",
 )
 
-_UNSTABLE_POOL: Tuple[str, ...] = tuple(
-    n for n in ENCHANT_RARITY if n not in ("kinetic", "grim")
-) + CURSES
+# `Unstable.randomEnchants`: Projecting has no on-hit effect, curses are not included.
+_UNSTABLE_POOL: Tuple[str, ...] = (
+    "blazing", "blocking", "blooming", "chilling", "kinetic", "corrupting",
+    "elastic", "grim", "lucky", "shocking", "vampiric",
+)
 
 
 # ---------------------------------------------------------------------------
-# Proc-chance formulas — SPD-faithful
+# Proc-chance formulas (`items/weapon/enchantments/*.java`, before `procChanceMultiplier`)
 # ---------------------------------------------------------------------------
 
 def missing_hp_pct(entity: "Entity") -> float:
-    return 1.0 - entity.hp / max(entity.max_hp, 1)
+    return 1.0 - entity.hp / max(_total_max_hp(entity), 1)
 
 
 def _proc_chance_blazing_chilling(lvl: int) -> float:
@@ -86,12 +94,11 @@ def elastic_chance(lvl: int) -> float:
     return (lvl + 1) / (lvl + 5)
 
 
-SHOCKING_CHANCE = 1.0 / 3.0
-
-
 def grim_chance(lvl: int) -> float:
-    return min(1.0, 0.5 + 0.05 * lvl)
+    return 0.5 + 0.05 * lvl
 
+
+SHOCKING_CHANCE = 1.0 / 3.0
 
 CURSE_PROC_CHANCE: Dict[str, float] = {
     "polarized": 0.5,
@@ -101,52 +108,7 @@ CURSE_PROC_CHANCE: Dict[str, float] = {
     "dazzling": 0.1,
     "wayward": 0.25,
     "friendly": 0.1,
-    "explosive": 0.0,  # handled by durability
 }
-
-
-def striking_wave_multiplier(attacker: "Entity") -> float:
-    if attacker.has_buff("striking_wave_tracker"):
-        return 1.2
-    return 1.0
-
-
-def trinket_curse_effect_bonus(attacker: "Entity") -> Tuple[float, float]:
-    from app.engine.entities.trinkets import WondrousResin as _WR
-    from app.engine.entities.trinkets import trinket_level
-    lvl = trinket_level(attacker, "wondrous_resin")
-    if lvl < 0:
-        return (0.0, 0.0)
-    return (_WR.positive_curse_effect_chance(lvl),
-            _WR.extra_curse_effect_chance(lvl))
-
-
-def roll_curse_effect_wondrous(attacker: "Entity") -> Optional[str]:
-    pos_chance, _ = trinket_curse_effect_bonus(attacker)
-    if pos_chance <= 0:
-        return None
-    if random.random() >= pos_chance:
-        return None
-    return random.choice(list(ENCHANT_RARITY.keys()))
-
-
-def roll_extra_curse_effect(attacker: "Entity") -> Optional[str]:
-    _, extra_chance = trinket_curse_effect_bonus(attacker)
-    if extra_chance <= 0:
-        return None
-    if random.random() >= extra_chance:
-        return None
-    return random.choice(list(ENCHANT_RARITY.keys()))
-
-
-def enraged_catalyst_bonus(attacker: "Entity") -> float:
-    info = getattr(attacker, "subclass_info", None)
-    if info is None or info.subclass != Subclass.BERSERKER or not getattr(attacker, "berserk_active", False):
-        return 0.0
-    ec = info.talent_info.level("enraged_catalyst")
-    if ec <= 0:
-        return 0.0
-    return min(1.0, getattr(attacker, "berserk_power", 0.0)) * 0.15 * ec
 
 
 # ---------------------------------------------------------------------------
@@ -197,21 +159,36 @@ def apply_random_enchant_or_glyph(target_item) -> None:
             target_item.enchantment.type = glyph_name
 
 
+
 # ---------------------------------------------------------------------------
-# Helpers
+# Proc plumbing
 # ---------------------------------------------------------------------------
+
+@dataclass
+class ProcContext:
+    """What `Weapon.Enchantment.proc` reaches for besides the attacker, defender and damage."""
+
+    floor_mobs: dict
+    tile_x: int
+    tile_y: int
+    floor: Any = None
+    add_event: Optional[Callable] = None
+    game: Any = None
+    kinetic_used: Optional[int] = None
+
+    def emit(self, event_type: str, data: dict) -> None:
+        if self.add_event is not None:
+            self.add_event(event_type, data)
+        elif self.game is not None:
+            self.game.add_event(event_type, data, floor_id=getattr(self.floor, "floor_id", None))
+
 
 def _is_hostile(a: "Entity", b: "Entity") -> bool:
     return a.faction != b.faction
 
 
-def _power_mult(proc_chance: float) -> float:
-    return max(1.0, proc_chance)
-
-
-def _dmg_mult_round(amount: float) -> int:
-    frac = amount - int(amount)
-    return int(amount) + (1 if random.random() < frac else 0)
+def _total_max_hp(entity: "Entity") -> int:
+    return entity.get_total_max_hp() if hasattr(entity, "get_total_max_hp") else entity.max_hp
 
 
 def _arcana_mult(attacker: "Entity") -> float:
@@ -221,395 +198,433 @@ def _arcana_mult(attacker: "Entity") -> float:
     return 1.0
 
 
-def _enrage_bonus(attacker: "Entity") -> float:
-    return enraged_catalyst_bonus(attacker)
+def generic_proc_chance_multiplier(attacker: "Entity") -> float:
+    """`Enchantment.genericProcChanceMultiplier`: Ring of Arcana plus every buff that boosts a proc."""
+    return fold_buffs(attacker, "enchant_factor", _arcana_mult(attacker))
 
 
-def _final_chance(base: float, attacker: "Entity", arcana_mult: float) -> float:
-    return (base + _enrage_bonus(attacker)) * arcana_mult
+def _chars_on_floor(ctx: ProcContext, extra: Tuple["Entity", ...] = ()) -> List["Entity"]:
+    """`Actor.chars()`: the mobs and, when the game is known, the players of the floor."""
+    chars = [m for m in (ctx.floor_mobs or {}).values() if m.is_alive]
+    seen = {c.id for c in chars}
+    if ctx.game is not None:
+        floor_id = getattr(ctx.floor, "floor_id", None)
+        for p in ctx.game._players_on_floor(floor_id) if floor_id is not None else ():
+            if p.is_alive and p.id not in seen:
+                chars.append(p)
+                seen.add(p.id)
+    for ch in extra:
+        if ch.is_alive and ch.id not in seen:
+            chars.append(ch)
+            seen.add(ch.id)
+    return chars
 
 
-def _plants_at(floor, x: int, y: int) -> bool:
-    return floor.plants is not None and (x, y) in floor.plants
+def _char_lookup(ctx: ProcContext):
+    """`Actor.findChar` for a `Ballistica`: the live mobs of the floor and, when known, its players."""
+    occupied = {(c.pos.x, c.pos.y): c for c in _chars_on_floor(ctx)}
+    return lambda x, y: occupied.get((x, y))
+
+
+def _scaling_depth(ctx: ProcContext, entity: "Entity") -> int:
+    if ctx.game is not None:
+        return ctx.game.scaling_depth(getattr(entity, "floor_id", 1))
+    return getattr(ctx.floor, "depth", 1)
+
+
+def _fiery(entity: "Entity") -> bool:
+    return "FIERY" in (getattr(entity, "properties", None) or ()) or is_immune(entity, "blazing")
+
+
+def _hurt_by_enchant(target: "Entity", amount: float, resisted: bool = False) -> int:
+    """`Char.damage(dmg, enchantment)`: enchantment sources are in `AntiMagic.RESISTS`; a resistant target takes half."""
+    dmg = math.floor(amount * (0.5 if resisted else 1.0) + 0.5)
+    return target.take_magic_damage(dmg) if dmg > 0 else 0
 
 
 # ---------------------------------------------------------------------------
-# Proc handlers
+# Enchantments (`items/weapon/enchantments/*.java`): each takes the weapon, the
+# attacker, the defender and the damage about to be dealt, and returns the damage
 # ---------------------------------------------------------------------------
 
-def _proc_blazing(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    if not _is_hostile(attacker, defender) or actual_damage <= 0:
-        return
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    lvl = weapon.buffed_lvl()
-    chance = _final_chance(_proc_chance_blazing_chilling(lvl), attacker, arcana_mult)
-    if random.random() >= chance:
-        return
-    power_multi = _power_mult(chance)
-    if not defender.has_buff("burning"):
-        defender.add_buff("burning", duration=8.0)
-    depth = getattr(floor, "depth", 1)
-    burn_dmg = _dmg_mult_round(random.randint(1, 3 + depth // 4) * 0.67 * power_multi)
-    if burn_dmg > 0:
-        defender.take_damage(burn_dmg)
-
-
-def _proc_chilling(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    if not _is_hostile(attacker, defender) or actual_damage <= 0:
-        return
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    lvl = weapon.buffed_lvl()
-    chance = _final_chance((lvl + 1) / (lvl + 4), attacker, arcana_mult)
-    if random.random() >= chance:
-        return
-    power_multi = _power_mult(chance)
-    current = 0.0
-    existing = defender.get_buff("chill")
-    if existing is not None:
-        current = existing.duration
-    new_duration = 3.0 * power_multi
-    cap = 6.0 * power_multi
-    defender.add_buff("chill", duration=min(current + new_duration, cap), stack_mode="extend")
-
-
-def _proc_blooming(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    if not _is_hostile(attacker, defender) or actual_damage <= 0:
-        return
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    lvl = weapon.buffed_lvl()
-    chance = _final_chance(_proc_chance_blooming(lvl), attacker, arcana_mult)
-    if random.random() >= chance:
-        return
-    power_multi = _power_mult(chance)
-    plants_raw = (1 + 0.1 * lvl) * power_multi
-    plants = _dmg_mult_round(plants_raw)
-    if plants <= 0:
-        return
-    cells = [(defender.pos.x, defender.pos.y)]
-    adj = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)]
-    for dx, dy in adj:
-        cells.append((defender.pos.x + dx, defender.pos.y + dy))
-    # attacker's position is lowest priority
-    atk_cell = (attacker.pos.x, attacker.pos.y)
-    if atk_cell in cells:
-        cells.remove(atk_cell)
-        cells.append(atk_cell)
-    planted = []
-    for cx, cy in cells:
-        if plants <= 0:
-            break
-        if floor is None:
-            break
-        if not (0 <= cx < floor.width and 0 <= cy < floor.height):
-            continue
-        t = floor.grid[cy][cx]
-        if t not in {TileType.FLOOR_GRASS, TileType.EMPTY_DECO, TileType.EMBERS,
-                      TileType.HIGH_GRASS, TileType.FURROWED_GRASS}:
-            continue
-        if _plants_at(floor, cx, cy):
-            continue
-        plant_grass(floor, cx, cy)
-        planted.append((cx, cy))
-        plants -= 1
-    if planted and kwargs.get("add_event"):
-        kwargs["add_event"]("BLOOMING_PROC", {
-            "source": attacker.id,
-            "defender": defender.id,
-            "cells": planted,
-        })
-
-
-def _proc_corrupting(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    if not _is_hostile(attacker, defender):
-        return
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    lvl = weapon.buffed_lvl()
-    chance = _final_chance(_proc_chance_corrupting(lvl), attacker, arcana_mult)
-    if random.random() >= chance:
-        return
-    if actual_damage < hp_before:
-        return
-    if not defender.is_alive:
-        return
-    if hasattr(defender, "is_boss") and defender.is_boss:
-        return
-    if defender.has_buff("corruption"):
-        return
-    # immunity check via properties
-    if "IMMOVABLE" in getattr(defender, "properties", []):
-        return
-    defender.faction = attacker.faction
-    defender.add_buff("corruption", duration=999.0)
-    if chance > 1.1:
-        defender.add_buff("adrenaline", duration=round(5 * (chance - 1)))
-    if kwargs.get("add_event"):
-        kwargs["add_event"]("CORRUPT_PROC", {
-            "source": attacker.id,
-            "target": defender.id,
-        })
-
-
-def _proc_lucky(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    if not _is_hostile(attacker, defender):
-        return
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    lvl = weapon.buffed_lvl()
-    chance = _final_chance(_proc_chance_lucky(lvl), attacker, arcana_mult)
-    power_multi = _power_mult(chance)
-    ring_level = -10 + round(5 * power_multi)
+def _proc_blazing(weapon, attacker, defender, damage, ctx):
+    lvl = max(0, weapon.buffed_lvl())
+    chance = _proc_chance_blazing_chilling(lvl) * generic_proc_chance_multiplier(attacker)
     if random.random() < chance:
-        defender.add_buff("luck_proc", duration=2.0, level=max(-10, ring_level))
-    else:
-        existing = defender.get_buff("luck_proc")
+        power = max(1.0, chance)
+        if not defender.has_buff("burning"):
+            add_buff(defender.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
+            from app.engine.game.dot_death import tag_dot_source
+            tag_dot_source(defender, attacker.id, "burning")
+            power -= 1
+        if power > 0:
+            burn = normal_int_range(1, 3 + _scaling_depth(ctx, defender) // 4)
+            burn = math.floor(burn * 0.67 * power + 0.5)
+            if burn > 0 and not _fiery(defender):
+                _hurt_by_enchant(defender, burn)
+    return damage
+
+
+def _proc_chilling(weapon, attacker, defender, damage, ctx):
+    lvl = max(0, weapon.buffed_lvl())
+    chance = (lvl + 1) / (lvl + 4) * generic_proc_chance_multiplier(attacker)
+    if random.random() < chance:
+        power = max(1.0, chance)
+        to_add = 3.0 * power
+        existing = defender.get_buff("chill")
+        current = existing.remaining if existing is not None else 0.0
         if existing is not None:
-            defender.remove_buff("luck_proc")
+            to_add = min(to_add, 6.0 * power - current)
+        if to_add > 0:
+            add_buff(defender.buffs, "chill", duration=current + to_add, level=1, stack_mode="extend")
+    return damage
 
 
-def _proc_vampiric(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    if not _is_hostile(attacker, defender):
-        return
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    chance = _final_chance(vampiric_chance(missing_hp_pct(attacker)), attacker, arcana_mult)
+_GRASSABLE = (TileType.FLOOR, TileType.EMPTY_DECO, TileType.EMBERS, TileType.FLOOR_GRASS, TileType.FURROWED_GRASS)
+_NEIGHBOURS8 = [(dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dy]
+
+
+def _plant_grass(ctx: ProcContext, attacker: "Entity", x: int, y: int) -> bool:
+    """`Blooming.plantGrass`: high grass (furrowed once regeneration is off) on bare, grassy or ember cells without a plant."""
+    floor = ctx.floor
+    if not (0 <= x < floor.width and 0 <= y < floor.height):
+        return False
+    if floor.grid[y][x] not in _GRASSABLE or (floor.plants and (x, y) in floor.plants):
+        return False
+    from app.engine.game.locked_floor import regen_on
+    floor.grid[y][x] = TileType.HIGH_GRASS if regen_on(attacker) else TileType.FURROWED_GRASS
+    return True
+
+
+def _proc_blooming(weapon, attacker, defender, damage, ctx):
+    lvl = max(0, weapon.buffed_lvl())
+    chance = _proc_chance_blooming(lvl) * generic_proc_chance_multiplier(attacker)
+    if ctx.floor is None or random.random() >= chance:
+        return damage
+    power = max(1.0, chance)
+    plants = (1.0 + 0.1 * lvl) * power
+    plants = math.ceil(plants) if random.random() < plants % 1 else math.floor(plants)
+    planted: List[Tuple[int, int]] = []
+
+    def plant(x: int, y: int) -> bool:
+        nonlocal plants
+        if _plant_grass(ctx, attacker, x, y):
+            planted.append((x, y))
+            plants -= 1
+        return plants <= 0
+
+    done = plant(defender.pos.x, defender.pos.y)
+    if not done:
+        attacker_cell = (attacker.pos.x, attacker.pos.y)
+        cells = [(defender.pos.x + dx, defender.pos.y + dy) for dx, dy in _NEIGHBOURS8
+                 if (defender.pos.x + dx, defender.pos.y + dy) != attacker_cell]
+        random.shuffle(cells)
+        if max(abs(attacker.pos.x - defender.pos.x), abs(attacker.pos.y - defender.pos.y)) <= 1:
+            cells.append(attacker_cell)
+        for x, y in cells:
+            if plant(x, y):
+                break
+    if planted:
+        floor = ctx.floor
+        floor.rebuild_flags()
+        if ctx.game is not None:
+            ctx.game._invalidate_fov_cache()
+        ctx.emit("MAP_PATCH", {"tiles": [{"x": x, "y": y, "tile": floor.grid[y][x]} for x, y in planted]})
+        ctx.emit("BLOOMING_PROC", {"source": attacker.id, "defender": defender.id,
+                                   "cells": [list(c) for c in planted]})
+    return damage
+
+
+def _proc_corrupting(weapon, attacker, defender, damage, ctx):
+    lvl = max(0, weapon.buffed_lvl())
+    chance = _proc_chance_corrupting(lvl) * generic_proc_chance_multiplier(attacker)
+    from app.engine.entities.player import Mob
+    props = getattr(defender, "properties", None) or ()
+    if not (damage >= defender.hp and random.random() < chance and defender.is_alive
+            and isinstance(defender, Mob) and not is_immune(defender, "corruption")
+            and "BOSS" not in props and "MINIBOSS" not in props and not defender.has_buff("corruption")):
+        return damage
+    from app.engine.game.cleanse import negative_buff_types
+    defender.hp = _total_max_hp(defender)
+    defender.cleanse([b.type for b in defender.buffs if b.type in negative_buff_types() and b.type != "soul_mark"])
+    defender.faction = attacker.faction
+    add_buff(defender.buffs, "corruption", duration=999.0, level=1)
+    owner = attacker if hasattr(attacker, "belongings") else (
+        ctx.game.players.get(getattr(attacker, "owner_id", None)) if ctx.game is not None else None)
+    if owner is not None and ctx.game is not None and hasattr(ctx.game, "ally_converted"):
+        ctx.game.ally_converted(owner, defender)
+    power = max(1.0, chance)
+    if power > 1.1:
+        add_buff(defender.buffs, "adrenaline", duration=float(math.floor(5 * (power - 1) + 0.5)), level=1,
+                 stack_mode="extend")
+    ctx.emit("CORRUPT_PROC", {"source": attacker.id, "target": defender.id})
+    return 0
+
+
+def _proc_lucky(weapon, attacker, defender, damage, ctx):
+    lvl = max(0, weapon.buffed_lvl())
+    chance = _proc_chance_lucky(lvl) * generic_proc_chance_multiplier(attacker)
     if random.random() < chance:
-        heal = round(actual_damage * 0.5 * striking_wave_multiplier(attacker))
-        if heal > 0:
-            attacker.hp = min(attacker.max_hp, attacker.hp + heal)
-            if kwargs.get("add_event"):
-                kwargs["add_event"]("VAMPIRIC_PROC", {
-                    "source": attacker.id,
-                    "heal": heal,
-                })
-
-
-def _proc_blocking(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    lvl = weapon.buffed_lvl()
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    if random.random() < _final_chance(blocking_chance(lvl), attacker, arcana_mult):
-        shield = round((2 + lvl) * striking_wave_multiplier(attacker))
-        attacker.add_shield("block", shield, priority=0)
-        if kwargs.get("add_event"):
-            kwargs["add_event"]("BLOCKING_PROC", {
-                "source": attacker.id,
-                "shield": shield,
-            })
-
-
-def _proc_elastic(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    lvl = weapon.buffed_lvl()
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    if random.random() >= _final_chance(elastic_chance(lvl), attacker, arcana_mult):
-        return
-    if "IMMOVABLE" in getattr(defender, "properties", []):
-        return
-    dx = defender.pos.x - attacker.pos.x
-    dy = defender.pos.y - attacker.pos.y
-    step_x = (dx > 0) - (dx < 0)
-    step_y = (dy > 0) - (dy < 0)
-    if step_x == 0 and step_y == 0:
-        return
-    if floor is None:
-        return
-    x, y = defender.pos.x, defender.pos.y
-    from_x, from_y = x, y
-    for _ in range(2):
-        nx, ny = x + step_x, y + step_y
-        if not (0 <= nx < floor.width and 0 <= ny < floor.height):
-            break
-        if floor.flags and (floor.flags.solid[ny][nx] or not floor.flags.passable[ny][nx]):
-            break
-        x, y = nx, ny
-    defender.pos.x, defender.pos.y = x, y
-    if kwargs.get("add_event"):
-        kwargs["add_event"]("ELASTIC_PROC", {
-            "target": defender.id,
-            "from_x": from_x,
-            "from_y": from_y,
-            "to_x": x,
-            "to_y": y,
-        })
-
-
-def _proc_shocking(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, add_event=None, **kwargs):
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    if random.random() >= _final_chance(SHOCKING_CHANCE, attacker, arcana_mult):
-        return
-    if not _is_hostile(attacker, defender) or actual_damage <= 0:
-        return
-    chain_targets = []
-    affected_ids = {defender.id}
-
-    def _reachable(from_x, from_y, max_dist):
-        visited = {(from_x, from_y)}
-        q = deque([(from_x, from_y, 0)])
-        while q:
-            cx, cy, d = q.popleft()
-            if d >= max_dist:
-                continue
-            for dx, dy in [(0, -1), (1, 0), (0, 1), (-1, 0)]:
-                nx, ny = cx + dx, cy + dy
-                if 0 <= nx < floor.width and 0 <= ny < floor.height:
-                    if (nx, ny) not in visited and not floor.flags.solid[ny][nx]:
-                        visited.add((nx, ny))
-                        q.append((nx, ny, d + 1))
-        return visited
-
-    def _shock_arc(from_x, from_y, recurse_dist):
-        nonlocal chain_targets
-        reachable = _reachable(from_x, from_y, recurse_dist)
-        for m in (floor_mobs or {}).values():
-            if not m.is_alive or m.id in affected_ids:
-                continue
-            if not _is_hostile(attacker, m):
-                continue
-            if (m.pos.x, m.pos.y) not in reachable:
-                continue
-            affected_ids.add(m.id)
-            dmg = round(actual_damage * 0.5)
-            if dmg < 1:
-                dmg = 1
-            m.take_damage(dmg)
-            chain_targets.append({"id": m.id, "x": m.pos.x, "y": m.pos.y})
-            next_dist = 2 if (floor and hasattr(floor, 'grid')
-                              and floor.grid[m.pos.y][m.pos.x] == TileType.FLOOR_WATER
-                              and "FLYING" not in getattr(m, "properties", [])) else 1
-            _shock_arc(m.pos.x, m.pos.y, next_dist)
-
-    _shock_arc(defender.pos.x, defender.pos.y, 2)
-    if chain_targets and add_event:
-        add_event("SHOCKING_PROC", {
-            "source": attacker.id,
-            "defender": defender.id,
-            "defender_x": defender.pos.x,
-            "defender_y": defender.pos.y,
-            "chain_targets": chain_targets,
-        })
-
-
-def _proc_sacrificial(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    if random.random() >= _final_chance(CURSE_PROC_CHANCE["sacrificial"], attacker, arcana_mult):
-        return
-    cost = round(missing_hp_pct(attacker) ** 2 * attacker.max_hp / 8 * random.random())
-    if cost > 0:
-        attacker.take_damage(cost)
-
-
-def _proc_displacing(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    if random.random() >= _final_chance(CURSE_PROC_CHANCE["displacing"], attacker, arcana_mult):
-        return
-    if "IMMOVABLE" in getattr(defender, "properties", []):
-        return
-    if floor is None or not floor.flags:
-        return
-    candidates = [
-        (x, y)
-        for y in range(floor.height)
-        for x in range(floor.width)
-        if floor.flags.passable[y][x] and not floor.flags.solid[y][x]
-    ]
-    if candidates:
-        from_x, from_y = defender.pos.x, defender.pos.y
-        defender.pos.x, defender.pos.y = random.choice(candidates)
-        if kwargs.get("add_event"):
-            kwargs["add_event"]("TELEPORT", {
-                "player": defender.id,
-                "from_x": from_x,
-                "from_y": from_y,
-                "x": defender.pos.x,
-                "y": defender.pos.y,
-            })
-
-
-def _proc_annoying(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    if random.random() >= _final_chance(CURSE_PROC_CHANCE["annoying"], attacker, arcana_mult):
-        return
-    for mob in (floor_mobs or {}).values():
-        if not mob.is_alive:
-            continue
-        mob.target_id = attacker.id
-        mob.ai_state = "hunting"
-
-
-def _proc_dazzling(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    if random.random() >= _final_chance(CURSE_PROC_CHANCE["dazzling"], attacker, arcana_mult):
-        return
-    attacker.add_buff("blindness", duration=10.0)
-    for mob in (floor_mobs or {}).values():
-        if mob.is_alive and mob.id != attacker.id and mob.id != defender.id:
-            mob.add_buff("blindness", duration=5.0)
-
-
-def _proc_wayward(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    if random.random() >= _final_chance(CURSE_PROC_CHANCE["wayward"], attacker, arcana_mult):
-        return
-    existing = attacker.get_buff("wayward_buff")
-    if existing is not None:
-        attacker.remove_buff("wayward_buff")
+        power = max(1.0, chance)
+        add_buff(defender.buffs, "luck_proc", duration=2.0, level=-10 + math.floor(5 * power + 0.5),
+                 source_id=attacker.id)
     else:
-        attacker.add_buff("wayward_buff", duration=10.0)
+        remove_buff(defender.buffs, "luck_proc")
+    return damage
 
 
-def _proc_friendly(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    if random.random() >= _final_chance(CURSE_PROC_CHANCE["friendly"], attacker, arcana_mult):
+def _proc_vampiric(weapon, attacker, defender, damage, ctx):
+    ht = _total_max_hp(attacker)
+    chance = vampiric_chance((ht - attacker.hp) / ht) * generic_proc_chance_multiplier(attacker)
+    if random.random() < chance and factions_hostile(attacker.faction, defender.faction):
+        power = max(1.0, chance)
+        heal = min(math.floor(damage * 0.5 * power + 0.5), ht - attacker.hp)
+        if heal > 0 and attacker.is_alive:
+            attacker.hp += heal
+            ctx.emit("VAMPIRIC_PROC", {"source": attacker.id, "heal": heal})
+    return damage
+
+
+def _proc_blocking(weapon, attacker, defender, damage, ctx):
+    lvl = max(0, weapon.buffed_lvl())
+    chance = blocking_chance(lvl) * generic_proc_chance_multiplier(attacker)
+    if random.random() < chance:
+        shield = math.floor(max(1.0, chance) * (2 + weapon.buffed_lvl()) + 0.5)
+        block = attacker.get_shield("block") or attacker.set_shield("block", 0, priority=BLOCKING_SHIELD_PRIORITY, decay=0)
+        block.amount = max(block.amount, shield)
+        block.left = BLOCKING_SHIELD_TURNS
+        ctx.emit("BLOCKING_PROC", {"source": attacker.id, "shield": shield})
+    return damage
+
+
+def _proc_elastic(weapon, attacker, defender, damage, ctx):
+    lvl = max(0, weapon.buffed_lvl())
+    chance = elastic_chance(lvl) * generic_proc_chance_multiplier(attacker)
+    if random.random() >= chance or ctx.floor is None:
+        return damage
+    from app.engine.entities.items.equip import MissileWeapon
+    from app.engine.game.throw_char import throw_char
+    from app.engine.systems.spd_ballistica import PROJECTILE, STOP_TARGET, Ballistica
+    floor = ctx.floor
+    char_at = _char_lookup(ctx)
+    to_target = Ballistica((attacker.pos.x, attacker.pos.y), (defender.pos.x, defender.pos.y), STOP_TARGET,
+                           floor, char_at)
+    trajectory = Ballistica(to_target.collision_pos, to_target.path[-1], PROJECTILE, floor, char_at)
+    start = (defender.pos.x, defender.pos.y)
+    add_event = ctx.add_event or (ctx.game.add_event if ctx.game is not None else None)
+    throw_char(ctx.game, floor, getattr(attacker, "floor_id", 0), defender, trajectory,
+               math.floor(2 * max(1.0, chance) + 0.5), not isinstance(weapon, MissileWeapon), True, add_event)
+    end = (defender.pos.x, defender.pos.y)
+    if end != start:
+        ctx.emit("ELASTIC_PROC", {"target": defender.id, "from_x": start[0], "from_y": start[1],
+                                  "to_x": end[0], "to_y": end[1]})
+    return damage
+
+
+def _proc_shocking(weapon, attacker, defender, damage, ctx):
+    chance = SHOCKING_CHANCE * generic_proc_chance_multiplier(attacker)
+    if random.random() >= chance or ctx.floor is None:
+        return damage
+    power = max(1.0, chance)
+    flags = ctx.floor.flags
+    chars = _chars_on_floor(ctx, (defender,))
+    affected: List["Entity"] = []
+
+    def reach(origin: Tuple[int, int], dist: int) -> set:
+        seen = {origin}
+        frontier = [origin]
+        for _ in range(dist):
+            nxt = []
+            for cx, cy in frontier:
+                for dx, dy in _NEIGHBOURS8:
+                    c = (cx + dx, cy + dy)
+                    if (c not in seen and 0 <= c[0] < ctx.floor.width and 0 <= c[1] < ctx.floor.height
+                            and not flags.solid[c[1]][c[0]]):
+                        seen.add(c)
+                        nxt.append(c)
+            frontier = nxt
+        return seen
+
+    def arc(source: "Entity", dist: int) -> None:
+        cells = reach((source.pos.x, source.pos.y), dist)
+        hit = [c for c in chars if c is not attacker and c not in affected and (c.pos.x, c.pos.y) in cells]
+        affected.extend(hit)
+        for ch in hit:
+            wet = (ctx.floor.grid[ch.pos.y][ch.pos.x] == TileType.FLOOR_WATER and not getattr(ch, "flying", False))
+            arc(ch, 2 if wet else 1)
+
+    arc(defender, 2)
+    chain = []
+    for ch in affected:
+        if ch is defender or not _is_hostile(attacker, ch):
+            continue
+        electric = "ELECTRIC" in (getattr(ch, "properties", None) or ())
+        _hurt_by_enchant(ch, damage * 0.5 * power, resisted=electric)
+        chain.append({"id": ch.id, "x": ch.pos.x, "y": ch.pos.y})
+    if chain:
+        ctx.emit("SHOCKING_PROC", {"source": attacker.id, "defender": defender.id, "defender_x": defender.pos.x,
+                                   "defender_y": defender.pos.y, "chain_targets": chain})
+    return damage
+
+
+def _conserved_bonus(attacker: "Entity") -> int:
+    """`Kinetic.ConservedDamage.damageBonus`, spent by the proc that reads it."""
+    bonus = math.ceil(attacker.conserved_damage)
+    attacker.conserved_damage = 0.0
+    return bonus
+
+
+def _proc_kinetic(weapon, attacker, defender, damage, ctx):
+    conserved = _conserved_bonus(attacker)
+    ctx.kinetic_used = conserved
+    return damage + conserved
+
+
+def _proc_grim(weapon, attacker, defender, damage, ctx):
+    """`Grim.proc`: the kill is decided once the true damage is known (`deal_attack_damage`)."""
+    defender.grim_max_chance = grim_chance(max(0, weapon.buffed_lvl())) * generic_proc_chance_multiplier(attacker)
+    return damage
+
+
+def _proc_unstable(weapon, attacker, defender, damage, ctx):
+    conserved = _conserved_bonus(attacker)
+    damage = _PROC_HANDLERS[random.choice(_UNSTABLE_POOL)](weapon, attacker, defender, damage, ctx)
+    return damage + conserved
+
+
+# --- curses (`items/weapon/curses/*.java`) ---
+
+def _proc_polarized(weapon, attacker, defender, damage, ctx):
+    if random.random() < CURSE_PROC_CHANCE["polarized"] * generic_proc_chance_multiplier(attacker):
+        return math.floor(1.5 * damage + 0.5)
+    return 0
+
+
+def _proc_sacrificial(weapon, attacker, defender, damage, ctx):
+    if random.random() < CURSE_PROC_CHANCE["sacrificial"] * generic_proc_chance_multiplier(attacker):
+        ht = _total_max_hp(attacker)
+        bleed = (attacker.hp / ht) ** 2 * ht / 8
+        if random.random() < bleed:
+            from app.engine.game.bleeding import apply_bleeding
+            apply_bleeding(attacker, max(1.0, bleed))
+    return damage
+
+
+def _proc_displacing(weapon, attacker, defender, damage, ctx):
+    if (random.random() < CURSE_PROC_CHANCE["displacing"] * generic_proc_chance_multiplier(attacker)
+            and "IMMOVABLE" not in (getattr(defender, "properties", None) or ())
+            and ctx.game is not None and ctx.floor is not None):
+        from app.engine.game.world import _teleport_char_generic
+        _teleport_char_generic(ctx.game, ctx.floor, getattr(defender, "floor_id", attacker.floor_id), defender)
+    return damage
+
+
+def _proc_annoying(weapon, attacker, defender, damage, ctx):
+    if random.random() < CURSE_PROC_CHANCE["annoying"] * generic_proc_chance_multiplier(attacker):
+        if ctx.game is not None:
+            from app.engine.game.ai_spd_common import beckon
+            for mob in list((ctx.floor_mobs or {}).values()):
+                if mob.is_alive and hasattr(mob, "ai_state"):
+                    beckon(ctx.game, mob, (attacker.pos.x, attacker.pos.y))
+        from app.engine.game.buff_types.rogue import dispel_invisibility
+        dispel_invisibility(attacker)
+    return damage
+
+
+def _proc_dazzling(weapon, attacker, defender, damage, ctx):
+    if random.random() < CURSE_PROC_CHANCE["dazzling"] * generic_proc_chance_multiplier(attacker):
+        cell = (defender.pos.x, defender.pos.y)
+        for ch in _chars_on_floor(ctx, (attacker, defender)):
+            sees = ch is defender or ch is attacker or (
+                ctx.game is not None and ctx.game._is_in_los(ch.pos, defender.pos, floor_id=getattr(ch, "floor_id", None))
+                and max(abs(ch.pos.x - cell[0]), abs(ch.pos.y - cell[1])) <= (
+                    ch.get_view_distance() if hasattr(ch, "get_view_distance") else getattr(ch, "view_distance", 8)))
+            if sees:
+                add_buff(ch.buffs, "blindness", duration=BLINDNESS_DURATION if ch is attacker else BLINDNESS_DURATION / 2,
+                         level=1, stack_mode="extend")
+    return damage
+
+
+def _proc_wayward(weapon, attacker, defender, damage, ctx):
+    if attacker.has_buff("wayward_buff"):
+        remove_buff(attacker.buffs, "wayward_buff")
+    elif random.random() < CURSE_PROC_CHANCE["wayward"] * generic_proc_chance_multiplier(attacker):
+        add_buff(attacker.buffs, "wayward_buff", duration=WAYWARD_DURATION, level=1, stack_mode="extend")
+    return damage
+
+
+def _proc_friendly(weapon, attacker, defender, damage, ctx):
+    from app.engine.game.charm import apply_charm, is_charmed_by
+    if is_charmed_by(attacker, defender):
+        damage = 0
+    if random.random() < CURSE_PROC_CHANCE["friendly"] * generic_proc_chance_multiplier(attacker):
+        apply_charm(attacker, defender.id, CHARM_DURATION)
+        apply_charm(defender, attacker.id, CHARM_DURATION / 2, ignore_next_hit=True)
+        ctx.emit("CHARM_PROC", {"source": attacker.id, "target": defender.id})
+    return damage
+
+
+def _proc_explosive(weapon, attacker, defender, damage, ctx):
+    """`Explosive.proc`: the durability lives on the weapon (on the stack a thrown weapon came from)."""
+    holder = getattr(weapon, "_parent", None)
+    if holder is None or holder.enchantment != "explosive":
+        holder = weapon
+    durability = holder._explosive_durability
+    reduce = math.floor(random.randint(0, 10) * generic_proc_chance_multiplier(attacker) + 0.5)
+    before = durability
+    durability -= reduce
+    crossed_warm = before > EXPLOSIVE_CURSE_WARM_DURABILITY >= durability
+    crossed_hot = before > EXPLOSIVE_CURSE_HOT_DURABILITY >= durability
+    if crossed_warm:
+        _explosive_status(attacker, ctx, "warm")
+    elif crossed_hot:
+        _explosive_status(attacker, ctx, "hot")
+    elif durability <= 0:
+        _explode(weapon, attacker, defender, ctx)
+        durability += EXPLOSIVE_CURSE_DURABILITY
+    holder._explosive_durability = durability
+    return damage
+
+
+_EXPLOSIVE_LOG: Dict[str, Tuple[str, str]] = {
+    "warm": ("Your weapon is building energy and getting warm...", "warning"),
+    "hot": ("Your weapon is hot! It's about to explode!", "negative"),
+}
+
+
+def _explosive_status(attacker, ctx, heat: str) -> None:
+    """`Explosive.proc`: the attacker's sprite says "Warm..."/"Hot!" and the log explains (`GLog.w`/`GLog.n`)."""
+    ctx.emit("STATUS_TEXT", {"target": attacker.id, "key": f"statusText.explosive_{heat}", "kind": "warning",
+                             "x": attacker.pos.x, "y": attacker.pos.y})
+    if ctx.game is not None and hasattr(attacker, "belongings"):
+        text, color = _EXPLOSIVE_LOG[heat]
+        ctx.game.add_event("MESSAGE", {"key": f"log.explosive_desc_{heat}", "text": text, "color": color},
+                           player_id=attacker.id)
+
+
+def _explode(weapon, attacker, defender, ctx) -> None:
+    """The cell next to the defender nearest the attacker (the defender's own when boxed in) blows up as a bomb."""
+    floor = ctx.floor
+    if floor is None or ctx.game is None:
         return
-    existing_charm = attacker.get_buff("charm")
-    if existing_charm is not None and getattr(existing_charm, "source_id", None) == defender.id:
-        return
-    attacker.add_buff("charm", duration=10.0, source_id=defender.id)
-    defender.add_buff("charm", duration=5.0, source_id=attacker.id)
-    if kwargs.get("add_event"):
-        kwargs["add_event"]("CHARM_PROC", {
-            "source": attacker.id,
-            "target": defender.id,
-        })
-
-
-_EXPLOSIVE_DURABILITY_MAX = 100
-_EXPLOSIVE_DURABILITY_WARM = 50
-_EXPLOSIVE_DURABILITY_HOT = 10
-
-
-def _proc_explosive(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    arcana_mult = kwargs.get("arcana_mult", 1.0)
-    durability = getattr(weapon, "_explosive_durability", _EXPLOSIVE_DURABILITY_MAX)
-    durability -= round(random.randint(0, 10) * arcana_mult)
-    weapon._explosive_durability = durability
-    if durability <= 0:
-        weapon._explosive_durability = _EXPLOSIVE_DURABILITY_MAX
-        if floor is None:
-            return
-        best = None
-        best_dist = 999
-        for dx, dy in [(0, -1), (1, 0), (0, 1), (-1, 0)]:
-            nx, ny = defender.pos.x + dx, defender.pos.y + dy
-            if 0 <= nx < floor.width and 0 <= ny < floor.height:
-                if floor.flags and floor.flags.passable[ny][nx] and not floor.flags.solid[ny][nx]:
-                    d = abs(nx - defender.pos.x) + abs(ny - defender.pos.y)
-                    if d < best_dist:
-                        best_dist = d
-                        best = (nx, ny)
-        if best is not None:
-            bx, by = best
-            for mob in (floor_mobs or {}).values():
-                if mob.is_alive and abs(mob.pos.x - bx) + abs(mob.pos.y - by) <= 2:
-                    dmg = max(1, 20 - (abs(mob.pos.x - bx) + abs(mob.pos.y - by)) * 5)
-                    mob.take_damage(dmg)
-            if kwargs.get("add_event"):
-                kwargs["add_event"]("EXPLOSIVE_PROC", {
-                    "x": bx,
-                    "y": by,
-                    "radius": 2,
-                })
-
-
-def _proc_unstable(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs):
-    name = random.choice(_UNSTABLE_POOL)
-    _PROC_HANDLERS[name](attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, **kwargs)
+    best, best_dist = None, None
+    for dx, dy in _NEIGHBOURS8:
+        x, y = defender.pos.x + dx, defender.pos.y + dy
+        if 0 <= x < floor.width and 0 <= y < floor.height and not floor.flags.solid[y][x]:
+            dist = math.hypot(attacker.pos.x - x, attacker.pos.y - y)
+            if best is None or dist < best_dist:
+                best, best_dist = (x, y), dist
+    x, y = best if best is not None else (defender.pos.x, defender.pos.y)
+    from app.engine.entities.base import Position
+    from app.engine.entities.items.bombs import Bomb
+    ctx.game.explode_bomb(floor, getattr(attacker, "floor_id", 1),
+                          Bomb(pos=Position(x=x, y=y), thrower_id=attacker.id))
+    ctx.emit("EXPLOSIVE_PROC", {"x": x, "y": y, "radius": 2})
+    from app.engine.entities.items.equip import MissileWeapon
+    if isinstance(weapon, MissileWeapon) and hasattr(attacker, "belongings"):
+        from app.engine.game.missile_weapons import durability_per_use
+        weapon.durability = max(weapon.durability - EXPLOSIVE_CURSE_WEAPON_DAMAGE * durability_per_use(
+            weapon, attacker, ctx.game), 1.0)
 
 
 _PROC_HANDLERS: Dict[str, Callable] = {
@@ -622,6 +637,10 @@ _PROC_HANDLERS: Dict[str, Callable] = {
     "blocking": _proc_blocking,
     "elastic": _proc_elastic,
     "shocking": _proc_shocking,
+    "kinetic": _proc_kinetic,
+    "grim": _proc_grim,
+    "unstable": _proc_unstable,
+    "polarized": _proc_polarized,
     "sacrificial": _proc_sacrificial,
     "displacing": _proc_displacing,
     "annoying": _proc_annoying,
@@ -629,41 +648,15 @@ _PROC_HANDLERS: Dict[str, Callable] = {
     "wayward": _proc_wayward,
     "friendly": _proc_friendly,
     "explosive": _proc_explosive,
-    "unstable": _proc_unstable,
 }
 
 
-def _resolve_wondrous_resin(
-    name: str, attacker: "Entity", **kwargs,
-) -> str:
-    if name in CURSES:
-        replacement = roll_curse_effect_wondrous(attacker)
-        if replacement is not None:
-            return replacement
-    return name
-
-
-def apply_enchant_proc(
-    name: str,
-    attacker: "Entity",
-    defender: "Entity",
-    weapon: "KindOfWeapon",
-    raw_damage: int,
-    actual_damage: int,
-    hp_before: int,
-    result: dict,
-    floor_mobs: dict,
-    tile_x: int,
-    tile_y: int,
-    floor=None,
-    add_event=None,
-) -> None:
-    name = _resolve_wondrous_resin(name, attacker)
+def apply_enchant_proc(name: str, attacker: "Entity", defender: "Entity", weapon: "KindOfWeapon",
+                       damage: int, ctx: ProcContext) -> int:
+    """`Weapon.Enchantment.proc`: the damage the hit goes on to deal (Projecting has no on-hit effect)."""
     handler = _PROC_HANDLERS.get(name)
-    if handler is not None:
-        arcana_mult = _arcana_mult(attacker)
-        handler(attacker, defender, weapon, raw_damage, actual_damage, hp_before, result, floor_mobs, tile_x, tile_y, floor, add_event=add_event, arcana_mult=arcana_mult)
+    return damage if handler is None else handler(weapon, attacker, defender, damage, ctx)
 
 
-def polarized_roll() -> float:
-    return 1.5 if random.random() < 0.5 else 0.0
+def polarized_roll(chance_multiplier: float = 1.0) -> float:
+    return 1.5 if random.random() < CURSE_PROC_CHANCE["polarized"] * chance_multiplier else 0.0

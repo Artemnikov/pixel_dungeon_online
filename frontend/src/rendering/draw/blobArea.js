@@ -2,7 +2,7 @@ import { TILE_SIZE } from '../../constants';
 import { spawnFlame, spawnSacrificeFlame } from './flameParticle';
 import { spawnSmoke } from './smokeParticle';
 import { spawnSparkMoving, spawnSparkAttracting } from './sparkParticle';
-import { spawnToxicGas, spawnParalyticGas, spawnCorrosiveGas, spawnConfusionGas } from './gasParticle';
+import { spawnToxicGas, spawnParalyticGas, spawnCorrosiveGas, spawnConfusionGas, spawnStormCloud } from './gasParticle';
 import { setLightMode } from './blending';
 
 const BLOB_COLORS = {
@@ -12,6 +12,7 @@ const BLOB_COLORS = {
   paralytic_gas: { fill: '#9900CC', alpha: 0.12 },
   corrosive_gas: { fill: '#88CC00', alpha: 0.12 },
   confusion_gas: { fill: '#CC6600', alpha: 0.10 },
+  storm_cloud: { fill: '#5588AA', alpha: 0.12 },
   tengu_shocker: { fill: '#4488FF', alpha: 0.25, edge: '#88CCFF' },
 };
 
@@ -32,6 +33,7 @@ const GAS_TYPES = {
   paralytic_gas: spawnParalyticGas,
   corrosive_gas: spawnCorrosiveGas,
   confusion_gas: spawnConfusionGas,
+  storm_cloud: spawnStormCloud,
 };
 const GAS_EMIT_RATE = 80;
 
@@ -98,6 +100,20 @@ export function advanceAndDrawBlobParticles(ctx, { blobAreasRef, visionRef, part
       ctx.save();
       ctx.fillStyle = '#5a5e6b';
       ctx.globalAlpha = 1;
+      for (const [key] of area.cells) {
+        if (visible && !visible.has(key)) continue;
+        const [x, y] = key.split(',').map(Number);
+        ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+      }
+      ctx.restore();
+      continue;
+    }
+
+    if (area.type === 'hallowed_ground') {
+      const pulse = 0.18 + 0.07 * Math.sin(performance.now() / 600);
+      ctx.save();
+      ctx.fillStyle = '#e8d96a';
+      ctx.globalAlpha = pulse;
       for (const [key] of area.cells) {
         if (visible && !visible.has(key)) continue;
         const [x, y] = key.split(',').map(Number);

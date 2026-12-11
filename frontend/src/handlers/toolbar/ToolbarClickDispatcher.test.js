@@ -278,4 +278,8 @@ test('individual handlers expose their intent', () => {
   assert.equal(wand.canHandle(item({ type: 'wand' }), ctx), true);
   assert.equal(generic.canHandle(item({ default_action: 'READ' }), ctx), true);
   assert.equal(ranged.canHandle(item({ type: 'weapon' }), ctx), false);
+  assert.equal(
+    duelist.canHandle(item({ type: 'weapon', throw_behavior: 'missile' }), { ...ctx, myStats: { classType: 'duelist' } }),
+    false,
+  );
 });

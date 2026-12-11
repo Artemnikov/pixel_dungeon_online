@@ -9,14 +9,15 @@ import random
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position, consume_backpack_item as _consume_item
 from app.engine.entities.items.union import Bag
+from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.entities.items.equip import Armor, ArmorEnchantment, KindOfWeapon
 from app.engine.entities.wands import Wand
 from app.engine.entities.player import Mob
 from app.engine.entities.items.catalog import TRANSMUTE_GROUPS, make_catalog_item
 from app.engine.entities.scroll_predicates import PREDICATE, player_inventory_items, transmute_group
 from app.engine.game.ai_mirror_image import _spawn_mirror_images
+from app.engine.game.constants import SCROLL_TALENT_FACTOR_DOUBLE
 from app.engine.entities.weapons.weapon_enchants import CURSES
-from app.engine.entities.armors.armor_glyphs import CURSE_GLYPHS
 from app.engine.entities.buffs import remove_roots
 
 _SCROLL_SOUNDS: dict[str, str] = {
@@ -41,30 +42,6 @@ _SCROLL_VISUALS: dict[str, str] = {
     "scroll_of_terror": "TERROR",
     "scroll_of_magic_mapping": "MAP",
 }
-
-
-def _maybe_proc_inscribed_stealth(game, player) -> None:
-    """Inscribed Stealth talent: reading any scroll grants brief invisibility."""
-    inscribed_stealth = player.subclass_info.talent_info.level("inscribed_stealth")
-    if inscribed_stealth > 0:
-        player.add_buff("invisibility", duration=1.0 * (1 + 2 * inscribed_stealth), level=1)
-        game.add_event("PLAY_SOUND", {"sound": "MELD"}, floor_id=player.floor_id, player_id=player.id)
-
-
-def _maybe_proc_inscribed_power(game, player) -> None:
-    """Inscribed Power talent: reading any scroll empowers the next 2/3 wand zaps.
-
-    SPD Talent.java:759-762 grants ScrollEmpower (1+points zaps, +2 effective
-    level each — Wand.java:400-402). reset() merges via max.
-    """
-    inscribed = player.subclass_info.talent_info.level("inscribed_power")
-    if inscribed > 0:
-        existing = player.get_buff("scroll_empower")
-        new_level = 1 + inscribed
-        if existing is not None:
-            existing.level = max(existing.level, new_level)
-        else:
-            player.add_buff("scroll_empower", duration=999999.0, level=new_level)
 
 
 def _teleport_player(game, player) -> None:
@@ -159,7 +136,7 @@ def _teleport_player(game, player) -> None:
     }, floor_id=player.floor_id)
 
 
-def action_read(game, player, item, tx=None, ty=None) -> None:
+def action_read(game, player, item, tx=None, ty=None, recalled: bool = False) -> None:
     effect = getattr(item, "kind", "")
     _extra_event_data: dict = {}
 
@@ -171,26 +148,16 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         game.add_event("READ", {"player": player.id, "item": item.id, "blocked": "no_magic"}, floor_id=player.floor_id)
         return
 
-    # SPD onScrollUsed: every successful scroll read procs talent effects.
-    _maybe_proc_inscribed_power(game, player)
-    if effect != "scroll_of_upgrade":
-        ti = getattr(player, "talent_info", None)
-        pts = ti.level("recall_inscription") if ti else 0
-        dur = 300.0 if pts >= 2 else 10.0
-        player.last_used_inscription = {
-            "type": "scroll",
-            "kind": effect,
-            "time": getattr(game, "total_time", 0.0),
-            "duration": dur,
-        }
-        # RecallInscription.UsedItemTracker (10 turns, 300 at +2).
-        player.add_buff("used_item_tracker", duration=dur, level=1)
+    # SPD onScrollUsed: every successful scroll read procs talent effects (not one Recall Inscription replays).
+    if not recalled and effect != "scroll_of_metamorphosis":
+        player.talents.fire("on_scroll_used", game, 2.0 if effect in SCROLL_TALENT_FACTOR_DOUBLE else 1.0)
+        if effect != "scroll_of_upgrade":
+            player.talents.fire("on_scroll_item_used", game, item)
 
+    was_unidentified = item.kind not in game.identified_kinds
     if effect in PREDICATE:
         candidates = [it.id for it in player_inventory_items(player) if it.id != item.id and PREDICATE[effect](it, game)]
-        was_unidentified = item.kind not in game.identified_kinds
         game.identify_kind(item, player)
-        _maybe_proc_inscribed_stealth(game, player)
         if was_unidentified:
             # SPD: reading an unidentified scroll consumes it immediately,
             # before the target-selection dialog even opens.
@@ -225,7 +192,7 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         # already-hunting mobs. Send IDs so the frontend can force-show the ! icon.
         _extra_event_data["beckoned_ids"] = beckoned_ids
     elif effect == "scroll_of_retribution":
-        max_hp = max(1, player.max_hp)
+        max_hp = max(1, player.get_total_max_hp())
         power = min(4.0, 4.45 * (max_hp - player.hp) / max_hp)
 
         floor = game._get_or_create_floor(player.floor_id)
@@ -315,15 +282,9 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         game.add_event("MIRROR_IMAGE", {"player": player.id, "clones": clone_data}, floor_id=player.floor_id)
         _consume_item(player, item)
     elif effect == "scroll_of_metamorphosis":
-        _consume_item(player, item)
-        _maybe_proc_inscribed_stealth(game, player)
-        sound = _SCROLL_SOUNDS.get(effect, "READ")
-        visual = _SCROLL_VISUALS.get(effect)
-        read_data: dict = {"player": player.id, "item": item.id, "sound": sound}
-        if visual:
-            read_data["visual"] = visual
-        game.add_event("READ", read_data, floor_id=player.floor_id)
-        game.add_event("METAMORPH_OPEN", {"player": player.id}, floor_id=player.floor_id)
+        if was_unidentified:
+            _consume_item(player, item)
+        game.begin_metamorph(player, item, was_unidentified, anonymous=recalled)
         return
     elif effect == "scroll_of_anti_magic":
         player.add_buff("magic_immune", duration=20.0)
@@ -424,8 +385,6 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
         if enthralled:
             _extra_event_data["enthralled"] = enthralled.id
 
-    _maybe_proc_inscribed_stealth(game, player)
-
     sound = _SCROLL_SOUNDS.get(effect, "READ")
     visual = _SCROLL_VISUALS.get(effect)
     event_data: dict = {"player": player.id, "item": item.id, "sound": sound}
@@ -436,17 +395,15 @@ def action_read(game, player, item, tx=None, ty=None) -> None:
 
 
 def _apply_upgrade_target(game, player, target_item) -> None:
-    from app.engine.entities.items.equip import Staff, KindOfWeapon, Armor as ArmorCls, ArmorEnchantment, Ring as RingCls
+    from app.engine.entities.items.equip import Staff, KindOfWeapon, Armor as ArmorCls, Ring as RingCls
     # Pre-upgrade state tracking (SPD: curse enchant vs plain curse distinction)
     had_cursed_enchant = False
     if isinstance(target_item, KindOfWeapon) and target_item.enchantment:
         had_cursed_enchant = target_item.enchantment in CURSES
-    if isinstance(target_item, ArmorCls):
-        had_cursed_enchant = target_item.enchantment.type in CURSE_GLYPHS
 
-    if isinstance(target_item, Staff):
-        target_item.upgrade()
-    elif isinstance(target_item, RingCls):
+    if isinstance(target_item, ArmorCls):
+        target_item.upgrade(player)
+    elif isinstance(target_item, (Staff, RingCls, BrokenSeal)):
         target_item.upgrade()
     else:
         from app.engine.entities.wands import Wand as WandCls
@@ -462,15 +419,18 @@ def _apply_upgrade_target(game, player, target_item) -> None:
     if had_cursed_enchant and random.random() < 1 / 3:
         if isinstance(target_item, KindOfWeapon):
             target_item.enchantment = None
-        elif isinstance(target_item, ArmorCls):
-            target_item.enchantment = ArmorEnchantment()
 
     # SPD: Degrade.detach(curUser, Degrade.class)
     player.remove_buff("degrade")
 
 
 def _apply_identify(game, player, target_item) -> None:
-    game.identify_kind(target_item, player)
+    from app.engine.game.shard_of_oblivion import ready_chosen
+    if not ready_chosen(player, target_item, lambda text: game.add_event(
+            "MESSAGE", {"text": text, "color": "positive"}, player_id=player.id)):
+        game.identify_kind(target_item, player)
+        if isinstance(target_item, Wand):
+            target_item.identify()
 
 
 def _replace_in_bag(bag, old_id, new_item) -> bool:
@@ -499,6 +459,7 @@ def _carry_over_enchantment(target_item, new_item) -> None:
     if isinstance(target_item, Wand) and isinstance(new_item, Wand):
         new_item.charges = target_item.charges
         new_item.max_charges = target_item.max_charges
+        new_item.cur_charge_known = target_item.cur_charge_known
 
 
 def _apply_transmutation(game, player, target_item):

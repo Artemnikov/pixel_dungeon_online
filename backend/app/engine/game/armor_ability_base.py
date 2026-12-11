@@ -16,7 +16,8 @@ from typing import Any, ClassVar, Optional, Tuple
 
 from app.engine.entities.base import find_mob_at
 from app.engine.entities.player import Player
-from app.engine.entities.subclasses import heroic_energy_mult, CLASS_TALENT_BASE
+from app.engine.entities.subclasses import heroic_energy_mult
+from app.engine.entities.talent_data.tree import CLASS_TALENT_BASE
 
 
 def resolve_target_entity(game: Any, player: Player, floor: Any, tx: int, ty: int) -> Optional[Any]:
@@ -37,6 +38,28 @@ def armor_class_guard(player: Player, required_class: str) -> Optional[str]:
     if base_class != required_class or player.is_downed or not player.is_alive:
         return f"Only a living {required_class.capitalize()} may use this ability"
     return None
+
+
+class FractionalChargeMixin:
+    """SPD `ArmorAbility.chargeUse` with Heroic Energy (a fractional cost); a
+    refused use costs no time."""
+
+    def get_cost(self, player: Player) -> float:
+        return self.base_cost * player.talents.fold("charge_use", 1.0)
+
+    def refuse(self, game: Any, player: Player, text: str) -> bool:
+        if text:
+            game.add_event("MESSAGE", {"text": text, "color": "warning"}, player_id=player.id)
+        game.refund_hero_turn(player)
+        return False
+
+    def use(self, game: Any, player: Player, tx: Optional[int], ty: Optional[int]) -> bool:
+        ok, err = self.can_use(game, player, tx, ty)
+        if not ok:
+            return self.refuse(game, player, err)
+        self._spend(player)
+        self.perform(game, player, tx, ty)
+        return True
 
 
 class ArmorAbilityBase(ABC):

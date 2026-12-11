@@ -16,7 +16,8 @@ _log = logging.getLogger(__name__)
 from app.engine.dungeon.constants import RoomKind, TrapType
 from app.engine.dungeon.models import Room as LegacyRoom, TrapInfo
 from app.engine.dungeon.spd_levelgen import terrain as spd_terrain
-from app.engine.dungeon.spd_levelgen.level import GenLevel
+from app.engine.dungeon.spd_levelgen.level import Feeling, GenLevel
+from app.engine.dungeon.spd_levelgen.room_types import SecretRoom
 from app.engine.dungeon.spd_levelgen.mob_spawner import GenMob
 from app.engine.dungeon.spd_levelgen.traps import Trap as SpdTrap
 from app.engine.dungeon.spd_levelgen.traps import (
@@ -32,7 +33,7 @@ from app.engine.dungeon.spd_levelgen.traps import (
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position
 from app.engine.entities.items.union import Chest
-from app.engine.entities.items.consumables import Amulet, CorpseDust, EnergyCrystal, Food, Gold, Key, Seed, Stone
+from app.engine.entities.items.consumables import Amulet, CorpseDust, EnergyCrystal, Food, Gold, Key, Seed, Stone, SupplyRation
 from app.engine.entities.items.bombs import Bomb, MetalShard
 from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, MailArmor, make_named_melee_weapon, PlateArmor, ScaleArmor
 from app.engine.entities.items.potions import (
@@ -665,6 +666,7 @@ _DESCRIPTOR_ITEM_MAP = {
     "GuidePage": lambda iid, pos: Scroll(id=iid, pos=pos, name="Guide Page"),
     "DocumentPage": lambda iid, pos: Scroll(id=iid, pos=pos, name="Document Page"),
     "Food": lambda iid, pos: Food(id=iid, pos=pos, name="Food"),
+    "SupplyRation": lambda iid, pos: SupplyRation(id=iid, pos=pos),
     "EnergyCrystal": lambda iid, pos: EnergyCrystal(id=iid, pos=pos),
     "Potion": lambda iid, pos: _random_potion(iid, pos),
     "Bomb": lambda iid, pos: Bomb(id=iid, pos=pos),
@@ -947,6 +949,8 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
             "room_ids_by_kind": _room_ids_by_kind(rooms),
             "explore_rooms": [(r.left, r.top, r.right, r.bottom, type(r).__name__)
                               for r in gen_level.rooms if hasattr(r, 'left')],
+            "secret_rooms": sum(1 for r in gen_level.rooms if isinstance(r, SecretRoom)),
+            "secrets_feeling": gen_level.feeling == Feeling.SECRETS,
             "levelgen_statue_ids": [m.id for m in mobs.values() if type(m).__name__ in ("Statue", "ArmoredStatue")],
             "magic_wells": magic_wells,
             "sacrifice_fires": sacrifice_fires,

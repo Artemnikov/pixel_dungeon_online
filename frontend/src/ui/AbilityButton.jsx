@@ -1,31 +1,15 @@
 import { useTranslation } from 'react-i18next';
 
-const ABILITY_COSTS = {
-  heroic_leap: 30,
-  shockwave: 30,
-  endure: 15,
-  smoke_bomb: 50,
-  death_mark: 25,
-  shadow_clone: 35,
-  challenge: 35,
-  elemental_strike: 35,
-  feint: 30,
-  ascended_form: 40,
-  trinity: 33,
-  power_of_many: 50,
-  ratmogrify: 50,
-};
-
 export default function AbilityButton({
   armorAbility,
   armorCharge,
+  armorCost,
   onUseAbility,
 }) {
   const { t } = useTranslation();
-  if (!armorAbility) return null;
+  if (!armorAbility || armorCost == null) return null;
 
-  const cost = ABILITY_COSTS[armorAbility] || 30;
-  const pct = Math.min(1, armorCharge / (cost || 1));
+  const pct = armorCost > 0 ? Math.min(1, armorCharge / armorCost) : 1;
   const label = t(`ability.${armorAbility}.name`, { defaultValue: armorAbility });
 
   return (

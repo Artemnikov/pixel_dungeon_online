@@ -10,15 +10,15 @@ import random
 import time
 
 from app.engine.entities.base import Faction, Position
-from app.engine.entities.buffs import get_buff, remove_buff
+from app.engine.entities.buffs import get_buff
 from app.engine.entities.items.consumables import Gold
 from app.engine.entities.items.potions import RevivingPotion
 from app.engine.entities.mobs import DM300, Goo, Shopkeeper
-from app.engine.entities.player import CharacterClass, Mob as MobEntity, Player, hurt_warning_sound
+from app.engine.entities.player import Mob as MobEntity, Player, hurt_warning_sound
 from app.engine.entities.quest_bosses import Ghost
 from app.engine.entities.rings import furor_multiplier
-from app.engine.entities.talent_enum import Subclass
 from app.engine.game.ai_goo import _goo_add_locked_floor_time
+from app.engine.game.ally_warp import interact_reach
 from app.engine.game.ai_spd_common import mob_attack_cooldown
 from app.engine.game.ai_pylon import _activate_pylon
 from app.engine.systems.combat import resolve_melee_attack
@@ -54,6 +54,10 @@ class MeleeCombatMixin:
             and (entity.faction == Faction.DUNGEON or getattr(target_entity, "owner_id", None) == entity.id)
         ):
             if "IMMOVABLE" in getattr(target_entity, "properties", []):
+                return False
+            if interact_reach(entity, target_entity) > 0:
+                self.ally_interact(entity.id, target_entity.id)
+                self.refund_hero_turn(entity)
                 return False
             entity.pos, target_entity.pos = target_entity.pos, entity.pos
             self.add_event("MOVE", {"entity": entity.id, "x": entity.pos.x, "y": entity.pos.y}, floor_id=floor_id)
@@ -104,11 +108,12 @@ class MeleeCombatMixin:
 
             # Parry (warrior combo move): a riposte-primed defender
             # counter-strikes the attacker before damage resolves.
-            if isinstance(target_entity, Player) and target_entity.has_buff("riposte_tracker"):
+            if isinstance(target_entity, Player) and target_entity.has_buff("combo_parry_tracker"):
                 self._riposte_counter(target_entity, entity, floor, floor_id)
 
             if isinstance(entity, Player):
                 entity._last_action = ""
+                entity.talents.fire("on_attack_started", self, target_entity)
             next_attack_in_ms = round(max(0.0, entity.last_attack_time + cooldown - time.time()) * 1000)
             result = resolve_melee_attack(
                 entity, target_entity,
@@ -169,19 +174,13 @@ class MeleeCombatMixin:
 
             self._maybe_trigger_dm300_supercharge(target_entity, floor, floor_id, entity.pos)
 
-            if isinstance(entity, Player) and dmg > 0:
-                if entity.class_type == CharacterClass.DUELIST:
-                    self.on_duelist_hit(entity)
-                if entity.subclass_info.subclass == Subclass.GLADIATOR:
-                    self.add_event("COMBO_UPDATE", {"player": entity.id, "count": entity.combo_count}, floor_id=floor_id, source_player_id=entity.id)
-                    if entity.combo_count in (2, 4, 6, 8, 10):
-                        moves = {2: "clobber", 4: "slam", 6: "parry", 8: "crush", 10: "fury"}
-                        self.add_event("COMBO_MOVE_UNLOCKED", {"player": entity.id, "move": moves[entity.combo_count]}, floor_id=floor_id, source_player_id=entity.id)
-                if entity.subclass_info.subclass == Subclass.BERSERKER:
-                    self.add_event("RAGE_CHANGED", {"player": entity.id, "power": entity.berserk_power}, floor_id=floor_id, source_player_id=entity.id)
+            if isinstance(entity, Player):
+                self.on_duelist_hit(entity)
 
             if not target_entity.is_alive:
                 self._finish_kill(entity, target_entity, floor, floor_id)
+            if isinstance(entity, Player):
+                self.hero_attack_done(entity, target_entity, True)
         return False
 
     def _emit_player_melee_hit_sound(self, player: Player, result: dict, floor_id: int) -> None:
@@ -206,20 +205,13 @@ class MeleeCombatMixin:
         """Shared post-death handling for a combat kill (melee bump or
         ranged/thrown attack), once the killing blow has already brought
         target_entity.is_alive to False: boss/quest death hooks, mob.die(),
-        warrior kill procs (Lethal Momentum), and loot/gold drops."""
+        kill talents, and loot/gold drops."""
         target_is_mob = isinstance(target_entity, MobEntity)
         attacker_is_player = isinstance(attacker, Player)
-        if target_is_mob:
-            self.process_death_mark_kill(attacker, target_entity, floor, floor_id)
         if attacker_is_player:
             self.on_kill(attacker, target_entity, floor.mobs, floor_id)
-            if hasattr(self, "on_duelist_kill"):
-                self.on_duelist_kill(attacker, target_entity)
-            # Lethal Momentum (warrior T2): a killing blow that procced the
-            # free follow-up doesn't consume the attack's cooldown, allowing
-            # an immediate re-attack.
-            if remove_buff(attacker.buffs, "lethal_momentum_tracker"):
-                attacker.last_attack_time = 0.0
+            if target_is_mob:
+                self.on_monk_kill(attacker, target_entity)
         self.add_event("DEATH", {"target": target_entity.id}, floor_id=floor_id)
         if target_is_mob:
             # die() must run before handle_mob_death(): some death hooks
@@ -233,9 +225,11 @@ class MeleeCombatMixin:
                 players=list(self._players_on_floor(floor_id)),
             )
             self.handle_mob_death(target_entity, floor, floor_id)
-        if attacker_is_player and target_is_mob:
-            self._award_kill_xp(attacker, target_entity, floor_id)
-            drops = roll_drops(target_entity, self.drop_counters, target_entity.pos.x, target_entity.pos.y, players=list(self._players_on_floor(floor_id)))
+        killer = self.kill_credit(attacker)
+        if target_is_mob and killer is not None:
+            if attacker_is_player:
+                self._award_kill_xp(attacker, target_entity, floor_id)
+            drops = roll_drops(target_entity, self.drop_counters, target_entity.pos.x, target_entity.pos.y, players=list(self._players_on_floor(floor_id)), run_state=self.run_state, killer=killer)
             for item in drops:
                 floor.items[item.id] = item
             if any(isinstance(d, Gold) for d in drops):

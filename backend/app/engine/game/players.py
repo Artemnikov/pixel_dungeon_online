@@ -14,8 +14,11 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Faction, Position
 from app.engine.entities.items.union import Bag, VelvetPouch
 from app.engine.entities.items.artifacts import CloakOfShadows, HolyTome
-from app.engine.entities.items.consumables import Ankh, Dewdrop, Gold, LostBackpack, Ration, Stone, ThrowableDagger, Waterskin
-from app.engine.entities.items.equip import Bow, ClothArmor, Dagger, SpiritBow, Staff, WornShortsword, MissileWeapon, make_named_melee_weapon
+from app.engine.entities.items.broken_seal import BrokenSeal
+from app.engine.game.buff_types.duelist import ensure_charger
+from app.engine.game.buff_types.warrior import affect_warrior_shield
+from app.engine.entities.items.consumables import Ankh, Dewdrop, Gold, LostBackpack, Ration, Stone, Waterskin
+from app.engine.entities.items.equip import Bow, ClothArmor, Dagger, SpiritBow, Staff, ThrowingKnife, WornShortsword, MissileWeapon, make_named_melee_weapon
 from app.engine.entities.items.potions import ELIXIR_BREW_KINDS, PotionOfLiquidFlame, PotionOfStrength
 from app.engine.entities.items.scrolls import ScrollOfIdentify, ScrollOfUpgrade, ScrollOfMirrorImage
 from app.engine.entities.wands import WandOfMagicMissile
@@ -43,12 +46,14 @@ HARMFUL_BUFFS = frozenset({
 
 
 def _init_warrior(player: Player) -> None:
-    player.seal_affixed = True
+    """SPD `HeroClass.initWarrior`: the starting armor wears a seal."""
+    player.belongings.armor.affix_seal(BrokenSeal(id=str(uuid.uuid4())))
+    affect_warrior_shield(player)
 
 
 def _init_duelist(player: Player) -> None:
-    player.weapon_charge = float(player.get_max_weapon_charges())
-    player.finisher_ready = True
+    """SPD `HeroClass.initDuelist`: the starting weapon is activated, which gives her the Charger."""
+    ensure_charger(player)
 
 
 _CLASS_POST_INIT: Dict[str, Callable[[Player], None]] = {
@@ -98,6 +103,7 @@ class PlayersMixin:
                 max_charges=4,
                 level_known=True,
                 cursed_known=True,
+                cur_charge_known=True,
             )
             belongings.weapon = Staff(
                 id=str(uuid.uuid4()),
@@ -107,6 +113,12 @@ class PlayersMixin:
             )
             belongings.weapon.update_wand(False)
             class_starting_quickslots.append((0, belongings.weapon))
+
+            belongings.armor = ClothArmor(
+                id=str(uuid.uuid4()),
+                level_known=True,
+                cursed_known=True,
+            )
 
             # HeroClass.initMage(): Scroll of Upgrade + Potion of Liquid Flame
             # (both auto-identified).
@@ -130,10 +142,11 @@ class PlayersMixin:
             belongings.artifact = CloakOfShadows(
                 id=str(uuid.uuid4()),
             )
-            knives = ThrowableDagger(
+            knives = ThrowingKnife(
                 id=str(uuid.uuid4()),
-                name="Throwing Knife",
                 quantity=3,
+                level_known=True,
+                cursed_known=True,
             )
             belongings.backpack.collect(knives)
             class_starting_quickslots.append((0, belongings.artifact))
@@ -195,7 +208,7 @@ class PlayersMixin:
         elif class_type == CharacterClass.THIEF:
             belongings.weapon = Dagger(id=str(uuid.uuid4()))
             belongings.armor = ClothArmor(id=str(uuid.uuid4()))
-            knives = ThrowableDagger(id=str(uuid.uuid4()), name="Throwing Knife", quantity=5)
+            knives = ThrowingKnife(id=str(uuid.uuid4()), quantity=5)
             belongings.backpack.collect(knives)
             class_starting_quickslots.append((0, knives))
 
@@ -211,6 +224,7 @@ class PlayersMixin:
                 max_charges=4,
                 level_known=True,
                 cursed_known=True,
+                cur_charge_known=True,
             )
             belongings.weapon = Staff(
                 id=str(uuid.uuid4()),
@@ -323,6 +337,7 @@ class PlayersMixin:
             self._grant_guide_pages_for_floor(player, target_floor_id)
 
         self._on_player_floor_switch(player)
+        player.talents.fire("on_floor_entered", self, target_floor_id)
 
     # SPD Adventurer's Guide page IDs (Document.ADVENTURERS_GUIDE page keys).
     # Pages are granted progressively on first floor visits, matching SPD's
@@ -581,6 +596,9 @@ class PlayersMixin:
         if not player or not player.is_alive or player.is_downed:
             return
         if player.pending_chasm_fall != (x, y):
+            return
+        if player.flying:
+            player.pending_chasm_fall = None
             return
         floor_id = player.floor_id
         if floor_id >= MAX_FLOOR_ID:

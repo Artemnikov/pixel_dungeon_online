@@ -30,7 +30,7 @@ class WandOfLivingEarth(DamageWand):
         """Staff proc:33% of damage goes to rock armor or guardian."""
         if attacker is None or damage <= 0 or floor is None:
             return
-        armor = round(damage * 0.33)
+        armor = round(damage * 0.33 * self.proc_chance_multiplier(attacker))
         if armor <= 0:
             return
         # Find existing guardian
@@ -66,6 +66,7 @@ class WandOfLivingEarth(DamageWand):
                 guardian = m
                 break
         tx, ty = ctx.target_x, ctx.target_y
+        ctx.proc(ctx.target_entity)
         armor_to_add = self.damage_roll(lvl)
         guardian_threshold = 8 + lvl * 4
         if guardian:

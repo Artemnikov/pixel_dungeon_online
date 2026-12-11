@@ -4,12 +4,14 @@ import uuid
 from typing import Dict, List, Optional
 
 from app.engine.entities.base import ItemBase, Position
+from app.engine.entities.buffs import fold_buffs
 from app.engine.game.constants import party_loot_multiplier
 from app.engine.entities.items.consumables import Gold, GooBlob, Key, KingsCrown, MysteryMeat, PhantomMeat, Seed, TenguMask
 from app.engine.entities.items.equip import ClothArmor, LeatherArmor, MailArmor, make_named_melee_weapon, PlateArmor, ScaleArmor
 from app.engine.entities.items.potions import HealthPotion, Potion
 from app.engine.entities.player import DropEntry, Mob
 from app.engine.entities.weapons.weapon_enchants import roll_weapon_level, roll_weapon_enchant
+from app.engine.systems.wealth_drops import drop_chance_multiplier, lucky_loot, try_for_bonus_drop
 from app.engine.entities.armors.armor_glyphs import roll_armor_glyph
 
 TIER2_WEAPONS = [
@@ -83,26 +85,42 @@ def _make_items(item_kind: str) -> List[ItemBase]:
     return [item] if item is not None else []
 
 
+def _shard_loot_multiplier(hero) -> float:
+    """`ShardOfOblivion.lootChanceMultiplier()`: 20% more loot per piece of unidentified gear worn or recently used."""
+    from app.engine.entities.trinkets import ShardOfOblivion, trinket_level
+    level = trinket_level(hero, "shard_of_oblivion")
+    return ShardOfOblivion.loot_chance_multiplier(level, hero.count_worn_unidentified() if level >= 0 else 0)
+
+
 def roll_drops(
     mob: Mob,
     drop_counters: Dict[str, int],
     death_x: int,
     death_y: int,
     players: Optional[List] = None,
+    run_state=None,
+    killer=None,
 ) -> List[ItemBase]:
+    """`killer` is the hero credited with the kill (the attacker, or an ally's owner); only that hero's
+    Ring of Wealth and Bounty Hunter apply. None when no hero was involved."""
     items: List[ItemBase] = []
     party_mult = 1.0
     if players:
         alive_n = sum(1 for p in players if getattr(p, "is_alive", True))
         party_mult = party_loot_multiplier(alive_n)
 
+    loot_bonus = 1.0
+    if killer is not None:
+        loot_bonus += fold_buffs(killer, "loot_chance", 0.0) + drop_chance_multiplier(killer) - 1.0
+        loot_bonus += _shard_loot_multiplier(killer) - 1.0
+
     for entry in mob.loot_table:
         if entry.max_global > 0 and drop_counters.get(entry.item_kind, 0) >= entry.max_global:
             continue
         # chance can exceed 1.0 once party-scaled; each whole point is a
-        # guaranteed copy and the remainder is one more Bernoulli trial (same
-        # accumulator idiom as the CrackedSpyglass bonus below).
-        chance = entry.chance * party_mult if entry.item_kind in _PARTY_SCALED_KINDS else entry.chance
+        # guaranteed copy and the remainder is one more Bernoulli trial.
+        base_chance = entry.chance if entry.chance > 1.0 else min(1.0, entry.chance * loot_bonus)
+        chance = base_chance * party_mult if entry.item_kind in _PARTY_SCALED_KINDS else base_chance
         if entry.decay_key is not None:
             chance *= (1.0 / 3.0) ** drop_counters.get(entry.decay_key, 0)
         count = 0
@@ -139,49 +157,19 @@ def roll_drops(
         if wd.max_global > 0:
             drop_counters[wd.item_kind] = drop_counters.get(wd.item_kind, 0) + count
 
-    # Ring of Wealth bonus drops (SPD RingOfWealth.genConsumableDrop)
-    if players:
-        for p in players:
-            from app.engine.entities.rings.ring_mechanics import wealth_drop_multiplier
-            mult = wealth_drop_multiplier(p)
-            if mult > 1.0:
-                bonus = _wealth_bonus_drop(p, death_x, death_y)
-                items.extend(bonus)
+    # Ring of Wealth logic (SPD Mob.rollToDropLoot): each ring wearer's own counters pace the bonus drops
+    props = getattr(mob, "properties", None) or ()
+    rolls = 15 if "BOSS" in props else 5 if "MINIBOSS" in props else 1
+    if killer is not None:
+        for item in try_for_bonus_drop(killer, rolls, run_state):
+            _place(item, death_x, death_y, items)
 
-    # CrackedSpyglass trinket: extra loot chance from defeated enemies
-    if players:
-        for p in players:
-            from app.engine.entities.trinkets import CrackedSpyglass as _CS
-            from app.engine.entities.trinkets import trinket_level
-            cs_lvl = trinket_level(p, "cracked_spyglass")
-            if cs_lvl >= 0:
-                chance = _CS.extra_loot_chance(cs_lvl)
-                while chance > 0:
-                    if random.random() < min(chance, 1.0):
-                        bonus_item = _random_wealth_consumable()
-                        if bonus_item:
-                            bonus_item.id = str(uuid.uuid4())
-                            bonus_item.pos = Position(x=death_x, y=death_y)
-                            items.append(bonus_item)
-                    chance -= 1.0
-
-    # ShardOfOblivion trinket: loot multiplier based on worn unidentified items
-    if players:
-        for p in players:
-            from app.engine.entities.trinkets import ShardOfOblivion as _SO
-            from app.engine.entities.trinkets import trinket_level
-            so_lvl = trinket_level(p, "shard_of_oblivion")
-            if so_lvl >= 0:
-                worn_un_id = p.count_worn_unidentified()
-                mult = _SO.loot_chance_multiplier(so_lvl, worn_un_id)
-                if mult > 1.0:
-                    for existing in items[:]:
-                        if random.random() < mult - 1.0:
-                            dup = _make_item(getattr(existing, "kind", "gold"))
-                            if dup:
-                                dup.id = str(uuid.uuid4())
-                                dup.pos = Position(x=death_x, y=death_y)
-                                items.append(dup)
+    # Lucky enchantment logic (SPD Mob.rollToDropLoot: a LuckProc buff drops `genLoot()`)
+    luck = mob.get_buff("luck_proc") if hasattr(mob, "get_buff") else None
+    if luck is not None:
+        attacker = next((p for p in players or () if p.id == luck.source_id), None)
+        depth = attacker.floor_id if attacker is not None else getattr(mob, "floor_id", 1)
+        _place(lucky_loot(attacker, depth, luck.level), death_x, death_y, items)
 
     now = time.time()
     for it in items:
@@ -189,28 +177,10 @@ def roll_drops(
     return items
 
 
-def _wealth_bonus_drop(player, x: int, y: int) -> List[ItemBase]:
-    """SPD RingOfWealth: accumulated tries → bonus consumable drops."""
-    from app.engine.entities.rings import ring_buffed_bonus
-    L = ring_buffed_bonus(player, "wealth")
-    if L <= 0:
-        return []
-    player.wealth_tries_to_drop += L
-    bonus: List[ItemBase] = []
-    while player.wealth_tries_to_drop >= 3:
-        player.wealth_tries_to_drop -= 3
-        if random.random() < 0.5 + 0.05 * L:
-            item = _random_wealth_consumable()
-            if item:
-                item.id = str(uuid.uuid4())
-                item.pos = Position(x=x, y=y)
-                bonus.append(item)
-    return bonus
-
-
-def _random_wealth_consumable() -> Optional[ItemBase]:
-    kind = random.choice(["seed", "health_potion", "mystery_meat", "potion"])
-    return _make_item(kind)
+def _place(item: ItemBase, x: int, y: int, items: List[ItemBase]) -> None:
+    item.id = str(uuid.uuid4())
+    item.pos = Position(x=x, y=y)
+    items.append(item)
 
 
 def _weighted_choice(weights: List[float]) -> int:

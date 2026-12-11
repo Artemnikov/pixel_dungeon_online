@@ -8,8 +8,9 @@ from typing import ClassVar, Literal
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import *  # noqa: F401,F403
-from app.engine.entities.buffs import has_buff, remove_buff
+from app.engine.entities.buffs import has_buff
 from app.engine.entities.wands.base import Wand, DamageWand, ZapContext
+from app.engine.game.constants import WAND_FROST_CHILL_DAMAGE_FACTOR, WAND_FROST_CHILL_MAX_TURNS
 
 
 class WandOfFireblast(DamageWand):
@@ -36,6 +37,8 @@ class WandOfFireblast(DamageWand):
             return 3 * (6 + 2 * lvl)
 
     def charges_per_cast(self) -> int:
+        if getattr(self, "_wild_magic", False):
+            return 1
         consumed = (self.charges * 3 + 9) // 10
         return max(1, min(3, consumed))
 
@@ -57,7 +60,7 @@ class WandOfFireblast(DamageWand):
                             if blob.get("type") == "fire" and (cx, cy) in blob.get("cells", set()):
                                 proc_chance += 0.05
                                 break
-        proc_chance = min(1.0, proc_chance)
+        proc_chance = min(1.0, proc_chance) * Wand.proc_chance_multiplier(attacker)
         if _random.random() < proc_chance:
             power_mult = max(1.0, proc_chance)
             lvl = max(0, self.level)
@@ -109,6 +112,7 @@ class WandOfFireblast(DamageWand):
                         "type": "fire",
                         "cells": {(nx, ny)},
                         "volume": {(nx, ny): fire_vol},
+                        "owner": ctx.attacker.id,
                     }
         # SPD: for each cell adjacent to caster that is NOT flamable/solid, ignite closer flamable neighbors
         for dy in (-1, 0, 1):
@@ -135,6 +139,7 @@ class WandOfFireblast(DamageWand):
                                         "type": "fire",
                                         "cells": {(mx, my)},
                                         "volume": {(mx, my): fire_vol},
+                                        "owner": ctx.attacker.id,
                                     }
         # Apply buffs to all chars in 3×3
         if ctx.target_entity and ctx.target_entity.is_alive:
@@ -146,9 +151,12 @@ class WandOfFireblast(DamageWand):
                         ch = next((m for m in ctx.floor_mobs.values()
                                    if m.is_alive and m.pos.x == cx and m.pos.y == cy), None)
                     if ch and ch.is_alive:
+                        ctx.proc(ch)
                         from app.engine.entities.buffs import add_buff
                         from app.engine.game.constants import BURNING_DURATION
                         add_buff(ch.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
+                        from app.engine.game.dot_death import tag_dot_source
+                        tag_dot_source(ch, ctx.attacker.id, "burning")
                         if charges >= 2:
                             add_buff(ch.buffs, "cripple", duration=4.0, level=1)
                         if charges >= 3:
@@ -169,13 +177,26 @@ class WandOfFrost(DamageWand):
     def min(self, lvl: int) -> int: return 2 + lvl
     def max(self, lvl: int) -> int: return 8 + 5 * lvl
 
+    def ignores_target(self, target) -> bool:
+        """WandOfFrost.onZap: a frozen target cannot be affected."""
+        return target.has_buff("frost")
+
+    def adjust_zap_damage(self, target, dmg: int) -> int:
+        """WandOfFrost.onZap: 6.67% less damage per turn of chill, up to 10."""
+        from app.engine.game.buff_types.warrior import java_round
+        chill = target.get_buff("chill")
+        if chill is None:
+            return dmg
+        turns = min(WAND_FROST_CHILL_MAX_TURNS, chill.remaining)
+        return java_round(dmg * WAND_FROST_CHILL_DAMAGE_FACTOR ** turns)
+
     def on_hit(self, attacker, defender, damage, floor_mobs=None, tile_x=None, tile_y=None, floor=None, add_event=None):
         if defender is None:
             return
         chill_buff = defender.get_buff("chill")
         if chill_buff:
             chill_turns = int(chill_buff.remaining)
-            proc_chance = (chill_turns - 1) / 9.0
+            proc_chance = (chill_turns - 1) / 9.0 * Wand.proc_chance_multiplier(attacker)
             if _random.random() < proc_chance:
                 power_mult = max(1.0, proc_chance)
                 duration = round(3.0 * power_mult)
@@ -213,10 +234,7 @@ class WandOfLightning(DamageWand):
         if attacker is None:
             return
         lvl = max(0, self.level)
-        proc_chance = (lvl + 1) / (lvl + 4)
-        if has_buff(attacker.buffs, "empowered_strike_tracker"):
-            proc_chance *= 2.0
-            remove_buff(attacker.buffs, "empowered_strike_tracker")
+        proc_chance = (lvl + 1) / (lvl + 4) * Wand.proc_chance_multiplier(attacker)
         if _random.random() < proc_chance:
             attacker.add_buff("lightning_charge", duration=10.0, level=1)
             if add_event:
@@ -247,7 +265,8 @@ class WandOfLightning(DamageWand):
                 for k, v in existing["volume"].items():
                     volume[k] = max(volume.get(k, 0), v)
             floor.blob_areas[blob_id] = {"type": "electricity", "cells": cells, "volume": volume,
-                                         "tick_counter": 0, "origin": (tx, ty)}
+                                         "tick_counter": 0, "origin": (tx, ty),
+                                         "owner": ctx.attacker.id}
             cell_list = [(c[0], c[1], volume.get(c, vol)) for c in cells]
             ctx.add_event("BLOB_UPDATE", {"id": blob_id, "type": "electricity", "cells": cell_list,
                                           "x": tx, "y": ty},
@@ -308,9 +327,9 @@ class WandOfLightning(DamageWand):
             base_dmg = self.damage_roll(lvl)
             mult = 1.0 if is_main_in_water else (0.4 + 0.6 / max(len(chain_mobs) + 1, 1))
             for m in chain_mobs:
+                ctx.proc(m)
                 dmg = round(base_dmg * mult)
-                dr_roll = m.dr_roll()
-                actual = m.take_damage(max(1, dmg - dr_roll))
+                actual = m.take_magic_damage(dmg)
                 if actual > 0:
                     ctx.add_event("DAMAGE", {"target": m.id, "amount": actual, "shock": True}, floor_id=ctx.floor_id)
                     if not m.is_alive:

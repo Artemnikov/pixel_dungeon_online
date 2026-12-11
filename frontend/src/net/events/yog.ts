@@ -25,6 +25,8 @@ const STATUS_DEFAULTS: Record<string, string> = {
   'statusText.invulnerable': 'invulnerable',
   'statusText.bleeding': 'Bleeding {{value}}',
   'statusText.deferred': 'deferred {{value}}',
+  'statusText.explosive_warm': 'Warm...',
+  'statusText.explosive_hot': 'Hot!',
 };
 
 function pushOut(ctx: GameEventContext, mobId: string, from: { x: number; y: number } | null, to: { x: number; y: number }) {

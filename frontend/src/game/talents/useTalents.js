@@ -1,14 +1,17 @@
 import useTalentData from './useTalentData';
 import useTalentUI from './useTalentUI';
 
-export default function useTalents({ gameState, selectedClass, myStats, send }) {
-  const data = useTalentData({ gameState, selectedClass, myStats });
+export default function useTalents({ gameState, myStats, send }) {
+  const data = useTalentData({ gameState, myStats });
   const ui = useTalentUI();
 
   const sendUpgradeTalent = (talent) => send({ type: 'UPGRADE_TALENT', talent });
   const sendMetamorphChoose = (talent) => send({ type: 'METAMORPH_CHOOSE', talent });
   const sendMetamorphReplace = (oldTalent, newTalent) =>
     send({ type: 'METAMORPH_REPLACE', old_talent: oldTalent, new_talent: newTalent });
+  const sendMetamorphCancel = () => send({ type: 'METAMORPH_CANCEL' });
+  const sendDivineInspirationTier = (tier) => send({ type: 'CHOOSE_DIVINE_INSPIRATION_TIER', tier });
+  const sendDivineInspirationCancel = () => send({ type: 'CANCEL_DIVINE_INSPIRATION' });
 
   const handleChooseSubclass = (subclass) => {
     send({ type: 'CHOOSE_SUBCLASS', subclass });
@@ -35,14 +38,18 @@ export default function useTalents({ gameState, selectedClass, myStats, send }) 
     ui.setShowArmorAbilityChoice(true);
   };
 
-  const onMetamorphOpen = () => {
-    ui.setShowMetamorphMode(true);
-    ui.openHero(1);
+  const onMetamorphOpen = ({ by_id, choices }) => {
+    ui.setMetamorph({ byId: by_id, choices, replacing: null, tier: 0, options: [] });
   };
 
-  const onMetamorphOptions = ({ old_talent, options }) => {
-    ui.setMetamorphOldTalent(old_talent);
-    ui.setMetamorphOptions(options);
+  const onMetamorphOptions = ({ old_talent, tier, options }) => {
+    ui.setMetamorph((prev) => ({
+      byId: prev?.byId ?? false, choices: prev?.choices ?? [], replacing: old_talent, tier, options,
+    }));
+  };
+
+  const onDivineInspiration = ({ by_id, enabled }) => {
+    ui.setDivineInspiration({ byId: by_id, enabled });
   };
 
   return {
@@ -51,6 +58,9 @@ export default function useTalents({ gameState, selectedClass, myStats, send }) 
     sendUpgradeTalent,
     sendMetamorphChoose,
     sendMetamorphReplace,
+    sendMetamorphCancel,
+    sendDivineInspirationTier,
+    sendDivineInspirationCancel,
     handleChooseSubclass,
     handleChooseArmorAbility,
     onLevelUp,
@@ -58,5 +68,6 @@ export default function useTalents({ gameState, selectedClass, myStats, send }) 
     onArmorAbilityChoiceAvailable,
     onMetamorphOpen,
     onMetamorphOptions,
+    onDivineInspiration,
   };
 }

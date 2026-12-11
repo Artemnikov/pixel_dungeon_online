@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from app.engine.entities.base import normal_int_range
 from app.engine.entities.buff_type import BuffType, register
 from app.engine.game.charm import charm_recover
-from app.engine.game.rock_armor import absorb_rock_armor
 
 
 class _Untouchable(BuffType):
@@ -77,14 +76,11 @@ class RockArmorState:
 
 @register
 class RockArmor(BuffType):
-    """WandOfLivingEarth.RockArmor.absorb."""
+    """WandOfLivingEarth.RockArmor; `Hero.defenseProc` absorbs through `absorb_rock_armor`."""
     key = "rock_armor"
     priority = 30
     state_effect = "hearts"
     State = RockArmorState
-
-    def incoming_damage(self, entity, buff, amount, split):
-        return absorb_rock_armor(entity, amount)
 
 
 @dataclass(slots=True)

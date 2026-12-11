@@ -10,6 +10,7 @@ import { createProgressionEventHandlers } from './progression';
 import { createChatEventHandlers } from './chat';
 import { createYogEventHandlers } from './yog';
 import { createVictoryEventHandlers } from './victory';
+import { createClericEventHandlers } from './cleric';
 
 const playSoundHandler: IGameEventHandler<Extract<GameEvent, { type: 'PLAY_SOUND' }>> = {
   eventType: 'PLAY_SOUND',
@@ -34,6 +35,7 @@ export function createDefaultEventDispatcher(): GameEventDispatcher {
   dispatcher.registerAll(createChatEventHandlers());
   dispatcher.registerAll(createYogEventHandlers());
   dispatcher.registerAll(createVictoryEventHandlers());
+  dispatcher.registerAll(createClericEventHandlers());
   return dispatcher;
 }
 

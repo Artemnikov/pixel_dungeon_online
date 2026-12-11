@@ -3,7 +3,7 @@
 (ai_dm100, ai_dm200, ai_shaman, ai_spinner, ai_warlock,
 ai_newborn_elemental). Each mob keeps its own cooldown strategy, damage
 roll, and on-hit effects in its own file -- only the identical
-targeting/accuracy/DR-resolution boilerplate lives here."""
+targeting/accuracy/bolt-damage boilerplate lives here."""
 import random
 from typing import Optional, Tuple
 
@@ -51,14 +51,11 @@ def ranged_accuracy_roll(game, mob, target, floor_id: int, miss_event_fields: Op
     return True
 
 
-def ranged_dr_damage(game, mob, target, floor_id: int, dmg: int, bolt_type: str,
-                     magic: bool = False) -> int:
-    """Rolls the target's DR, applies damage, and emits the
-    ATTACK/DAMAGE/PLAY_SOUND(HIT_MAGIC) event triad shared by every
-    DR-reducible ranged bolt. Returns the amount actually dealt."""
-    dr = target.dr_roll()
-    dmg = max(0, dmg - dr)
-    dealt = target.take_magic_damage(dmg) if magic else target.take_damage(dmg)
+def ranged_bolt_damage(game, mob, target, floor_id: int, dmg: int, bolt_type: str) -> int:
+    """Applies a spellcaster's bolt (`Char.damage(dmg, bolt)`, no armor roll,
+    resisted like any `AntiMagic.RESISTS` source) and emits the
+    ATTACK/DAMAGE/PLAY_SOUND(HIT_MAGIC) event triad. Returns the amount dealt."""
+    dealt = target.take_magic_damage(dmg)
 
     game.add_event("ATTACK", {
         "source": mob.id, "target": target.id,

@@ -11,6 +11,7 @@ import time
 from typing import Dict, Optional
 
 from app.engine.alchemy.energy import energy_val
+from app.engine.game.cleric_spells import known_spells
 from app.engine.alchemy.recipes import POTION_TO_EXOTIC, SCROLL_TO_EXOTIC
 from app.engine.entities.items.union import Bag
 from app.engine.entities.items.consumables import LostBackpack
@@ -18,6 +19,7 @@ from app.engine.entities.items.potions import ELIXIR_BREW_KINDS
 from app.engine.entities.player import Difficulty
 from app.engine.entities.locale_keys import item_locale_key, mob_locale_key
 from app.engine.game.buff_icons import collect_effects
+from app.engine.game.visited_cells import mind_vision_cells, record_visited
 from app.engine.game.constants import GAME_MODE_TURNBASED, TURN_BASED_WALK_SPEED_MULTIPLIER
 
 # How long a freshly-dropped item (chest-open / monster-death loot) keeps
@@ -170,6 +172,8 @@ class SerializationMixin:
     def _serialize_player(self, p, known=None) -> dict:
         d = p.model_dump()
         d.pop("discovered_kinds", None)
+        d.pop("item_types_discovered", None)
+        d["max_hp"] = p.get_total_max_hp()
         d["appearance_class"] = p.appearance_class()
         if known is None:
             known = self.identified_kinds
@@ -247,6 +251,16 @@ class SerializationMixin:
         d["step_duration_ms"] = step_dur_ms
         d["last_processed_seq"] = p.last_processed_seq
         d["max_weapon_charges"] = p.get_max_weapon_charges()
+        ability = self.ARMOR_ABILITY_MAP.get(p.armor_ability)
+        d["armor_ability_cost"] = ability.get_cost(p) if ability is not None else None
+        tome = p.get_holy_tome()
+        d["cleric_spells"] = [] if tome is None else [
+            {"id": spell.id, "tier": spell.tier, "targeting": spell.targeting,
+             "charge_use": spell.charge_use(p),
+             "can_cast": bool(tome.usable_by(p) and not tome.cursed and not p.has_buff("magic_immune")
+                              and tome.charge >= spell.charge_use(p) and spell.can_cast(self, p))}
+            for spell in known_spells(p)]
+        d["talent_tree"] = [list(tier) for tier in p.talents.tiers()]
         return d
 
     def _serialize_player_stub(self, p) -> dict:
@@ -268,7 +282,7 @@ class SerializationMixin:
             "is_downed": p.is_downed,
             "is_afk": p.is_afk,
             "hp": p.hp,
-            "max_hp": p.max_hp,
+            "max_hp": p.get_total_max_hp(),
             "shields": [s.model_dump() for s in p.shields],
             "invisible": p.invisible,
             "class_type": p.class_type,
@@ -365,6 +379,12 @@ class SerializationMixin:
                 player.pos, radius=self._view_distance(player), floor_id=player.floor_id,
                 viewer_id=player.id)
             visible_set = set(visible_tiles)
+            from app.engine.game.spirit_hawk import hawk_sight
+            from app.engine.game.cleric_power_of_many import power_sight
+            hawk_cells = (hawk_sight(self, player) | power_sight(self, player)) - visible_set
+            if hawk_cells:
+                visible_set |= hawk_cells
+                visible_tiles = list(visible_set)
 
             player_traps = [
                 {"x": x, "y": y, "trap_type": t.trap_type}
@@ -377,48 +397,8 @@ class SerializationMixin:
                 if (x, y) in visible_set and isinstance(p, dict)
             ]
 
-            # SPD MindVision: while active, every mob's 3x3 neighbourhood is
-            # revealed regardless of walls/FOV.
-            # EyeOfNewt trinket: permanent passive mind-vision radius.
-            mind_vision_set = set()
-            from app.engine.entities.trinkets import EyeOfNewt as _EyeOfNewt
-            from app.engine.entities.trinkets import trinket_level
-            eon_lvl = trinket_level(player, "eye_of_newt")
-            if eon_lvl >= 0:
-                mv_radius = _EyeOfNewt.mind_vision_radius(eon_lvl)
-                for m in floor.mobs.values():
-                    if not m.is_alive:
-                        continue
-                    for dx in range(-mv_radius, mv_radius + 1):
-                        for dy in range(-mv_radius, mv_radius + 1):
-                            mind_vision_set.add((m.pos.x + dx, m.pos.y + dy))
-            # Level.updateFieldOfView: DivineSenseTracker senses mobs within
-            # 4 + 4*points (Cleric) or 1 + 2*points (others) tiles.
-            # Level.updateFieldOfView: RevealedArea (Seer Shot) senses the 3x3
-            # around the arrow's landing cell on its floor.
-            ra = player.get_buff("revealed_area")
-            if ra is not None and ra.source_id:
-                ra_floor, _, ra_pos = ra.source_id.partition(":")
-                if ra_floor == str(floor.floor_id):
-                    rx, ry = (int(v) for v in ra_pos.split(","))
-                    for dx in (-1, 0, 1):
-                        for dy in (-1, 0, 1):
-                            mind_vision_set.add((rx + dx, ry + dy))
-            if player.has_buff("divine_sense"):
-                ds = player.talent_info.level("divine_sense")
-                ds_range = 4 + 4 * ds if player.class_type == "cleric" else 1 + 2 * ds
-                for m in floor.mobs.values():
-                    if m.is_alive and max(abs(m.pos.x - player.pos.x), abs(m.pos.y - player.pos.y)) <= ds_range:
-                        for dx in (-1, 0, 1):
-                            for dy in (-1, 0, 1):
-                                mind_vision_set.add((m.pos.x + dx, m.pos.y + dy))
-            if player.has_buff("mind_vision"):
-                for m in floor.mobs.values():
-                    if not m.is_alive:
-                        continue
-                    for dx in (-1, 0, 1):
-                        for dy in (-1, 0, 1):
-                            mind_vision_set.add((m.pos.x + dx, m.pos.y + dy))
+            mind_vision_set = mind_vision_cells(self, player, floor)
+            record_visited(floor, player, visible_set | mind_vision_set)
 
             # SPD heap.seen: first-discovery latch, set once an item's cell
             # enters FOV.

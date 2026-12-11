@@ -42,11 +42,13 @@ def test_attack_mob_far_target_is_noop():
     assert mob.hp == hp_before, "no melee should land on a far target"
 
 
-def test_attack_mob_adjacent_target_hits():
+def test_attack_mob_adjacent_target_hits(monkeypatch):
     game = _open_room_game()
     player = game.add_player("p1", "Tester")
     player.pos = Position(x=3, y=3)
     mob = _spawn_rat(game, 4, 3)
+    mob.defense_skill = 0
+    monkeypatch.setattr(Rat, "dr_roll", lambda self: 0)
     player.last_attack_time = 0.0
     hp_before = mob.hp
 

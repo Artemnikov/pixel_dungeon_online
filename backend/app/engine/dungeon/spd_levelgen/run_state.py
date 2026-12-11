@@ -20,6 +20,7 @@ the first time it's visited)."""
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import List, Optional, Tuple, Type
 
 from app.engine.dungeon.spd_levelgen.geom import _to_f32
@@ -97,6 +98,7 @@ SPAWN_TRINKET_CATALYST = frozenset({"TrinketCatalyst"})
 # the fixed 15-name list with "Intro" first, since no pages are ever found).
 SPAWN_GOLDEN_KEY = frozenset({"GoldenKey"})
 SPAWN_GUIDE_PAGE_INTRO = frozenset({"GuidePage", "DocumentPage"})
+SPAWN_SUPPLY_RATION = frozenset({"SupplyRation"})
 
 # Adventurer's Guide page IDs in Document.ADVENTURERS_GUIDE.pageNames() order
 # (journal/Document.java static init) -- shared by the guide-page floor-item
@@ -465,6 +467,15 @@ def region_for_depth(depth: int) -> str:
     return "halls"
 
 
+@dataclass
+class CachedRationsSlot:
+    """One hero's Cached Rations talent while a floor is generated: its
+    points and its `CachedRationsDropped` counter (read back afterwards)."""
+
+    points: int
+    dropped: int
+
+
 class RunState:
     """Mutable per-run state mirroring SpecialRoom/SecretRoom static fields
     plus the LimitedDrops.LAB_ROOM counter -- threaded across sequential
@@ -489,6 +500,12 @@ class RunState:
         self.ench_stone_dropped: bool = False
         self.int_stone_dropped: bool = False
         self.trinket_cata_dropped: bool = False
+
+        # Heroes with the Cached Rations talent, set around each floor build.
+        self.cached_rations: List[CachedRationsSlot] = []
+
+        # CrackedSpyglass.extraLootChance of the hero generating the floor, set around each floor build.
+        self.extra_loot_chance: float = 0.0
 
         # Generator's persistent state (categoryProbs/usingFirstDeck/per-
         # category decks incl. POTION/SCROLL for CrystalPathRoom rolls and

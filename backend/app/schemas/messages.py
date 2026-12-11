@@ -83,6 +83,7 @@ class UseQuickslot(_ClientMessageBase):
 class EquipItem(_ClientMessageBase):
     type: Literal["EQUIP_ITEM"]
     item_id: str
+    slot: Optional[Literal["primary", "secondary"]] = None
 
 
 class DropItem(_ClientMessageBase):
@@ -143,10 +144,19 @@ class UseArmorAbility(_ClientMessageBase):
     ability: str
     target_x: Optional[int] = None
     target_y: Optional[int] = None
+    option: Optional[str] = None
 
 
 class TriggerBerserk(_ClientMessageBase):
     type: Literal["TRIGGER_BERSERK"]
+
+
+class TriggerMomentum(_ClientMessageBase):
+    type: Literal["TRIGGER_MOMENTUM"]
+
+
+class TriggerSnipersMark(_ClientMessageBase):
+    type: Literal["TRIGGER_SNIPERS_MARK"]
 
 
 class PreparationStrike(_ClientMessageBase):
@@ -164,6 +174,19 @@ class MetamorphReplace(_ClientMessageBase):
     type: Literal["METAMORPH_REPLACE"]
     old_talent: str
     new_talent: str
+
+
+class MetamorphCancel(_ClientMessageBase):
+    type: Literal["METAMORPH_CANCEL"]
+
+
+class ChooseDivineInspirationTier(_ClientMessageBase):
+    type: Literal["CHOOSE_DIVINE_INSPIRATION_TIER"]
+    tier: int
+
+
+class CancelDivineInspiration(_ClientMessageBase):
+    type: Literal["CANCEL_DIVINE_INSPIRATION"]
 
 
 class AdminTeleport(_ClientMessageBase):
@@ -192,6 +215,11 @@ class AdminSetHp(_ClientMessageBase):
 class NpcInteract(_ClientMessageBase):
     type: Literal["NPC_INTERACT"]
     npc_id: str
+
+
+class AllyInteract(_ClientMessageBase):
+    type: Literal["ALLY_INTERACT"]
+    ally_id: str
 
 
 class ShopBuy(_ClientMessageBase):
@@ -228,6 +256,17 @@ class RatKingCrownChoice(_ClientMessageBase):
     accept: bool
 
 
+class ChooseSealArmor(_ClientMessageBase):
+    type: Literal["CHOOSE_SEAL_ARMOR"]
+    seal_id: str
+    armor_id: str
+
+
+class AnswerSealPrompt(_ClientMessageBase):
+    type: Literal["ANSWER_SEAL_PROMPT"]
+    index: int
+
+
 class ChooseImbueWand(_ClientMessageBase):
     type: Literal["CHOOSE_IMBUE_WAND"]
     staff_id: str
@@ -251,6 +290,25 @@ class SelectStoneTarget(_ClientMessageBase):
     type: Literal["SELECT_STONE_TARGET"]
     stone_id: str
     item_id: str
+
+
+class SelectDartSeed(_ClientMessageBase):
+    type: Literal["SELECT_DART_SEED"]
+    dart_id: str
+    seed_id: str
+
+
+class TipDarts(_ClientMessageBase):
+    type: Literal["TIP_DARTS"]
+    dart_id: str
+    seed_id: str
+    all: bool
+
+
+class CleanDarts(_ClientMessageBase):
+    type: Literal["CLEAN_DARTS"]
+    dart_id: str
+    all: bool
 
 
 class StoneIntuitionChooseItem(_ClientMessageBase):
@@ -347,6 +405,7 @@ class UseWeaponAbility(_ClientMessageBase):
     target_x: Optional[int] = None
     target_y: Optional[int] = None
     use_secondary: bool = False
+    use_ring: bool = False
 
 
 class SwapWeapons(_ClientMessageBase):
@@ -365,6 +424,7 @@ class CastClericSpell(_ClientMessageBase):
     spell: str
     target_x: Optional[int] = None
     target_y: Optional[int] = None
+    item_id: Optional[str] = None
 
 
 class SetClericQuickSpell(_ClientMessageBase):
@@ -437,6 +497,8 @@ ClientMessage = Annotated[
         UseComboMove,
         UseArmorAbility,
         TriggerBerserk,
+        TriggerMomentum,
+        TriggerSnipersMark,
         PreparationStrike,
         DuelistFinisher,
         UseWeaponAbility,
@@ -452,11 +514,15 @@ ClientMessage = Annotated[
         YogStartDecision,
         MetamorphChoose,
         MetamorphReplace,
+        MetamorphCancel,
+        ChooseDivineInspirationTier,
+        CancelDivineInspiration,
         AdminTeleport,
         AdminLevelUp,
         AdminGiveItem,
         AdminSetHp,
         NpcInteract,
+        AllyInteract,
         ShopBuy,
         ShopSell,
         ImpClaimReward,
@@ -465,10 +531,15 @@ ClientMessage = Annotated[
         RatKingCrownChoice,
         SelectScrollTarget,
         SelectStoneTarget,
+        SelectDartSeed,
+        TipDarts,
+        CleanDarts,
         StoneIntuitionChooseItem,
         StoneIntuitionGuess,
         StoneAugmentChoose,
         ChooseImbueWand,
+        ChooseSealArmor,
+        AnswerSealPrompt,
         EquipGhostItem,
         ChooseEnchant,
         Resume,

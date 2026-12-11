@@ -1,5 +1,7 @@
 import type {
   SerializedItem,
+  TrinityUseEvent,
+  TrinitySelectEvent,
   AlchemyPreviewResultEvent,
   AlchemyBrewedEvent,
   AlchemyEnergizedEvent,
@@ -17,8 +19,11 @@ export interface GameCallbacksConfig {
   onSubclassChoiceAvailable?: (data: { options: string[] }) => void;
   onArmorAbilityChoiceAvailable?: (data: { options: string[] }) => void;
   onImbueWandChoiceAvailable?: (data: { staff_id: string; candidates: string[] }) => void;
-  onMetamorphOpen?: () => void;
-  onMetamorphOptions?: (data: { old_talent: string; options: string[] }) => void;
+  onSealAffixChoiceAvailable?: (data: { seal_id: string; candidates: string[] }) => void;
+  onSealPrompt?: (data: { prompt: string; armor_glyph: string; seal_glyph: string }) => void;
+  onMetamorphOpen?: (data: { by_id: boolean; choices: string[][] }) => void;
+  onMetamorphOptions?: (data: { old_talent: string; tier: number; options: string[] }) => void;
+  onDivineInspiration?: (data: { item: string; by_id: boolean; enabled: number[] }) => void;
   onGooFightStarted?: (data: { mob: string }) => void;
   onTenguFightStarted?: (data: { mob: string }) => void;
   onTenguJoinPrompt?: (data: { initiator_id: string; initiator_name: string }) => void;
@@ -48,11 +53,14 @@ export interface GameCallbacksConfig {
   onWandmakerDialogue?: (data: { npc: string; text: string; can_claim: boolean; wand1?: SerializedItem | null; wand2?: SerializedItem | null }) => void;
   onScrollSelectTarget?: (data: { player: string; scroll_id: string; scroll_kind: string; candidates: string[] }) => void;
   onStoneSelectTarget?: (data: { player: string; stone_id: string; stone_kind: string; candidates: string[] }) => void;
+  onDartOptions?: (data: { player: string; mode: 'tip' | 'clean'; dart_id: string; seed_id?: string; result_name: string; result_locale_key?: string | null; result_desc?: string; dart_quantity: number; max_to_tip?: number; max_seeds?: number; single_darts?: number; can_tip_all?: boolean }) => void;
   onStoneIntuitionPickItem?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
   onStoneIntuitionGuessKind?: (data: { player: string; stone_id: string; item_id: string; possible_kinds: string[] }) => void;
   onStoneAugmentSelect?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
   onStoneAugmentPickItem?: (data: { player: string; stone_id: string; candidates: string[] }) => void;
   onEnchantChoiceAvailable?: (data: { scroll_id: string; target_id: string; is_weapon: boolean; options: string[] }) => void;
+  onTrinityUse?: (data: TrinityUseEvent['data']) => void;
+  onTrinitySelect?: (data: TrinitySelectEvent['data']) => void;
   onGhostGearOpen?: (data: {
     player: string; rose_id: string; ghost_id: string;
     ghost_hp: number; ghost_max_hp: number;
@@ -105,12 +113,24 @@ export class GameCallbacks {
     this.config.onImbueWandChoiceAvailable?.(data);
   }
 
-  public metamorphOpen(): void {
-    this.config.onMetamorphOpen?.();
+  public sealAffixChoiceAvailable(data: { seal_id: string; candidates: string[] }): void {
+    this.config.onSealAffixChoiceAvailable?.(data);
   }
 
-  public metamorphOptions(data: { old_talent: string; options: string[] }): void {
+  public sealPrompt(data: { prompt: string; armor_glyph: string; seal_glyph: string }): void {
+    this.config.onSealPrompt?.(data);
+  }
+
+  public metamorphOpen(data: { by_id: boolean; choices: string[][] }): void {
+    this.config.onMetamorphOpen?.(data);
+  }
+
+  public metamorphOptions(data: { old_talent: string; tier: number; options: string[] }): void {
     this.config.onMetamorphOptions?.(data);
+  }
+
+  public divineInspiration(data: { item: string; by_id: boolean; enabled: number[] }): void {
+    this.config.onDivineInspiration?.(data);
   }
 
   public gooFightStarted(data: { mob: string }): void {
@@ -245,6 +265,10 @@ export class GameCallbacks {
     this.config.onStoneSelectTarget?.(data);
   }
 
+  public dartOptions(data: { player: string; mode: 'tip' | 'clean'; dart_id: string; seed_id?: string; result_name: string; result_locale_key?: string | null; result_desc?: string; dart_quantity: number; max_to_tip?: number; max_seeds?: number; single_darts?: number; can_tip_all?: boolean }): void {
+    this.config.onDartOptions?.(data);
+  }
+
   public stoneIntuitionPickItem(data: { player: string; stone_id: string; candidates: string[] }): void {
     this.config.onStoneIntuitionPickItem?.(data);
   }
@@ -263,6 +287,14 @@ export class GameCallbacks {
 
   public enchantChoiceAvailable(data: { scroll_id: string; target_id: string; is_weapon: boolean; options: string[] }): void {
     this.config.onEnchantChoiceAvailable?.(data);
+  }
+
+  public trinityUse(data: TrinityUseEvent['data']): void {
+    this.config.onTrinityUse?.(data);
+  }
+
+  public trinitySelect(data: TrinitySelectEvent['data']): void {
+    this.config.onTrinitySelect?.(data);
   }
 
   public alchemyPreviewResult(data: AlchemyPreviewResultEvent['data']): void {
