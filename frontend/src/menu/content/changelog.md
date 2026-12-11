@@ -1,12 +1,13 @@
 ## Summary
 
-This release (v1.6.0) replaces the blocky fog of war with soft, rounded line-of-sight edges that fade as your view changes, and makes the game run much more smoothly.
+This release (v1.6.1) keeps your explored map when you refresh the page, reconnect, or return to a floor you already visited.
 
 ## Key Changes
 
-### Frontend
-- **Smooth Fog** — New `rendering/draw/fog.js`: the fog is a cached alpha field at 4 texels per tile with a Gaussian blur and frontier dilation, keeping SPD's per-half wall darkness and clear camera-facing walls. It crossfades over 180 ms when vision changes. Remembered walls use SPD's 60% darkness.
-- **Fog Performance** — The fog is drawn as merged rectangles (skipped where clear, nearest-filtered where flat, bilinear where it has a gradient, solid black where fully dark), snapped to device pixels so the result is pixel-identical to a single full draw, from CPU-backed canvases. Fog drawing cost per frame dropped by more than half.
-- **Fewer React Re-renders** — Removed the unused `setCamera` state that re-rendered the app every frame. `HeroStateSync` keeps the previous state object when hero stats, inventory, equipment, belongings, quickslot or boss data didn't change, so the per-tick `self_player` updates (buff timers, `stationary_ticks`) no longer re-render the HUD. Dev-mode main-thread time per frame fell from ~19.4 ms to ~11.4 ms.
+### Backend
+- **Explored Map in INIT** — `INIT` now carries `visited`: the hero's per-floor `FloorState.visited` packed as a row-major, LSB-first bitset in base64 (`pack_visited` in `game/visited_cells.py`), sent from both INIT paths in `connection_manager.py`.
 
-## Release Version: 1.6.0
+### Frontend
+- **Restored Fog** — `WorldManager.initFloor` seeds `discovered` from `visited` (`decodeVisited` in `net/services/visitedCells.ts`) instead of clearing it, and applies the same wall-shell expansion as live vision so restored walls render identically.
+
+## Release Version: 1.6.1

@@ -57,6 +57,7 @@ class InitMessage(_Envelope):
     # Turn-based rooms: initial turn state so the client can immediately render
     # turn badges and gate input without waiting for the first STATE_UPDATE.
     turn: Optional[Dict[str, Any]] = None
+    visited: Optional[str] = None
 
 
 class MoveResultMessage(_Envelope):

@@ -7,6 +7,7 @@ has seen on that floor. `Level.mapped` stays the shared `FloorState.mapped_tiles
 """
 from __future__ import annotations
 
+import base64
 from typing import Any, Optional, Set, Tuple
 
 
@@ -94,6 +95,18 @@ def is_visited_or_mapped(game: Any, player: Any, floor: Any, x: int, y: int) -> 
     if visited is not None and len(visited) == floor.width * floor.height and visited[y * floor.width + x]:
         return True
     return bool(floor.mapped) and (x, y) in floor.mapped_tiles
+
+
+def pack_visited(floor: Any, player_id: str) -> Optional[str]:
+    """This hero's `visited` as a row-major, LSB-first bitset, base64-encoded."""
+    visited = floor.visited.get(player_id)
+    if visited is None or len(visited) != floor.width * floor.height:
+        return None
+    packed = bytearray((len(visited) + 7) >> 3)
+    for i, v in enumerate(visited):
+        if v:
+            packed[i >> 3] |= 1 << (i & 7)
+    return base64.b64encode(bytes(packed)).decode("ascii")
 
 
 def clear_visited(floor: Any, player_id: Optional[str] = None) -> None:

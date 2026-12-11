@@ -1883,6 +1883,8 @@ export interface InitMessage {
   game_mode?: GameMode;
   self_player?: Player;
   turn?: TurnState | null;
+  /** The hero's explored cells on this floor: row-major, LSB-first bitset (i = y*width + x), base64. */
+  visited?: string;
 }
 
 /** A decorative tilemap overlay (e.g. GooBossRoom's GooNest). */

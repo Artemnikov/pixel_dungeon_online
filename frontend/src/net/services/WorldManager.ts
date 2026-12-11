@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { Ref, VisionState, CustomTileLayer } from '../types';
 import { isDoorTile, isWallTile } from '../../constants';
 import { updateBlobArea, removeBlobArea } from '../../rendering/draw/blobArea';
+import { decodeVisited } from './visitedCells';
 
 const WALL_SHELL_OFFSETS: ReadonlyArray<readonly [number, number]> = [
   [-1, -1], [0, -1], [1, -1],
@@ -124,18 +125,7 @@ export class WorldManager {
     isAdmin = false,
   ): void {
     if (visibleTiles) {
-      const newVisible = new Set(visibleTiles.map(t => `${t[0]},${t[1]}`));
-      const grid = this.refs.gridRef.current;
-      const isShellTile = (tile: number | undefined) => isWallTile(tile) || isDoorTile(tile);
-
-      for (const t of visibleTiles) {
-        const x = t[0], y = t[1];
-        if (isShellTile(grid[y]?.[x])) continue;
-        for (const [dx, dy] of WALL_SHELL_OFFSETS) {
-          const nx = x + dx, ny = y + dy;
-          if (isShellTile(grid[ny]?.[nx])) newVisible.add(`${nx},${ny}`);
-        }
-      }
+      const newVisible = this.withWallShell(visibleTiles);
       this.refs.visionRef.current.visible = newVisible;
       newVisible.forEach(t => this.refs.visionRef.current.discovered.add(t));
     }
@@ -154,6 +144,22 @@ export class WorldManager {
       this.refs.visionRef.current.visible = allTiles;
       allTiles.forEach(t => this.refs.visionRef.current.discovered.add(t));
     }
+  }
+
+  private withWallShell(cells: Array<[number, number]>): Set<string> {
+    const result = new Set(cells.map(t => `${t[0]},${t[1]}`));
+    const grid = this.refs.gridRef.current;
+    const isShellTile = (tile: number | undefined) => isWallTile(tile) || isDoorTile(tile);
+
+    for (const t of cells) {
+      const x = t[0], y = t[1];
+      if (isShellTile(grid[y]?.[x])) continue;
+      for (const [dx, dy] of WALL_SHELL_OFFSETS) {
+        const nx = x + dx, ny = y + dy;
+        if (isShellTile(grid[ny]?.[nx])) result.add(`${nx},${ny}`);
+      }
+    }
+    return result;
   }
 
   public updateOpenDoors(openDoors: Array<[number, number]> | undefined): void {
@@ -194,9 +200,12 @@ export class WorldManager {
     torches?: [number, number][];
     exitPos?: [number, number] | null;
     entrancePos?: [number, number] | null;
+    visited?: string;
   }): void {
     this.setFullGrid(data.grid);
-    this.refs.visionRef.current.discovered = new Set();
+    this.refs.visionRef.current.discovered = data.visited
+      ? this.withWallShell(decodeVisited(data.visited, data.grid[0]?.length ?? 0, data.grid.length))
+      : new Set();
     if (this.refs.customTilesRef) this.refs.customTilesRef.current = data.customTiles || [];
     if (this.refs.customWallsRef) this.refs.customWallsRef.current = data.customWalls || [];
     if (this.refs.torchesRef) this.refs.torchesRef.current = data.torches || [];

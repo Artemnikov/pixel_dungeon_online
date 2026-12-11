@@ -379,6 +379,7 @@ export default function useGameSocket({
           torches: data.torches,
           exitPos: (data as unknown as { exit_pos?: [number, number] | null }).exit_pos,
           entrancePos: (data as unknown as { entrance_pos?: [number, number] | null }).entrance_pos,
+          visited: data.visited,
         });
 
         if (data.difficulty) heroState.setDifficulty(data.difficulty);

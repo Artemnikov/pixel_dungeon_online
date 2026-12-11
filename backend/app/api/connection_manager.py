@@ -20,6 +20,7 @@ from pydantic import ValidationError
 from app.api.dispatcher import dispatcher
 import app.api.ws_handlers  # noqa: F401 - Register handlers
 from app.engine.manager import GameInstance
+from app.engine.game.visited_cells import pack_visited
 from app.engine.game.constants import (
     DEFAULT_TURN_TIMER_SECONDS,
     GAME_MODE_REALTIME,
@@ -293,6 +294,7 @@ class ConnectionManager:
             self_player=self_player,
             game_mode=getattr(game, "game_mode", None),
             turn=game.turn_state_for(player_id),
+            visited=pack_visited(floor, player_id),
         )
         game.mark_dirty()
         try:
@@ -482,6 +484,7 @@ class ConnectionManager:
                             exit_pos=getattr(floor, 'exit_pos', None),
                             self_player=self_player_init,
                             game_mode=getattr(game, "game_mode", None),
+                            visited=pack_visited(floor, player_id),
                         )
                         await connection.send_json(init.model_dump(exclude_none=True))
                         self.last_sent_floor[game_id][player_id] = (player_floor, map_version)

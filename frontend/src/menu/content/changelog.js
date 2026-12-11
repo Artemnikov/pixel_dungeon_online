@@ -5,6 +5,18 @@
 
 const CHANGELOG = [
   {
+    version: '1.6.1',
+    title: { en: 'Explored Map Is Kept', ru: 'Исследованная карта сохраняется' },
+    date: '2026-12-11',
+    type: 'patch',
+    changes: [
+      { category: { en: 'Fix', ru: 'Исправление' }, description: {
+        en: 'Refreshing the page or reconnecting no longer wipes the map you have explored, and returning to a floor you already visited shows the rooms you explored there.',
+        ru: 'Обновление страницы или переподключение больше не стирает исследованную карту, а при возвращении на уже посещённый этаж видны исследованные там комнаты.',
+      } },
+    ],
+  },
+  {
     version: '1.6.0',
     title: { en: 'Smooth Fog of War', ru: 'Плавный туман войны' },
     date: '2026-12-11',
