@@ -10,9 +10,7 @@ import { hallsArenaPending } from '../sync/EnvironmentSynchronizer';
 import {
   targetedCells, targetedCellAlpha, mobMotions, motionPosition, parseArgb, cellEmitters,
 } from '../../rendering/yogEffects';
-import {
-  getYogFrame, getFistFrame, getRipperFrame, YOG_FW, FIST_FW, RIPPER_FW, FIST_ZAP_MS,
-} from '../../rendering/mobs';
+import { getMobFrame, getMobAttackDuration } from '../../rendering/mobAnimations';
 
 function makeCtx({ mobs = {}, visible = ['5,5', '5,9', '5,2', '4,9', '6,9'], ui = {} } = {}) {
   const gridRef = { current: Array.from({ length: 12 }, () => Array(12).fill(1)) };
@@ -41,20 +39,22 @@ function makeCtx({ mobs = {}, visible = ['5,5', '5,9', '5,2', '4,9', '6,9'], ui 
 const dispatcher = createDefaultEventDispatcher();
 
 test('Yog frames follow YogSprite / FistSprite / RipperSprite timings', () => {
-  const mob = { id: 'y', renderPos: { x: 0, y: 0 } };
+  const mob = { id: 'y', name: 'Yog-Dzewa', renderPos: { x: 0, y: 0 } };
   const idle = [0, 1, 2, 2, 1, 0, 3, 4, 4, 3, 0, 5, 6, 6, 5];
-  idle.forEach((f, i) => assert.equal(getYogFrame(mob, {}, i * 100 + 1), f * YOG_FW));
+  idle.forEach((f, i) => assert.equal(getMobFrame(mob, {}, i * 100 + 1), f));
 
-  const fist = { id: 'f', renderPos: { x: 0, y: 0 } };
-  assert.deepEqual([0, 500, 1000].map(t => getFistFrame(fist, {}, t + 1) / FIST_FW), [0, 0, 1]);
+  const fist = { id: 'f', name: 'Burning Fist', renderPos: { x: 0, y: 0 } };
+  assert.deepEqual([0, 500, 1000].map(t => getMobFrame(fist, {}, t + 1)), [0, 0, 1]);
   const now = 10_000;
-  const anim = { f: { zapUntil: now + FIST_ZAP_MS } };
-  assert.deepEqual([1, 126, 251].map(dt => getFistFrame(fist, anim, now + dt) / FIST_FW), [0, 5, 6]);
+  const zapMs = getMobAttackDuration(fist, 'zap');
+  assert.equal(zapMs, 375);
+  const anim = { f: { zapUntil: now + zapMs } };
+  assert.deepEqual([1, 126, 251].map(dt => getMobFrame(fist, anim, now + dt)), [0, 5, 6]);
 
-  const rip = { id: 'r', renderPos: { x: 0, y: 0 } };
-  assert.deepEqual([0, 250, 500, 750].map(t => getRipperFrame(rip, {}, t + 1) / RIPPER_FW), [1, 0, 1, 2]);
-  assert.equal(getRipperFrame(rip, { r: { prepUntil: now + 100 } }, now) / RIPPER_FW, 9);
-  assert.equal(getRipperFrame({ ...rip, jumpLift: 3 }, {}, now) / RIPPER_FW, 12);
+  const rip = { id: 'r', name: 'Ripper Demon', renderPos: { x: 0, y: 0 } };
+  assert.deepEqual([0, 250, 500, 750].map(t => getMobFrame(rip, {}, t + 1)), [1, 0, 1, 2]);
+  assert.equal(getMobFrame(rip, { r: { prepUntil: now + 100 } }, now), 9);
+  assert.equal(getMobFrame({ ...rip, jumpLift: 3 }, {}, now), 12);
 });
 
 test('TargetedCell fades and shrinks to nothing over its duration', () => {

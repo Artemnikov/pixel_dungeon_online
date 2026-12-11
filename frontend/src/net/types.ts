@@ -88,7 +88,7 @@ export interface AnimState {
   zapUntil?: number;
   prepUntil?: number;
   leapUntil?: number;
-  stab?: boolean;
+  attackKind?: string;
 }
 
 export interface Projectile {
