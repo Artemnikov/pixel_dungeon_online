@@ -25,6 +25,7 @@ export const FLASH_DURATION = 50;          // white hit-flash duration
 
 export const DEATH_ANIMATION_DURATION = 3000;
 export const DEATH_FADE_START_MS = 1000;   // longest native die anim (Tengu/DM-300 = 1000ms)
+export const MOB_DEATH_FADE_MS = 3000;     // MobSprite.FADE_TIME: alpha tween that starts once the die anim ends
 
 export const easeOutQuad = t => 1 - (1 - t) * (1 - t);
 

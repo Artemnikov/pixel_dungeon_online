@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.2] - 2026-12-11
+
+### Fixed
+- **Mob Alert Icons**: Mobs no longer show a permanent "!" or "?" above their heads. Like in SPD, you only see a short "!" when a mob notices you, a "?" when it loses you, and "zZ" while it sleeps.
+- **Mob Health Bars**: Mob health bars are now SPD-sized (twice as tall as before) and sit just above each mob, so tall mobs no longer cover them. The selected-enemy bar and the bars of shadow clones, light allies and mirror images match as well.
+- **Mob Animations**: Idle, walking, attack and death animations were rebuilt from SPD's sprite data. The rat's attack no longer looks garbled, attacks play to the end, and the Fetid Rat, Great Crab, Gnoll Trickster, Wraith, Piranha, Bee, Bat, Statue, Mimic, Golem, Monk, Dwarf King, Evil Eye and elementals animate correctly. Mobs no longer borrow the gnoll's death animation or appear as a rat when unrecognised, stand on their tile like in SPD, and corpses fade out over 3 seconds.
+
+### Internal
+- New `rendering/mobAnimations.js` table transcribed from SPD `sprites/*Sprite.java` replaces the per-mob `getXxxFrame` functions in `rendering/mobs.js` / `draw/mobs.js` and the unused `mobSpriteAtlas.js`; attack durations in `net/events/combat.ts`, `boss.ts` and `yog.ts` come from it via `getMobAttackDuration`.
+- `draw/charHealth.js` and `draw/targetHealthIndicator.js` follow SPD `CharHealthIndicator` / `TargetHealthIndicator` geometry; emo icons follow `EmoIcon.java` anchors and pulse.
+
+## [1.6.1] - 2026-12-11
+
+### Fixed
+- **Explored Map**: Refreshing the page or reconnecting no longer wipes the map you have explored, and returning to a floor you already visited shows the rooms you explored there.
+
 ## [1.6.0] - 2026-12-11
 
 ### Changed

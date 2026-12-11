@@ -52,7 +52,7 @@ import type {
 import type { AnimState, MoveResult, RenderPlayer, Ref } from '../types';
 import type { GameEventContext, IGameEventHandler } from './IGameEventHandler';
 import { defaultMoveResultDispatcher } from '../movement/MoveResultDispatcher';
-import { FIST_ATTACK_MS, RIPPER_ATTACK_MS } from '../../rendering/mobs';
+import { getMobAttackDuration, hasMobZap, pickAttackKind } from '../../rendering/mobAnimations';
 
 const FIST_NAMES = new Set(['Burning Fist', 'Soiled Fist', 'Rotting Fist', 'Rusted Fist', 'Bright Fist', 'Dark Fist']);
 
@@ -334,8 +334,8 @@ export function createCombatEventHandlers(): IGameEventHandler[] {
           if (dx > 0) { srcPlayer.facing = 'RIGHT'; srcPlayer.flipX = false; }
           else if (dx < 0) { srcPlayer.facing = 'LEFT'; srcPlayer.flipX = true; }
         } else if (srcMob) {
-          const attackDuration = srcMob.name === 'Scorpio' || srcMob.name === 'Yog Scorpio' || srcMob.name === 'DM-200' || srcMob.name === 'DM-201' ? 200 : 250;
-          ctx.effects.setMobAttack(src, attackDuration);
+          const kind = hasMobZap(srcMob) ? 'zap' : 'attack';
+          ctx.effects.setMobAttack(src, getMobAttackDuration(srcMob, kind), kind);
           const dx = event.data.target_x - event.data.x;
           if (dx > 0) { srcMob.facing = 'RIGHT'; srcMob.flipX = false; }
           else if (dx < 0) { srcMob.facing = 'LEFT'; srcMob.flipX = true; }
@@ -395,15 +395,13 @@ export function createCombatEventHandlers(): IGameEventHandler[] {
 
         if (srcMob && FIST_NAMES.has(srcMob.name) && !event.data.fist_zap) {
           // FistSprite.attack: hop in place, then PixelScene.shake(4, 0.2f).
-          ctx.effects.setMobAttack(src, FIST_ATTACK_MS);
-          setTimeout(() => ctx.effects.shakeScreen(4, 200), FIST_ATTACK_MS);
-        } else if (srcMob && (srcMob.name === 'Ripper Demon' || srcMob.name === 'Yog Ripper')) {
-          // RipperSprite.attack alternates the attack and stab animations.
-          ctx.effects.setMobAttack(src, RIPPER_ATTACK_MS);
-          ctx.effects.toggleMobStab(src);
+          const fistAttackMs = getMobAttackDuration(srcMob);
+          ctx.effects.setMobAttack(src, fistAttackMs);
+          setTimeout(() => ctx.effects.shakeScreen(4, 200), fistAttackMs);
         } else if (srcMob) {
-          const attackDuration = srcMob.name === 'Goo' ? 300 : srcMob.name === 'Scorpio' || srcMob.name === 'Yog Scorpio' || srcMob.name === 'Larva' ? 200 : srcMob.name === 'Rat' || srcMob.mob_type === 'transmog_rat' ? 333 : srcMob.name === 'Snake' ? 333 : 250;
-          ctx.effects.setMobAttack(src, attackDuration);
+          // MonkSprite/SeniorSprite kick and RipperSprite stab replace the plain attack animation.
+          const kind = pickAttackKind(srcMob, ctx.effects.getMobAttackKind(src));
+          ctx.effects.setMobAttack(src, getMobAttackDuration(srcMob, kind), kind);
         } else if (srcPlayer) {
           ctx.effects.setPlayerAttack(src, PLAYER_ATTACK_DURATION);
         }

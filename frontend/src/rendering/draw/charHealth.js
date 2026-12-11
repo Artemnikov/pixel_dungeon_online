@@ -1,9 +1,21 @@
-import { TILE_SIZE, ENTITY_LIFT } from '../../constants';
+import { TILE_SIZE, TILE_SCALE } from '../../constants';
+import { getMobSpriteRect } from '../mobAnimations';
 
-const INDICATOR_HEIGHT = 1; // SPD CharHealthIndicator: 1px tall
-const BAR_WIDTH_FRAC = 4 / 6; // centered, 4/6 of tile width
+const INDICATOR_HEIGHT = 1; // SPD CharHealthIndicator: 1 SPD px tall
+const BAR_WIDTH_FRAC = 4 / 6;
+const BAR_X_FRAC = 1 / 6;
+const BAR_GAP = 2; // SPD px above the sprite top
 
-function pixelRound(value, pixelWidth) {
+const HERO_SPRITE_WIDTH = 12 * TILE_SCALE;
+const HERO_LIKE_TYPES = new Set(['shadow_clone', 'light_ally', 'mirror_image']);
+
+export function spriteRectFor(mob) {
+  const rect = getMobSpriteRect(mob);
+  if (!HERO_LIKE_TYPES.has(mob.type)) return rect;
+  return { ...rect, x: rect.x + (TILE_SIZE - HERO_SPRITE_WIDTH) / 2, w: HERO_SPRITE_WIDTH, h: TILE_SIZE };
+}
+
+export function pixelRound(value, pixelWidth) {
   return Math.ceil(value * pixelWidth) / pixelWidth;
 }
 
@@ -24,27 +36,23 @@ export function drawCharHealth(ctx, { entitiesRef, visionRef }) {
     const my = Math.round(mob.renderPos.y);
     if (visible && !visible.has(`${mx},${my}`)) return;
 
-    const x = mob.renderPos.x * TILE_SIZE;
-    const y = mob.renderPos.y * TILE_SIZE - ENTITY_LIFT;
+    const rect = spriteRectFor(mob);
+    const barW = rect.w * BAR_WIDTH_FRAC;
+    const barX = rect.x + rect.w * BAR_X_FRAC;
+    const barY = rect.y - BAR_GAP * TILE_SCALE;
+    const barH = INDICATOR_HEIGHT * TILE_SCALE;
 
-    let healthPct = hp / maxHp;
-    let shieldPct = Math.min(1, (hp + shield) / maxHp);
-
-    const barW = TILE_SIZE * BAR_WIDTH_FRAC;
-    const barX = x + (TILE_SIZE - barW) / 2;
-    const barY = y - 8;
-
-    const pxW = barW;
+    const max = Math.max(hp + shield, maxHp);
+    const healthPct = hp / max;
+    const shieldPct = (hp + shield) / max;
 
     ctx.fillStyle = '#cc0000';
-    ctx.fillRect(barX, barY, barW, INDICATOR_HEIGHT);
+    ctx.fillRect(barX, barY, barW, barH);
 
-    const shldW = barW * pixelRound(shieldPct, pxW);
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(barX, barY, shldW, INDICATOR_HEIGHT);
+    ctx.fillRect(barX, barY, barW * pixelRound(shieldPct, barW), barH);
 
-    const hpW = barW * pixelRound(healthPct, pxW);
     ctx.fillStyle = '#00ee00';
-    ctx.fillRect(barX, barY, hpW, INDICATOR_HEIGHT);
+    ctx.fillRect(barX, barY, barW * pixelRound(healthPct, barW), barH);
   });
 }
