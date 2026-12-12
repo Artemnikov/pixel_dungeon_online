@@ -67,10 +67,11 @@ class FloorAccessMixin:
 
         Used by the tick loop to restrict processing to floors where
         gameplay actually matters (mob AI, blobs, state effects)."""
+        preserve_afk = getattr(self, "_preserve_afk_players", False)
         return {
             p.floor_id
             for p in self.players.values()
-            if p.is_alive and not p.is_downed
+            if p.is_alive and not p.is_downed and not (preserve_afk and p.is_afk)
         }
 
     def _get_or_create_floor(self, floor_id: int) -> FloorState:

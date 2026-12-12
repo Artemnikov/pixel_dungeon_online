@@ -98,7 +98,13 @@ const FACTION_ROSTERS = {
   dungeon: [HERO_ROSTER, MONSTER_ROSTER],
 };
 
-const CharacterSelection = ({ onSelect, allowDungeon = true, initialFaction = 'player' }) => {
+const CharacterSelection = ({
+  onSelect,
+  allowDungeon = true,
+  initialFaction = 'player',
+  savedHeroes = [],
+  onResumeSavedHero,
+}) => {
   const { t } = useTranslation();
   const [faction, setFaction] = useState(initialFaction || 'player');
   const [selectedClass, setSelectedClass] = useState(null);
@@ -186,6 +192,39 @@ const CharacterSelection = ({ onSelect, allowDungeon = true, initialFaction = 'p
 
       <div className={`hero-ui ${heroId ? '' : 'center'}`}>
         <h1 className="hero-title">{t('hero.title')}</h1>
+
+        {!selectedClass && savedHeroes.length > 0 && onResumeSavedHero && (
+          <div className="hero-saved-panel spd-window">
+            <h2 className="hero-saved-title">{t('hero.savedHeroesTitle')}</h2>
+            <p className="hero-saved-sub">{t('hero.savedHeroesSub')}</p>
+            <div className="hero-saved-list">
+              {savedHeroes.map((hero) => {
+                const classLabel = t(`hero.classes.${hero.class_type}.name`, { defaultValue: hero.class_type });
+                return (
+                  <div key={hero.player_id} className="hero-saved-row">
+                    <div className="hero-saved-info">
+                      <span className="hero-saved-name">{hero.name || classLabel}</span>
+                      <span className="hero-saved-class">{classLabel}</span>
+                      <span className="hero-saved-meta">
+                        {t('hero.savedHeroMeta', { level: hero.level, floor: hero.floor_id })}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="spd-btn hero-saved-resume-btn"
+                      onClick={() => {
+                        AudioManager.play('CLICK');
+                        onResumeSavedHero(hero);
+                      }}
+                    >
+                      {t('rooms.resume')}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {landscape ? (
           <>

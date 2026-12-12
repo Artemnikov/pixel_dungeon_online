@@ -21,8 +21,11 @@ class TickMixin:
 
         dt = TICK_DURATION
         active_ids = self.active_floor_ids
+        preserve_afk = getattr(self, "_preserve_afk_players", False)
 
         for player in self.players.values():
+            if preserve_afk and player.is_afk and player.is_alive:
+                continue
             run_buff_upkeep(
                 self, player,
                 self._get_or_create_floor(player.floor_id),
@@ -51,11 +54,16 @@ class TickMixin:
         sync_all_effects(self)
 
         for player in self.players.values():
+            if preserve_afk and player.is_afk and player.is_alive:
+                continue
             self._tick_player(player, dt)
 
         for floor_id in active_ids:
             floor = self.floors[floor_id]
-            active_players = [p for p in self._players_on_floor(floor_id) if p.is_alive and not p.is_downed]
+            active_players = [
+                p for p in self._players_on_floor(floor_id)
+                if p.is_alive and not p.is_downed and not (preserve_afk and p.is_afk)
+            ]
             if not active_players:
                 continue
 

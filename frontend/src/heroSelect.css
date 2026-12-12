@@ -205,6 +205,79 @@
   color: var(--spd-title);
 }
 
+.hero-saved-panel {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--spd-px));
+  width: min(92vw, calc(160 * var(--spd-px)));
+  max-width: 100%;
+  padding: calc(2 * var(--spd-px));
+  text-align: left;
+}
+.hero-saved-title {
+  margin: 0;
+  font-size: var(--spd-text-title);
+  font-weight: 400;
+  line-height: var(--spd-lh-title);
+  color: var(--spd-title);
+}
+.hero-saved-sub {
+  margin: 0;
+  color: var(--spd-hud-text);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+}
+.hero-saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--spd-px));
+  max-height: calc(56 * var(--spd-px));
+  overflow-y: auto;
+}
+.hero-saved-row {
+  --spd-bw: calc(2 * var(--spd-px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--spd-px));
+  padding: calc(1 * var(--spd-px)) calc(2 * var(--spd-px));
+  border-style: solid;
+  border-width: var(--spd-bw);
+  border-image: url("./assets/pixel-dungeon/interfaces/chrome/grey_button.png") 2 fill / var(--spd-bw) stretch;
+  image-rendering: pixelated;
+}
+.hero-saved-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(1 * var(--spd-px)) calc(3 * var(--spd-px));
+  flex: 1;
+  min-width: 0;
+}
+.hero-saved-name {
+  color: var(--spd-white);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hero-saved-class {
+  color: var(--spd-title);
+  white-space: nowrap;
+}
+.hero-saved-meta {
+  color: var(--spd-faded);
+  white-space: nowrap;
+}
+.hero-saved-resume-btn {
+  flex: 0 0 auto;
+  min-height: calc(11 * var(--spd-px));
+  padding: 0 calc(4 * var(--spd-px));
+  color: var(--spd-title);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+}
+
 /* ---- class busts ---- */
 .hero-busts {
   display: flex;

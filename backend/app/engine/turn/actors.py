@@ -47,6 +47,11 @@ class PlayerActor(ActorRef):
         # always in view. See `turn/walk.py`.
         self.visible_enemies: FrozenSet[str] = frozenset()
 
+    def __getstate__(self) -> dict:
+        state = self.__dict__.copy()
+        state["pending_action"] = None
+        return state
+
     def is_auto_walking(self) -> bool:
         # Deliberately not a floor check: an intent made on another floor is
         # stale, and `_player_hero_action_turn` is what notices and drops it.

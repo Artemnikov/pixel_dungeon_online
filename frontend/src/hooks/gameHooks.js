@@ -16,6 +16,7 @@ import { useTargetingHandlers } from '../handlers/targetingHandlers';
 import { useGameLifecycle } from './useGameLifecycle';
 import { windowManager } from '../game/window/WindowManager';
 import { clearResumeBundle } from '../game/useResumeBundle';
+import { saveRoomSession, removeSavedRoomSession } from '../game/savedRoomSessions';
 import { addGameLog } from '../ui/gameLogHelpers';
 import i18n from '../i18n';
 
@@ -26,6 +27,8 @@ export default function useGameHooks(state) {
     setDifficulty,
     gameId,
     playerName, roomPassword, setRoomPassword, sessionId,
+    claimPlayerId, setClaimPlayerId,
+    resumingSavedRoomRef,
     setConnectionStatus, setShowTutorial,
     setGrid, setMyPlayerId,
     viewport, setViewport,
@@ -189,12 +192,35 @@ export default function useGameHooks(state) {
     enabled: gameState === 'PLAYING',
     gameId, roomPassword, sessionId, selectedClass, playerName,
     faction: state.faction,
+    claimPlayerId,
     setConnectionStatus,
     onRoomRejected: (reason) => {
       clearResumeBundle();
+      setClaimPlayerId('');
+      if (reason === 'room not found' || (resumingSavedRoomRef?.current && reason === 'wrong password')) {
+        removeSavedRoomSession(gameId);
+      }
+      if (resumingSavedRoomRef) resumingSavedRoomRef.current = false;
       setRoomPassword('');
       setRoomJoinError(reason || 'Could not join room');
       setGameState('ROOMS');
+    },
+    onInit: (data) => {
+      if (resumingSavedRoomRef) resumingSavedRoomRef.current = false;
+      setClaimPlayerId('');
+      const sp = data?.self_player;
+      if (gameId && gameId !== 'public' && sp) {
+        if (sp.is_alive === false) {
+          removeSavedRoomSession(gameId);
+        } else {
+          saveRoomSession(gameId, {
+            sessionId,
+            heroName: sp.name || '',
+            classType: sp.class_type || '',
+            faction: sp.faction || 'player',
+          });
+        }
+      }
     },
     socketRef, gridRef, myPlayerIdRef, entitiesRef,
     visionRef, openDoorsRef, projectilesRef,
@@ -278,15 +304,20 @@ export default function useGameHooks(state) {
       setBadgeQueue((q) => [...q, { ...data, key: `${data.badge}-${Date.now()}` }]);
     },
     onRunVictory: (data) => {
+      removeSavedRoomSession(gameId);
       setScoreBreakdown(data.score_breakdown || null);
       setCanResurrect(false);
       setVictory({ kind: data.kind, holderName: data.holder_name });
     },
     onRunEnded: (data) => {
+      removeSavedRoomSession(gameId);
       setScoreBreakdown(data.score_breakdown || null);
       setCanResurrect(false);
     },
     onPlayerDeath: (data) => {
+      if (!data.can_resurrect) {
+        removeSavedRoomSession(gameId);
+      }
       setScoreBreakdown(data.score_breakdown || null);
       setCanResurrect(!!data.can_resurrect);
       setHasAnkh(!!data.has_ankh);

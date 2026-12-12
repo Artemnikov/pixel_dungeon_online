@@ -4,6 +4,8 @@ Deliberately kept out of GameInstance/engine, which stays a pure
 dungeon-simulation concern (see `RoomMeta` below).
 """
 
+import asyncio
+from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import logging
@@ -12,13 +14,28 @@ import re
 import secrets
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from fastapi import WebSocket
 
 from pydantic import ValidationError
 
 from app.api.dispatcher import dispatcher
+from app.api.leaderboard import format_utc_iso, parse_utc_iso, utc_now_iso
+from app.api.room_snapshot import (
+    SNAPSHOT_SCHEMA_VERSION,
+    deserialize_room_snapshot,
+    extract_saved_heroes,
+    room_max_depth,
+    serialize_room_snapshot,
+)
+from app.api.room_store import (
+    CHUNK_SIZE_BYTES,
+    DisabledRoomStore,
+    SavedRoomMeta,
+    get_room_store,
+    schedule_room_store_task,
+)
 import app.api.ws_handlers  # noqa: F401 - Register handlers
 from app.engine.manager import GameInstance
 from app.engine.game.visited_cells import pack_visited
@@ -28,6 +45,11 @@ from app.engine.game.constants import (
     GAME_MODE_TURNBASED,
     PARTY_LOOT_MAX_PLAYERS,
     PUBLIC_ROOM_ID,
+    ROOM_AUTOSAVE_INTERVAL_SECONDS,
+    ROOM_HIBERNATE_IDLE_SECONDS,
+    ROOM_SAVE_RETRY_BACKOFF_SECONDS,
+    SAVED_ROOM_MIN_DEPTH,
+    SAVED_ROOM_TTL_SECONDS,
 )
 from app.engine.turn.instance import TurnBasedGameInstance
 from app.schemas import CLIENT_MESSAGE_ADAPTER, InitMessage, MoveResultMessage, StateUpdateMessage
@@ -89,6 +111,10 @@ def _strip_transient_player_fields(p_dict: Optional[Dict[str, Any]]) -> Optional
     return res
 
 
+class RoomUnavailableError(Exception):
+    pass
+
+
 class RoomMeta:
     """Lobby-layer room record — deliberately kept out of GameInstance/engine,
     which stays a pure dungeon-simulation concern. `room_id` doubles as the
@@ -99,7 +125,19 @@ class RoomMeta:
                  password: Optional[str] = None, max_players: Optional[int] = None,
                  allow_dungeon_faction: bool = True, game_mode: str = GAME_MODE_REALTIME,
                  turn_timer_seconds: float = DEFAULT_TURN_TIMER_SECONDS,
-                 difficulty: str = "normal", challenges: str = ""):
+                 difficulty: str = "normal", challenges: str = "",
+                 password_salt: Optional[str] = None, password_hash: Optional[str] = None,
+                 is_saved: bool = False, max_depth: int = 1,
+                 saved_heroes: Optional[List[Dict[str, Any]]] = None,
+                 saved_sessions: Optional[Dict[str, str]] = None,
+                 created_at_utc: Optional[str] = None,
+                 last_played_at: Optional[str] = None,
+                 expires_at: Optional[str] = None,
+                 snapshot_id: Optional[str] = None,
+                 chunk_count: int = 0,
+                 idle_since: Optional[float] = None,
+                 last_saved_at: float = 0.0,
+                 save_retry_after: float = 0.0):
         self.room_id = room_id
         self.name = name
         self.is_public = is_public
@@ -113,9 +151,25 @@ class RoomMeta:
         if password:
             self.password_salt: Optional[str] = secrets.token_hex(8)
             self.password_hash: Optional[str] = _hash_password(password, self.password_salt)
+        elif password_hash is not None:
+            self.password_salt = password_salt
+            self.password_hash = password_hash
         else:
             self.password_salt = None
             self.password_hash = None
+        now_iso = utc_now_iso()
+        self.is_saved: bool = is_saved
+        self.max_depth: int = max_depth
+        self.saved_heroes: List[Dict[str, Any]] = list(saved_heroes) if saved_heroes is not None else []
+        self.saved_sessions: Dict[str, str] = dict(saved_sessions) if saved_sessions is not None else {}
+        self.created_at_utc: str = created_at_utc or now_iso
+        self.last_played_at: str = last_played_at or self.created_at_utc
+        self.expires_at: Optional[str] = expires_at
+        self.snapshot_id: Optional[str] = snapshot_id
+        self.chunk_count: int = chunk_count
+        self.idle_since: Optional[float] = idle_since
+        self.last_saved_at: float = last_saved_at
+        self.save_retry_after: float = save_retry_after
 
     @property
     def has_password(self) -> bool:
@@ -127,6 +181,14 @@ class RoomMeta:
         if self.password_salt is None:
             return False
         return hmac.compare_digest(_hash_password(password, self.password_salt), self.password_hash)
+
+    def is_expired(self, now_utc: Optional[datetime] = None) -> bool:
+        if self.is_public or not self.expires_at:
+            return False
+        now = now_utc or datetime.now(timezone.utc)
+        if now.tzinfo is None:
+            now = now.replace(tzinfo=timezone.utc)
+        return now >= parse_utc_iso(self.expires_at)
 
 
 class ConnectionManager:
@@ -156,6 +218,474 @@ class ConnectionManager:
         self.rooms: Dict[str, RoomMeta] = {
             PUBLIC_ROOM_ID: RoomMeta(PUBLIC_ROOM_ID, "Public", is_public=True),
         }
+        self._room_locks: Dict[str, asyncio.Lock] = {}
+        self._store_locks: Dict[str, asyncio.Lock] = {}
+        self._save_in_flight: Set[str] = set()
+        self._last_sweep_at: float = time.monotonic()
+
+    def _get_room_lock(self, game_id: str) -> asyncio.Lock:
+        lock = self._room_locks.get(game_id)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._room_locks[game_id] = lock
+        return lock
+
+    def _get_store_lock(self, game_id: str) -> asyncio.Lock:
+        lock = self._store_locks.get(game_id)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._store_locks[game_id] = lock
+        return lock
+
+    def is_room_save_eligible(self, room: Optional[RoomMeta], game: Optional[GameInstance]) -> bool:
+        if isinstance(get_room_store(), DisabledRoomStore):
+            return False
+        if room is None or room.is_public or room.room_id == PUBLIC_ROOM_ID:
+            return False
+        if game is None or getattr(game, "run_over", False):
+            return False
+        if not any(p.is_alive for p in game.players.values()):
+            return False
+        return room_max_depth(game) >= SAVED_ROOM_MIN_DEPTH
+
+    def is_room_expired(self, game_id: str, now_utc: Optional[datetime] = None) -> bool:
+        room = self.rooms.get(game_id)
+        if room is None:
+            return False
+        return room.is_expired(now_utc=now_utc)
+
+    def _refresh_room_meta_from_game(
+        self, room: RoomMeta, game: GameInstance, *, refresh_ttl: bool = False
+    ) -> None:
+        room.max_depth = max(room.max_depth, room_max_depth(game))
+        room.saved_heroes = extract_saved_heroes(game)
+        sessions = self.sessions.get(room.room_id, {})
+        room.saved_sessions = {
+            sid: pid
+            for sid, pid in sessions.items()
+            if pid in game.players and game.players[pid].is_alive
+        }
+        if refresh_ttl:
+            now_dt = datetime.now(timezone.utc).replace(microsecond=0)
+            room.last_played_at = format_utc_iso(now_dt)
+            room.expires_at = format_utc_iso(now_dt + timedelta(seconds=SAVED_ROOM_TTL_SECONDS))
+
+    def _drop_room_memory(self, game_id: str) -> None:
+        self.active_connections.pop(game_id, None)
+        self.game_instances.pop(game_id, None)
+        self.last_sent_floor.pop(game_id, None)
+        self.last_sent_items.pop(game_id, None)
+        self.last_sent_traps.pop(game_id, None)
+        self.last_sent_plants.pop(game_id, None)
+        self.last_sent_player.pop(game_id, None)
+        self.last_sent_visible.pop(game_id, None)
+        self.last_sent_mapped.pop(game_id, None)
+        self.last_sent_amulet.pop(game_id, None)
+        self.sessions.pop(game_id, None)
+        self.disconnect_deadline.pop(game_id, None)
+        self.retained_corpses.pop(game_id, None)
+
+    async def _delete_room_from_store_async(self, game_id: str) -> None:
+        lock = self._get_store_lock(game_id)
+        async with lock:
+            current = self.rooms.get(game_id)
+            if current is not None and current.is_saved:
+                return
+            await get_room_store().delete_room(game_id)
+        if game_id not in self.rooms and game_id not in self._save_in_flight and not lock.locked():
+            self._store_locks.pop(game_id, None)
+
+    def _invalidate_saved_room(self, room: RoomMeta) -> None:
+        if not room.is_saved:
+            return
+        room.is_saved = False
+        schedule_room_store_task(self._delete_room_from_store_async(room.room_id))
+
+    def _evict_expired_room(self, game_id: str) -> None:
+        room = self.rooms.pop(game_id, None)
+        self._drop_room_memory(game_id)
+        self._room_locks.pop(game_id, None)
+        if room is not None and room.is_saved:
+            room.is_saved = False
+            schedule_room_store_task(self._delete_room_from_store_async(game_id))
+
+    async def load_saved_rooms(self) -> int:
+        store = get_room_store()
+        metas = await store.list_rooms()
+        now_utc = datetime.now(timezone.utc)
+        loaded = 0
+        for meta in metas:
+            if meta.room_id == PUBLIC_ROOM_ID:
+                continue
+            try:
+                expires_dt = parse_utc_iso(meta.expires_at)
+                parse_utc_iso(meta.created_at)
+                parse_utc_iso(meta.last_played_at)
+            except Exception as exc:
+                logger.warning(
+                    "Corrupt timestamp metadata for saved room_id=%s (%s); removing room",
+                    meta.room_id,
+                    exc,
+                )
+                await store.delete_room(meta.room_id)
+                continue
+            if now_utc >= expires_dt:
+                await store.delete_room(meta.room_id)
+                continue
+            if meta.room_id in self.game_instances:
+                continue
+            self.rooms[meta.room_id] = RoomMeta(
+                room_id=meta.room_id,
+                name=meta.name,
+                is_public=False,
+                max_players=meta.max_players,
+                allow_dungeon_faction=meta.allow_dungeon_faction,
+                game_mode=meta.game_mode,
+                turn_timer_seconds=meta.turn_timer_seconds,
+                difficulty=meta.difficulty,
+                challenges=meta.challenges,
+                password_salt=meta.password_salt,
+                password_hash=meta.password_hash,
+                is_saved=True,
+                max_depth=meta.max_depth,
+                saved_heroes=meta.saved_heroes,
+                saved_sessions=meta.saved_sessions,
+                created_at_utc=meta.created_at,
+                last_played_at=meta.last_played_at,
+                expires_at=meta.expires_at,
+                snapshot_id=meta.snapshot_id,
+                chunk_count=meta.chunk_count,
+                idle_since=None,
+                last_saved_at=time.monotonic(),
+            )
+            loaded += 1
+        return loaded
+
+    async def _hydrate_room_locked(self, game_id: str) -> bool:
+        room = self.rooms.get(game_id)
+        if room is None:
+            return False
+        if room.is_expired():
+            self._evict_expired_room(game_id)
+            return False
+        if game_id in self.game_instances:
+            return True
+        if not room.is_saved:
+            return True
+
+        store = get_room_store()
+        payload = await store.load_snapshot(
+            game_id,
+            snapshot_id=room.snapshot_id,
+            chunk_count=room.chunk_count or None,
+        )
+        if self.rooms.get(game_id) is not room:
+            return False
+        if payload is None:
+            logger.warning("Saved snapshot missing for room_id=%s; removing room", game_id)
+            room.is_saved = False
+            self.rooms.pop(game_id, None)
+            self._drop_room_memory(game_id)
+            await self._delete_room_from_store_async(game_id)
+            return False
+
+        try:
+            game, sessions, retained_corpses = deserialize_room_snapshot(payload)
+        except Exception:
+            logger.exception("Corrupt saved snapshot for room_id=%s; removing room", game_id)
+            room.is_saved = False
+            self.rooms.pop(game_id, None)
+            self._drop_room_memory(game_id)
+            await self._delete_room_from_store_async(game_id)
+            return False
+
+        self.game_instances[game_id] = game
+        self.active_connections.setdefault(game_id, {})
+        for cache in (
+            self.last_sent_floor,
+            self.last_sent_items,
+            self.last_sent_traps,
+            self.last_sent_plants,
+            self.last_sent_player,
+            self.last_sent_visible,
+            self.last_sent_mapped,
+            self.last_sent_amulet,
+        ):
+            cache[game_id] = {}
+        self.sessions[game_id] = dict(sessions)
+        self.disconnect_deadline[game_id] = {}
+        self.retained_corpses[game_id] = list(retained_corpses)
+        self._refresh_room_meta_from_game(room, game, refresh_ttl=False)
+        room.idle_since = None
+        return True
+
+    async def ensure_room_loaded(self, game_id: str) -> bool:
+        async with self._get_room_lock(game_id):
+            return await self._hydrate_room_locked(game_id)
+
+    async def save_room_now(self, game_id: str) -> bool:
+        async with self._get_room_lock(game_id):
+            room = self.rooms.get(game_id)
+            game = self.game_instances.get(game_id)
+            if not self.is_room_save_eligible(room, game):
+                return False
+            store = get_room_store()
+            if isinstance(store, DisabledRoomStore):
+                return False
+
+            game._preserve_afk_players = True
+            now_dt = datetime.now(timezone.utc).replace(microsecond=0)
+            last_played_iso = format_utc_iso(now_dt)
+            expires_iso = format_utc_iso(now_dt + timedelta(seconds=SAVED_ROOM_TTL_SECONDS))
+            snapshot_id = uuid.uuid4().hex
+            sessions = dict(self.sessions.get(game_id, {}))
+            retained = list(self.retained_corpses.get(game_id, []))
+
+            try:
+                payload = serialize_room_snapshot(game, sessions, retained)
+                max_depth = max(room.max_depth, room_max_depth(game))
+                saved_heroes = extract_saved_heroes(game)
+                saved_sessions = {
+                    sid: pid
+                    for sid, pid in sessions.items()
+                    if pid in game.players and game.players[pid].is_alive
+                }
+                chunk_size = getattr(store, "_chunk_size", CHUNK_SIZE_BYTES)
+                chunk_count = max(1, (len(payload) + chunk_size - 1) // chunk_size)
+                meta = SavedRoomMeta(
+                    room_id=room.room_id,
+                    name=room.name,
+                    password_salt=room.password_salt,
+                    password_hash=room.password_hash,
+                    max_players=room.max_players,
+                    allow_dungeon_faction=room.allow_dungeon_faction,
+                    game_mode=room.game_mode,
+                    turn_timer_seconds=room.turn_timer_seconds,
+                    difficulty=room.difficulty,
+                    challenges=room.challenges,
+                    max_depth=max_depth,
+                    saved_heroes=saved_heroes,
+                    saved_sessions=saved_sessions,
+                    created_at=room.created_at_utc,
+                    last_played_at=last_played_iso,
+                    expires_at=expires_iso,
+                    schema_version=SNAPSHOT_SCHEMA_VERSION,
+                    snapshot_id=snapshot_id,
+                    chunk_count=chunk_count,
+                    payload_bytes=len(payload),
+                )
+            except Exception:
+                logger.exception("Failed serializing room snapshot room_id=%s", game_id)
+                room.save_retry_after = time.monotonic() + ROOM_SAVE_RETRY_BACKOFF_SECONDS
+                return False
+
+        async with self._get_store_lock(game_id):
+            if self.rooms.get(game_id) is not room or not self.is_room_save_eligible(
+                room, self.game_instances.get(game_id)
+            ):
+                return False
+            try:
+                await store.save_room(meta, payload)
+            except Exception:
+                logger.exception("Failed saving room snapshot room_id=%s", game_id)
+                room.save_retry_after = time.monotonic() + ROOM_SAVE_RETRY_BACKOFF_SECONDS
+                return False
+
+            if self.rooms.get(game_id) is not room or not self.is_room_save_eligible(
+                room, self.game_instances.get(game_id)
+            ):
+                try:
+                    await store.delete_room(game_id)
+                except Exception:
+                    logger.exception("Failed rolling back stale save for room_id=%s", game_id)
+                return False
+
+            room.is_saved = True
+            room.max_depth = max_depth
+            room.saved_heroes = saved_heroes
+            room.saved_sessions = saved_sessions
+            room.last_played_at = last_played_iso
+            room.expires_at = expires_iso
+            room.snapshot_id = snapshot_id
+            room.chunk_count = chunk_count
+            room.last_saved_at = time.monotonic()
+            room.save_retry_after = 0.0
+            return True
+
+    def schedule_room_save(self, game_id: str) -> None:
+        if game_id in self._save_in_flight:
+            return
+        room = self.rooms.get(game_id)
+        game = self.game_instances.get(game_id)
+        if not self.is_room_save_eligible(room, game):
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        if not loop.is_running():
+            return
+
+        self._save_in_flight.add(game_id)
+
+        async def _run() -> None:
+            try:
+                await self.save_room_now(game_id)
+            finally:
+                self._save_in_flight.discard(game_id)
+
+        task = schedule_room_store_task(_run())
+        if task is None:
+            self._save_in_flight.discard(game_id)
+
+    def maybe_autosave_room(self, game_id: str) -> None:
+        room = self.rooms.get(game_id)
+        game = self.game_instances.get(game_id)
+        if not self.is_room_save_eligible(room, game):
+            if room is not None and room.is_saved and game is not None:
+                self._invalidate_saved_room(room)
+            return
+        game._preserve_afk_players = True
+        if not self.active_connections.get(game_id) and room.is_saved:
+            return
+        now = time.monotonic()
+        if now < room.save_retry_after:
+            return
+        if room.last_saved_at == 0.0 or (now - room.last_saved_at) >= ROOM_AUTOSAVE_INTERVAL_SECONDS:
+            self.schedule_room_save(game_id)
+
+    async def _hibernate_room_async(self, game_id: str) -> bool:
+        room = self.rooms.get(game_id)
+        if room is None:
+            return False
+        saved = await self.save_room_now(game_id)
+        if not saved:
+            return False
+
+        async with self._get_room_lock(game_id):
+            if self.rooms.get(game_id) is not room:
+                return False
+            if self.active_connections.get(game_id):
+                room.idle_since = None
+                return False
+            self._drop_room_memory(game_id)
+            room.idle_since = None
+            return True
+
+    def maybe_hibernate_room(self, game_id: str) -> bool:
+        room = self.rooms.get(game_id)
+        game = self.game_instances.get(game_id)
+        if not self.is_room_save_eligible(room, game):
+            return False
+        if self.active_connections.get(game_id):
+            room.idle_since = None
+            return False
+        now = time.monotonic()
+        if room.idle_since is None:
+            room.idle_since = now
+            return False
+        if (now - room.idle_since) < ROOM_HIBERNATE_IDLE_SECONDS:
+            return False
+        if now < room.save_retry_after:
+            return False
+        if game_id in self._save_in_flight:
+            return False
+
+        self._save_in_flight.add(game_id)
+
+        async def _run() -> None:
+            try:
+                await self._hibernate_room_async(game_id)
+            finally:
+                self._save_in_flight.discard(game_id)
+
+        task = schedule_room_store_task(_run())
+        if task is None:
+            self._save_in_flight.discard(game_id)
+            return False
+        return True
+
+    def sweep_expired_rooms(self, now_utc: Optional[datetime] = None) -> List[str]:
+        now = now_utc or datetime.now(timezone.utc)
+        expired: List[str] = []
+        for room_id, room in list(self.rooms.items()):
+            if room.is_public or self.active_connections.get(room_id):
+                continue
+            lock = self._room_locks.get(room_id)
+            if lock is not None and lock.locked():
+                continue
+            if room.is_expired(now):
+                self._evict_expired_room(room_id)
+                expired.append(room_id)
+        self._last_sweep_at = time.monotonic()
+        return expired
+
+    async def save_all_eligible_rooms(self) -> int:
+        saved = 0
+        for game_id in list(self.game_instances.keys()):
+            room = self.rooms.get(game_id)
+            game = self.game_instances.get(game_id)
+            if self.is_room_save_eligible(room, game):
+                if await self.save_room_now(game_id):
+                    saved += 1
+            elif room is not None and room.is_saved:
+                room.is_saved = False
+                await self._delete_room_from_store_async(game_id)
+        return saved
+
+    def get_saved_heroes_for_room(
+        self, room_id: str, password: str = "", session_id: str = ""
+    ) -> Tuple[Optional[str], List[Dict[str, Any]]]:
+        room = self.rooms.get(room_id)
+        if room is None or room.is_public:
+            return "room not found", []
+        if room.is_expired():
+            self._evict_expired_room(room_id)
+            return "room not found", []
+
+        is_known_session = bool(session_id) and (
+            session_id in self.sessions.get(room_id, {})
+            or (room.is_saved and session_id in room.saved_sessions)
+        )
+        if password != "":
+            if not room.check_password(password):
+                return "wrong password", []
+        elif not is_known_session and not room.check_password(""):
+            return "wrong password", []
+
+        my_pid: Optional[str] = None
+        if session_id:
+            my_pid = self.sessions.get(room_id, {}).get(session_id) or (
+                room.saved_sessions.get(session_id) if room.is_saved else None
+            )
+
+        game = self.game_instances.get(room_id)
+        if game is not None:
+            if not room.is_saved and not self.is_room_save_eligible(room, game):
+                return None, []
+            online_ids = set(self.active_connections.get(room_id, {}).values())
+            heroes = [
+                {
+                    **h,
+                    "online": h["player_id"] in online_ids,
+                    "is_mine": h["player_id"] == my_pid,
+                }
+                for h in extract_saved_heroes(game)
+            ]
+            return None, heroes
+
+        if room.is_saved:
+            heroes = [
+                {
+                    **h,
+                    "faction": str(h.get("faction") or "player"),
+                    "online": False,
+                    "is_mine": h.get("player_id") == my_pid,
+                }
+                for h in room.saved_heroes
+            ]
+            return None, heroes
+        return None, []
 
     def _unique_room(self, requested_name: str) -> Tuple[str, str]:
         """Resolves a user-requested group name to a unique (room_id, name),
@@ -175,11 +705,20 @@ class ConnectionManager:
         room = self.rooms.get(game_id)
         if room is None:
             return "room not found"
+        if room.is_expired():
+            self._evict_expired_room(game_id)
+            return "room not found"
 
         existing_player_id = self.sessions.get(game_id, {}).get(session_id)
         game = self.game_instances.get(game_id)
         if existing_player_id and game and existing_player_id in game.players:
             return None  # reconnect: already a member, no re-check
+
+        if room.is_saved and session_id and session_id in room.saved_sessions:
+            if room.max_players is not None:
+                if len(self.active_connections.get(game_id, {})) >= room.max_players:
+                    return "room full"
+            return None
 
         if not room.check_password(room_password):
             return "wrong password"
@@ -217,7 +756,15 @@ class ConnectionManager:
         self.disconnect_deadline[game_id] = {}
         self.retained_corpses.pop(game_id, None)
 
-    async def connect(self, game_id: str, websocket: WebSocket, session_id: str, seed: str = "") -> Tuple[str, bool]:
+    async def connect(
+        self,
+        game_id: str,
+        websocket: WebSocket,
+        session_id: str,
+        seed: str = "",
+        claim_player_id: str = "",
+        require_room: bool = False,
+    ) -> Tuple[str, bool]:
         """Accept a connection and resolve its player identity.
 
         Returns (player_id, is_new). When the session already maps to a player
@@ -225,53 +772,112 @@ class ConnectionManager:
         inventory/HP/depth/position) instead of spawning a fresh one.
         """
         await websocket.accept()
-        if game_id not in self.game_instances:
-            self.active_connections[game_id] = {}
-            self._start_fresh_game(game_id, seed)
-        else:
-            finished = self.game_instances[game_id]
-            if getattr(finished, "run_over", False) and session_id not in self.sessions.get(game_id, {}):
-                self._start_fresh_game(game_id, finished.seed_text)
+        stale: List[WebSocket] = []
+        async with self._get_room_lock(game_id):
+            room = self.rooms.get(game_id)
+            if room is None:
+                if require_room:
+                    raise RoomUnavailableError("room not found")
+            elif room.is_expired():
+                self._evict_expired_room(game_id)
+                raise RoomUnavailableError("room not found")
 
-        game = self.game_instances[game_id]
-        existing_player_id = self.sessions[game_id].get(session_id)
-        if existing_player_id and existing_player_id in game.players:
-            # Reconnect: rebind to the live hero and cancel its removal.
-            player_id = existing_player_id
-            self.disconnect_deadline[game_id].pop(player_id, None)
-            getattr(game, "_reaped_players", set()).discard(player_id)
-            game.players[player_id].is_afk = False
-            game.players[player_id].movement.stop()
-            game.players[player_id].movement.last_processed_seq = 0
-            if hasattr(game, "mark_dirty"):
-                game.mark_dirty()
-            # Re-open any subclass / armor-ability choice window that was up
-            # when the player dropped (the choice isn't consumed by wearing
-            # the mask/crown, so it survives the reconnect).
-            game.reemit_pending_choices(player_id)
-            # Force a fresh INIT (full grid/depth) on the next broadcast.
-            self.last_sent_floor[game_id].pop(player_id, None)
+            if game_id not in self.game_instances:
+                if room is not None and room.is_saved:
+                    loaded = await self._hydrate_room_locked(game_id)
+                    if not loaded:
+                        raise RoomUnavailableError("room not found")
+                else:
+                    self.active_connections[game_id] = {}
+                    self._start_fresh_game(game_id, seed)
+            else:
+                finished = self.game_instances[game_id]
+                if getattr(finished, "run_over", False) and session_id not in self.sessions.get(game_id, {}):
+                    self._start_fresh_game(game_id, finished.seed_text)
 
-            # Remove any stale WebSocket connections for this player before
-            # registering the new one. If we don't, broadcast_state will try
-            # to send state updates on the old socket (which may already be
-            # closed or closing), causing RuntimeError: "Unexpected ASGI message
-            # 'websocket.send', after sending 'websocket.close'".
-            stale = [ws for ws in list(self.active_connections[game_id].keys()) if ws is not websocket and self.active_connections[game_id][ws] == player_id]
-            for ws in stale:
-                self.active_connections[game_id].pop(ws, None)
-                try:
-                    await ws.close(code=1000, reason="Replaced by new connection")
-                except Exception:
-                    pass
+            game = self.game_instances[game_id]
+            self.active_connections.setdefault(game_id, {})
+            self.sessions.setdefault(game_id, {})
+            self.disconnect_deadline.setdefault(game_id, {})
+            self.last_sent_floor.setdefault(game_id, {})
 
-            self.active_connections[game_id][websocket] = player_id
-            return player_id, False
+            existing_player_id = self.sessions[game_id].get(session_id)
+            rebind_player_id: Optional[str] = None
+            can_claim = (
+                room is not None
+                and not room.is_public
+                and (room.is_saved or self.is_room_save_eligible(room, game))
+            )
+            if can_claim and claim_player_id and claim_player_id != existing_player_id:
+                online_ids = set(self.active_connections[game_id].values())
+                claimed = game.players.get(claim_player_id)
+                if claimed is not None and claimed.is_alive and claim_player_id not in online_ids:
+                    for old_sid in [
+                        sid for sid, pid in list(self.sessions[game_id].items()) if pid == claim_player_id
+                    ]:
+                        self.sessions[game_id].pop(old_sid, None)
+                    self.sessions[game_id][session_id] = claim_player_id
+                    rebind_player_id = claim_player_id
+            elif existing_player_id and existing_player_id in game.players:
+                rebind_player_id = existing_player_id
 
-        player_id = str(uuid.uuid4())
-        self.sessions[game_id][session_id] = player_id
-        self.active_connections[game_id][websocket] = player_id
-        return player_id, True
+            if rebind_player_id is not None:
+                # Reconnect: rebind to the live hero and cancel its removal.
+                player_id = rebind_player_id
+                self.disconnect_deadline[game_id].pop(player_id, None)
+                getattr(game, "_reaped_players", set()).discard(player_id)
+                game.players[player_id].is_afk = False
+                game.players[player_id].movement.stop()
+                game.players[player_id].movement.last_processed_seq = 0
+                if hasattr(game, "on_player_reconnect"):
+                    game.on_player_reconnect(player_id)
+                if hasattr(game, "mark_dirty"):
+                    game.mark_dirty()
+                # Re-open any subclass / armor-ability choice window that was up
+                # when the player dropped (the choice isn't consumed by wearing
+                # the mask/crown, so it survives the reconnect).
+                game.reemit_pending_choices(player_id)
+                # Force a fresh INIT (full grid/depth) on the next broadcast.
+                self.last_sent_floor[game_id].pop(player_id, None)
+
+                # Remove any stale WebSocket connections for this player before
+                # registering the new one. If we don't, broadcast_state will try
+                # to send state updates on the old socket (which may already be
+                # closed or closing), causing RuntimeError: "Unexpected ASGI message
+                # 'websocket.send', after sending 'websocket.close'".
+                stale = [
+                    ws
+                    for ws in list(self.active_connections[game_id].keys())
+                    if ws is not websocket and self.active_connections[game_id][ws] == player_id
+                ]
+                for ws in stale:
+                    self.active_connections[game_id].pop(ws, None)
+
+                self.active_connections[game_id][websocket] = player_id
+                if room is not None:
+                    room.idle_since = None
+                    if room.is_saved:
+                        self._refresh_room_meta_from_game(room, game, refresh_ttl=True)
+                is_new = False
+            else:
+                player_id = str(uuid.uuid4())
+                self.sessions[game_id][session_id] = player_id
+                self.active_connections[game_id][websocket] = player_id
+                if room is not None:
+                    room.idle_since = None
+                    if room.is_saved:
+                        now_dt = datetime.now(timezone.utc).replace(microsecond=0)
+                        room.last_played_at = format_utc_iso(now_dt)
+                        room.expires_at = format_utc_iso(now_dt + timedelta(seconds=SAVED_ROOM_TTL_SECONDS))
+                is_new = True
+
+        for ws in stale:
+            try:
+                await ws.close(code=1000, reason="Replaced by new connection")
+            except Exception:
+                pass
+
+        return player_id, is_new
 
     async def send_player_init(self, game_id: str, websocket: WebSocket, player_id: str, is_new: bool = True):
         game = self.game_instances[game_id]
@@ -355,6 +961,7 @@ class ConnectionManager:
         # Keep the hero in the world during a grace window so the client can
         # reconnect (same session) and resume. The reaper removes it if not.
         game = self.game_instances.get(game_id)
+        room = self.rooms.get(game_id)
         if game and player_id in game.players:
             player = game.players[player_id]
             player.movement.stop()
@@ -362,9 +969,20 @@ class ConnectionManager:
             player.is_afk = True
             if hasattr(game, "mark_dirty"):
                 game.mark_dirty()
-            self.disconnect_deadline.setdefault(game_id, {})[player_id] = (
-                time.monotonic() + DISCONNECT_GRACE_SECONDS
-            )
+            if self.is_room_save_eligible(room, game):
+                game._preserve_afk_players = True
+                self.disconnect_deadline.get(game_id, {}).pop(player_id, None)
+                if room is not None:
+                    self._refresh_room_meta_from_game(room, game, refresh_ttl=False)
+                    if not self.active_connections.get(game_id):
+                        room.idle_since = time.monotonic()
+                self.schedule_room_save(game_id)
+            elif getattr(game, "run_over", False):
+                self.disconnect_deadline.get(game_id, {}).pop(player_id, None)
+            else:
+                self.disconnect_deadline.setdefault(game_id, {})[player_id] = (
+                    time.monotonic() + DISCONNECT_GRACE_SECONDS
+                )
 
     def disconnect(self, game_id: str, websocket: WebSocket):
         if game_id not in self.active_connections:
@@ -379,7 +997,12 @@ class ConnectionManager:
         deadlines = self.disconnect_deadline.get(game_id)
         if not deadlines:
             return
+        room = self.rooms.get(game_id)
         game = self.game_instances.get(game_id)
+        if self.is_room_save_eligible(room, game):
+            game._preserve_afk_players = True
+            deadlines.clear()
+            return
         connected = set(self.active_connections.get(game_id, {}).values())
         now = time.monotonic()
         for player_id, deadline in list(deadlines.items()):
@@ -439,13 +1062,18 @@ class ConnectionManager:
         """Tear down a game once nobody is connected and no hero awaits reconnect."""
         if self.active_connections.get(game_id):
             return
+        room = self.rooms.get(game_id)
+        game = self.game_instances.get(game_id)
+        if game is None and room and room.is_saved:
+            return
+        if self.is_room_save_eligible(room, game):
+            return
         if self.disconnect_deadline.get(game_id):
             return
-        game = self.game_instances.get(game_id)
         # Dead heroes (AFK-reaped or otherwise) no longer get deleted from
         # game.players -- a corpse alone shouldn't keep an abandoned game
         # alive forever, so only a still-living hero blocks teardown here.
-        if game and any(p.is_alive for p in game.players.values()):
+        if game and not getattr(game, "run_over", False) and any(p.is_alive for p in game.players.values()):
             return
         if game:
             death_tiers = getattr(game, "_death_armor_tier", {})
@@ -456,27 +1084,24 @@ class ConnectionManager:
                         victory=False,
                         armor_tier=death_tiers.get(p.id),
                     )
-        self.active_connections.pop(game_id, None)
-        self.game_instances.pop(game_id, None)
-        self.last_sent_floor.pop(game_id, None)
-        self.last_sent_items.pop(game_id, None)
-        self.last_sent_traps.pop(game_id, None)
-        self.last_sent_plants.pop(game_id, None)
-        self.last_sent_player.pop(game_id, None)
-        self.last_sent_visible.pop(game_id, None)
-        self.last_sent_mapped.pop(game_id, None)
-        self.last_sent_amulet.pop(game_id, None)
-        self.sessions.pop(game_id, None)
-        self.disconnect_deadline.pop(game_id, None)
-        self.retained_corpses.pop(game_id, None)
+        self._drop_room_memory(game_id)
+        self._room_locks.pop(game_id, None)
         if game_id != PUBLIC_ROOM_ID:
             self.rooms.pop(game_id, None)
+            if room and room.is_saved:
+                room.is_saved = False
+                schedule_room_store_task(self._delete_room_from_store_async(game_id))
 
     async def broadcast_state(self, game_id: str):
         if game_id in self.active_connections and game_id in self.game_instances:
             game = self.game_instances[game_id]
+            room = self.rooms.get(game_id)
+            if self.is_room_save_eligible(room, game) and not self.active_connections.get(game_id):
+                return
             if not getattr(game, "run_over", False):
                 game.update_tick()
+            if room is not None and room.is_saved and not self.is_room_save_eligible(room, game):
+                self._invalidate_saved_room(room)
             if not game.should_broadcast():
                 return
             events = game.flush_events()

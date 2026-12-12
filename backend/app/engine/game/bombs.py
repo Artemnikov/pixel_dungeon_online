@@ -41,10 +41,12 @@ class BombsMixin:
         # Armed: detonate when any char stands on our cell; otherwise count
         # down to the next alert that beckons every mob (Noisemaker.java).
         bx, by = bomb.pos.x, bomb.pos.y
+        preserve_afk = getattr(self, "_preserve_afk_players", False)
         occupied = any(m.is_alive and m.pos.x == bx and m.pos.y == by
                        for m in floor.mobs.values())
         occupied = occupied or any(
-            p.is_alive and not p.is_downed and p.pos.x == bx and p.pos.y == by
+            p.is_alive and not p.is_downed and not (preserve_afk and p.is_afk)
+            and p.pos.x == bx and p.pos.y == by
             for p in self._players_on_floor(floor_id))
         if occupied:
             self.explode_bomb(floor, floor_id, bomb)
@@ -110,11 +112,12 @@ class BombsMixin:
                 self.explode_bomb(floor, floor_id, other)
 
     def _explosion_victims(self, floor, floor_id: int, cells):
+        preserve_afk = getattr(self, "_preserve_afk_players", False)
         for m in floor.mobs.values():
             if m.is_alive and (m.pos.x, m.pos.y) in cells:
                 yield m
         for p in self._players_on_floor(floor_id):
-            if p.is_alive and not p.is_downed and (p.pos.x, p.pos.y) in cells:
+            if p.is_alive and not p.is_downed and not (preserve_afk and p.is_afk) and (p.pos.x, p.pos.y) in cells:
                 yield p
 
     def _explosion_destroy(self, floor, floor_id: int, cells, chained: list) -> None:

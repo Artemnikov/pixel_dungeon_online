@@ -82,8 +82,9 @@ class TenguAIMixin:
                 vol = 0
             if vol <= 0:
                 # Cell burned out — entities on it get burning debuff
+                preserve_afk = getattr(self, "_preserve_afk_players", False)
                 for p in self._players_on_floor(floor_id):
-                    if p.is_alive and p.pos.x == cx and p.pos.y == cy:
+                    if p.is_alive and not (preserve_afk and p.is_afk) and p.pos.x == cx and p.pos.y == cy:
                         add_buff(p.buffs, "burning", duration=BURNING_DURATION, level=1, stack_mode="extend")
                         burned = True
                         self.boss_scores[1] -= 100
@@ -268,10 +269,11 @@ class TenguAIMixin:
 
         # Damage entities on shocker cells (SPD deals damage once per turn per cell)
         depth = self.scaling_depth(floor.floor_id)
+        preserve_afk = getattr(self, "_preserve_afk_players", False)
         shocked = False
         for cx, cy in pattern_cells:
             for p in self._players_on_floor(floor_id):
-                if p.is_alive and p.pos.x == cx and p.pos.y == cy:
+                if p.is_alive and not (preserve_afk and p.is_afk) and p.pos.x == cx and p.pos.y == cy:
                     if is_immune(p, "electricity"):
                         continue
                     taken = p.take_damage(2 + depth)
@@ -519,9 +521,10 @@ class TenguAIMixin:
         tengu.bomb_y = -1
         depth = self.scaling_depth(floor.floor_id)
         blast = self._bomb_blast_cells(floor, x, y)
+        preserve_afk = getattr(self, "_preserve_afk_players", False)
 
         for p in self._players_on_floor(floor_id):
-            if p.is_alive and (p.pos.x, p.pos.y) in blast:
+            if p.is_alive and not (preserve_afk and p.is_afk) and (p.pos.x, p.pos.y) in blast:
                 raw = _normal_int_range(5 + depth, 10 + 2 * depth)
                 taken = p.take_damage(max(0, raw - p.dr_roll()))
                 self.add_event("ATTACK", {"source": tengu.id, "target": p.id,

@@ -605,11 +605,17 @@ def tick_blob_areas(
     dt: float = TICK_DURATION,
     ticks: int = 1,
     depth_of: Optional[Callable[[int], int]] = None,
+    preserve_afk: bool = False,
 ) -> List[dict]:
     """Advance every blob by one call's worth of time: `dt` SPD turns (as
     seconds) and `ticks` real-time ticks -- 1/40 and 1 in real time, 1.0 and
     a whole turn's ticks in a turn room."""
     events: List[dict] = []
+    affected_players = (
+        {pid: p for pid, p in players.items() if not getattr(p, "is_afk", False)}
+        if preserve_afk
+        else players
+    )
 
     for floor in floors.values():
         floor_id = getattr(floor, "floor_id", None)
@@ -629,7 +635,7 @@ def tick_blob_areas(
 
             if btype == "foliage":
                 cells: Set[Tuple[int, int]] = set(tuple(c) for c in cells_data)
-                for player in players.values():
+                for player in affected_players.values():
                     if player.floor_id != floor.floor_id:
                         continue
                     if not player.is_alive:
@@ -666,17 +672,17 @@ def tick_blob_areas(
                 evolve_hallowed_ground(floor, blob_id, blob, players, ticks, events)
 
             elif btype == "fire":
-                _evolve_fire_blob(floor, blob_id, blob, players, events, ticks)
+                _evolve_fire_blob(floor, blob_id, blob, affected_players, events, ticks)
 
             elif btype == "electricity":
-                _evolve_electricity_blob(floor, blob_id, blob, players, events, depth_of)
+                _evolve_electricity_blob(floor, blob_id, blob, affected_players, events, depth_of)
 
             elif btype == "pylon_energy":
-                _evolve_pylon_energy_blob(floor, blob_id, blob, players, events, ticks)
+                _evolve_pylon_energy_blob(floor, blob_id, blob, affected_players, events, ticks)
 
             elif btype in ("toxic_gas", "paralytic_gas", "corrosive_gas",
                            "confusion_gas", "shrouding_fog", "storm_cloud"):
-                _evolve_gas_blob(floor, blob_id, blob, players, events, ticks, depth_of)
+                _evolve_gas_blob(floor, blob_id, blob, affected_players, events, ticks, depth_of)
 
             elif btype in ("tengu_fire", "tengu_shocker"):
                 volume = blob.get("volume", {})

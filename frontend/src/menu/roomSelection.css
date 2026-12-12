@@ -97,8 +97,10 @@
   --spd-bw: calc(2 * var(--spd-px));
   box-sizing: border-box;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: calc(4 * var(--spd-px));
+  gap: calc(2 * var(--spd-px));
+  row-gap: calc(2 * var(--spd-px));
   padding: calc(1 * var(--spd-px));
   border-style: solid;
   border-width: var(--spd-bw);
@@ -109,7 +111,7 @@
   display: flex;
   align-items: center;
   gap: calc(2 * var(--spd-px));
-  flex: 1;
+  flex: 1 1 110px;
   min-width: 0;
   text-align: left;
   overflow: hidden;
@@ -120,9 +122,28 @@
 .opd-room-mode { display: inline-flex; vertical-align: middle; }
 .opd-room-lock { margin-right: calc(2 * var(--spd-px)); }
 .opd-room-mode { margin-left: calc(2 * var(--spd-px)); }
-.opd-room-count { color: var(--spd-faded); }
+.opd-room-depth {
+  flex: 0 0 auto;
+  padding: 0 calc(2 * var(--spd-px));
+  border: var(--spd-px) solid rgba(255, 255, 68, 0.35);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--spd-title);
+  white-space: nowrap;
+}
+.opd-room-count { color: var(--spd-faded); white-space: nowrap; }
 .opd-room-join-btn,
+.opd-room-resume-btn,
 .opd-rooms-compact-btn { min-height: calc(11 * var(--spd-px)); padding: 0 calc(4 * var(--spd-px)); font-size: var(--spd-text-body); line-height: var(--spd-lh-body); }
+
+.opd-rooms-notice {
+  margin: calc(2 * var(--spd-px)) 0 0;
+  padding-top: calc(2 * var(--spd-px));
+  border-top: var(--spd-px) solid var(--spd-divider);
+  color: var(--spd-hud-text);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  text-align: left;
+}
 
 .opd-rooms-password-prompt {
   display: flex;

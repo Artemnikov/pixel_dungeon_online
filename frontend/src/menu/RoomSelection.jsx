@@ -6,6 +6,7 @@ import AudioManager from '../audio/AudioManager';
 import Icon from './Icon';
 import MenuButton from './MenuButton';
 import { getApiBaseUrl } from '../config/urls';
+import { getAllSavedRoomSessions, pruneSavedRoomSessions } from '../game/savedRoomSessions';
 import sewersSplash from '../assets/pixel-dungeon/splashes/sewers.jpg';
 
 const POLL_MS = 5000;
@@ -17,10 +18,13 @@ const REASON_KEYS = {
   'room not found': 'rooms.reasonRoomNotFound',
 };
 
-export default function RoomSelection({ onJoin, onBack, joinError, onDismissError }) {
+export default function RoomSelection({ onJoin, onResume, onBack, joinError, onDismissError }) {
   const { t } = useTranslation();
   const [rooms, setRooms] = useState({ public: { room_id: 'public', player_count: 0 }, groups: [] });
+  const [savedSessions, setSavedSessions] = useState(() => getAllSavedRoomSessions());
   const [loading, setLoading] = useState(true);
+  const [joining, setJoining] = useState(false);
+  const [localError, setLocalError] = useState('');
   const [passwordPrompt, setPasswordPrompt] = useState(null);
   const [passwordInput, setPasswordInput] = useState('');
   const [createName, setCreateName] = useState('');
@@ -38,6 +42,9 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
       if (!res.ok) return;
       const data = await res.json();
       setRooms(data);
+      if (Array.isArray(data.groups)) {
+        setSavedSessions(pruneSavedRoomSessions(data.groups.map(r => r.room_id)));
+      }
     } catch {
       // network hiccup -- keep showing the last known list
     } finally {
@@ -51,25 +58,78 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
     return () => clearInterval(id);
   }, [fetchRooms]);
 
+  const fetchSavedHeroesAndJoin = async (roomId, password, allowDungeon, includeSessionId = true) => {
+    if (joining) return;
+    setJoining(true);
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/api/rooms/${encodeURIComponent(roomId)}/saved-heroes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          password: password || null,
+          session_id: includeSessionId ? (savedSessions[roomId]?.sessionId || null) : null,
+        }),
+      });
+      if (res.status === 403) {
+        setLocalError('wrong password');
+        return;
+      }
+      if (res.status === 404) {
+        setLocalError('room not found');
+        setPasswordPrompt(null);
+        fetchRooms();
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        const heroes = Array.isArray(data.heroes) ? data.heroes : [];
+        const offlineHeroes = heroes.filter(h => !h.online);
+        onJoin(roomId, password, allowDungeon, offlineHeroes);
+        return;
+      }
+      onJoin(roomId, password, allowDungeon, []);
+    } catch {
+      onJoin(roomId, password, allowDungeon, []);
+    } finally {
+      setJoining(false);
+    }
+  };
+
   const joinPublic = () => {
+    setLocalError('');
     onDismissError?.();
-    onJoin('public', '', true);
+    onJoin('public', '', true, []);
   };
 
   const joinGroup = (room) => {
+    setLocalError('');
     onDismissError?.();
     if (room.has_password) {
       setPasswordPrompt(room.room_id);
       setPasswordInput('');
       return;
     }
-    onJoin(room.room_id, '', room.allow_dungeon !== false);
+    if (room.is_saved) {
+      fetchSavedHeroesAndJoin(room.room_id, '', room.allow_dungeon !== false);
+      return;
+    }
+    onJoin(room.room_id, '', room.allow_dungeon !== false, []);
   };
 
   const confirmPassword = () => {
-    if (!passwordPrompt || !passwordInput) return;
+    if (!passwordPrompt || !passwordInput || joining) return;
     const room = rooms.groups.find(r => r.room_id === passwordPrompt);
-    onJoin(passwordPrompt, passwordInput, room?.allow_dungeon !== false);
+    setLocalError('');
+    onDismissError?.();
+    fetchSavedHeroesAndJoin(passwordPrompt, passwordInput, room?.allow_dungeon !== false, false);
+  };
+
+  const resumeGroup = (room) => {
+    const saved = savedSessions[room.room_id];
+    if (!room.is_saved || !saved || !onResume) return;
+    setLocalError('');
+    onDismissError?.();
+    onResume(room, saved);
   };
 
   const createGroup = async () => {
@@ -96,8 +156,9 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
       });
       const data = await res.json();
       if (data.room_id) {
+        setLocalError('');
         onDismissError?.();
-        onJoin(data.room_id, effectivePassword, createAllowDungeon);
+        onJoin(data.room_id, effectivePassword, createAllowDungeon, []);
       }
     } catch {
       // swallow -- user can retry
@@ -106,7 +167,8 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
     }
   };
 
-  const reasonText = joinError ? t(REASON_KEYS[joinError] || joinError) : '';
+  const activeError = localError || joinError;
+  const reasonText = activeError ? t(REASON_KEYS[activeError] || activeError) : '';
 
   return (
     <div className="opd-rooms">
@@ -116,7 +178,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
       <div className="opd-rooms-ui">
         <h1 className="opd-rooms-title">{t('rooms.title')}</h1>
 
-        {joinError && (
+        {activeError && (
           <div className="opd-rooms-error">{t('rooms.rejected', { reason: reasonText })}</div>
         )}
 
@@ -151,8 +213,25 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
                     <span className="opd-room-mode" title={t('rooms.turnBased')}><Icon name="BUSY" /></span>
                   )}
                 </span>
+                {room.is_saved && room.max_depth >= 2 && (
+                  <span className="opd-room-depth">{t('rooms.depthBadge', { depth: room.max_depth })}</span>
+                )}
                 <span className="opd-room-count">{room.player_count}/{room.max_players}</span>
-                <MenuButton className="opd-room-join-btn" onClick={() => joinGroup(room)} label={t('rooms.join')} />
+                {room.is_saved && savedSessions[room.room_id] && onResume && (
+                  <MenuButton
+                    accent
+                    className="opd-room-resume-btn"
+                    onClick={() => resumeGroup(room)}
+                    label={t('rooms.resume')}
+                    disabled={joining}
+                  />
+                )}
+                <MenuButton
+                  className="opd-room-join-btn"
+                  onClick={() => joinGroup(room)}
+                  label={t('rooms.join')}
+                  disabled={joining}
+                />
               </div>
 
               {passwordPrompt === room.room_id && (
@@ -170,7 +249,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
                     className="opd-rooms-compact-btn"
                     onClick={confirmPassword}
                     label={t('rooms.join')}
-                    disabled={!passwordInput}
+                    disabled={!passwordInput || joining}
                   />
                   <MenuButton
                     className="opd-rooms-compact-btn"
@@ -181,6 +260,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
               )}
             </div>
           ))}
+          <p className="opd-rooms-notice">{t('rooms.savedNotice')}</p>
         </div>
 
         <div className="opd-rooms-card spd-window">

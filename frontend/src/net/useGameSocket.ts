@@ -37,8 +37,10 @@ export default function useGameSocket({
   selectedClass,
   playerName,
   faction,
+  claimPlayerId,
   setConnectionStatus,
   onRoomRejected,
+  onInit,
   socketRef,
   gridRef,
   myPlayerIdRef,
@@ -149,6 +151,10 @@ export default function useGameSocket({
   onLoreNeeded,
 }: HookProps) {
   const depthRef = useRef(1);
+  const claimPlayerIdRef = useRef(claimPlayerId);
+  useEffect(() => { claimPlayerIdRef.current = claimPlayerId; }, [claimPlayerId]);
+  const onInitRef = useRef(onInit);
+  useEffect(() => { onInitRef.current = onInit; });
 
   // The effects manager owns all gameplay/UI effects (projectiles, particles,
   // talent upgrade bursts, ...). It must be created once and be stable for the
@@ -329,7 +335,9 @@ export default function useGameSocket({
       const adminParam = adminSecret ? `&admin_secret=${encodeURIComponent(adminSecret)}` : '';
       const roomPasswordParam = roomPassword ? `&room_password=${encodeURIComponent(roomPassword)}` : '';
       const factionParam = faction ? `&faction=${encodeURIComponent(faction)}` : '';
-      const ws = new WebSocket(`${wsBaseUrl}/ws/game/${gameId}?class_type=${selectedClass}${nameParam}${adminParam}${sessionParam}${roomPasswordParam}${factionParam}`);
+      const claimId = claimPlayerIdRef.current || '';
+      const claimParam = claimId ? `&claim_player_id=${encodeURIComponent(claimId)}` : '';
+      const ws = new WebSocket(`${wsBaseUrl}/ws/game/${gameId}?class_type=${selectedClass}${nameParam}${adminParam}${sessionParam}${roomPasswordParam}${factionParam}${claimParam}`);
       socketRef.current = ws;
 
       ws.onopen = () => {
@@ -464,6 +472,7 @@ export default function useGameSocket({
         if (data.type === 'PONG') return;
 
         if (data.type === 'INIT') {
+          onInitRef.current?.(data);
           pendingInit = data;
           return;
         }

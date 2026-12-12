@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import './styles/index.css';
 
 import { TILE_SIZE, MAX_DPR } from './constants';
 import { RESUME, clearResumeBundle, RESUME_SESSION_KEY, RESUME_RUN_KEY } from './game/useResumeBundle';
+import { removeSavedRoomSession } from './game/savedRoomSessions';
 import useGameHooks from './hooks/gameHooks';
 import useInputHooks from './hooks/inputHooks';
 import useRenderingHooks from './hooks/renderingHooks';
@@ -56,6 +57,12 @@ function App() {
   const [gameId, setGameId] = useState(RESUME?.gameId || 'public');
   const [roomPassword, setRoomPassword] = useState(RESUME?.roomPassword || '');
   const [roomJoinError, setRoomJoinError] = useState('');
+  const [claimPlayerId, setClaimPlayerId] = useState('');
+  const [savedHeroes, setSavedHeroes] = useState([]);
+  const resumingSavedRoomRef = useRef(false);
+  const setResumingSavedRoom = useCallback((value) => {
+    resumingSavedRoomRef.current = !!value;
+  }, []);
   const [sessionId, setSessionId] = useState(
     () => sessionStorage.getItem(RESUME_SESSION_KEY) || ''
   );
@@ -157,6 +164,8 @@ function App() {
     playerName, setPlayerName, difficulty, setDifficulty,
     faction, setFaction, gameId, setGameId,
     roomPassword, setRoomPassword, sessionId, setSessionId,
+    claimPlayerId, setClaimPlayerId,
+    resumingSavedRoomRef,
     setConnectionStatus, showTutorial, setShowTutorial,
     grid, setGrid, myPlayerId, setMyPlayerId,
     viewport, setViewport,
@@ -275,6 +284,9 @@ function App() {
         setSessionId={setSessionId}
         faction={faction} setFaction={setFaction}
         allowDungeon={allowDungeon} setAllowDungeon={setAllowDungeon}
+        savedHeroes={savedHeroes} setSavedHeroes={setSavedHeroes}
+        setClaimPlayerId={setClaimPlayerId}
+        setResumingSavedRoom={setResumingSavedRoom}
       />
     );
   }
@@ -532,7 +544,10 @@ function App() {
         <GameOverlay
           gameMenuOpen={modals.gameMenuOpen}
           onCloseMenu={() => modals.setGameMenuOpen(false)}
-          onLeaveGame={handleLeaveGame}
+          onLeaveGame={() => {
+            resumingSavedRoomRef.current = false;
+            handleLeaveGame();
+          }}
           isDowned={myStats.isDowned}
           playerName={myStats.name}
           classType={myStats.classType}
@@ -574,8 +589,24 @@ function App() {
             }
           }}
           onAnkhChoice={(ids) => send({ type: 'ANKH_CHOICE', kept_item_ids: ids })}
-          onNewGame={() => { clearResumeBundle(); resetForRestart(); setGameState('SELECT'); }}
-          onMenu={() => { clearResumeBundle(); resetForRestart(); setGameState('WELCOME'); }}
+          onNewGame={() => {
+            removeSavedRoomSession(gameId);
+            resumingSavedRoomRef.current = false;
+            clearResumeBundle();
+            resetForRestart();
+            setClaimPlayerId('');
+            setSavedHeroes([]);
+            setGameState('SELECT');
+          }}
+          onMenu={() => {
+            removeSavedRoomSession(gameId);
+            resumingSavedRoomRef.current = false;
+            clearResumeBundle();
+            resetForRestart();
+            setClaimPlayerId('');
+            setSavedHeroes([]);
+            setGameState('WELCOME');
+          }}
           onReplayTutorial={handleReplayTutorial}
         />
       </div>

@@ -47,9 +47,12 @@ def run_turn_upkeep(game) -> None:
 
     dt = game.sim_unit
     active_ids = game.active_floor_ids
+    preserve_afk = getattr(game, "_preserve_afk_players", False)
 
     for player in game.players.values():
         if not player.is_alive:
+            continue
+        if preserve_afk and player.is_afk:
             continue
         floor = game._get_or_create_floor(player.floor_id)
         run_buff_upkeep(game, player, floor, player.floor_id, True, dt)
@@ -73,7 +76,8 @@ def run_turn_upkeep(game) -> None:
     for floor_id in active_ids:
         floor = game.floors[floor_id]
         active_players = [
-            p for p in game._players_on_floor(floor_id) if p.is_alive and not p.is_downed
+            p for p in game._players_on_floor(floor_id)
+            if p.is_alive and not p.is_downed and not (preserve_afk and p.is_afk)
         ]
         if not active_players:
             continue
