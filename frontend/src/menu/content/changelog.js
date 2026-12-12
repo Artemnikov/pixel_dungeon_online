@@ -5,6 +5,34 @@
 
 const CHANGELOG = [
   {
+    version: '1.8.2',
+    title: { en: 'Saved Rooms', ru: 'Сохранённые комнаты' },
+    date: '2026-12-12',
+    type: 'minor',
+    changes: [
+      { category: { en: 'Added', ru: 'Добавлено' }, description: {
+        en: 'Private rooms are now saved once the party reaches floor 2, so you can leave and come back later. Saved rooms are removed after 14 days without activity or when the run ends.',
+        ru: 'Приватные комнаты теперь сохраняются, как только отряд доходит до 2-го этажа, так что можно выйти и вернуться позже. Сохранённые комнаты удаляются через 14 дней без активности или по окончании забега.',
+      } },
+      { category: { en: 'Added', ru: 'Добавлено' }, description: {
+        en: 'A Resume button for your saved room, and a "Resume a Saved Hero" panel to reclaim your hero from another browser (the room password is required). Saved rooms show their floor (F2) in the room list.',
+        ru: 'Появилась кнопка «Продолжить» для вашей сохранённой комнаты и панель «Продолжить сохранённого героя», чтобы вернуть своего героя из другого браузера (нужен пароль комнаты). В списке комнат у сохранённых комнат показан этаж (F2).',
+      } },
+      { category: { en: 'Changed', ru: 'Изменено' }, description: {
+        en: 'Level-1 characters are no longer recorded in Rankings.',
+        ru: 'Персонажи 1-го уровня больше не попадают в рейтинги.',
+      } },
+      { category: { en: 'Changed', ru: 'Изменено' }, description: {
+        en: 'A hero name is now required to enter the dungeon.',
+        ru: 'Чтобы войти в подземелье, теперь нужно указать имя героя.',
+      } },
+      { category: { en: 'Security', ru: 'Безопасность' }, description: {
+        en: 'Blocked automated bot connections to the game server.',
+        ru: 'Заблокированы подключения автоматических ботов к игровому серверу.',
+      } },
+    ],
+  },
+  {
     version: '1.7.0',
     title: { en: 'SPD UI Overhaul & Rankings', ru: 'Обновление интерфейса SPD и рейтинги' },
     date: '2026-12-12',
