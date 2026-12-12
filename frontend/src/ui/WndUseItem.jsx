@@ -44,7 +44,7 @@ export default function WndUseItem({ item, onAction, onAssignQuickslot, onClose,
       aria-label={itemName}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <div className="wnd-item">
+      <div className="wnd-item spd-window">
         <div className="wnd-item-title">
           <ItemIcon item={item} size={32} />
           <span style={{ color: titleColor(item) }}>

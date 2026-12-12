@@ -109,12 +109,12 @@ export default function WndJournal({ depth, guidePages, onClose }) {
 
   return (
     <WndOverlay id="wnd-journal" level={WindowLevel.BASE} onClose={onClose}>
-      <div className="wnd-hero" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-hero spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-hero-tabs">
           {tabs.map((tb, i) => (
             <button
               key={i}
-              className={`wnd-hero-tab-btn${tab === i ? ' active' : ''}`}
+              className={`wnd-hero-tab-btn spd-tab${tab === i ? ' spd-tab--selected active' : ''}`}
               onClick={() => setTab(i)}
             >
               <span className="wnd-hero-tab-icon">{tb.icon}</span>
@@ -122,12 +122,12 @@ export default function WndJournal({ depth, guidePages, onClose }) {
             </button>
           ))}
         </div>
-        <div className="wnd-hero-content">
+        <div className="wnd-hero-content spd-scroll">
           {tab === 0 && <GuideTab guidePages={guidePages} />}
           {tab === 1 && <CatalogTab />}
           {tab === 2 && <StoryTab depth={depth} />}
         </div>
-        <button className="wnd-close-btn" onClick={onClose}>{t('ui.close')}</button>
+        <button className="wnd-close-btn spd-btn" onClick={onClose}>{t('ui.close')}</button>
       </div>
     </WndOverlay>
   );

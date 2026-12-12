@@ -29,16 +29,16 @@ export default function WndResurrect({
       backdrop={WindowBackdrop.DARK}
       onClose={onDecline}
     >
-      <div className="wnd-resurrect" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-resurrect spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-resurrect__title">{t('game.resurrect.title', 'Rise from the dead?')}</div>
         <div className="wnd-resurrect__desc">
           {t('game.resurrect.descLost', 'You are reborn on this floor, but your gear was scattered where you fell. Half HP, debuffs cleared.')}
         </div>
         <div className="wnd-resurrect__actions">
-          <button className="wnd-resurrect__btn wnd-resurrect__btn--yes" onClick={onConfirm}>
+          <button className="wnd-resurrect__btn wnd-resurrect__btn--yes spd-btn" onClick={onConfirm}>
             {t('game.resurrect.yes', 'Respawn')}
           </button>
-          <button className="wnd-resurrect__btn wnd-resurrect__btn--no" onClick={onDecline}>
+          <button className="wnd-resurrect__btn wnd-resurrect__btn--no spd-btn" onClick={onDecline}>
             {t('game.resurrect.no', 'Give up')}
           </button>
         </div>
@@ -72,7 +72,7 @@ function AnkhItemPicker({ inventory, keptItems, onToggleItem, onDecline, onAnkhC
       backdrop={WindowBackdrop.DARK}
       onClose={onDecline}
     >
-      <div className="wnd-resurrect wnd-resurrect--ankh" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-resurrect wnd-resurrect--ankh spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-resurrect__title">
           {t('game.resurrect.ankhTitle', 'Ankh of Resurrection')}
         </div>
@@ -86,7 +86,7 @@ function AnkhItemPicker({ inventory, keptItems, onToggleItem, onDecline, onAnkhC
             return (
               <button
                 key={item.id}
-                className={`wnd-resurrect__item ${isSelected ? 'wnd-resurrect__item--selected' : ''} ${disabled ? 'wnd-resurrect__item--disabled' : ''}`}
+                className={`wnd-resurrect__item spd-btn spd-btn--grey ${isSelected ? 'wnd-resurrect__item--selected' : ''} ${disabled ? 'wnd-resurrect__item--disabled' : ''}`}
                 onClick={() => !disabled && onToggleItem(item.id)}
                 disabled={disabled}
                 title={item.name}
@@ -102,13 +102,13 @@ function AnkhItemPicker({ inventory, keptItems, onToggleItem, onDecline, onAnkhC
         </div>
         <div className="wnd-resurrect__actions">
           <button
-            className="wnd-resurrect__btn wnd-resurrect__btn--yes"
+            className="wnd-resurrect__btn wnd-resurrect__btn--yes spd-btn"
             onClick={handleConfirm}
             disabled={keptItems.length === 0}
           >
             {t('game.resurrect.ankhConfirm', 'Resurrect')}
           </button>
-          <button className="wnd-resurrect__btn wnd-resurrect__btn--no" onClick={onDecline}>
+          <button className="wnd-resurrect__btn wnd-resurrect__btn--no spd-btn" onClick={onDecline}>
             {t('game.resurrect.no', 'Give up')}
           </button>
         </div>

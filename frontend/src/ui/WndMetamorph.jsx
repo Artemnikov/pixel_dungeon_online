@@ -32,7 +32,7 @@ export default function WndMetamorph({
 
   return (
     <WndOverlay id="wnd-metamorph" level={WindowLevel.BASE} onClose={requestClose}>
-      <div className="talent-pane" onClick={(e) => e.stopPropagation()}>
+      <div className="talent-pane spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="talent-header">
           <h2 className="talent-title">{t('item.scroll_of_metamorphosis', { defaultValue: 'Scroll of Metamorphosis' })}</h2>
           <button className="talent-close" onClick={requestClose}>&times;</button>

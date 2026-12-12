@@ -38,8 +38,8 @@ export default function RankingsPane({
 
   return (
     <div className="rankings-overlay" onClick={onClose || (() => {})}>
-      <div className="rankings-pane" onClick={e => e.stopPropagation()}>
-        <h2 className="rankings-title">{t('rankings.title')}</h2>
+      <div className="rankings-pane spd-window spd-scroll" onClick={e => e.stopPropagation()}>
+        <h2 className="rankings-title spd-title">{t('rankings.title')}</h2>
 
         <div className="rankings-score">{t('rankings.pts', { score: score.toLocaleString() })}</div>
 
@@ -98,10 +98,10 @@ export default function RankingsPane({
         </div>
 
         <div className="rankings-buttons">
-          <button className="rankings-btn" onClick={onNewGame}>{t('game.newGame')}</button>
-          <button className="rankings-btn" onClick={onMenu}>{t('game.menuBtn')}</button>
+          <button className="rankings-btn spd-btn" onClick={onNewGame}>{t('game.newGame')}</button>
+          <button className="rankings-btn spd-btn" onClick={onMenu}>{t('game.menuBtn')}</button>
           {onClose && (
-            <button className="rankings-btn" onClick={onClose}>{t('ui.close', 'Close')}</button>
+            <button className="rankings-btn spd-btn" onClick={onClose}>{t('ui.close', 'Close')}</button>
           )}
         </div>
       </div>

@@ -37,7 +37,7 @@ export default function WndAlchemyGuide({ onClose }) {
 
   return (
     <WndOverlay id="wnd-alchemy-guide" level={WindowLevel.SECONDARY} onClose={onClose}>
-      <div className="wnd-alchemy-guide" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-alchemy-guide spd-window" onClick={(e) => e.stopPropagation()}>
         <h2 className="wnd-alchemy-guide-title">{t('alchemy.guide.title')}</h2>
 
         <div className="wnd-alchemy-guide-pages">
@@ -64,17 +64,17 @@ export default function WndAlchemyGuide({ onClose }) {
 
         <div className="wnd-alchemy-guide-controls">
           <button
-            className="wnd-alchemy-guide-nav"
+            className="wnd-alchemy-guide-nav spd-btn"
             disabled={page === 0}
             onClick={() => select(page - 1)}
           >{t('alchemy.guide.prev')}</button>
           <span className="wnd-alchemy-guide-counter">{page + 1}/{PAGES.length}</span>
           <button
-            className="wnd-alchemy-guide-nav"
+            className="wnd-alchemy-guide-nav spd-btn"
             disabled={page === PAGES.length - 1}
             onClick={() => select(page + 1)}
           >{t('alchemy.guide.next')}</button>
-          <button className="wnd-close-btn" onClick={onClose}>
+          <button className="wnd-close-btn spd-btn" onClick={onClose}>
             {t('alchemy.guide.close')}
           </button>
         </div>

@@ -3,7 +3,7 @@
 // responsible for rendering the icon image) so it works for items, mobs, buffs,
 // and tile images alike.
 export default function IconTitle({ icon, title, level, color, sub }) {
-  const titleColor = color || '#ffe070';
+  const titleColor = color || 'var(--spd-title)';
   const levelStr = level != null
     ? (level > 0 ? `+${level}` : `${level}`)
     : null;

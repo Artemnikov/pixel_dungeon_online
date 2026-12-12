@@ -86,7 +86,7 @@ export default function TalentPane({
       </div>
     ) : (
       <div className="talent-overlay" onClick={onClose}>
-        <div className="talent-pane" onClick={(e) => e.stopPropagation()}>
+        <div className="talent-pane spd-window" onClick={(e) => e.stopPropagation()}>
           <div className="talent-header">
             <h2 className="talent-title">{t('talent.title')}</h2>
             <button className="talent-close" onClick={onClose}>×</button>
@@ -107,7 +107,7 @@ export default function TalentPane({
       </div>
     ) : (
       <div className="talent-overlay" onClick={onClose}>
-        <div className="talent-pane" onClick={(e) => e.stopPropagation()}>
+        <div className="talent-pane spd-window" onClick={(e) => e.stopPropagation()}>
           <div className="talent-header">
             <h2 className="talent-title">{t('talent.title')}</h2>
             <button className="talent-close" onClick={onClose}>×</button>
@@ -124,7 +124,7 @@ export default function TalentPane({
         <h2 className="talent-title">{t('talent.title')}</h2>
         <span className="talent-level-badge">Lv.{level}</span>
         {isAdmin && (
-          <button className="admin-level-btn" onClick={onAdminLevelUp}>{t('talent.levelUpAdmin')}</button>
+          <button className="admin-level-btn spd-btn spd-btn--grey" onClick={onAdminLevelUp}>{t('talent.levelUpAdmin')}</button>
         )}
         {subclass && (
           <span className="talent-badge subclass-badge" title={subclass}>
@@ -201,7 +201,7 @@ export default function TalentPane({
     </>
   ) : (
     <div className="talent-overlay" onClick={onClose}>
-      <div className="talent-pane" onClick={(e) => e.stopPropagation()}>
+      <div className="talent-pane spd-window" onClick={(e) => e.stopPropagation()}>
         {pane}
       </div>
 

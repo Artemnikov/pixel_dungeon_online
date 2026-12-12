@@ -34,7 +34,7 @@ export default function LevelUpBanner({
     : null;
 
   return (
-    <div className="levelup-banner" onClick={handleClick}>
+    <div className="levelup-banner spd-toast spd-toast--opaque" onClick={handleClick}>
       <div className="levelup-banner-content">
         <span className="levelup-text">{t('ui.levelUp', { level })}</span>
         {milestone && <span className="levelup-milestone">{milestone}</span>}

@@ -29,7 +29,7 @@ export default function WndInfoTalent({
 
   return (
     <WndOverlay id="wnd-info-talent" level={WindowLevel.SECONDARY} onClose={onClose}>
-      <div className="wnd-info-talent" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-info-talent spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-info-title">
           <TalentIcon talentId={talentId} armorAbility={armorAbility} />
           <span className="wnd-info-name">{name || talentId}</span>
@@ -41,21 +41,21 @@ export default function WndInfoTalent({
         </div>
         <div className="wnd-info-actions">
           {action ? (
-            <button className="wnd-upgrade-btn" onClick={() => { action.onSelect(); onClose?.(); }}>
+            <button className="wnd-upgrade-btn spd-btn" onClick={() => { action.onSelect(); onClose?.(); }}>
               <Icon name="TALENT" scale={1} className="wnd-upgrade-icon" />
               {action.label}
             </button>
           ) : canUpgrade ? (
-            <button className="wnd-upgrade-btn" onClick={() => { onUpgrade?.(talentId); onClose?.(); }}>
+            <button className="wnd-upgrade-btn spd-btn" onClick={() => { onUpgrade?.(talentId); onClose?.(); }}>
               <Icon name="TALENT" scale={1} className="wnd-upgrade-icon" />
               {t('ui.upgrade')}
             </button>
           ) : (
-            <button className="wnd-upgrade-btn disabled" disabled>
+            <button className="wnd-upgrade-btn disabled spd-btn" disabled>
               {atMax ? t('ui.maxed') : t('ui.locked')}
             </button>
           )}
-          <button className="wnd-close-btn" onClick={onClose}>{t('ui.close')}</button>
+          <button className="wnd-close-btn spd-btn spd-btn--grey" onClick={onClose}>{t('ui.close')}</button>
         </div>
       </div>
     </WndOverlay>

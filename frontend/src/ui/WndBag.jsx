@@ -19,7 +19,7 @@ export default function WndBag({
     >
       <div className="wnd-bag" onClick={(e) => e.stopPropagation()}>
         <button
-          className="wnd-bag-close"
+          className="wnd-bag-close spd-btn"
           onClick={() => { AudioManager.play('CLICK'); onClose(); }}
           aria-label="Close inventory"
         >

@@ -7,7 +7,7 @@ export default function WndInfoPlant({ name, description, onClose }) {
   const { t } = useTranslation();
 
   const card = (
-    <div className="wnd-info-card" onClick={(e) => e.stopPropagation()}>
+    <div className="wnd-info-card spd-window" onClick={(e) => e.stopPropagation()}>
       <IconTitle
         icon={<div style={{ width: 16, height: 16, background: '#3a7a3a', border: '1px solid #444', borderRadius: '2px' }} />}
         title={name || t('tile.grass')}

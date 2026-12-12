@@ -96,12 +96,12 @@ function WndHero({ myStats, depth, gold, heroTab, onTabChange, onClose, talentPa
   return (
     <>
       <WndOverlay id="wnd-hero" level={WindowLevel.BASE} onClose={onClose}>
-        <div className="wnd-hero wnd-hero--wide" onClick={(e) => e.stopPropagation()}>
+        <div className="wnd-hero wnd-hero--wide spd-window" onClick={(e) => e.stopPropagation()}>
           <div className="wnd-hero-tabs">
             {tabs.map((tb, i) => (
               <button
                 key={i}
-                className={`wnd-hero-tab-btn${heroTab === i ? ' active' : ''}`}
+                className={`wnd-hero-tab-btn spd-tab${heroTab === i ? ' spd-tab--selected active' : ''}`}
                 onClick={() => onTabChange(i)}
               >
                 <span className="wnd-hero-tab-icon">{tb.icon}</span>
@@ -109,7 +109,7 @@ function WndHero({ myStats, depth, gold, heroTab, onTabChange, onClose, talentPa
               </button>
             ))}
           </div>
-          <div className="wnd-hero-content">
+          <div className="wnd-hero-content spd-scroll">
             {heroTab === 0 && <StatsTab myStats={myStats} depth={depth} gold={gold} />}
             {heroTab === 1 && (
               <div className="wnd-hero-tab wnd-hero-tab--talents">
@@ -118,7 +118,7 @@ function WndHero({ myStats, depth, gold, heroTab, onTabChange, onClose, talentPa
             )}
             {heroTab === 2 && <BuffsTab effects={myStats?.effects} onBuffClick={setBuffPopup} />}
           </div>
-          <button className="wnd-close-btn" onClick={onClose}>{t('ui.close')}</button>
+          <button className="wnd-close-btn spd-btn" onClick={onClose}>{t('ui.close')}</button>
         </div>
       </WndOverlay>
       {buffPopup && (

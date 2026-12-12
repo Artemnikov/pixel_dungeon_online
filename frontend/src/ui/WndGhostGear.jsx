@@ -16,7 +16,7 @@ export default function WndGhostGear({
 
   return (
     <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.window} onClick={e => e.stopPropagation()}>
+      <div className={`${styles.window} spd-window`} onClick={e => e.stopPropagation()}>
         <h2 className={styles.title}>{t('ghostGear.title')}</h2>
 
         <div className={styles.hpBar}>
@@ -32,14 +32,14 @@ export default function WndGhostGear({
               <span className={styles.itemStats}>
                 T{weapon.tier} {weapon.damage_min}-{weapon.damage_max}
               </span>
-              <button className={styles.actionBtn} onClick={() => onUnequip('weapon')}>
+              <button className={`${styles.actionBtn} spd-btn spd-btn--grey`} onClick={() => onUnequip('weapon')}>
                 {t('ghostGear.remove')}
               </button>
             </div>
           ) : (
             <div className={styles.itemRow}>
               <span className={styles.emptySlot}>{t('ghostGear.none')}</span>
-              <button className={styles.actionBtn} onClick={() => onEquip('weapon')}>
+              <button className={`${styles.actionBtn} spd-btn spd-btn--grey`} onClick={() => onEquip('weapon')}>
                 {t('ghostGear.equip')}
               </button>
             </div>
@@ -54,21 +54,21 @@ export default function WndGhostGear({
               <span className={styles.itemStats}>
                 T{armor.tier} {armor.dr_min}-{armor.dr_max}
               </span>
-              <button className={styles.actionBtn} onClick={() => onUnequip('armor')}>
+              <button className={`${styles.actionBtn} spd-btn spd-btn--grey`} onClick={() => onUnequip('armor')}>
                 {t('ghostGear.remove')}
               </button>
             </div>
           ) : (
             <div className={styles.itemRow}>
               <span className={styles.emptySlot}>{t('ghostGear.none')}</span>
-              <button className={styles.actionBtn} onClick={() => onEquip('armor')}>
+              <button className={`${styles.actionBtn} spd-btn spd-btn--grey`} onClick={() => onEquip('armor')}>
                 {t('ghostGear.equip')}
               </button>
             </div>
           )}
         </div>
 
-        <button className={styles.closeBtn} onClick={onClose}>
+        <button className={`${styles.closeBtn} spd-btn`} onClick={onClose}>
           {t('ui.close')}
         </button>
       </div>

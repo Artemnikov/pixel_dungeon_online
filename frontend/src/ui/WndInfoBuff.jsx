@@ -15,7 +15,7 @@ function WndInfoBuff({ buff, onClose }) {
 
   return (
     <WndOverlay id="wnd-info-buff" level={WindowLevel.SECONDARY} onClose={onClose}>
-      <div className="wnd-info-card" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-info-card spd-window" onClick={(e) => e.stopPropagation()}>
         <IconTitle
           icon={<BuffIconView effect={buff} large scale={2} />}
           title={titleCase(buffName(buff, t), i18n.language)}

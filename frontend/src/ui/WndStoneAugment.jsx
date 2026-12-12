@@ -21,22 +21,22 @@ export default function WndStoneAugment({
 
     return (
       <WndOverlay id="wnd-stone-augment-options" level={WindowLevel.SECONDARY} onClose={onClose}>
-        <div className="window stone-augment-window" onClick={(e) => e.stopPropagation()}>
+        <div className="window stone-augment-window spd-window" onClick={(e) => e.stopPropagation()}>
           <div className="window-title">{t('ui.chooseAugment')}</div>
           <div className="window-content">
             {options.map((opt) => (
               <button
                 key={opt.key}
-                className="stone-augment-btn"
+                className="stone-augment-btn spd-btn"
                 onClick={() => onChoose(selectedItemId, opt.key)}
               >
                 {opt.label}
               </button>
             ))}
-            <button className="stone-augment-back" onClick={() => setSelectedItemId(null)}>
+            <button className="stone-augment-back spd-btn spd-btn--grey" onClick={() => setSelectedItemId(null)}>
               {t('ui.goBack')}
             </button>
-            <button className="stone-augment-cancel" onClick={onClose}>
+            <button className="stone-augment-cancel spd-btn spd-btn--grey" onClick={onClose}>
               {t('ui.cancel')}
             </button>
           </div>

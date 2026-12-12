@@ -56,7 +56,7 @@ function TurnIndicator({ turn, myPlayerId }) {
 
   return (
     <div
-      className={`side-tag side-tag--turn ${mine ? 'is-mine' : 'is-waiting'}`}
+      className={`side-tag side-tag--turn spd-toast ${mine ? 'is-mine' : 'is-waiting'}`}
       title={titleTooltip}
     >
       <div className="turn-header">

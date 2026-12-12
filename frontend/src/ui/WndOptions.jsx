@@ -19,7 +19,7 @@ export default function WndOptions({
 
   return (
     <WndOverlay id="wnd-options" level={WindowLevel.DIALOG} onClose={onClose} digitActions={digitActions}>
-      <div className="wnd-options" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-options spd-window" onClick={(e) => e.stopPropagation()}>
         {icon && <div className="wnd-options-icon">{icon}</div>}
         {title && <div className="wnd-options-title">{title}</div>}
         {message && <div className="wnd-options-msg">{message}</div>}
@@ -27,7 +27,7 @@ export default function WndOptions({
           {(options || []).map((opt, i) => (
             <button
               key={i}
-              className={`wnd-opt-btn ${i === 0 ? 'yes' : i === options.length - 1 ? 'no' : ''}`}
+              className={`wnd-opt-btn spd-btn ${i === 0 ? 'yes' : i === options.length - 1 ? 'no' : ''}`}
               onClick={() => { onSelect?.(i); onClose?.(); }}
             >
               {opt}

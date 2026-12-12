@@ -61,8 +61,8 @@ export default function WndQuickBag({ belongings, onUse, onClose }) {
 
   return (
     <WndOverlay id="wnd-quick-bag" level={WindowLevel.SECONDARY} onClose={onClose} className="wnd-qb-overlay">
-      <div className="wnd-qb" onClick={(e) => e.stopPropagation()}>
-        <div className="wnd-qb-title">{t('ui.quickUse')}</div>
+      <div className="wnd-qb spd-window" onClick={(e) => e.stopPropagation()}>
+        <div className="wnd-qb-title spd-title">{t('ui.quickUse')}</div>
         <div className="wnd-qb-grid">
           {items.map(item => (
             <QuickItemButton key={item.id} item={item} onClick={handleClick} />
@@ -97,7 +97,7 @@ function QuickItemButton({ item, onClick }) {
 
   return (
     <button
-      className="wnd-qb-item"
+      className="wnd-qb-item spd-btn spd-btn--grey"
       onClick={handleClick}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}

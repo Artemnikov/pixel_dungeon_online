@@ -35,7 +35,7 @@ function DangerIndicator({ visionRef, entitiesRef, myPlayerIdRef, onCycleEnemy }
   if (count === 0) return null;
 
   return (
-    <div className="danger-indicator" onClick={onCycleEnemy} title={`${count} visible enemy${count !== 1 ? 'ies' : 'y'}`}>
+    <div className="danger-indicator spd-tag spd-tag--danger" onClick={onCycleEnemy} title={`${count} visible enemy${count !== 1 ? 'ies' : 'y'}`}>
       <svg viewBox="0 0 16 16" width="16" height="16" fill="#c03838">
         <path d="M8 1L1 15h14L8 1z" />
       </svg>

@@ -68,28 +68,14 @@ export default class ErrorBoundary extends Component {
           )}
           <div style={{ display: 'flex', gap: '12px' }}>
             <button
+              className="spd-btn"
               onClick={this.handleReset}
-              style={{
-                padding: '8px 16px',
-                background: '#333348',
-                color: '#fff',
-                border: '1px solid #555570',
-                borderRadius: '4px',
-                cursor: 'pointer',
-              }}
             >
               Try Again
             </button>
             <button
+              className="spd-btn"
               onClick={this.handleReload}
-              style={{
-                padding: '8px 16px',
-                background: '#4a6fa5',
-                color: '#fff',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-              }}
             >
               Reload Game
             </button>

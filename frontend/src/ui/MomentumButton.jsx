@@ -12,7 +12,7 @@ export default function MomentumButton({
     <div className="momentum-btn-container">
       <button
         type="button"
-        className="momentum-btn"
+        className="momentum-btn spd-tag"
         onClick={() => onTriggerMomentum?.()}
         title={t('combat.momentumTooltip', { stacks: momentumStacks })}
       >
