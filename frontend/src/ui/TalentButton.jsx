@@ -2,8 +2,13 @@ import { useCallback, useState } from 'react';
 import TalentIcon from './TalentIcon';
 import AudioManager from '../audio/AudioManager';
 
-const BTN_W = 40;
-const BTN_H = 52;
+const BTN_W = 20;
+const BTN_H = 26;
+const ICON_OFFSET = 2;
+const FILL_Y = BTN_W - 1;
+const FILL_H = 5;
+
+const units = (n) => `calc(${n} * var(--spd-px))`;
 
 export default function TalentButton({
   talentId,
@@ -51,11 +56,11 @@ export default function TalentButton({
       onTouchStart={handlePointerDown}
       onTouchEnd={handlePointerUp}
       style={{
-        width: BTN_W,
-        height: BTN_H,
+        width: units(BTN_W),
+        height: units(BTN_H),
         backgroundImage: 'url(/assets/talent_button.png)',
-        backgroundPosition: `-${frameCol * BTN_W}px 0`,
-        backgroundSize: `${4 * BTN_W}px ${BTN_H}px`,
+        backgroundPosition: `${units(-frameCol * BTN_W)} 0`,
+        backgroundSize: `${units(4 * BTN_W)} ${units(BTN_H)}`,
         imageRendering: 'pixelated',
         position: 'relative',
         border: 'none',
@@ -64,17 +69,17 @@ export default function TalentButton({
         flexShrink: 0,
       }}
     >
-      <div style={{ position: 'absolute', top: 4, left: 4 }}>
+      <div style={{ position: 'absolute', top: units(ICON_OFFSET), left: units(ICON_OFFSET) }}>
         <TalentIcon talentId={talentId} iconIndex={iconIndex} armorAbility={armorAbility} />
       </div>
       <div
         className="talent-fill"
         style={{
           position: 'absolute',
-          bottom: 4,
-          left: 4,
-          width: `${fillRatio * 32}px`,
-          height: 10,
+          top: units(FILL_Y),
+          left: units(ICON_OFFSET),
+          width: units(fillRatio * (BTN_W - 4)),
+          height: units(FILL_H),
           background: '#ffff44',
           borderRadius: 0,
         }}

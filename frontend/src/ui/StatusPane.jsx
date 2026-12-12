@@ -27,6 +27,7 @@ const EXP_FILL_SMALL  = { x: 0, y: 48, w: 17, h: 4 };
 const BUFF_RECT_SMALL = { x: 31, y: 8, width: 55, height: 16, large: false };
 const BUFF_RECT_LARGE = { x: 31, y: 0, width: 142, height: 16, large: true };
 const CANVAS_W_LARGE = BUFF_RECT_LARGE.x + BUFF_RECT_LARGE.width + 1;
+const CANVAS_W_SMALL = Math.max(PANE_W_SMALL, BUFF_RECT_SMALL.x + BUFF_RECT_SMALL.width + 1);
 
 const FLASH_RATE = Math.PI * 1.5;
 const WARNING_COLORS = ['#660000', '#cc0000', '#660000'];
@@ -69,7 +70,7 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
   const expFill = isLarge ? EXP_FILL_LARGE : EXP_FILL_SMALL;
   const BG = isLarge ? BG_LARGE : BG_SMALL;
   const buffArea = isLarge ? BUFF_RECT_LARGE : BUFF_RECT_SMALL;
-  const CANVAS_W = isLarge ? CANVAS_W_LARGE : PANE_W;
+  const CANVAS_W = isLarge ? CANVAS_W_LARGE : CANVAS_W_SMALL;
   // Zoom-compensation: keep the pane a consistent on-screen size across browser
   // zoom / display scale, mirroring Toolbar's quickslots. baseDpr is captured once
   // at mount; rawDPR tracks the live display scale, re-read every render.

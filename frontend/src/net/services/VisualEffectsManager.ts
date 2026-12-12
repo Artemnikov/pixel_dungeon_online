@@ -274,11 +274,11 @@ export class VisualEffectsManager {
     burst.className = 'talent-burst';
     for (let i = 0; i < TALENT_BURST_PARTICLE_COUNT; i++) {
       const angle = (Math.PI * 2 * i) / TALENT_BURST_PARTICLE_COUNT + Math.random() * 0.3;
-      const dist = 20 + Math.random() * 15;
+      const dist = 10 + Math.random() * 7.5;
       const p = document.createElement('div');
       p.className = 'talent-star-particle';
-      p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
-      p.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+      p.style.setProperty('--dx', `calc(${Math.cos(angle) * dist} * var(--spd-px))`);
+      p.style.setProperty('--dy', `calc(${Math.sin(angle) * dist} * var(--spd-px))`);
       p.style.setProperty('--delay', `${Math.random() * 0.1}s`);
       burst.appendChild(p);
     }

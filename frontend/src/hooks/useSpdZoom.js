@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-const SPD_ZOOM_LARGE = 3;
-const SPD_ZOOM_SMALL = 2;
+export const SPD_ZOOM_LARGE = 3;
+export const SPD_ZOOM_SMALL = 2;
 
 export default function useSpdZoom(interfaceSize) {
   const [baseDpr] = useState(() => window.devicePixelRatio || 1);

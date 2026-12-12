@@ -272,7 +272,7 @@
   line-height: var(--spd-lh-body);
 }
 
-/* Talent buttons (SPD-style: 40x52 @2x) */
+/* Talent buttons (SPD-style: 20x26 units) */
 .talent-btn {
   margin: 0;
   background-color: transparent;
@@ -298,12 +298,12 @@
 }
 .talent-star-particle {
   position: absolute;
-  width: 6px;
-  height: 6px;
+  width: calc(3 * var(--spd-px));
+  height: calc(3 * var(--spd-px));
   background: #ffff88;
   clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
-  left: 18px;
-  top: 24px;
+  left: calc(9 * var(--spd-px));
+  top: calc(12 * var(--spd-px));
   animation: talent-star-fly 0.4s ease-out forwards;
   animation-delay: var(--delay);
 }

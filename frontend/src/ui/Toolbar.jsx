@@ -6,13 +6,11 @@ import { coordsForItem, getItemGlyphCoords } from '../rendering/sprites';
 import { itemRects, iconRects } from '../rendering/spriteRects';
 import { centeredItemCrop } from '../rendering/itemCrop';
 import { MAX_DPR } from '../constants';
+import { SPD_ZOOM_LARGE, SPD_ZOOM_SMALL } from '../hooks/useSpdZoom';
 import itemIconsSrc from '../assets/pixel-dungeon/sprites/item_icons.png';
 
 const itemIconsImage = new Image();
 itemIconsImage.src = itemIconsSrc;
-
-const S_DESKTOP = 2;
-const S_MOBILE = 2.5;
 
 const BTN_INVENTORY = { x: 0, y: 0, w: 24, h: 26, iconX: 160, iconY: 0, iconW: 16, iconH: 16 };
 const BTN_SEARCH    = { x: 44, y: 0, w: 20, h: 26, iconX: 192, iconY: 0, iconW: 16, iconH: 16 };
@@ -49,8 +47,7 @@ export default function Toolbar({
   onSwap,
   onLayout,
 }) {
-  const S = interfaceSize > 0 ? S_DESKTOP : S_MOBILE;
-  const isMobile = interfaceSize === 0;
+  const S = interfaceSize > 0 ? SPD_ZOOM_LARGE : SPD_ZOOM_SMALL;
   const canvasRef = useRef(null);
   const areasRef = useRef(makeButtonAreas());
   const imgsRef = useRef({ toolbar: null, items: null, icons: null });
@@ -58,6 +55,7 @@ export default function Toolbar({
   const touchTimerRef = useRef(null);
   const longPressFiredRef = useRef(false);
   const zoomRef = useRef(1);
+  const startingSlotRef = useRef(0);
   const baseDprRef = useRef(window.devicePixelRatio || 1);
   const [tooltip, setTooltip] = useState(null); // { text, x } | null
 
@@ -85,17 +83,17 @@ export default function Toolbar({
     zoomRef.current = baseDprRef.current / rawDPR;
     const zoomScale = zoomRef.current;
 
-    const quickslotsToShow = isMobile
-      ? 4
-      : 4 + (canvasWidth > 152 * S ? 1 : 0) + (canvasWidth > 170 * S ? 1 : 0);
-
-    const startingSlot = isMobile
-      ? 0
-      : (quickSwapper && quickslotsToShow < 6 ? (swappedQuickslots ? 3 : 0) : 0);
-    const endingSlot = isMobile
-      ? 3
-      : (quickSwapper && quickslotsToShow < 6 ? startingSlot + 2 : Math.min(startingSlot + quickslotsToShow - 1, 5));
-    const showSwap = !isMobile && quickSwapper && quickslotsToShow < 6;
+    const uiW = canvasWidth / (S * zoomScale);
+    let quickslotsToShow = 4 + (uiW > 152 ? 1 : 0) + (uiW > 170 ? 1 : 0);
+    let startingSlot = 0;
+    const swapMode = quickSwapper && quickslotsToShow < 6;
+    if (swapMode) {
+      quickslotsToShow = 3;
+      startingSlot = swappedQuickslots ? 3 : 0;
+    }
+    const endingSlot = startingSlot + quickslotsToShow - 1;
+    const showSwap = swapMode && interfaceSize === 0;
+    startingSlotRef.current = startingSlot;
 
     const btnW = BTN_INVENTORY.w + TOOL_PAD;
 
@@ -452,7 +450,7 @@ export default function Toolbar({
         }
       }
     }
-  }, [mode, interfaceSize, S, isMobile, flipToolbar, quickSwapper, swappedQuickslots, canvasWidth, items, equippedItems, targetingMode, onLayout, itemStatusContext]);
+  }, [mode, interfaceSize, S, flipToolbar, quickSwapper, swappedQuickslots, canvasWidth, items, equippedItems, targetingMode, onLayout, itemStatusContext]);
 
   const handlePointerDown = (e) => {
     if (e.pointerType !== 'touch') return;
@@ -482,7 +480,7 @@ export default function Toolbar({
         touchTimerRef.current = setTimeout(() => {
           longPressFiredRef.current = true;
           AudioManager.play('CLICK');
-          if (onSlotLongPress) onSlotLongPress(items[i], i);
+          if (onSlotLongPress) onSlotLongPress(items[startingSlotRef.current + i], startingSlotRef.current + i);
         }, 500);
         return;
       }
@@ -523,7 +521,7 @@ export default function Toolbar({
     for (let i = 0; i < areas.quickslots.length; i++) {
       if (hit(areas.quickslots[i])) {
         AudioManager.play('CLICK');
-        const itemIdx = i;
+        const itemIdx = startingSlotRef.current + i;
         const item = items[itemIdx];
         const a = areas.quickslots[i];
         const slotRect = a ? {
@@ -553,7 +551,7 @@ export default function Toolbar({
       if (hit(areas.quickslots[i])) {
         e.preventDefault();
         AudioManager.play('CLICK');
-        if (onSlotContextMenu) onSlotContextMenu(items[i], i);
+        if (onSlotContextMenu) onSlotContextMenu(items[startingSlotRef.current + i], startingSlotRef.current + i);
         return;
       }
     }
@@ -572,8 +570,8 @@ export default function Toolbar({
 
     for (let i = 0; i < areas.quickslots.length; i++) {
       if (hit(areas.quickslots[i])) {
-        const item = items[i];
-        if (onSlotDoubleClick) onSlotDoubleClick(item, i);
+        const slot = startingSlotRef.current + i;
+        if (onSlotDoubleClick) onSlotDoubleClick(items[slot], slot);
         return;
       }
     }
@@ -592,7 +590,7 @@ export default function Toolbar({
 
     for (let i = 0; i < areas.quickslots.length; i++) {
       if (hit(areas.quickslots[i])) {
-        const text = slotTooltipText(items[i], i, itemStatusContext);
+        const text = slotTooltipText(items[startingSlotRef.current + i], startingSlotRef.current + i, itemStatusContext);
         setTooltip(text ? { text, x: e.clientX - rect.left } : null);
         return;
       }

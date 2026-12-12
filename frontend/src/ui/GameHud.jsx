@@ -30,7 +30,7 @@ function GameHud({
         mode={interfaceSize > 0 ? 'group' : 'split'}
         interfaceSize={interfaceSize}
         flipToolbar={false}
-        quickSwapper={!isDesktop}
+        quickSwapper
         canvasWidth={canvasWidth}
         items={toolbarItems}
         equippedItems={equippedItems}
