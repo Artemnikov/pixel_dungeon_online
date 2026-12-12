@@ -5,6 +5,7 @@ dungeon-simulation concern (see `RoomMeta` below).
 """
 
 import hashlib
+import hmac
 import logging
 import os
 import re
@@ -122,7 +123,7 @@ class RoomMeta:
             return True
         if self.password_salt is None:
             return False
-        return _hash_password(password, self.password_salt) == self.password_hash
+        return hmac.compare_digest(_hash_password(password, self.password_salt), self.password_hash)
 
 
 class ConnectionManager:
@@ -167,12 +168,10 @@ class ConnectionManager:
         return room_id, name
 
     def check_room_join(self, game_id: str, session_id: str, room_password: str, faction: str = "player") -> Optional[str]:
-        """Returns a rejection reason, or None if the join should proceed.
-        Unregistered game_ids (not created via POST /api/rooms) are never
-        gated, keeping ad-hoc/legacy game_ids working unchanged."""
+        """Returns a rejection reason, or None if the join should proceed."""
         room = self.rooms.get(game_id)
         if room is None:
-            return None
+            return "room not found"
 
         existing_player_id = self.sessions.get(game_id, {}).get(session_id)
         game = self.game_instances.get(game_id)

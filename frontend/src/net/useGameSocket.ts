@@ -559,7 +559,7 @@ export default function useGameSocket({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, gameId, sessionId]);
+  }, [enabled, gameId, sessionId, roomPassword]);
 
   const sendSelectScrollTarget = (scrollId: string, itemId: string) => {
     const ws = socketRef.current;

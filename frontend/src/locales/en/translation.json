@@ -142,6 +142,7 @@
     "reasonWrongPassword": "wrong password",
     "reasonRoomFull": "room is full",
     "reasonDungeonDisabled": "dungeon faction is disabled in this room",
+    "reasonRoomNotFound": "room not found",
     "allowDungeon": "Allow Dungeon Faction (PvP)",
     "turnBased": "Turn-based (experimental)",
     "turnTimer": "Auto-wait after (s):"

@@ -478,9 +478,10 @@ async def create_room(body: CreateRoomRequest):
     if not name:
         return {"error": "name required"}
     room_id, resolved_name = manager._unique_room(name)
+    password = body.password if (body.password and body.password.strip()) else None
     manager.rooms[room_id] = RoomMeta(
         room_id, resolved_name, is_public=False,
-        password=(body.password or None),
+        password=password,
         max_players=PRIVATE_ROOM_MAX_PLAYERS,
         allow_dungeon_faction=body.allow_dungeon,
         game_mode=body.game_mode,

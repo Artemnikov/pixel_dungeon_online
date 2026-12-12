@@ -87,6 +87,12 @@
 }
 .opd-rooms-card .opd-section-title { margin-top: 0; }
 
+.opd-room-entry {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--spd-px));
+}
+
 .opd-room-row {
   --spd-bw: calc(2 * var(--spd-px));
   box-sizing: border-box;

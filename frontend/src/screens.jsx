@@ -7,7 +7,7 @@ import { RESUME_SESSION_KEY, RESUME_RUN_KEY } from './game/useResumeBundle';
 
 export default function Screens({
   gameState, isDesktop, mouseCursorVal,
-  roomJoinError, setRoomJoinError, setGameId, setRoomPassword,
+  roomJoinError, setRoomJoinError, setGameId, roomPassword, setRoomPassword,
   setGameState, gameId, setSelectedClass, setDifficulty,
   setChallenges, setPlayerName, setSessionId,
   faction, setFaction, allowDungeon, setAllowDungeon,
@@ -72,7 +72,7 @@ export default function Screens({
               if (setFaction) setFaction(chosenFaction);
               const newSession = crypto.randomUUID();
               sessionStorage.setItem(RESUME_SESSION_KEY, newSession);
-              sessionStorage.setItem(RESUME_RUN_KEY, JSON.stringify({ class: c, difficulty: d, name: n, challenges: runChallenges, gameId, faction: chosenFaction }));
+              sessionStorage.setItem(RESUME_RUN_KEY, JSON.stringify({ class: c, difficulty: d, name: n, challenges: runChallenges, gameId, faction: chosenFaction, roomPassword: roomPassword || '' }));
               if (n) localStorage.setItem('opd_last_name', n);
               setSessionId(newSession);
               setGameState('PLAYING');
