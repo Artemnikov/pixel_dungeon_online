@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { drawInstructions, drawSewerTileBase, buildWaterClipPath, buildWaterClipPaths, drawWaterBackground } from './draw.js';
 import { BACKEND_TILE } from '../../constants.js';
-import { QUADRANT, DEST_TILE_SIZE, WATER_SCROLL_PX_PER_SEC } from './constants.js';
+import { QUADRANT, DEST_TILE_SIZE, SOURCE_TILE_SIZE, WATER_SCROLL_PX_PER_SEC } from './constants.js';
 
 const makeCtx = () => {
   const calls = [];
@@ -207,7 +207,7 @@ test('drawWaterBackground draws calm dark water beyond LOS and scrolls only in-F
 
     // The animated scroll transform carries a vertical scroll offset derived
     // from elapsed time.
-    const scale = DEST_TILE_SIZE / waterTex.width;
+    const scale = DEST_TILE_SIZE / SOURCE_TILE_SIZE;
     const scrollPx = -(5000 / 1000) * WATER_SCROLL_PX_PER_SEC;
     const animatedTransform = patternTransforms[1].transform;
     assert.equal(animatedTransform.scale, scale);
