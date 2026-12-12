@@ -470,6 +470,8 @@ class CreateRoomRequest(BaseModel):
     allow_dungeon: bool = True
     game_mode: Literal["realtime", "turnbased"] = "realtime"
     turn_timer_seconds: Optional[float] = None
+    difficulty: Literal["easy", "normal", "hard"] = "normal"
+    stronger_bosses: bool = False
 
 
 @router.post("/api/rooms")
@@ -486,6 +488,8 @@ async def create_room(body: CreateRoomRequest):
         allow_dungeon_faction=body.allow_dungeon,
         game_mode=body.game_mode,
         turn_timer_seconds=body.turn_timer_seconds or DEFAULT_TURN_TIMER_SECONDS,
+        difficulty=body.difficulty,
+        challenges="stronger_bosses" if body.stronger_bosses else "",
     )
     return {"room_id": room_id, "name": resolved_name, "allow_dungeon": body.allow_dungeon, "game_mode": body.game_mode}
 

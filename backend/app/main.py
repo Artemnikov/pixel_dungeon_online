@@ -35,7 +35,7 @@ app.include_router(router)
 
 
 @app.websocket("/ws/game/{game_id}")
-async def game_websocket(websocket: WebSocket, game_id: str, class_type: str = "warrior", difficulty: str = "normal", name: Optional[str] = None, admin_secret: str = "", session: Optional[str] = None, seed: str = "", challenges: str = "", room_password: str = "", faction: str = "player"):
+async def game_websocket(websocket: WebSocket, game_id: str, class_type: str = "warrior", name: Optional[str] = None, admin_secret: str = "", session: Optional[str] = None, seed: str = "", room_password: str = "", faction: str = "player"):
     session_id = session or str(uuid.uuid4())
 
     rejection = manager.check_room_join(game_id, session_id, room_password, faction=faction)
@@ -49,10 +49,6 @@ async def game_websocket(websocket: WebSocket, game_id: str, class_type: str = "
 
     game = manager.game_instances[game_id]
     if is_new:
-        if game.player_count == 0: # First player sets difficulty
-            game.change_difficulty(difficulty)
-            game.set_challenges(challenges)
-
         is_admin = bool(admin_secret and admin_secret == os.environ.get("ADMIN_SECRET", "admin"))
         player_name = "admin" if is_admin else (name.strip()[:20] if name and name.strip() else f"Player_{player_id[:4]}")
         game.add_player(player_id, player_name, class_type, is_admin=is_admin, faction=faction)

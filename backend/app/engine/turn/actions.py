@@ -673,7 +673,7 @@ _FREE_MENUS: Dict[str, tuple] = {
         "REWARD",
     ),
     _msg_type(msg.ChangeDifficulty): (
-        lambda g, p, m: g.change_difficulty(m.difficulty),
+        lambda g, p, m: g.request_difficulty_change(m.difficulty),
         "DIFFICULTY",
     ),
     _msg_type(msg.StoneIntuitionChooseItem): (

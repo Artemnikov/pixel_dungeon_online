@@ -23,8 +23,8 @@ export default function useGameHooks(state) {
   const {
     canvasRef,
     gameState, setGameState, selectedClass,
-    difficulty, setDifficulty,
-    challenges, gameId,
+    setDifficulty,
+    gameId,
     playerName, roomPassword, setRoomPassword, sessionId,
     setConnectionStatus, setShowTutorial,
     setGrid, setMyPlayerId,
@@ -187,7 +187,7 @@ export default function useGameHooks(state) {
 
   const { sendSelectScrollTarget, sendStoneTarget, effects } = useGameSocket({
     enabled: gameState === 'PLAYING',
-    gameId, roomPassword, sessionId, selectedClass, difficulty, challenges, playerName,
+    gameId, roomPassword, sessionId, selectedClass, playerName,
     faction: state.faction,
     setConnectionStatus,
     onRoomRejected: (reason) => {

@@ -98,12 +98,10 @@ const FACTION_ROSTERS = {
   dungeon: [HERO_ROSTER, MONSTER_ROSTER],
 };
 
-const CharacterSelection = ({ onSelect, showDifficulty = true, allowDungeon = true, initialFaction = 'player' }) => {
+const CharacterSelection = ({ onSelect, allowDungeon = true, initialFaction = 'player' }) => {
   const { t } = useTranslation();
   const [faction, setFaction] = useState(initialFaction || 'player');
   const [selectedClass, setSelectedClass] = useState(null);
-  const [difficulty, setDifficulty] = useState('normal');
-  const [strongerBosses, setStrongerBosses] = useState(false);
   const [playerName, setPlayerName] = useState(
     () => (typeof localStorage !== 'undefined' && localStorage.getItem('opd_last_name')) || ''
   );
@@ -176,7 +174,7 @@ const CharacterSelection = ({ onSelect, showDifficulty = true, allowDungeon = tr
     const descendAudio = new Audio(descendSound);
     descendAudio.volume = effectiveMusicVolume();
     descendAudio.play().catch(() => {});
-    onSelect(selectedClass, difficulty, playerName.trim(), strongerBosses, faction);
+    onSelect(selectedClass, playerName.trim(), faction);
   };
 
   return (
@@ -262,30 +260,6 @@ const CharacterSelection = ({ onSelect, showDifficulty = true, allowDungeon = tr
             </div>
           )}
 
-          {showDifficulty && (
-            <div className="hero-difficulty">
-              <span className="hero-opt-label">{t('hero.difficulty')}</span>
-              <div className="hero-diff-btns">
-                {['easy', 'normal', 'hard'].map(d => (
-                  <button
-                    key={d}
-                    className={`hero-diff-btn ${difficulty === d ? 'active' : ''}`}
-                    onClick={() => { AudioManager.play('CLICK'); setDifficulty(d); }}
-                  >
-                    {t(`hero.${d}`)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          <label className="hero-challenge-toggle">
-            <input
-              type="checkbox"
-              checked={strongerBosses}
-              onChange={(e) => { AudioManager.play('CLICK'); setStrongerBosses(e.target.checked); }}
-            />
-            {t('hero.strongerBosses')}
-          </label>
           <input
             autoFocus
             className="hero-name-input"

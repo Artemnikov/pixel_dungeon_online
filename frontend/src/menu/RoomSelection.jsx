@@ -28,6 +28,8 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
   const [createAllowDungeon, setCreateAllowDungeon] = useState(true);
   const [createGameMode, setCreateGameMode] = useState('realtime');
   const [createTurnTimer, setCreateTurnTimer] = useState('60');
+  const [createDifficulty, setCreateDifficulty] = useState('normal');
+  const [createStrongerBosses, setCreateStrongerBosses] = useState(false);
   const [creating, setCreating] = useState(false);
 
   const fetchRooms = useCallback(async () => {
@@ -84,6 +86,8 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
           password: effectivePassword || null,
           allow_dungeon: createAllowDungeon,
           game_mode: createGameMode,
+          difficulty: createDifficulty,
+          stronger_bosses: createStrongerBosses,
           // Only meaningful for a turn room; the server defaults it otherwise.
           turn_timer_seconds: createGameMode === 'turnbased'
             ? Math.max(5, Number(createTurnTimer) || 60)
@@ -215,6 +219,28 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
               }}
             />
             {t('rooms.turnBased')}
+          </label>
+          <div className="hero-difficulty">
+            <span className="hero-opt-label">{t('hero.difficulty')}</span>
+            <div className="hero-diff-btns">
+              {['easy', 'normal', 'hard'].map(d => (
+                <button
+                  key={d}
+                  className={`hero-diff-btn ${createDifficulty === d ? 'active' : ''}`}
+                  onClick={() => { AudioManager.play('CLICK'); setCreateDifficulty(d); }}
+                >
+                  {t(`hero.${d}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="hero-challenge-toggle opd-rooms-check">
+            <input
+              type="checkbox"
+              checked={createStrongerBosses}
+              onChange={(e) => { AudioManager.play('CLICK'); setCreateStrongerBosses(e.target.checked); }}
+            />
+            {t('hero.strongerBosses')}
           </label>
           {createGameMode === 'turnbased' && (
             <label className="opd-rooms-create-turn-timer opd-rooms-check">

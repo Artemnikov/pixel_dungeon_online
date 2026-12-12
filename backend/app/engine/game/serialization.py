@@ -20,7 +20,7 @@ from app.engine.entities.player import Difficulty
 from app.engine.entities.locale_keys import item_locale_key, mob_locale_key
 from app.engine.game.buff_icons import collect_effects
 from app.engine.game.visited_cells import mind_vision_cells, record_visited
-from app.engine.game.constants import GAME_MODE_TURNBASED, TURN_BASED_WALK_SPEED_MULTIPLIER
+from app.engine.game.constants import GAME_MODE_TURNBASED, PUBLIC_ROOM_ID, TURN_BASED_WALK_SPEED_MULTIPLIER
 
 # How long a freshly-dropped item (chest-open / monster-death loot) keeps
 # reporting `just_dropped` over the wire, so the client's drop-bounce
@@ -34,6 +34,11 @@ class SerializationMixin:
     def change_difficulty(self, new_level: str):
         if new_level in [Difficulty.EASY, Difficulty.NORMAL, Difficulty.HARD]:
             self.difficulty = new_level
+
+    def request_difficulty_change(self, new_level: str):
+        if self.game_id == PUBLIC_ROOM_ID:
+            return
+        self.change_difficulty(new_level)
 
     KNOWN_CHALLENGES = {"stronger_bosses"}
 
