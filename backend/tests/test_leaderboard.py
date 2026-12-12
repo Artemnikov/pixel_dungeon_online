@@ -578,6 +578,29 @@ def test_qualification_rules_and_public_room_seed(isolated_leaderboard_store):
     assert entries[0].player_name == "PublicHero"
 
 
+def test_level_one_player_skipped_while_level_two_recorded(isolated_leaderboard_store):
+    game = GameInstance("min-level-room")
+
+    lvl1 = game.add_player("p-lvl1", "Novice")
+    lvl1.level = 1
+    lvl1.floors_explored = 1
+    lvl1.gold_collected = 100
+    assert game.record_leaderboard_run(lvl1, victory=False, score_breakdown={"total_score": 500}) is False
+    assert asyncio.run(isolated_leaderboard_store.query()) == []
+
+    lvl2 = game.add_player("p-lvl2", "Adventurer")
+    lvl2.level = 2
+    lvl2.floors_explored = 1
+    lvl2.gold_collected = 100
+    assert game.record_leaderboard_run(lvl2, victory=False, score_breakdown={"total_score": 500}) is True
+
+    entries = asyncio.run(isolated_leaderboard_store.query())
+    assert len(entries) == 1
+    assert entries[0].player_name == "Adventurer"
+    assert entries[0].level == 2
+    assert entries[0].score == 500
+
+
 def test_boss_floor_and_exhausted_respawns_record_immediately(isolated_leaderboard_store):
     game = GameInstance("normal-boss-and-cap")
     game.difficulty = Difficulty.NORMAL
