@@ -26,6 +26,7 @@ from app.api.connection_manager import (
     RoomMeta,
     manager,
 )
+from app.api.room_snapshot import extract_saved_heroes, room_max_depth
 from app.engine.game.constants import DEFAULT_TURN_TIMER_SECONDS
 
 logger = logging.getLogger(__name__)
@@ -439,12 +440,20 @@ async def get_talents(class_type: str):
 
 @router.get("/api/rooms")
 async def list_rooms():
+    manager.sweep_expired_rooms()
+
     def _count(room_id: str) -> int:
         return len(manager.active_connections.get(room_id, {}))
 
-    public_count = _count(PUBLIC_ROOM_ID)
-    groups = [
-        {
+    def _group_entry(room: RoomMeta) -> dict:
+        game = manager.game_instances.get(room.room_id)
+        if game is not None:
+            max_depth = max(room.max_depth, room_max_depth(game))
+            saved_hero_count = len(extract_saved_heroes(game)) if room.is_saved else 0
+        else:
+            max_depth = room.max_depth
+            saved_hero_count = len(room.saved_heroes) if room.is_saved else 0
+        return {
             "room_id": room.room_id,
             "name": room.name,
             "player_count": _count(room.room_id),
@@ -452,7 +461,15 @@ async def list_rooms():
             "has_password": room.has_password,
             "allow_dungeon": getattr(room, "allow_dungeon_faction", True),
             "game_mode": room.game_mode,
+            "is_saved": room.is_saved,
+            "max_depth": max_depth,
+            "saved_hero_count": saved_hero_count,
+            "expires_at": room.expires_at,
         }
+
+    public_count = _count(PUBLIC_ROOM_ID)
+    groups = [
+        _group_entry(room)
         for room in manager.rooms.values()
         if not room.is_public
     ]
@@ -462,6 +479,25 @@ async def list_rooms():
         "public": {"room_id": PUBLIC_ROOM_ID, "player_count": public_count, "allow_dungeon": True},
         "groups": groups,
     }
+
+
+class SavedHeroesRequest(BaseModel):
+    password: Optional[str] = None
+    session_id: Optional[str] = None
+
+
+@router.post("/api/rooms/{room_id}/saved-heroes")
+async def get_saved_heroes(room_id: str, body: Optional[SavedHeroesRequest] = None):
+    password = (body.password or "") if body else ""
+    session_id = (body.session_id or "") if body else ""
+    error, heroes = manager.get_saved_heroes_for_room(
+        room_id, password=password, session_id=session_id
+    )
+    if error == "room not found":
+        raise HTTPException(status_code=404, detail="room not found")
+    if error == "wrong password":
+        raise HTTPException(status_code=403, detail="wrong password")
+    return {"room_id": room_id, "heroes": heroes}
 
 
 class CreateRoomRequest(BaseModel):

@@ -14,10 +14,15 @@ sys.path.insert(0, str(backend_dir))
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.connection_manager import manager
+from app.api.connection_manager import RoomUnavailableError, manager
 from app.api.leaderboard import flush_leaderboard_writes
+from app.api.room_store import flush_room_saves
 from app.api.routes import router
-from app.engine.game.constants import GAME_LOOP_HZ, TARGET_TICK_INTERVAL
+from app.engine.game.constants import (
+    GAME_LOOP_HZ,
+    ROOM_CLEANUP_SWEEP_INTERVAL_SECONDS,
+    TARGET_TICK_INTERVAL,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +40,7 @@ app.include_router(router)
 
 
 @app.websocket("/ws/game/{game_id}")
-async def game_websocket(websocket: WebSocket, game_id: str, class_type: str = "warrior", name: Optional[str] = None, admin_secret: str = "", session: Optional[str] = None, seed: str = "", room_password: str = "", faction: str = "player"):
+async def game_websocket(websocket: WebSocket, game_id: str, class_type: str = "warrior", name: Optional[str] = None, admin_secret: str = "", session: Optional[str] = None, seed: str = "", room_password: str = "", faction: str = "player", claim_player_id: str = ""):
     session_id = session or str(uuid.uuid4())
 
     rejection = manager.check_room_join(game_id, session_id, room_password, faction=faction)
@@ -45,7 +50,18 @@ async def game_websocket(websocket: WebSocket, game_id: str, class_type: str = "
         await websocket.close(code=close_code, reason=rejection)
         return
 
-    player_id, is_new = await manager.connect(game_id, websocket, session_id, seed=seed)
+    try:
+        player_id, is_new = await manager.connect(
+            game_id,
+            websocket,
+            session_id,
+            seed=seed,
+            claim_player_id=claim_player_id,
+            require_room=True,
+        )
+    except RoomUnavailableError as exc:
+        await websocket.close(code=4002, reason=str(exc) or "room not found")
+        return
 
     game = manager.game_instances[game_id]
     if is_new:
@@ -77,22 +93,33 @@ async def global_game_loop():
             try:
                 manager.reap_expired_players(game_id)
                 await manager.broadcast_state(game_id)
-                manager.cleanup_if_empty(game_id)
+                manager.maybe_autosave_room(game_id)
+                hibernated = manager.maybe_hibernate_room(game_id)
+                if not hibernated:
+                    manager.cleanup_if_empty(game_id)
             except Exception:
                 # One game's bug must never freeze broadcast_state for every
                 # connected player. Log and continue ticking other games.
                 logger.exception("global_game_loop: error ticking game_id=%s", game_id)
+        if time.monotonic() - manager._last_sweep_at >= ROOM_CLEANUP_SWEEP_INTERVAL_SECONDS:
+            try:
+                manager.sweep_expired_rooms()
+            except Exception:
+                logger.exception("global_game_loop: error sweeping expired rooms")
         elapsed = time.monotonic() - start_time
         sleep_dur = max(0.001, TARGET_TICK_INTERVAL - elapsed)
         await asyncio.sleep(sleep_dur)
 
 @app.on_event("startup")
 async def startup_event():
+    await manager.load_saved_rooms()
     asyncio.create_task(global_game_loop())
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
+    await manager.save_all_eligible_rooms()
+    await flush_room_saves()
     await flush_leaderboard_writes()
 
 if __name__ == "__main__":

@@ -77,8 +77,15 @@ def run_blob_round_upkeep(game, active_ids) -> None:
     if not active_ids:
         return
     active_floors = {fid: game.floors[fid] for fid in active_ids}
-    blob_events = tick_blob_areas(active_floors, game.players, game.sim_unit, game.sim_ticks,
-                                  game.scaling_depth)
+    preserve_afk = getattr(game, "_preserve_afk_players", False)
+    blob_events = tick_blob_areas(
+        active_floors,
+        game.players,
+        game.sim_unit,
+        game.sim_ticks,
+        game.scaling_depth,
+        preserve_afk=preserve_afk,
+    )
     kills = []
     for ev in blob_events:
         data = ev.get("data", {})

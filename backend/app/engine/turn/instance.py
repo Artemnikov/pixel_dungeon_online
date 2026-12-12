@@ -99,6 +99,12 @@ class TurnBasedGameInstance(GameInstance):
         self._broadcast_dirty = True
         return player
 
+    def on_player_reconnect(self, player_id: str) -> None:
+        actor = self._player_actors.get(player_id)
+        if actor is not None:
+            actor.scheduled_time = max(actor.scheduled_time, self.scheduler.now)
+        self._broadcast_dirty = True
+
     # --- active player queries ---------------------------------------------
 
     def _active_players(self) -> Dict[str, Player]:

@@ -330,6 +330,7 @@ class PlayersMixin:
         player.reset_move_cooldown()
 
         self.depth = target_floor_id
+        self.max_depth_reached = max(getattr(self, "max_depth_reached", 1), target_floor_id)
 
         # Grant Adventurer's Guide pages on first visit (SPD
         # EntranceRoom.placeEarlyGuidePages + Document page discovery).
@@ -551,6 +552,7 @@ class PlayersMixin:
         player.floors_explored = max(player.floors_explored, floor_id + 1)
         player.pos = landing
         self.depth = floor_id + 1
+        self.max_depth_reached = max(getattr(self, "max_depth_reached", 1), floor_id + 1)
         self._on_player_floor_switch(player)
 
         # 3. heroLand — applied after arriving on the new floor so the DAMAGE /

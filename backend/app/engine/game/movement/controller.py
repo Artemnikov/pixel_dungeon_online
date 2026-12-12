@@ -42,6 +42,20 @@ class PlayerMovementController:
         self.path_blocked_ticks: int = 0
         self.initial_step_pending: bool = False
 
+    def __getstate__(self) -> dict:
+        state = self.__dict__.copy()
+        state["step_queue"] = deque()
+        state["path_queue"] = deque()
+        state["hero_action"] = None
+        state["move_intent"] = None
+        state["last_processed_seq"] = 0
+        state["last_executed_step"] = None
+        state["_cooldown_until"] = 0.0
+        state["last_auto_move_time"] = 0.0
+        state["path_blocked_ticks"] = 0
+        state["initial_step_pending"] = False
+        return state
+
     def enqueue_step(self, seq: int, dx: int, dy: int, replaces: Optional[int] = None) -> bool:
         if replaces is not None:
             for idx, s in enumerate(self.step_queue):

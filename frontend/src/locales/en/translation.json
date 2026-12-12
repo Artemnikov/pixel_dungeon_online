@@ -120,7 +120,10 @@
     "factionDungeon": "Dungeon",
     "easy": "EASY",
     "normal": "MEDIUM",
-    "hard": "NORMAL"
+    "hard": "NORMAL",
+    "savedHeroesTitle": "Resume a Saved Hero",
+    "savedHeroesSub": "Pick your hero from an earlier session, or create a new one below.",
+    "savedHeroMeta": "Lv. {{level}} · Floor {{floor}}"
   },
   "rooms": {
     "title": "Choose a Room",
@@ -130,6 +133,9 @@
     "loading": "Loading rooms…",
     "noGroups": "No groups yet — create one below.",
     "join": "Join",
+    "resume": "Resume",
+    "depthBadge": "F{{depth}}",
+    "savedNotice": "Rooms where players descend past floor 1 are saved with their password and hero progress. Inactive rooms are cleaned up after 14 days.",
     "locked": "Password protected",
     "passwordPlaceholder": "Password",
     "cancel": "Cancel",

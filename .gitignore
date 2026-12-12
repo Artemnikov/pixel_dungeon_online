@@ -9,3 +9,4 @@ shattered-pixel-dungeon
 .pytest_cache
 venv
 .env
+backend/.saved_rooms

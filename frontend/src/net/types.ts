@@ -24,6 +24,7 @@ import type {
   RunEndedEvent,
   AmuletSceneEvent,
   BadgeUnlockedEvent,
+  InitMessage,
 } from '../types/contract';
 
 export type { Player, Mob, Difficulty, GameEvent, SerializedItem, TrapInfo, PlantInfo, CustomTileLayer };
@@ -253,8 +254,10 @@ export interface HookProps {
   selectedClass: string;
   playerName: string;
   faction?: string;
+  claimPlayerId?: string;
   setConnectionStatus?: (status: string) => void;
   onRoomRejected?: (reason: string) => void;
+  onInit?: (data: InitMessage) => void;
   socketRef: Ref<WebSocket | null>;
   gridRef: Ref<number[][]>;
   myPlayerIdRef: Ref<string | null>;

@@ -122,6 +122,8 @@ class GameInstance(
                  turn_timer_seconds: float = DEFAULT_TURN_TIMER_SECONDS):
         self.game_id = game_id
         self.depth = 1  # Compatibility view for single-floor tests/legacy callers.
+        self.max_depth_reached: int = 1
+        self._preserve_afk_players: bool = False
 
         # Which GameInstance subclass runs this room. The lobby layer reads it
         # from RoomMeta; the WebSocket envelopes advertise it to clients.
