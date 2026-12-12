@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import Icon from '../menu/Icon';
 import TalentButton from './TalentButton';
 import WndOptions from './WndOptions';
 
@@ -57,7 +58,7 @@ export default function TalentTierPane({
             title={t('talent.randomTooltip')}
             onClick={() => setShowShuffle(true)}
           >
-            ↻
+            <Icon name="SHUFFLE" />
           </button>
         )}
       </div>
@@ -82,7 +83,7 @@ export default function TalentTierPane({
 
       {showShuffle && (
         <WndOptions
-          icon="↻"
+          icon={<Icon name="SHUFFLE" />}
           title={t('talent.randomTitle')}
           message={t('talent.randomMsg')}
           options={[t('talent.fillAll'), t('talent.fillOne'), t('talent.cancel')]}

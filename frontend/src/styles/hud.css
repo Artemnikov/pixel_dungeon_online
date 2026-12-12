@@ -1,11 +1,10 @@
-/* --- Key display — small icon+count row for keys held on this floor --- */
 .key-display {
   position: fixed;
   top: max(8px, env(safe-area-inset-top));
   left: max(8px, env(safe-area-inset-left));
   z-index: 45;
   display: flex;
-  gap: 4px;
+  gap: calc(2 * var(--spd-px));
   pointer-events: none;
 }
 .key-display__pill {
@@ -13,11 +12,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  background: rgba(15, 12, 10, 0.7);
-  border: 1px solid #666;
-  border-radius: 4px;
+  width: calc(12 * var(--spd-px));
+  height: calc(12 * var(--spd-px));
+}
+.key-display__pill .inv-qty {
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-body);
+  text-shadow: none;
 }
 
 .boss-health-bar {
@@ -54,18 +55,22 @@
 .status-pane-footer {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-left: 4px;
+  gap: calc(4 * var(--spd-px));
+  padding-left: calc(2 * var(--spd-px));
   position: relative;
 }
 
 .status-floor-label {
-  color: #d8d8d8;
-  font-size: 12px;
-  font-weight: bold;
-  letter-spacing: 0.3px;
-  text-shadow: 1px 1px 1px #000;
+  color: var(--spd-hud-text);
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
   text-transform: lowercase;
+}
+
+.status-floor-chevron {
+  margin-left: calc(2 * var(--spd-px));
+  vertical-align: middle;
 }
 
 .status-floor-label--admin {
@@ -73,50 +78,39 @@
   user-select: none;
 }
 .status-floor-label--admin:hover {
-  color: #fff;
+  color: var(--spd-white);
 }
 
 .floor-picker {
   position: absolute;
   top: 100%;
   left: 0;
-  background: #1a1a2e;
-  border: 1px solid #5b6f56;
-  border-radius: 4px;
   max-height: 240px;
-  overflow-y: auto;
   z-index: 200;
-  min-width: 48px;
-  scrollbar-width: thin;
-  scrollbar-color: #5b6f56 #1a1a2e;
+  min-width: calc(24 * var(--spd-px));
+  padding: 0;
 }
 
-/* Desktop: the footer sits above the bottom-anchored status bar, so the
-   picker opens upward instead of extending off-screen past the viewport. */
 .desktop-mode .floor-picker {
   top: auto;
   bottom: 100%;
 }
 
 .floor-picker__item {
-  padding: 3px 10px;
-  color: #b8b8b8;
-  font-size: 12px;
+  padding: var(--spd-px) calc(4 * var(--spd-px));
+  color: var(--spd-white);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
   cursor: pointer;
   text-align: center;
-  font-weight: bold;
-  text-shadow: 1px 1px 1px #000;
 }
 .floor-picker__item:hover {
-  background: #2a2a4e;
-  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
 }
 .floor-picker__item--current {
-  color: #d8d8d8;
-  background: #2a2a3e;
+  color: var(--spd-title);
 }
 
-/* --- In-game bottom prompt pills (heal / target selection) --- */
 .prompt-pill {
   position: fixed;
   left: 50%;
@@ -124,71 +118,66 @@
   z-index: 55;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 18px;
-  background: #1a1a2e;
-  border-radius: 6px;
-  color: #fff;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 15px;
-  font-weight: bold;
-  letter-spacing: 0.3px;
-  text-shadow: 1px 1px 1px #000;
+  gap: calc(3 * var(--spd-px));
+  margin: 0;
+  padding: 0 calc(2 * var(--spd-px));
+  background: none;
+  color: var(--spd-white);
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
+  width: max-content;
+  max-width: 96vw;
 }
-.prompt-pill:hover {
-  background: #2a2a4e;
+.emergency-heal-prompt__label,
+.targeting-prompt__label {
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+}
+.prompt-pill:active {
+  filter: brightness(1.2);
 }
 .prompt-pill__hint {
-  color: #ffcc66;
-  font-size: 12px;
-  border: 1px solid #ffcc66;
-  border-radius: 3px;
-  padding: 1px 6px;
+  color: var(--spd-neutral);
+  font-size: var(--spd-text-body);
 }
 
-/* --- Low-health emergency heal prompt --- */
 .emergency-heal-prompt {
   bottom: max(96px, calc(env(safe-area-inset-bottom) + 90px));
-  border: 2px solid #ff4444;
-  animation: emergency-heal-pulse 0.9s ease-in-out infinite;
-}
-.emergency-heal-prompt:hover {
-  border-color: #ff6666;
+  animation: prompt-blink 0.9s steps(2, jump-none) infinite;
 }
 .emergency-heal-prompt__icon {
-  color: #ffd700;
-  font-size: 20px;
+  color: var(--spd-negative);
   line-height: 1;
-}
-.emergency-heal-prompt__label {
-  color: #ffd2d2;
-}
-@keyframes emergency-heal-pulse {
-  0%, 100% { box-shadow: 0 0 0 rgba(255, 68, 68, 0); }
-  50% { box-shadow: 0 0 16px rgba(255, 68, 68, 0.9); }
 }
 
-/* --- Armed target-selection prompt --- */
 .targeting-prompt {
   bottom: max(168px, calc(env(safe-area-inset-bottom) + 162px));
-  border: 2px solid #f1c40f;
-  animation: targeting-pulse 0.9s ease-in-out infinite;
-}
-.targeting-prompt:hover {
-  border-color: #ffd700;
+  animation: prompt-blink 0.9s steps(2, jump-none) infinite;
 }
 .targeting-prompt__icon {
-  color: #f1c40f;
-  font-size: 20px;
+  color: var(--spd-neutral);
   line-height: 1;
 }
-.targeting-prompt__label {
-  color: #fff8dc;
+
+@keyframes prompt-blink {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.4); }
 }
-@keyframes targeting-pulse {
-  0%, 100% { box-shadow: 0 0 0 rgba(241, 196, 15, 0); }
-  50% { box-shadow: 0 0 16px rgba(241, 196, 15, 0.85); }
+
+.fullscreen-btn {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 200;
+  width: calc(20 * var(--spd-px));
+  height: calc(20 * var(--spd-px));
+  padding: 0;
+}
+@media (max-width: 600px) {
+  .fullscreen-btn {
+    top: calc(max(12px, env(safe-area-inset-top)) + 5%);
+    right: 8px;
+  }
 }

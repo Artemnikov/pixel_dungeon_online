@@ -4,13 +4,14 @@ Hero-bound inputs (level, deepest floor, gold collected, held items) are per
 player; floor exploration, boss and quest scores belong to the shared run.
 """
 
+import uuid
 from typing import Dict, Optional
 
 from app.engine.dungeon.constants import TileType
 from app.engine.dungeon.spd_levelgen.run_state import is_boss_level
 from app.engine.entities.base import Faction
 from app.engine.entities.player import Player
-from app.engine.game.constants import MAX_FLOOR_ID
+from app.engine.game.constants import GAME_MODE_REALTIME, MAX_FLOOR_ID, PUBLIC_ROOM_ID
 
 QUEST_GHOST, QUEST_WANDMAKER, QUEST_BLACKSMITH, QUEST_IMP = 0, 1, 2, 3
 
@@ -201,3 +202,85 @@ class RunScoreMixin:
             "kind": self.victory_kind if won else None,
             "ascent": self.highest_ascent or None,
         }
+
+    def record_leaderboard_run(
+        self,
+        player: Player,
+        *,
+        victory: bool,
+        score_breakdown: Optional[dict] = None,
+        armor_tier: Optional[int] = None,
+        force_update: bool = False,
+    ) -> bool:
+        from app.api.leaderboard import LeaderboardEntry, schedule_record_run, utc_now_iso
+
+        recorded = getattr(self, "_leaderboard_recorded", None)
+        if recorded is None:
+            recorded = set()
+            self._leaderboard_recorded = recorded
+        if player.id in recorded and not force_update:
+            return False
+
+        if getattr(player, "is_admin", False):
+            return False
+        if player.faction != Faction.PLAYER:
+            return False
+        if bool(getattr(self, "seed_text", None)) and getattr(self, "game_id", None) != PUBLIC_ROOM_ID:
+            return False
+
+        sb = score_breakdown if score_breakdown is not None else self._score_breakdown(player, victory=victory)
+        score = int(sb.get("total_score", 0) or 0)
+        if score <= 0:
+            return False
+
+        if armor_tier is None:
+            armor_tier = int(getattr(getattr(player.belongings, "armor", None), "tier", 0) or 0)
+        else:
+            armor_tier = int(armor_tier)
+
+        raw_subclass = getattr(getattr(player, "subclass_info", None), "subclass", None)
+        if raw_subclass is None:
+            subclass = None
+        elif hasattr(raw_subclass, "value"):
+            subclass = str(raw_subclass.value)
+        else:
+            subclass = str(raw_subclass)
+
+        raw_diff = self.difficulty
+        difficulty = str(raw_diff.value) if hasattr(raw_diff, "value") else str(raw_diff)
+
+        raw_class = player.class_type
+        class_type = str(raw_class.value) if hasattr(raw_class, "value") else str(raw_class)
+
+        is_victory = bool(sb.get("victory", victory))
+        victory_kind = sb.get("kind") if is_victory else None
+        death_cause = None if is_victory else player.death_cause
+
+        run_uid = getattr(self, "_run_uid", None)
+        if not run_uid:
+            run_uid = uuid.uuid4().hex
+            self._run_uid = run_uid
+
+        entry = LeaderboardEntry(
+            id=f"{run_uid}_{player.id}",
+            player_name=player.name,
+            class_type=class_type,
+            subclass=subclass,
+            armor_tier=armor_tier,
+            score=score,
+            depth=int(sb.get("floors", player.floors_explored) or player.floors_explored),
+            level=int(player.level),
+            kills=int(sb.get("kills", player.kills_count)),
+            gold=int(sb.get("gold", player.gold_collected)),
+            difficulty=difficulty,
+            challenges=len(getattr(self, "challenges", ()) or ()),
+            victory=is_victory,
+            victory_kind=victory_kind,
+            death_cause=death_cause,
+            game_mode=str(getattr(self, "game_mode", GAME_MODE_REALTIME) or GAME_MODE_REALTIME),
+            respawns_used=int(player.respawns_used),
+            created_at=utc_now_iso(),
+        )
+        schedule_record_run(entry)
+        recorded.add(player.id)
+        return True

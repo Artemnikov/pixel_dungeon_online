@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import useRegisterWindow from '../game/window/useRegisterWindow';
 import { WindowLevel } from '../game/window/WindowTypes';
+import Icon from '../menu/Icon';
 import warriorSprite from '../assets/pixel-dungeon/sprites/warrior.png';
 import ratSprite from '../assets/pixel-dungeon/sprites/rat.png';
 
@@ -31,7 +32,7 @@ function demoFloatText(ctx, t, hit, text, x, y) {
   ctx.save();
   ctx.globalAlpha = 1 - p;
   ctx.fillStyle = '#ffcc00';
-  ctx.font = 'bold 11px monospace';
+  ctx.font = '12px "SPD Pixel"';
   ctx.textAlign = 'center';
   ctx.fillText(text, x, y - p * 20);
   ctx.restore();
@@ -227,10 +228,10 @@ function SlideMovement({ t }) {
         <span className="tutorial-key">D</span>
       </div>
       <div className="tutorial-keys">
-        <span className="tutorial-key">&uarr;</span>
-        <span className="tutorial-key">&larr;</span>
-        <span className="tutorial-key">&darr;</span>
-        <span className="tutorial-key">&rarr;</span>
+        <span className="tutorial-key tutorial-key--arrow"><Icon name="LEFTARROW" className="tutorial-key-arrow--turn" /></span>
+        <span className="tutorial-key tutorial-key--arrow"><Icon name="LEFTARROW" /></span>
+        <span className="tutorial-key tutorial-key--arrow"><Icon name="RIGHTARROW" className="tutorial-key-arrow--turn" /></span>
+        <span className="tutorial-key tutorial-key--arrow"><Icon name="RIGHTARROW" /></span>
       </div>
     </>
   );
@@ -244,7 +245,7 @@ function SlideExamine({ t }) {
       <div className="tutorial-keys">
         <span className="tutorial-key">E</span>
       </div>
-      <p className="tutorial-slide-body" style={{ marginTop: 8, fontSize: 11, color: '#999' }}>
+      <p className="tutorial-slide-body tutorial-slide-sub tutorial-slide-sub--gap">
         {t('tutorial.examine.sub')}
       </p>
     </>
@@ -257,10 +258,10 @@ function SlideObjectives({ t }) {
       <h2 className="tutorial-slide-title">{t('tutorial.objectives.title')}</h2>
       <p className="tutorial-slide-body">{t('tutorial.objectives.body')}</p>
       <div className="tutorial-stairs" />
-      <p className="tutorial-slide-body" style={{ marginTop: 4, fontSize: 11, color: '#999' }}>
+      <p className="tutorial-slide-body tutorial-slide-sub">
         {t('tutorial.objectives.stairs')}
       </p>
-      <p className="tutorial-slide-body" style={{ marginTop: 8, fontSize: 11, color: '#e8d5a3' }}>
+      <p className="tutorial-slide-body tutorial-slide-boss">
         {t('tutorial.objectives.boss')}
       </p>
     </>
@@ -273,7 +274,7 @@ function SlideAttack({ t }) {
       <h2 className="tutorial-slide-title">{t('tutorial.attack.title')}</h2>
       <AttackDemo />
       <p className="tutorial-slide-body">{t('tutorial.attack.body')}</p>
-      <p className="tutorial-slide-body" style={{ marginTop: 8, fontSize: 11, color: '#999' }}>
+      <p className="tutorial-slide-body tutorial-slide-sub tutorial-slide-sub--gap">
         {t('tutorial.attack.sub')}
       </p>
     </>
@@ -369,7 +370,7 @@ function TutorialOverlay({ onComplete }) {
 
   return (
     <div className={`tutorial-overlay${fading ? ' tutorial-overlay--fading' : ''}`} onClick={goNext}>
-      <div className="tutorial-card" onClick={(e) => e.stopPropagation()}>
+      <div className="tutorial-card spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="tutorial-slides-viewport">
           {transition && (
             <div className="tutorial-slide tutorial-slide--exit-left">
@@ -387,7 +388,7 @@ function TutorialOverlay({ onComplete }) {
               <div key={i} className={`tutorial-dot${i === current ? ' tutorial-dot--active' : ''}`} />
             ))}
           </div>
-          <button className="tutorial-skip-btn" onClick={skip}>
+          <button className="tutorial-skip-btn spd-btn spd-btn--grey" onClick={skip}>
             {t('tutorial.skip')}
           </button>
         </div>

@@ -35,7 +35,6 @@
 .desktop-mode label,
 .desktop-mode .inv-slot,
 .desktop-mode .inv-bag-tab,
-.desktop-mode .toolbar-slot,
 .desktop-mode .toolbar-canvas,
 .desktop-mode .quickslot,
 .desktop-mode .opd-fade-catcher {
@@ -43,97 +42,38 @@
 }
 
 .toolbar-tooltip {
+  --spd-bw: calc(4 * var(--spd-px));
   position: absolute;
   bottom: 100%;
   transform: translateX(-50%);
-  margin-bottom: 4px;
-  padding: 2px 6px;
+  margin-bottom: calc(2 * var(--spd-px));
   white-space: nowrap;
-  background: rgba(0, 0, 0, 0.85);
-  color: #fff;
-  font-size: 12px;
-  border: 1px solid #555;
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: var(--spd-bw);
+  border-image: url("../assets/pixel-dungeon/interfaces/chrome/toast.png") 4 fill / var(--spd-bw) stretch;
+  color: var(--spd-white);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
   pointer-events: none;
   z-index: 10;
-}
-
-.targeting-active {
-  border-color: #e74c3c !important;
-  box-shadow: 0 0 10px #e74c3c;
-  animation: pulse 1s infinite;
-}
-
-@keyframes pulse {
-  0% { box-shadow: 0 0 5px #e74c3c; }
-  50% { box-shadow: 0 0 15px #e74c3c; }
-  100% { box-shadow: 0 0 5px #e74c3c; }
-}
-
-.fullscreen-btn {
-  position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  right: max(12px, env(safe-area-inset-right));
-  z-index: 200;
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.6);
-  border: 2px solid #555;
-  border-radius: 8px;
-  color: white;
-  cursor: pointer;
-  padding: 0;
-  transition: all 0.2s;
-}
-
-.fullscreen-btn:hover {
-  background: rgba(0, 0, 0, 0.8);
-  border-color: #777;
-  transform: scale(1.05);
 }
 
 .esc-hint {
   display: none;
 }
 
-.respawn-badge {
-  position: absolute;
-  top: max(18px, calc(env(safe-area-inset-top) + 6px));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 200;
-  padding: 3px 10px;
-  background: rgba(40, 80, 40, 0.75);
-  border: 1px solid rgba(120, 220, 120, 0.4);
-  border-radius: 6px;
-  color: #b6f0b6;
-  font-family: monospace;
-  font-size: 11px;
-  font-weight: bold;
-  letter-spacing: 0.3px;
-  pointer-events: none;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-}
-
 .desktop-mode .esc-hint {
   display: flex;
   position: absolute;
-  top: max(18px, calc(env(safe-area-inset-top) + 6px));
-  right: 60px;
+  top: max(12px, env(safe-area-inset-top));
+  right: calc(max(12px, env(safe-area-inset-right)) + 22 * var(--spd-px));
   z-index: 200;
   align-items: center;
-  justify-content: center;
-  padding: 2px 8px;
-  background: rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 4px;
-  color: rgba(255, 255, 255, 0.35);
-  font-family: monospace;
-  font-size: 10px;
-  font-weight: bold;
-  letter-spacing: 0.5px;
+  height: calc(20 * var(--spd-px));
+  color: var(--spd-faded);
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-body);
   pointer-events: none;
 }
 

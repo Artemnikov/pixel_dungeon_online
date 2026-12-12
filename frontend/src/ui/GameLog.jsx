@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation, Trans } from 'react-i18next';
+import Icon from '../menu/Icon';
 
 const MAX_LINES = 6;
 const MAX_HISTORY = 80;
@@ -7,9 +8,9 @@ const MAX_HISTORY = 80;
 const COLORS = {
   default: '#ffffff',
   positive: '#00ff00',
-  negative: '#ff4444',
-  warning: '#ffcc00',
-  highlight: '#ff8800',
+  negative: '#ff0000',
+  warning: '#ff8800',
+  highlight: '#ffff00',
 };
 
 /** Encapsulates a single chat channel's configuration and rendering helpers. */
@@ -156,8 +157,8 @@ export default function GameLog({ send, yourTurn }) {
 
   return (
     <div className={`game-log${open ? ' game-log--chat' : ''}`}>
-      {yourTurn && <div className="game-log__your-turn">{t('turn.yourTurn')}</div>}
-      <div className="game-log__list" ref={listRef}>
+      {yourTurn && <div className="game-log__your-turn spd-toast">{t('turn.yourTurn')}</div>}
+      <div className="game-log__list spd-scroll" ref={listRef}>
         {visible.map(m => {
           if (m.kind === 'chat') {
             const ch = channelById(m.channel);
@@ -182,7 +183,7 @@ export default function GameLog({ send, yourTurn }) {
             <button
               key={ch.id}
               type="button"
-              className={`game-log__chan${ch.isActive(channel) ? ' active' : ''}`}
+              className={`game-log__chan spd-btn spd-btn--grey${ch.isActive(channel) ? ' active' : ''}`}
               title={ch.title}
               onMouseDown={preventBlur}
               onClick={() => switchChannel(ch.id)}
@@ -192,6 +193,7 @@ export default function GameLog({ send, yourTurn }) {
           ))}
         </div>
         <input
+          className="game-log__text spd-toast spd-toast--opaque"
           ref={inputRef}
           value={input}
           maxLength={200}
@@ -211,7 +213,7 @@ export default function GameLog({ send, yourTurn }) {
         />
         <button
           type="button"
-          className="game-log__send"
+          className="game-log__send spd-btn"
           onMouseDown={preventBlur}
           onClick={sendChat}
         >
@@ -223,7 +225,7 @@ export default function GameLog({ send, yourTurn }) {
         {!open && (
           <>
             <span className="game-log__hint game-log__hint--desktop">{t('ui.chatHintDesktop')}</span>
-            <span className="game-log__hint game-log__hint--mobile">{t('ui.chatHintMobile')}</span>
+            <span className="game-log__hint game-log__hint--mobile"><Trans i18nKey="ui.chatHintMobile" components={{ icon: <Icon name="NEWS" className="game-log__hint-icon" /> }} /></span>
           </>
         )}
         <button
@@ -234,7 +236,7 @@ export default function GameLog({ send, yourTurn }) {
           onClick={toggleChat}
           onMouseDown={preventBlur}
         >
-          {open ? '\u2715' : '\u{1F4AC}'}
+          {open ? <Icon name="CLOSE" /> : <Icon name="NEWS" />}
         </button>
       </div>
     </div>

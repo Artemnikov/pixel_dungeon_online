@@ -1,12 +1,17 @@
 import { useState, useRef, useLayoutEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
+import Icon from '../menu/Icon';
 import { getClericSpell } from '../data/clericSpells';
+import { getHeroIconIndex } from '../data/heroIcons';
+import HeroIcon from './HeroIcon';
+import ItemIcon from './ItemIcon';
 import { getPopupPos, getSpellLabel, getSpellTitle } from './clericPickerUtils';
 import useRegisterWindow from '../game/window/useRegisterWindow';
 import { WindowLevel, WindowBackdrop } from '../game/window/WindowTypes';
 
 const BAR_MAX_WIDTH = 820;
+const TOME_COORDS = [7, 16];
 
 export default function WndClericCastBar({
   anchor = null,
@@ -45,7 +50,7 @@ export default function WndClericCastBar({
   const [pickingFor, setPickingFor] = useState(null);
 
   const unlockedSpells = useMemo(() => (myStats?.clericSpells || []).map(sv => ({
-    ...(getClericSpell(sv.id) || { id: sv.id, label: sv.id, icon: '✨', desc: '' }),
+    ...(getClericSpell(sv.id) || { id: sv.id, label: sv.id, desc: '' }),
     tier: sv.tier,
     targeting: sv.targeting,
     cost: sv.charge_use,
@@ -98,7 +103,7 @@ export default function WndClericCastBar({
   return (
     <div
       ref={barRef}
-      className="wnd-cleric-castbar wnd-cleric-surface"
+      className="wnd-cleric-castbar wnd-cleric-surface spd-pane"
       style={{
         position: 'fixed',
         left: `${barPos.left}px`,
@@ -107,16 +112,16 @@ export default function WndClericCastBar({
       onClick={(e) => e.stopPropagation()}
     >
       <div className="wnd-cleric-header">
-        <span>📖 Holy Tome</span>
+        <span className="wnd-cleric-header-tag"><ItemIcon coords={TOME_COORDS} spd />Holy Tome</span>
         <div className="wnd-cleric-header-right">
-          <span>⚡ {tomeCharge} / {tomeChargeCap}</span>
+          <span className="wnd-cleric-header-tag"><Icon name="ENERGY_SML" />{tomeCharge} / {tomeChargeCap}</span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
             className="wnd-cleric-close-btn"
           >
-            ✕
+            <Icon name="CLOSE" />
           </button>
         </div>
       </div>
@@ -127,7 +132,7 @@ export default function WndClericCastBar({
             <button
               key={item.id}
               type="button"
-              className="wnd-cleric-cast-btn ready"
+              className="wnd-cleric-cast-btn spd-btn spd-btn--grey ready"
               onClick={() => { onClose?.(); onCastSpell?.(pickingFor.id, item.id); }}
             >
               <span className="wnd-cleric-cast-name">{item.name || item.kind}</span>
@@ -147,17 +152,17 @@ export default function WndClericCastBar({
             <button
               key={spell.id}
               type="button"
-              className={`wnd-cleric-cast-btn ${onCd ? 'on-cooldown' : 'ready'} ${isQuick ? 'is-quick-spell' : ''}`}
+              className={`wnd-cleric-cast-btn spd-btn spd-btn--grey ${onCd ? 'on-cooldown' : 'ready'} ${isQuick ? 'is-quick-spell' : ''}`}
               onClick={() => handleSpellClick(spell)}
               onContextMenu={(e) => handleContextMenu(e, spell)}
               title={`${getSpellTitle(t, spell, 0)} (Cost: ⚡${spell.cost})${keyNumber ? ` [Key: ${keyNumber}]` : ''} - Right-click to set Quick-Cast`}
-              style={{ position: 'relative' }}
+             
             >
               {keyNumber && <span className="wnd-cleric-cast-key">{keyNumber}</span>}
-              <span className="wnd-cleric-cast-icon">{spell.icon}</span>
+              <span className="wnd-cleric-cast-icon"><HeroIcon index={getHeroIconIndex('cleric_spell', spell.id)} spd /></span>
               <span className="wnd-cleric-cast-name">{label}</span>
-              <span style={{ fontSize: '9px', opacity: 0.8, marginLeft: '3px' }}>⚡{spell.cost}</span>
-              {isQuick && <span style={{ position: 'absolute', top: -2, right: 2, fontSize: '8px', color: '#ffd700' }}>★</span>}
+              <span className="wnd-cleric-cast-cost"><Icon name="ENERGY_SML" />{spell.cost}</span>
+              {isQuick && <span className="wnd-cleric-cast-star"><Icon name="TALENT" /></span>}
             </button>
           );
         })}

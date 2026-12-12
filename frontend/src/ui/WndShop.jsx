@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
+import Icon from '../menu/Icon';
 import ItemIcon from './ItemIcon';
 import WndTradeItem from './WndTradeItem';
 import WndOverlay from './WndOverlay';
@@ -17,13 +18,13 @@ export default function WndShop({ npcId, stock, gold, backpackItems, onBuy, onSe
   return (
     <>
       <WndOverlay id="wnd-shop" level={WindowLevel.BASE} onClose={onClose} className="wnd-shop-overlay">
-        <div className="wnd-shop" onClick={(e) => e.stopPropagation()}>
+        <div className="wnd-shop spd-window" onClick={(e) => e.stopPropagation()}>
           <button
             className="wnd-bag-close"
             onClick={() => { AudioManager.play('CLICK'); onClose(); }}
             aria-label={t('menu.closeShop')}
           >
-            ✕
+            <Icon name="CLOSE" />
           </button>
           <div className="wnd-shop-header">
             <span className="wnd-shop-title">{t('shop.title')}</span>
@@ -37,7 +38,7 @@ export default function WndShop({ npcId, stock, gold, backpackItems, onBuy, onSe
                 {stock.map(item => (
                   <button
                     key={item.id}
-                    className="wnd-shop-row"
+                    className="wnd-shop-row spd-btn spd-btn--grey"
                     onClick={() => { AudioManager.play('CLICK'); setBuyTarget(item); }}
                   >
                     <ItemIcon item={item} size={28} />
@@ -54,7 +55,7 @@ export default function WndShop({ npcId, stock, gold, backpackItems, onBuy, onSe
                 {sellable.map(item => (
                   <button
                     key={item.id}
-                    className="wnd-shop-row"
+                    className="wnd-shop-row spd-btn spd-btn--grey"
                     onClick={() => { AudioManager.play('CLICK'); setSellTarget(item); }}
                   >
                     <ItemIcon item={item} size={28} />

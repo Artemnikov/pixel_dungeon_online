@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef, memo } from 'react';
 import useRegisterWindow from '../game/window/useRegisterWindow';
 import { WindowLevel } from '../game/window/WindowTypes';
+import Icon from '../menu/Icon';
 
 import sewersSplash from '../assets/pixel-dungeon/splashes/sewers.jpg';
 import prisonSplash from '../assets/pixel-dungeon/splashes/prison.jpg';
@@ -91,16 +92,7 @@ function LoreOverlay({ depth, body, onContinue }) {
         }}
       />
 
-      <div style={{
-        position: 'absolute', top: 0, bottom: 0, left: 0, width: '48%',
-        pointerEvents: 'none',
-        background: 'linear-gradient(to right, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.7) 45%, transparent 100%)',
-      }} />
-      <div style={{
-        position: 'absolute', top: 0, bottom: 0, right: 0, width: '12%',
-        pointerEvents: 'none',
-        background: 'linear-gradient(to left, rgba(0,0,0,0.92) 0%, transparent 80%)',
-      }} />
+      <div className="lore-dim" />
 
       <div style={{
         position: 'absolute',
@@ -110,51 +102,14 @@ function LoreOverlay({ depth, body, onContinue }) {
         justifyContent: 'center',
         pointerEvents: 'none',
       }}>
-        <div
-          onClick={(e) => e.stopPropagation()}
-          style={{
-            maxWidth: 300,
-            width: '100%',
-            background: 'rgba(0,0,0,0.55)',
-            padding: '16px 20px 14px',
-            borderRadius: 4,
-            boxShadow: '0 0 30px rgba(0,0,0,0.9)',
-            margin: '0 24px',
-            pointerEvents: 'auto',
-          }}
-        >
+        <div className="lore-card spd-window" onClick={(e) => e.stopPropagation()}>
           {paragraphs.map((p, i) => (
-            <p key={i} style={{
-              margin: i > 0 ? '0 0 10px 0' : '0 0 10px 0',
-              color: '#ffffff',
-              fontFamily: 'monospace',
-              fontSize: 12,
-              lineHeight: 1.7,
-              textAlign: 'left',
-              textShadow: '0 1px 3px rgba(0,0,0,0.5)',
-            }}>
-              {p}
-            </p>
+            <p key={i} className="lore-text spd-text">{p}</p>
           ))}
 
-          <div style={{ textAlign: 'center', marginTop: 6 }}>
-            <button
-              onClick={handleDismiss}
-              style={{
-                padding: '6px 18px',
-                border: 'none',
-                background: 'rgba(255,255,255,0.10)',
-                color: '#ffffff',
-                fontFamily: 'monospace',
-                fontSize: 12,
-                cursor: 'pointer',
-                borderRadius: 2,
-                lineHeight: 1.4,
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.18)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.10)'; }}
-            >
-              ⬇ Continue
+          <div className="lore-actions">
+            <button className="lore-continue spd-btn" onClick={handleDismiss}>
+              <Icon name="CHEVRON" style={{ transform: 'rotate(180deg)' }} /> Continue
             </button>
           </div>
         </div>

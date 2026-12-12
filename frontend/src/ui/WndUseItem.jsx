@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
+import Icon from '../menu/Icon';
 import ItemIcon from './ItemIcon';
 import ItemActionButtons from './ItemActionButtons';
 import useDismissOnOutsidePointer from './useDismissOnOutsidePointer';
@@ -44,7 +45,7 @@ export default function WndUseItem({ item, onAction, onAssignQuickslot, onClose,
       aria-label={itemName}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <div className="wnd-item">
+      <div className="wnd-item spd-window">
         <div className="wnd-item-title">
           <ItemIcon item={item} size={32} />
           <span style={{ color: titleColor(item) }}>
@@ -78,7 +79,7 @@ export default function WndUseItem({ item, onAction, onAssignQuickslot, onClose,
               <div key={i} className="wnd-info-compare-row">
                 <span className="wnd-info-compare-label">{row.label}</span>
                 <span className="wnd-info-compare-val wnd-info-compare-eq">{row.eqVal}</span>
-                <span className="wnd-info-compare-arrow">&rarr;</span>
+                <span className="wnd-info-compare-arrow"><Icon name="RIGHTARROW" /></span>
                 <span className="wnd-info-compare-val wnd-info-compare-item">{row.itemVal}</span>
               </div>
             ))}

@@ -361,7 +361,7 @@ function GameModals({
           onClose={() => setQuickslotPicker(null)}
           extraFooter={toolbarItems[quickslotPicker] ? (
             <button
-              className="wnd-bag-clear-btn"
+              className="wnd-bag-clear-btn spd-btn"
               onClick={() => {
                 AudioManager.play('CLICK');
                 send({ type: 'SET_QUICKSLOT', index: quickslotPicker });
@@ -597,23 +597,23 @@ function GameModals({
           onClose={() => setToolkitEnergize(null)}
           className="choice-modal-backdrop"
         >
-          <div className="choice-modal" onClick={e => e.stopPropagation()}>
+          <div className="choice-modal spd-window" onClick={e => e.stopPropagation()}>
             <h3>{t('alchemy.toolkitEnergize')}</h3>
-            <button onClick={() => {
+            <button className="spd-btn" onClick={() => {
               send({ type: 'TOOLKIT_ENERGIZE', toolkit_id: toolkitEnergize.toolkit_id, levels: 1 });
               setToolkitEnergize(null);
             }}>
               {t('alchemy.toolkitEnergizeOne')}
             </button>
             {toolkitEnergize.max_levels > 1 && (
-              <button onClick={() => {
+              <button className="spd-btn" onClick={() => {
                 send({ type: 'TOOLKIT_ENERGIZE', toolkit_id: toolkitEnergize.toolkit_id, levels: toolkitEnergize.max_levels });
                 setToolkitEnergize(null);
               }}>
                 {t('alchemy.toolkitEnergizeAll', { cost: 6 * toolkitEnergize.max_levels, levels: toolkitEnergize.max_levels })}
               </button>
             )}
-            <button onClick={() => setToolkitEnergize(null)}>{t('alchemy.cancel')}</button>
+            <button className="spd-btn spd-btn--grey" onClick={() => setToolkitEnergize(null)}>{t('alchemy.cancel')}</button>
           </div>
         </WndOverlay>
       )}
@@ -624,7 +624,7 @@ function GameModals({
           level={WindowLevel.SECONDARY}
           onClose={() => setInspectItem(null)}
         >
-          <div className="wnd-item" onClick={(e) => e.stopPropagation()}>
+          <div className="wnd-item spd-window" onClick={(e) => e.stopPropagation()}>
             <WndInfoItem item={itemsById[inspectItem.id] || inspectItem} belongings={belongings} />
           </div>
         </WndOverlay>

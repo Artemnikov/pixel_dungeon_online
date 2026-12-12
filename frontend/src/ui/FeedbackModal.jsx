@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import Panel from '../menu/Panel';
+import Icon from '../menu/Icon';
 import { WindowLevel } from '../game/window/WindowTypes';
 import { getApiBaseUrl } from '../config/urls';
 
@@ -93,21 +94,21 @@ export default function FeedbackModal({ onClose, defaultContext = null }) {
             className={`opd-feedback-type-btn ${feedbackType === 'good' ? 'active good' : ''}`}
             onClick={() => setFeedbackType('good')}
           >
-            🟢 {t('feedback.good', 'Good')}
+            <Icon name="CHECKED" />{t('feedback.good', 'Good')}
           </button>
           <button
             type="button"
             className={`opd-feedback-type-btn ${feedbackType === 'bad' ? 'active bad' : ''}`}
             onClick={() => setFeedbackType('bad')}
           >
-            🔴 {t('feedback.bad', 'Bad')}
+            <Icon name="WARNING" />{t('feedback.bad', 'Bad')}
           </button>
           <button
             type="button"
             className={`opd-feedback-type-btn ${feedbackType === 'general' ? 'active general' : ''}`}
             onClick={() => setFeedbackType('general')}
           >
-            💬 {t('feedback.general', 'General')}
+            <Icon name="NEWS" />{t('feedback.general', 'General')}
           </button>
         </div>
 
@@ -145,7 +146,7 @@ export default function FeedbackModal({ onClose, defaultContext = null }) {
                 className="opd-feedback-remove-img"
                 onClick={() => setScreenshot(null)}
               >
-                ✕ {t('feedback.removeScreenshot', 'Remove')}
+                <Icon name="CLOSE" />{t('feedback.removeScreenshot', 'Remove')}
               </button>
             </div>
           ) : (

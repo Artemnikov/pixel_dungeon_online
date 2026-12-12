@@ -13,19 +13,19 @@ export default function WndStoneIntuition({
   if (pickMode === 'guess') {
     return (
       <WndOverlay id="wnd-stone-intuition-guess" level={WindowLevel.SECONDARY} onClose={onClose}>
-        <div className="window stone-guess-window" onClick={(e) => e.stopPropagation()}>
+        <div className="window stone-guess-window spd-window" onClick={(e) => e.stopPropagation()}>
           <div className="window-title">{t('ui.whatIsThisItem')}</div>
           <div className="window-content">
             {possibleKinds.map((kind) => (
               <button
                 key={kind}
-                className="stone-guess-btn"
+                className="stone-guess-btn spd-btn"
                 onClick={() => onGuess(kind)}
               >
                 {kind}
               </button>
             ))}
-            <button className="stone-guess-cancel" onClick={onClose}>
+            <button className="stone-guess-cancel spd-btn spd-btn--grey" onClick={onClose}>
               {t('ui.cancel')}
             </button>
           </div>

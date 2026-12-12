@@ -1,5 +1,5 @@
 :root {
-  font-family: sans-serif;
+  font-family: "SPD Pixel", monospace;
   line-height: 1.5;
   font-weight: 400;
 
@@ -8,9 +8,9 @@
   background-color: #242424;
 
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeSpeed;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
 }
 
 body {
@@ -22,4 +22,51 @@ body {
   min-height: 100vh;
   background-color: #1a1a1a;
   overflow: hidden;
+}
+
+input[type="checkbox"] {
+  --spd-bw: calc(2 * var(--spd-px));
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  width: calc(16 * var(--spd-px));
+  height: calc(16 * var(--spd-px));
+  margin: 0;
+  padding: 0;
+  border-style: solid;
+  border-width: var(--spd-bw);
+  border-radius: 0;
+  border-image: url("./assets/pixel-dungeon/interfaces/chrome/red_button.png") 2 / var(--spd-bw) stretch;
+  background-color: #B22A2A;
+  background-image: url("./assets/pixel-dungeon/interfaces/icons.png");
+  background-repeat: no-repeat;
+  background-origin: content-box;
+  background-clip: content-box;
+  background-size: calc(256 * var(--spd-px)) calc(128 * var(--spd-px));
+  background-position: calc(-48 * var(--spd-px)) calc(-32 * var(--spd-px));
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+
+input[type="checkbox"]:checked {
+  background-position: calc(-64 * var(--spd-px)) calc(-32 * var(--spd-px));
+}
+
+input[type="checkbox"]:active {
+  filter: brightness(1.2);
+}
+
+input[type="checkbox"]:focus {
+  outline: none;
+}
+
+input[type="checkbox"]:focus-visible {
+  outline: var(--spd-px) solid var(--spd-title);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }

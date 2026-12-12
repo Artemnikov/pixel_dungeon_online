@@ -635,6 +635,7 @@ class PlayersMixin:
         # grant instant revive with all items preserved; unblessed ankhs
         # pause for the player to choose 2 items to keep. Without ankh,
         # death is final: scatter the backpack and show the game-over screen.
+        armor_tier = int(getattr(getattr(player.belongings, "armor", None), "tier", 0) or 0)
         player.death_processed = True
 
         # --- Ankh check (SPD Hero.die) --------------------------------
@@ -673,10 +674,20 @@ class PlayersMixin:
             # Unblessed ankh: pause for player choice (SPD WndResurrect).
             player.pending_ankh = True
             player.death_processed = False  # keep alive for the choice window
+            if hasattr(self, "_death_armor_tier"):
+                self._death_armor_tier[player.id] = armor_tier
 
-            self.add_event("DEATH", self._death_event_payload(
+            payload = self._death_event_payload(
                 player, can_resurrect=True, has_ankh=True, loot_dropped=False,
-            ), floor_id=floor_id)
+            )
+            self.add_event("DEATH", payload, floor_id=floor_id)
+            if player.id in getattr(self, "_reaped_players", ()):
+                self.record_leaderboard_run(
+                    player,
+                    victory=False,
+                    score_breakdown=payload["score_breakdown"],
+                    armor_tier=armor_tier,
+                )
             return
 
         # --- Difficulty-based respawn (Easy/Normal only, not on boss floors) --
@@ -687,21 +698,38 @@ class PlayersMixin:
         )
 
         if can_resurrect:
+            if hasattr(self, "_death_armor_tier"):
+                self._death_armor_tier[player.id] = armor_tier
             # Easy keeps all gear, Normal keeps weapon+armor, Hard scatters all.
             keep_equipped = self.difficulty == Difficulty.NORMAL
             self._scatter_backpack(player, floor, keep_equipped=keep_equipped)
 
-            self.add_event("DEATH", self._death_event_payload(
+            payload = self._death_event_payload(
                 player, can_resurrect=True, has_ankh=False, loot_dropped=True,
-            ), floor_id=floor_id)
+            )
+            self.add_event("DEATH", payload, floor_id=floor_id)
+            if player.id in getattr(self, "_reaped_players", ()):
+                self.record_leaderboard_run(
+                    player,
+                    victory=False,
+                    score_breakdown=payload["score_breakdown"],
+                    armor_tier=armor_tier,
+                )
             return
 
         # --- Final death: no ankh, no respawns left — scatter everything --
         self._scatter_backpack(player, floor, keep_equipped=False)
 
-        self.add_event("DEATH", self._death_event_payload(
+        payload = self._death_event_payload(
             player, can_resurrect=False, has_ankh=False, loot_dropped=True,
-        ), floor_id=floor_id)
+        )
+        self.add_event("DEATH", payload, floor_id=floor_id)
+        self.record_leaderboard_run(
+            player,
+            victory=False,
+            score_breakdown=payload["score_breakdown"],
+            armor_tier=armor_tier,
+        )
 
     def resurrect_player(self, player_id: str) -> bool:
         """In-place resurrection (Easy/Normal): reborn at the same floor's
@@ -729,6 +757,12 @@ class PlayersMixin:
         player.death_processed = False
         player.death_cause = None
         player.respawns_used += 1
+        if hasattr(self, "_death_armor_tier"):
+            self._death_armor_tier.pop(player.id, None)
+        if hasattr(self, "_leaderboard_recorded"):
+            self._leaderboard_recorded.discard(player.id)
+        if hasattr(self, "_reaped_players"):
+            self._reaped_players.discard(player.id)
 
         # Clear harmful buffs; keep beneficial ones (SPD ankh behaviour).
         for buff_type in list(HARMFUL_BUFFS):
@@ -978,6 +1012,12 @@ class PlayersMixin:
         player.pending_ankh = False
         player.death_processed = False
         player.respawns_used += 1
+        if hasattr(self, "_death_armor_tier"):
+            self._death_armor_tier.pop(player.id, None)
+        if hasattr(self, "_leaderboard_recorded"):
+            self._leaderboard_recorded.discard(player.id)
+        if hasattr(self, "_reaped_players"):
+            self._reaped_players.discard(player.id)
 
         # Clear harmful buffs, grant spawn protection.
         for buff_type in list(HARMFUL_BUFFS):

@@ -1,4 +1,5 @@
 import AudioManager from '../audio/AudioManager';
+import Icon from '../menu/Icon';
 import InventoryPane from './InventoryPane';
 import WndOverlay from './WndOverlay';
 import { WindowLevel } from '../game/window/WindowTypes';
@@ -23,7 +24,7 @@ export default function WndBag({
           onClick={() => { AudioManager.play('CLICK'); onClose(); }}
           aria-label="Close inventory"
         >
-          ✕
+          <Icon name="CLOSE" />
         </button>
         <InventoryPane
           belongings={belongings}

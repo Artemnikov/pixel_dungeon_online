@@ -40,165 +40,134 @@
 
 /* --- Exit button (top-right, matches SPD ExitButton) -------------- */
 .alchemy-exit-btn {
-  position: absolute; top: 12px; right: 12px; z-index: 2;
-  width: 28px; height: 28px;
-  background: rgba(15,12,8,0.7);
-  border: 1px solid rgba(107,83,52,0.5);
-  border-radius: 4px;
-  color: #ffd97a; font-size: 16px;
-  cursor: pointer;
+  position: absolute; top: calc(6 * var(--spd-px)); right: calc(6 * var(--spd-px)); z-index: 2;
   display: flex; align-items: center; justify-content: center;
+  width: calc(16 * var(--spd-px)); height: calc(16 * var(--spd-px));
+  margin: 0; padding: 0;
+  background: none; border: 0; border-radius: 0;
+  cursor: pointer;
 }
-.alchemy-exit-btn:hover { background: rgba(42,33,24,0.9); }
+.alchemy-exit-btn:active { filter: brightness(1.5); }
 
 /* --- Scene content container -------------------------------------- */
 .alchemy-scene {
   position: relative; z-index: 1;
-  display: flex; flex-direction: column; align-items: center; gap: 14px;
-  padding: 12px;
+  display: flex; flex-direction: column; align-items: center; gap: calc(6 * var(--spd-px));
+  padding: calc(6 * var(--spd-px));
 }
 
 /* --- Hint / status text (SPD AlchemyScene txtInfo, replaces title) - */
 .alchemy-hint-text {
-  margin: 0; color: #e8e0d0; font-size: 14px; text-align: center;
-  max-width: 320px;
-  text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+  margin: 0; color: var(--spd-white);
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-toast); line-height: var(--spd-lh-toast);
+  text-align: center;
+  max-width: calc(140 * var(--spd-px));
 }
 
-/* --- Workspace: flex row (inputs | combines | outputs) ------------
-       Matches SPD AlchemyScene: inputs left, combine arrows center,
-       output slots right.  align-items:center vertically centres all
-       three columns relative to each other. */
 .alchemy-workspace {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: calc(4 * var(--spd-px));
   justify-content: center;
 }
 
 /* --- Left: input panel (SPD TOAST_TR + RED_BUTTON inputs) --------- */
 .alchemy-input-panel {
-  display: flex; flex-direction: column; gap: 3px;
-  padding: 5px;
-  background: rgba(15,12,8,0.65);
-  border: 1px solid rgba(107,83,52,0.4);
-  border-radius: 4px;
+  display: flex; flex-direction: column; gap: calc(1 * var(--spd-px));
 }
 
 .alchemy-input-slot {
-  /* border-box + padding:0 neutralise the global `button` padding
-     (index.css 0.6em 1.2em); otherwise it eats the content width and the
-     flex-shrinkable .item-icon collapses to 0px (invisible ingredient). */
   box-sizing: border-box; padding: 0;
-  width: 48px; height: 48px;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(130,20,20,0.55);
-  border: 1px solid rgba(180,60,50,0.7);
-  border-radius: 3px; cursor: pointer;
-  color: #6b5334; font-size: 22px;
-  transition: border-color 0.15s;
+  width: calc(24 * var(--spd-px)); height: calc(24 * var(--spd-px));
 }
-.alchemy-input-slot:hover { border-color: #ffd97a; }
 
 .alchemy-input-slot-glyph {
-  color: #f0d8c0; font-weight: bold;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+  color: var(--spd-white);
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-title);
 }
 
-/* --- Center: combine / arrow buttons ------------------------------
-       Each button is an arrow (▶) with cost label.  In SPD these are
-       RedButton with Icons.ARROW, tinted yellow when enabled. */
+/* --- Center: combine / arrow buttons ------------------------------ */
 .alchemy-combines-col {
-  display: flex; flex-direction: column; gap: 4px;
+  display: flex; flex-direction: column; gap: calc(2 * var(--spd-px));
   align-items: center; justify-content: center;
 }
 
 .alchemy-combine-btn {
-  width: 40px; height: 40px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-  background: rgba(130,20,20,0.55);
-  border: 1px solid rgba(180,60,50,0.7);
-  border-radius: 3px; cursor: pointer;
-  transition: all 0.15s;
+  width: calc(30 * var(--spd-px)); height: calc(20 * var(--spd-px));
+  flex-direction: column; gap: 0;
 }
-.alchemy-combine-btn:hover:not(:disabled) { border-color: #ffd97a; }
-.alchemy-combine-btn:disabled { opacity: 0.45; cursor: default; }
 
-.alchemy-combine-icon { color: #f0d8c0; font-size: 16px; line-height: 1; }
-.alchemy-combine-btn:disabled .alchemy-combine-icon { color: rgba(0,0,0,0.5); }
-.alchemy-combine-cost { color: #44ccff; font-size: 9px; font-weight: bold; line-height: 1; }
-.alchemy-combine-cost-bad { color: #ff5544; }
+.alchemy-combine-icon { display: flex; }
+.alchemy-combine-btn:disabled .alchemy-combine-icon { opacity: 0.5; }
+.alchemy-combine-cost { color: var(--spd-energy); font-family: "SPD Pixel", monospace; font-size: var(--spd-text-body); line-height: 1; }
+.alchemy-combine-cost-bad { color: var(--spd-negative); }
 
 .alchemy-combine-hint {
-  width: 40px; height: 40px;
+  width: calc(30 * var(--spd-px)); height: calc(20 * var(--spd-px));
   display: flex; align-items: center; justify-content: center;
-  color: rgba(107,83,52,0.3); font-size: 16px;
+  opacity: 0.2;
 }
 
 /* --- Right: output slots ------------------------------------------ */
 .alchemy-outputs-col {
-  display: flex; flex-direction: column; gap: 4px;
+  display: flex; flex-direction: column; gap: calc(2 * var(--spd-px));
 }
 
 .alchemy-output-slot {
-  display: flex; align-items: center; gap: 8px;
-  padding: 4px 8px;
-  background: rgba(20,20,22,0.6);
-  border: 1px solid rgba(150,150,150,0.35);
-  border-radius: 3px; min-height: 48px;
+  justify-content: flex-start; gap: calc(3 * var(--spd-px));
+  padding: calc(2 * var(--spd-px)) calc(4 * var(--spd-px));
+  min-height: calc(24 * var(--spd-px));
+  cursor: default;
 }
 
-.alchemy-output-empty { width: 48px; height: 48px; min-height: 0; padding: 0; }
+.alchemy-output-empty { width: calc(24 * var(--spd-px)); height: calc(24 * var(--spd-px)); min-height: 0; padding: 0; }
 
 .alchemy-output-icon {
   flex-shrink: 0; width: 32px; height: 32px;
   display: flex; align-items: center; justify-content: center;
 }
-.alchemy-output-name { flex: 1; font-size: 13px; color: #e8e0d0; }
-.alchemy-unknown { color: #8a7a5e; font-size: 22px; }
+.alchemy-output-name { flex: 1; font-family: "SPD Pixel", monospace; font-size: var(--spd-text-body); color: var(--spd-white); }
+.alchemy-unknown { color: var(--spd-faded); font-family: "SPD Pixel", monospace; font-size: var(--spd-text-title); }
 
 /* --- Controls row (cancel / repeat, below workspace) -------------- */
 .alchemy-controls {
-  display: flex; gap: 6px; justify-content: center;
+  display: flex; gap: calc(2 * var(--spd-px)); justify-content: center;
 }
 .alchemy-control-btn {
-  width: 28px; height: 28px;
-  background: rgba(15,12,8,0.6);
-  border: 1px solid #ffd97a;
-  border-radius: 3px;
-  color: #ffd97a; font-size: 14px;
-  cursor: pointer;
   display: flex; align-items: center; justify-content: center;
+  width: calc(16 * var(--spd-px)); height: calc(16 * var(--spd-px));
+  margin: 0; padding: 0;
+  background: none; border: 0; border-radius: 0;
+  cursor: pointer;
 }
-.alchemy-control-btn:hover { background: rgba(42,33,24,0.9); }
+.alchemy-control-btn:active { filter: brightness(1.5); }
 .alchemy-control-disabled { opacity: 0.4; cursor: default; }
-.alchemy-control-disabled:hover { background: rgba(15,12,8,0.6); }
 
 /* --- Energy display (bottom-center, SPD style) -------------------- */
 .alchemy-energy {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 6px 12px;
-  background: rgba(15,12,8,0.6);
-  border: 1px solid rgba(107,83,52,0.3);
-  border-radius: 4px;
+  display: inline-flex; align-items: center; gap: calc(3 * var(--spd-px));
 }
-.alchemy-energy-text { color: #44ccff; font-size: 14px; font-weight: bold; }
+.alchemy-energy-text {
+  color: var(--spd-energy);
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-toast); line-height: var(--spd-lh-toast);
+}
 .alchemy-energize-btn {
-  width: 24px; height: 24px;
-  background: rgba(190,70,20,0.9);
-  border: 1px solid rgba(230,120,50,0.8);
-  border-radius: 3px;
-  color: #fff; font-size: 16px; font-weight: bold;
-  cursor: pointer;
   display: flex; align-items: center; justify-content: center;
+  width: calc(12 * var(--spd-px)); height: calc(12 * var(--spd-px));
+  margin: 0; padding: 0;
+  background: none; border: 0; border-radius: 0;
+  cursor: pointer;
 }
-.alchemy-energize-btn:hover { border-color: #ffd97a; }
+.alchemy-energize-btn:active { filter: brightness(1.5); }
 
 /* --- Brewed-item animation ---------------------------------------- */
 .alchemy-brewed { animation: alchemy-puff 0.4s ease-out; }
 @keyframes alchemy-puff {
-  from { transform: scale(0.6); opacity: 0; filter: blur(2px); }
-  to   { transform: scale(1);   opacity: 1; filter: none; }
+  from { transform: scale(0.6); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
 }
 
 /* --- Full-screen bubble canvas ------------------------------------ */
@@ -208,14 +177,16 @@
 }
 
 /* --- Trinket choice (used by WndTrinketChoice) -------------------- */
-.alchemy-trinket-row { display: flex; gap: 10px; justify-content: center; }
+.alchemy-trinket-row { display: flex; gap: calc(4 * var(--spd-px)); justify-content: center; }
 .alchemy-trinket-btn {
-  width: 56px; height: 56px;
+  position: relative; isolation: isolate;
+  width: calc(24 * var(--spd-px)); height: calc(24 * var(--spd-px));
   display: flex; align-items: center; justify-content: center;
-  background: #0d0a08; border: 2px solid #6b5334; border-radius: 4px;
+  margin: 0; padding: 0;
+  background: var(--spd-slot); border: 0; border-radius: 0;
   cursor: pointer;
 }
-.alchemy-trinket-btn:hover { border-color: #ffd97a; }
+.alchemy-trinket-btn:hover { background: var(--spd-slot-equipped); }
 
 /* --- Choice-modal backdrop (energize / trinket / toolkit) --------- */
 .choice-modal-backdrop {
@@ -226,74 +197,62 @@
 
 /* --- Guide button (SPD AlchemyScene btnGuide, above energy) -------- */
 .alchemy-guide-btn {
-  padding: 5px 14px;
-  background: rgba(30,55,30,0.85);
-  border: 1px solid rgba(90,160,90,0.6);
-  border-radius: 4px;
-  color: #c8e8a8; font-size: 13px; font-weight: bold;
-  font-family: inherit;
-  cursor: pointer;
-  transition: border-color 0.15s;
+  padding: 0 calc(6 * var(--spd-px));
+  font-size: var(--spd-text-body);
 }
-.alchemy-guide-btn:hover { border-color: #a8d888; }
 
 /* --- Alchemy guide window (SPD WndJournal.AlchemyTab) -------------- */
 .wnd-alchemy-guide {
-  background: #26252b;
-  border: 2px solid #4a4a55;
-  border-radius: 10px;
-  padding: 16px;
-  width: 420px;
+  --spd-bw: calc(6 * var(--spd-px));
+  width: calc(140 * var(--spd-px) + 2 * var(--spd-bw));
   max-width: 92vw;
   max-height: 85vh;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.7);
-  font-family: 'Courier New', Courier, monospace;
-  display: flex; flex-direction: column; gap: 12px;
+  display: flex; flex-direction: column; gap: calc(3 * var(--spd-px));
 }
 .wnd-alchemy-guide-title {
-  margin: 0; color: #ffe070; font-size: 18px; text-align: center;
+  margin: 0; color: var(--spd-title);
+  font-size: var(--spd-text-title); line-height: var(--spd-lh-title);
+  font-weight: 400; text-align: center;
 }
 .wnd-alchemy-guide-pages {
-  display: flex; flex-wrap: wrap; gap: 4px; justify-content: center;
-  padding-bottom: 8px; border-bottom: 2px solid #4a4a55;
+  display: flex; flex-wrap: wrap; gap: calc(1 * var(--spd-px)); justify-content: center;
 }
 .wnd-alchemy-guide-page-btn {
-  box-sizing: border-box; padding: 0;
-  width: 34px; height: 34px;
+  position: relative; isolation: isolate;
+  box-sizing: border-box; margin: 0; padding: 0;
+  width: calc(17 * var(--spd-px)); height: calc(17 * var(--spd-px));
   display: flex; align-items: center; justify-content: center;
-  background: #1a1a22;
-  border: 1px solid #333;
-  border-radius: 4px;
-  cursor: var(--cursor-mouse, pointer);
+  background: var(--spd-tab-inactive);
+  border: 0; border-radius: 0;
+  cursor: pointer;
 }
 .wnd-alchemy-guide-page-btn.active {
-  background: #3a3a44; border-color: #ffe070;
+  background: var(--spd-slot-equipped);
 }
-.wnd-alchemy-guide-page-btn:hover { border-color: #ffe070; }
+.wnd-alchemy-guide-page-btn:hover { background: var(--spd-slot); }
 .wnd-alchemy-guide-body {
-  flex: 1; overflow-y: auto; min-height: 160px;
-  display: flex; flex-direction: column; gap: 8px;
+  flex: 1; overflow-y: auto; min-height: calc(60 * var(--spd-px));
+  display: flex; flex-direction: column; gap: calc(2 * var(--spd-px));
 }
+.wnd-alchemy-guide-body::-webkit-scrollbar { width: calc(2 * var(--spd-px)); background: transparent; }
+.wnd-alchemy-guide-body::-webkit-scrollbar-thumb { background: var(--spd-scroll-thumb); border-radius: 0; }
 .wnd-alchemy-guide-page-title {
-  margin: 0; color: #ffe070; font-size: 14px; font-weight: bold;
+  margin: 0; color: var(--spd-title); font-weight: 400;
+  font-size: var(--spd-text-title); line-height: var(--spd-lh-title);
 }
 .wnd-alchemy-guide-page-text {
-  margin: 0; color: #ccc; font-size: 12px; line-height: 1.55;
+  margin: 0; color: var(--spd-white);
+  font-size: var(--spd-text-body); line-height: var(--spd-lh-body);
   white-space: pre-wrap;
 }
 .wnd-alchemy-guide-controls {
-  display: flex; align-items: center; gap: 8px; justify-content: center;
-  padding-top: 8px; border-top: 1px solid #333;
+  display: flex; align-items: center; gap: calc(2 * var(--spd-px)); justify-content: center;
 }
-.wnd-alchemy-guide-nav {
-  padding: 6px 12px;
-  font-family: inherit; font-size: 12px;
-  border: 1px solid #555; border-radius: 4px;
-  background: #222; color: #aaa;
-  cursor: var(--cursor-mouse, pointer);
+.wnd-alchemy-guide-controls .spd-btn {
+  min-height: calc(14 * var(--spd-px));
+  padding: 0 calc(3 * var(--spd-px));
+  font-size: var(--spd-text-body); line-height: var(--spd-lh-body);
 }
-.wnd-alchemy-guide-nav:hover:not(:disabled) { background: #2a2a2a; color: #ffe070; }
-.wnd-alchemy-guide-nav:disabled { opacity: 0.4; cursor: default; }
 .wnd-alchemy-guide-counter {
-  color: #888; font-size: 12px; min-width: 36px; text-align: center;
+  color: var(--spd-faded); min-width: calc(18 * var(--spd-px)); text-align: center;
 }

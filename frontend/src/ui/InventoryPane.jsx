@@ -1,8 +1,11 @@
 import { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
+import Icon from '../menu/Icon';
 import ItemIcon from './ItemIcon';
 import ItemGlyph from './ItemGlyph';
+import BitmapText from './BitmapText';
+import { layoutText } from './bitmapFont';
 import { HOLDER_SPRITES } from '../rendering/sprites';
 import useEntityName from './useEntityName';
 import { levelDisplayText, levelColorClass } from './itemLevelColor';
@@ -24,6 +27,8 @@ const EQUIP_SLOTS = [
 
 const EQUIPPABLE_TYPES = new Set(['weapon', 'wearable', 'ring', 'artifact']);
 const LONG_PRESS_MS = 450;
+const SLOT_WIDTH = 17;
+const STATUS_SMALL_SCALE = 0.8;
 
 // All Bag subtypes (generic backpack + the SPD-style category pouches/holsters).
 const BAG_KINDS = new Set(['bag', 'velvet_pouch', 'scroll_holder', 'magical_holster', 'potion_bandolier']);
@@ -34,10 +39,10 @@ function isIdentified(item) {
 
 // Mirrors ItemSlot.java's background tint rules.
 function tintClass(item) {
-  if (item.cursed && item.cursed_known) return 'tint-cursed';
+  if (item.cursed && item.cursed_known) return 'spd-slot--cursed';
   const equippable = EQUIPPABLE_TYPES.has(item.type) || item.kind === 'wand';
   if (equippable && !isIdentified(item)) {
-    return item.cursed_known ? 'tint-magic' : 'tint-unknown';
+    return item.cursed_known ? 'spd-slot--unidentified-known' : 'spd-slot--unidentified';
   }
   return '';
 }
@@ -78,7 +83,7 @@ function ItemSlot({ item, holderKey, equipped, strength, empty, onOpen, onContex
     // cells stay blank.
     const holder = holderKey && HOLDER_SPRITES[holderKey];
     return (
-      <div className="inv-slot empty">
+      <div className="inv-slot spd-slot empty">
         {holder && <ItemIcon size={32} coords={holder} />}
       </div>
     );
@@ -108,9 +113,15 @@ function ItemSlot({ item, holderKey, equipped, strength, empty, onOpen, onContex
     ? `${itemName} [${localizedSkill}: ${itemStatus.text}]`
     : itemName;
 
+  const statusWidth = itemStatus ? layoutText(itemStatus.text).width : 0;
+  const statusSmall = statusWidth > SLOT_WIDTH;
+  const hideBadge = badge
+    ? (statusSmall ? statusWidth * STATUS_SMALL_SCALE : statusWidth) + layoutText(badge.text).width > SLOT_WIDTH
+    : false;
+
   return (
     <button
-      className={`inv-slot filled ${equipped ? 'equipped' : ''} ${tintClass(item)} ${selectMode && !selectable ? 'inv-slot-unselectable' : ''} ${justIdentified ? 'just-identified' : ''}`}
+      className={`inv-slot spd-slot filled ${equipped ? 'inv-slot-equipped spd-slot--equipped' : ''} ${tintClass(item)} ${selectMode && !selectable ? 'inv-slot-unselectable' : ''} ${justIdentified ? 'just-identified' : ''}`}
       title={slotTitle}
       onClick={handleClick}
       onAuxClick={selectMode
@@ -135,25 +146,17 @@ function ItemSlot({ item, holderKey, equipped, strength, empty, onOpen, onContex
     >
       <ItemIcon item={item} size={32} />
       <ItemGlyph item={item} />
-      {itemStatus && <span className="inv-qty">{itemStatus.text}</span>}
-      {badge && <span className={`inv-str ${badge.cls}`}>{badge.text}</span>}
+      {itemStatus && <BitmapText className="inv-qty" text={itemStatus.text} small={statusSmall} />}
+      {badge && !hideBadge && <BitmapText className={`inv-str ${badge.cls}`} text={badge.text} />}
       {levelDisplayText(item) && (
-        <span className={`inv-level ${levelColorClass(item)}`}>{levelDisplayText(item)}</span>
+        <BitmapText className={`inv-level ${levelColorClass(item)}`} text={levelDisplayText(item)} />
       )}
-      {item.cursed && item.cursed_known && <span className="inv-curse">✗</span>}
+      {item.cursed && item.cursed_known && <Icon name="SKULL" className="inv-curse" />}
     </button>
   );
 }
 
 export default function InventoryPane({ belongings, gold, energy, strength, myStats, onOpenItem, onContextMenu, onDefaultAction, selectMode, onSelectItem, itemFilter, onInspect, prompt }) {
-  // Zoom-compensation: hold a consistent on-screen size across browser zoom /
-  // display scale, mirroring Toolbar's quickslots + StatusPane. This pane is DOM
-  // (not canvas), so the analog of their zoomScale is a counter-scaling transform.
-  // baseDpr is captured once at mount; devicePixelRatio is re-read every render
-  // (this re-renders with GameHud on viewport change). At baseline zoomScale===1.
-  const [baseDpr] = useState(() => window.devicePixelRatio || 1);
-  const zoomScale = baseDpr / (window.devicePixelRatio || 1);
-
   const backpack = (belongings && belongings.backpack) || { items: [], capacity: 20 };
 
   // Bag tabs: backpack first, then any nested bags it contains.
@@ -203,7 +206,7 @@ export default function InventoryPane({ belongings, gold, energy, strength, mySt
   };
 
   return (
-    <div className="inv-pane" style={{ transform: `scale(${zoomScale})`, transformOrigin: 'bottom right' }}>
+    <div className="inv-pane spd-pane">
       <div className="inv-equip-row">
         {EQUIP_SLOTS.map(s => (
           <ItemSlot
@@ -236,7 +239,7 @@ export default function InventoryPane({ belongings, gold, energy, strength, mySt
               {bags.map(b => (
                   <button
                     key={b.id}
-                    className={`inv-bag-tab ${b.id === effectiveBagId ? 'active' : ''}`}
+                    className={`inv-bag-tab spd-slot ${b.id === effectiveBagId ? 'active' : ''}`}
                     onClick={() => { AudioManager.play('CLICK'); setActiveBagId(b.id); }}
                     title={b.name || 'Backpack'}
                   >

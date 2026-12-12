@@ -32,7 +32,7 @@ export default function GameOverScreen({
   return (
     <>
       <div
-        className={`wnd-death-dialog ${shown ? 'wnd-death-dialog--visible' : ''}`}
+        className={`wnd-death-dialog spd-window ${shown ? 'wnd-death-dialog--visible' : ''}`}
         role="dialog"
         aria-label={t('game.youDied')}
         onPointerDown={(e) => e.stopPropagation()}
@@ -67,17 +67,17 @@ export default function GameOverScreen({
         </div>
 
         <div className="wnd-death-actions">
-          <button className="wnd-death-btn wnd-death-btn--primary" onClick={onNewGame}>
+          <button className="wnd-death-btn wnd-death-btn--primary spd-btn" onClick={onNewGame}>
             {t('game.newGame', 'New Game')}
           </button>
-          <button className="wnd-death-btn" onClick={onMenu}>
+          <button className="wnd-death-btn spd-btn" onClick={onMenu}>
             {t('game.menuBtn', 'Menu')}
           </button>
-          <button className="wnd-death-btn wnd-death-btn--secondary" onClick={() => setShowRankings(true)}>
+          <button className="wnd-death-btn wnd-death-btn--secondary spd-btn spd-btn--grey" onClick={() => setShowRankings(true)}>
             {t('rankings.title', 'Rankings')}
           </button>
           {scoreBreakdown?.total_score != null && (
-            <button className="wnd-death-btn wnd-death-btn--secondary" onClick={() => setShowScoreBreakdown(true)}>
+            <button className="wnd-death-btn wnd-death-btn--secondary spd-btn spd-btn--grey" onClick={() => setShowScoreBreakdown(true)}>
               {t('score.title', 'Score')}
             </button>
           )}

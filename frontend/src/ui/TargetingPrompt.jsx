@@ -15,7 +15,7 @@ function TargetingPrompt({ targetingMode, itemsById, onCancel }) {
   return (
     <button
       type="button"
-      className="targeting-prompt prompt-pill"
+      className="targeting-prompt prompt-pill spd-toast"
       onClick={(e) => { e.stopPropagation(); onCancel?.(false); }}
       title={label}
     >

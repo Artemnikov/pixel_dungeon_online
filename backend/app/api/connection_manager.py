@@ -233,6 +233,7 @@ class ConnectionManager:
             # Reconnect: rebind to the live hero and cancel its removal.
             player_id = existing_player_id
             self.disconnect_deadline[game_id].pop(player_id, None)
+            getattr(game, "_reaped_players", set()).discard(player_id)
             game.players[player_id].is_afk = False
             game.players[player_id].movement.stop()
             game.players[player_id].movement.last_processed_seq = 0
@@ -400,15 +401,33 @@ class ConnectionManager:
                 # Leave the entity in game.players so a later reconnect on this
                 # session rebinds to the dead hero and sees the death/score screen.
                 if player.is_alive:
+                    reaped = getattr(game, "_reaped_players", None)
+                    if reaped is None:
+                        reaped = set()
+                        game._reaped_players = reaped
+                    reaped.add(player_id)
                     player.hp = 0
                     player.is_downed = True
                     player.is_alive = False
+                else:
+                    game.record_leaderboard_run(
+                        player,
+                        victory=False,
+                        armor_tier=getattr(game, "_death_armor_tier", {}).get(player.id),
+                    )
                 # Bound the corpses each game retains; drop the oldest beyond the
                 # cap so abandoned runs can't pin their floors in memory forever.
                 retained = self.retained_corpses.setdefault(game_id, [])
                 retained.append(player_id)
                 while len(retained) > MAX_RETAINED_CORPSES:
-                    game.players.pop(retained.pop(0), None)
+                    evicted_id = retained.pop(0)
+                    evicted = game.players.pop(evicted_id, None)
+                    if evicted is not None and not evicted.is_alive:
+                        game.record_leaderboard_run(
+                            evicted,
+                            victory=False,
+                            armor_tier=getattr(game, "_death_armor_tier", {}).get(evicted_id),
+                        )
 
     def cleanup_if_empty(self, game_id: str):
         """Tear down a game once nobody is connected and no hero awaits reconnect."""
@@ -422,6 +441,15 @@ class ConnectionManager:
         # alive forever, so only a still-living hero blocks teardown here.
         if game and any(p.is_alive for p in game.players.values()):
             return
+        if game:
+            death_tiers = getattr(game, "_death_armor_tier", {})
+            for p in game.players.values():
+                if not p.is_alive:
+                    game.record_leaderboard_run(
+                        p,
+                        victory=False,
+                        armor_tier=death_tiers.get(p.id),
+                    )
         self.active_connections.pop(game_id, None)
         self.game_instances.pop(game_id, None)
         self.last_sent_floor.pop(game_id, None)

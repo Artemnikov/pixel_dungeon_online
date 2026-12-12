@@ -33,13 +33,13 @@ function LootIndicator({ entitiesRef, myPlayerIdRef, onPickup, position }) {
 
   return (
     <div
-      className={`loot-indicator${flash ? ' loot-indicator--flash' : ''}`}
+      className={`loot-indicator spd-tag spd-tag--loot${flash ? ' loot-indicator--flash' : ''}`}
       style={{
         position: 'fixed',
         left: position.x,
-        top: position.y - 24,
+        top: position.y,
         width: position.w,
-        height: 24,
+        transform: 'translateY(-100%)',
       }}
       onClick={onPickup}
       title={`Pick up ${item.name}`}

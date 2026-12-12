@@ -23,7 +23,7 @@ export default function ItemActionButtons({ item, onAction, onAssignQuickslot, o
       {orderedActions(item).map(action => (
         <button
           key={action}
-          className={action === def ? 'default' : ''}
+          className={`spd-btn${action === def ? ' default' : ''}`}
           onClick={() => run(action)}
         >
           {actionLabel(action, t)}
@@ -31,7 +31,7 @@ export default function ItemActionButtons({ item, onAction, onAssignQuickslot, o
       ))}
       {def && (
         <button
-          className="qs-assign"
+          className="qs-assign spd-btn"
           onClick={() => { AudioManager.play('CLICK'); onAssignQuickslot(item.id); onClose(); }}
         >
           {t('ui.quickslot')}

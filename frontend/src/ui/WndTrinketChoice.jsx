@@ -9,7 +9,7 @@ export default function WndTrinketChoice({ kinds, onChoose, onClose }) {
   const { t } = useTranslation();
   return (
     <WndOverlay id="wnd-trinket-choice" level={WindowLevel.SECONDARY} onClose={onClose} className="choice-modal-backdrop">
-      <div className="choice-modal alchemy-trinket-choice" onClick={(e) => e.stopPropagation()}>
+      <div className="choice-modal alchemy-trinket-choice spd-window" onClick={(e) => e.stopPropagation()}>
         <h3>{t('alchemy.chooseTrinket')}</h3>
         <div className="alchemy-trinket-row">
           {kinds.map((kind) => (
@@ -18,7 +18,7 @@ export default function WndTrinketChoice({ kinds, onChoose, onClose }) {
             </button>
           ))}
         </div>
-        <button onClick={onClose}>{t('alchemy.later')}</button>
+        <button className="spd-btn spd-btn--grey" onClick={onClose}>{t('alchemy.later')}</button>
       </div>
     </WndOverlay>
   );

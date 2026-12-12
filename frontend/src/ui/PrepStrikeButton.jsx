@@ -29,7 +29,7 @@ export default function PrepStrikeButton({
     <div className="prep-btn-container">
       <button
         type="button"
-        className="prep-btn"
+        className="prep-btn spd-tag"
         onClick={() => onPrepStrike?.()}
         title={t('combat.prepTooltip', { tier: info?.labelKey || '?', dmg: info?.dmg || '?', secs: prepTurns })}
       >

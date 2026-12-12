@@ -10,7 +10,7 @@ function EmergencyHealPrompt({ item, onDrink }) {
   return (
     <button
       type="button"
-      className="emergency-heal-prompt prompt-pill"
+      className="emergency-heal-prompt prompt-pill spd-toast"
       onClick={(e) => { e.stopPropagation(); onDrink(); }}
       title={label}
     >

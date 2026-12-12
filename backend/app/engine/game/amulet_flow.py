@@ -5,6 +5,7 @@ holder ends the game (AmuletScene "Exit") or carries it out of depth 1. The
 first victory ends the run for the entire room.
 """
 
+import uuid
 from typing import Dict, Optional, Set
 
 from app.engine.entities.items.consumables import Amulet
@@ -33,6 +34,10 @@ class AmuletFlowMixin:
         self.quest_scores: Dict[int, int] = {0: 0, 1: 0, 2: 0, 3: 0, 4: 0}
         self.floors_explored_pct: Dict[int, float] = {}
         self.run_badges: Dict[str, Set[str]] = {}
+        self._leaderboard_recorded: Set[str] = set()
+        self._death_armor_tier: Dict[str, int] = {}
+        self._run_uid: str = uuid.uuid4().hex
+        self._reaped_players: Set[str] = set()
 
     @staticmethod
     def player_holds_amulet(player: Player) -> bool:
@@ -133,13 +138,15 @@ class AmuletFlowMixin:
                 self.identify_kind(item, p)
 
         for p in self.players.values():
-            if p.id in winner_ids:
+            is_winner = p.id in winner_ids
+            sb = self._score_breakdown(p, victory=is_winner)
+            if is_winner:
                 self.add_event("VICTORY", {
                     "target": p.id,
                     "kind": kind,
                     "holder_id": holder.id,
                     "holder_name": holder.name,
-                    "score_breakdown": self._score_breakdown(p, victory=True),
+                    "score_breakdown": sb,
                 }, player_id=p.id)
             else:
                 self.add_event("RUN_ENDED", {
@@ -147,8 +154,15 @@ class AmuletFlowMixin:
                     "kind": kind,
                     "holder_id": holder.id,
                     "holder_name": holder.name,
-                    "score_breakdown": self._score_breakdown(p, victory=False),
+                    "score_breakdown": sb,
                 }, player_id=p.id)
+            self.record_leaderboard_run(
+                p,
+                victory=is_winner,
+                score_breakdown=sb,
+                armor_tier=getattr(self, "_death_armor_tier", {}).get(p.id),
+                force_update=is_winner,
+            )
 
         for p in self.players.values():
             p.is_alive = False

@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 from typing import Literal, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
 from app.api.connection_manager import (
@@ -338,6 +338,23 @@ async def report_client_error(body: ClientErrorRequest):
 @router.get("/")
 async def root():
     return {"message": "Online Pixel Dungeon Server is running"}
+
+
+@router.get("/api/leaderboard")
+async def get_leaderboard(
+    period: Literal["all", "week"] = "all",
+    difficulty: Literal["all", "easy", "normal", "hard"] = "all",
+    limit: int = Query(50, ge=1, le=100),
+):
+    from app.api.leaderboard import get_leaderboard_store
+
+    store = get_leaderboard_store()
+    entries = await store.query(period=period, difficulty=difficulty, limit=limit)
+    return {
+        "period": period,
+        "difficulty": difficulty,
+        "entries": [e.model_dump() for e in entries],
+    }
 
 
 @router.get("/api/items/catalog")

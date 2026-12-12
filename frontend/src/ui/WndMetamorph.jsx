@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Icon from '../menu/Icon';
+import ItemIcon from './ItemIcon';
 import TalentButton from './TalentButton';
 import WndInfoTalent from './WndInfoTalent';
 import WndOptions from './WndOptions';
 import WndOverlay from './WndOverlay';
 import { WindowLevel } from '../game/window/WindowTypes';
 import { findTalentDef } from '../game/talents/talentQueries';
+
+const METAMORPH_COORDS = [11, 20];
 
 export default function WndMetamorph({
   state,
@@ -32,10 +36,10 @@ export default function WndMetamorph({
 
   return (
     <WndOverlay id="wnd-metamorph" level={WindowLevel.BASE} onClose={requestClose}>
-      <div className="talent-pane" onClick={(e) => e.stopPropagation()}>
+      <div className="talent-pane spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="talent-header">
           <h2 className="talent-title">{t('item.scroll_of_metamorphosis', { defaultValue: 'Scroll of Metamorphosis' })}</h2>
-          <button className="talent-close" onClick={requestClose}>&times;</button>
+          <button className="talent-close" onClick={requestClose} aria-label={t('menu.close')}><Icon name="CLOSE" /></button>
         </div>
         <div className="talent-body">
           <div className="wnd-options-msg">
@@ -87,7 +91,7 @@ export default function WndMetamorph({
 
       {confirm && (
         <WndOptions
-          icon="§"
+          icon={<ItemIcon coords={METAMORPH_COORDS} spd />}
           title={t('item.scroll_of_metamorphosis', { defaultValue: 'Scroll of Metamorphosis' })}
           message={t(`talent.metamorph.${confirm}`)}
           options={[t('talent.metamorph.yes'), t('talent.metamorph.no')]}

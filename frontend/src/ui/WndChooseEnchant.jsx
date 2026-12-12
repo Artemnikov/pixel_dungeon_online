@@ -10,7 +10,7 @@ export default function WndChooseEnchant({
 
   return (
     <WndOverlay id="wnd-choose-enchant" level={WindowLevel.SECONDARY} onClose={onClose}>
-      <div className="window choose-enchant-window" onClick={(e) => e.stopPropagation()}>
+      <div className="window choose-enchant-window spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="window-title">
           {isWeapon ? t('ui.chooseEnchantment') : t('ui.chooseGlyph')}
         </div>
@@ -21,13 +21,13 @@ export default function WndChooseEnchant({
           {options.map((opt, i) => (
             <button
               key={opt}
-              className="choose-enchant-btn"
+              className="choose-enchant-btn spd-btn"
               onClick={() => onChoose(i)}
             >
               {t(`enchant.${opt}`, opt.replace(/_/g, ' '))}
             </button>
           ))}
-          <button className="choose-enchant-cancel" onClick={onClose}>
+          <button className="choose-enchant-cancel spd-btn spd-btn--grey" onClick={onClose}>
             {t('ui.cancel')}
           </button>
         </div>

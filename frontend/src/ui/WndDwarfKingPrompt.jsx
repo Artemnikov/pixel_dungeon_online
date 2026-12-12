@@ -21,7 +21,7 @@ export function WndDwarfKingJoinPrompt({ initiatorName, onApprove, onDecline, te
       level={WindowLevel.DIALOG}
       onClose={onDecline}
     >
-      <div className="wnd-chasm-jump" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-chasm-jump spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-chasm-jump__title">{t(`${text.prefix}.title`, text.title)}</div>
         <div className="wnd-chasm-jump__desc">
           {t(`${text.prefix}.joinDesc`, {
@@ -30,10 +30,10 @@ export function WndDwarfKingJoinPrompt({ initiatorName, onApprove, onDecline, te
           })}
         </div>
         <div className="wnd-chasm-jump__actions">
-          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--yes" onClick={onApprove}>
+          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--yes spd-btn" onClick={onApprove}>
             {t(`${text.prefix}.joinYes`, 'Join Fight')}
           </button>
-          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--no" onClick={onDecline}>
+          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--no spd-btn" onClick={onDecline}>
             {t(`${text.prefix}.joinNo`, 'Not Ready')}
           </button>
         </div>
@@ -52,7 +52,7 @@ export function WndDwarfKingPartyStatus({ status, onStartWithout, onWait, text =
       level={WindowLevel.DIALOG}
       onClose={onWait}
     >
-      <div className="wnd-chasm-jump" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-chasm-jump spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-chasm-jump__title">{t(`${text.prefix}.title`, text.title)}</div>
         {declined_names.length > 0 && (
           <div className="wnd-chasm-jump__desc">
@@ -72,11 +72,11 @@ export function WndDwarfKingPartyStatus({ status, onStartWithout, onWait, text =
         )}
         <div className="wnd-chasm-jump__actions">
           {(can_decide || pending_names.length > 0) && (
-            <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--yes" onClick={onStartWithout}>
+            <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--yes spd-btn" onClick={onStartWithout}>
               {t(`${text.prefix}.startWithout`, 'Start Without Them')}
             </button>
           )}
-          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--no" onClick={onWait}>
+          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--no spd-btn" onClick={onWait}>
             {t(`${text.prefix}.wait`, 'Wait')}
           </button>
         </div>

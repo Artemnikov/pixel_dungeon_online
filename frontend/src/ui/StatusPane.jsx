@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
+import Icon from '../menu/Icon';
 import { MAX_DPR } from '../constants';
 import { getCharacterDescriptor, getAvatarCropRect } from '../rendering/characterDescriptors';
 import { createLayoutCache, createRemovalTracker, drawBuffIcon, titleCase } from './buffIcon';
@@ -388,10 +389,10 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
             setShowFloorPicker(v => !v);
           }}
         >
-          {t('ui.floor', { depth })}{isAdmin ? ' ▾' : ''}
+          {t('ui.floor', { depth })}{isAdmin && <Icon name="CHEVRON" className="status-floor-chevron" style={{ transform: 'rotate(180deg)' }} />}
         </span>
         {showFloorPicker && (
-          <div className="floor-picker" onClick={(e) => e.stopPropagation()}>
+          <div className="floor-picker spd-toast spd-toast--opaque spd-scroll" onClick={(e) => e.stopPropagation()}>
             {floorNumbers.map(f => (
               <div
                 key={f}

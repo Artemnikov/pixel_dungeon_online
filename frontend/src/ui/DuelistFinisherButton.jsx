@@ -37,14 +37,14 @@ export default function DuelistFinisherButton({
     <div className="duelist-btn-container">
       <button
         type="button"
-        className={`duelist-btn ${ready ? 'duelist-btn-ready' : ''}`}
+        className={`duelist-btn spd-tag ${ready ? 'duelist-btn-ready' : ''}`}
         onClick={() => ready && onDuelistFinisher?.()}
         disabled={!ready}
         title={buttonTitle}
       >
         <div className="duelist-btn-label">
           {skillName.toUpperCase()}
-          <span className="duelist-btn-count" style={{ fontSize: '9px', color: '#f1c40f', marginLeft: '4px' }}>
+          <span className="duelist-btn-count" style={{ marginLeft: '4px' }}>
             ({statusText})
           </span>
         </div>

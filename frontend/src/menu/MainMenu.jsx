@@ -6,12 +6,14 @@ import useTitleAnimation from './useTitleAnimation';
 import useActivePlayerCount from './useActivePlayerCount';
 import MenuButton from './MenuButton';
 import Icon from './Icon';
+import BitmapText from '../ui/BitmapText';
 import { APP_VERSION } from './content/changelog';
 
 import SettingsPanel from './SettingsPanel';
 import ChangesPanel from './ChangesPanel';
 import GuidePanel from './GuidePanel';
 import AboutPanel from './AboutPanel';
+import RankingsPanel from './RankingsPanel';
 import FeedbackModal from '../ui/FeedbackModal';
 
 const SUPPORT_URL = 'https://github.com/Artemnikov/shattered_pixel_dungeon_online';
@@ -38,6 +40,7 @@ export default function MainMenu({ onStart }) {
 
   const buttons = {
     play:     <MenuButton key="play" icon="ENTER" label={t('menu.enter')} accent onClick={() => { AudioManager.play('CLICK'); onStart(); }} />,
+    rankings: <MenuButton key="rankings" icon="RANKINGS" label={t('menu.rankings')} onClick={open('rankings')} />,
     support:  <MenuButton key="support" icon="GOLD" label={t('menu.support')} onClick={() => window.open(SUPPORT_URL, '_blank', 'noopener')} />,
     feedback: <MenuButton key="feedback" icon="JOURNAL" label={t('menu.feedback')} onClick={open('feedback')} />,
     journal:  <MenuButton key="journal" icon="JOURNAL" label={t('menu.guide')} onClick={open('guide')} />,
@@ -49,13 +52,13 @@ export default function MainMenu({ onStart }) {
 
   const rows = landscape
     ? [
-        [buttons.play, buttons.support],
-        [buttons.journal, buttons.feedback],
+        [buttons.play, buttons.rankings],
+        [buttons.journal, buttons.feedback, buttons.support],
         [buttons.settings, buttons.changes, buttons.about],
       ]
     : [
         [buttons.play],
-        [buttons.support],
+        [buttons.rankings, buttons.support],
         [buttons.journal, buttons.feedback],
         [buttons.changes],
         [buttons.settings, buttons.about],
@@ -87,16 +90,17 @@ export default function MainMenu({ onStart }) {
           aria-label={t('menu.hideMenu')}
           onClick={() => setUiHidden(true)}
         >
-          <Icon name="CHEVRON" scale={2} style={{ transform: 'rotate(180deg)' }} />
+          <Icon name="CHEVRON" style={{ transform: 'rotate(180deg)' }} />
         </button>
 
-        <span className="opd-version">v{APP_VERSION}</span>
+        <BitmapText className="opd-version" text={`v${APP_VERSION}`} />
       </div>
 
       {panel === 'settings' && <SettingsPanel onClose={() => setPanel(null)} />}
       {panel === 'changes' && <ChangesPanel onClose={() => setPanel(null)} />}
       {panel === 'guide' && <GuidePanel onClose={() => setPanel(null)} />}
       {panel === 'about' && <AboutPanel onClose={() => setPanel(null)} />}
+      {panel === 'rankings' && <RankingsPanel onClose={() => setPanel(null)} />}
 
       {panel === 'feedback' && <FeedbackModal onClose={() => setPanel(null)} defaultContext="MainMenu" />}
     </div>
