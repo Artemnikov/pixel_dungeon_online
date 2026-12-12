@@ -91,7 +91,7 @@ export default function AlchemyOverlay({
       <div className="alchemy-gradient" />
       <BubbleCanvas />
 
-      <button className="alchemy-exit-btn" onClick={onClose}>✕</button>
+      <button className="alchemy-exit-btn spd-btn spd-btn--grey" onClick={onClose}>✕</button>
 
       <div className="alchemy-scene">
         {recipes.length === 0 && (
@@ -102,11 +102,11 @@ export default function AlchemyOverlay({
 
         <div className="alchemy-workspace">
           {/* ── Column 1: input slots ── */}
-          <div className="alchemy-input-panel">
+          <div className="alchemy-input-panel spd-toast">
             {slots.map((id, i) => (
               <button
                 key={i}
-                className="alchemy-input-slot"
+                className="alchemy-input-slot spd-btn"
                 onClick={() => (id ? setSlot(i, null) : setPickingSlot(i))}
               >
                 {id && itemsById[id]
@@ -121,7 +121,7 @@ export default function AlchemyOverlay({
             {recipes.length > 0 ? recipes.map((r) => (
               <button
                 key={r.recipe_index}
-                className="alchemy-combine-btn"
+                className="alchemy-combine-btn spd-btn"
                 disabled={!r.affordable}
                 onClick={() => send({
                   type: 'ALCHEMY_BREW', ingredient_ids: ids, recipe_index: r.recipe_index,
@@ -140,7 +140,7 @@ export default function AlchemyOverlay({
           {/* ── Column 3: output slots ── */}
           <div className="alchemy-outputs-col">
             {recipes.length > 0 ? recipes.map((r) => (
-              <div className="alchemy-output-slot" key={r.recipe_index}>
+              <div className="alchemy-output-slot spd-slot" key={r.recipe_index}>
                 <div className="alchemy-output-icon">
                   {r.output_kind
                     ? <ItemIcon item={{ kind: r.output_kind }} coords={coordsForKind(r.output_kind)} size={32} />
@@ -150,9 +150,9 @@ export default function AlchemyOverlay({
                   {r.output_name}{r.output_quantity > 1 ? ` x${r.output_quantity}` : ''}
                 </span>
               </div>
-            )) : <div className="alchemy-output-slot alchemy-output-empty" />}
+            )) : <div className="alchemy-output-slot spd-slot alchemy-output-empty" />}
             {brewed && (
-              <div className="alchemy-output-slot alchemy-brewed" key={brewed.item_id}>
+              <div className="alchemy-output-slot spd-slot alchemy-brewed" key={brewed.item_id}>
                 <div className="alchemy-output-icon">
                   <ItemIcon item={{ kind: brewed.item_kind }} coords={coordsForKind(brewed.item_kind)} size={32} />
                 </div>
@@ -167,19 +167,19 @@ export default function AlchemyOverlay({
         {/* ── Controls (cancel / repeat) ── */}
         <div className="alchemy-controls">
           <button
-            className="alchemy-control-btn"
+            className="alchemy-control-btn spd-btn spd-btn--grey"
             onClick={clearSlots}
             title={t('alchemy.cancel')}
           >✕</button>
           <button
-            className="alchemy-control-btn alchemy-control-disabled"
+            className="alchemy-control-btn alchemy-control-disabled spd-btn spd-btn--grey"
             title={t('alchemy.repeat')}
           >↻</button>
         </div>
 
         {/* ── Guide button (SPD AlchemyScene btnGuide, above energy) ── */}
         <button
-          className="alchemy-guide-btn"
+          className="alchemy-guide-btn spd-btn"
           onClick={() => { AudioManager.play('CLICK'); setGuideOpen(true); }}
         >
           {t('alchemy.guide.btn')}
@@ -191,7 +191,7 @@ export default function AlchemyOverlay({
           <span className="alchemy-energy-text">
             {t('alchemy.energy')}: {preview ? preview.available_energy : energy}
           </span>
-          <button className="alchemy-energize-btn" onClick={() => setEnergizePick(true)}>+</button>
+          <button className="alchemy-energize-btn spd-btn" onClick={() => setEnergizePick(true)}>+</button>
         </div>
       </div>
 
@@ -233,23 +233,23 @@ export default function AlchemyOverlay({
           onClose={() => setEnergizeItem(null)}
           className="choice-modal-backdrop"
         >
-          <div className="choice-modal" onClick={e => e.stopPropagation()}>
+          <div className="choice-modal spd-window" onClick={e => e.stopPropagation()}>
             <h3>{energizeItem.name}</h3>
-            <button onClick={() => {
+            <button className="spd-btn" onClick={() => {
               send({ type: 'ALCHEMY_ENERGIZE', item_id: energizeItem.id, all_items: false });
               setEnergizeItem(null);
             }}>
               {t('alchemy.energizeOne', { value: energizeItem.energy_value_one ?? (energizeItem.energy_value || 0) })}
             </button>
             {energizeItem.quantity > 1 && (
-              <button onClick={() => {
+              <button className="spd-btn" onClick={() => {
                 send({ type: 'ALCHEMY_ENERGIZE', item_id: energizeItem.id, all_items: true });
                 setEnergizeItem(null);
               }}>
                 {t('alchemy.energizeAll', { value: energizeItem.energy_value || 0 })}
               </button>
             )}
-            <button onClick={() => setEnergizeItem(null)}>{t('alchemy.cancel')}</button>
+            <button className="spd-btn spd-btn--grey" onClick={() => setEnergizeItem(null)}>{t('alchemy.cancel')}</button>
           </div>
         </WndOverlay>
       )}

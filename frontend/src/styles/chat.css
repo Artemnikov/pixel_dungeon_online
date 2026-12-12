@@ -1,25 +1,20 @@
-/* Chat-specific styles for the game log.
-   Base positioning/sizing lives in indicators.css; this file handles chat-only overrides. */
-
 .game-log--chat {
   pointer-events: auto;
 }
 
 .game-log__list {
   max-height: 30vh;
-  overflow-y: auto;
-  scrollbar-width: thin;
 }
 
 .game-log__name {
-  font-weight: bold;
+  font-weight: 400;
 }
 
 .game-log__input {
   display: none;
   align-items: center;
-  gap: 4px;
-  margin-top: 4px;
+  gap: calc(2 * var(--spd-px));
+  margin-top: calc(2 * var(--spd-px));
 }
 
 .game-log--chat .game-log__input {
@@ -29,77 +24,51 @@
 .game-log__input input {
   flex: 1;
   min-width: 0;
-  font: 11px monospace;
-  color: #fff;
-  background: rgba(10, 10, 14, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 3px;
-  padding: 3px 6px;
+  background: none;
+  color: var(--spd-white);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
   outline: none;
 }
 
-.game-log__input input:focus {
-  border-color: rgba(255, 255, 255, 0.6);
+.game-log__input input::placeholder {
+  color: var(--spd-faded);
 }
 
 .game-log__channels {
   display: flex;
-  gap: 2px;
+  gap: var(--spd-px);
 }
 
-.game-log__chan {
-  width: 20px;
-  height: 20px;
-  font: bold 10px monospace;
-  color: #aaa;
-  background: rgba(10, 10, 14, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 3px;
-  cursor: pointer;
+.game-log__chan,
+.game-log__send,
+.game-log__toggle {
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  min-height: calc(12 * var(--spd-px));
+  min-width: calc(12 * var(--spd-px));
+  padding: 0 calc(2 * var(--spd-px));
+  color: var(--spd-white);
+  pointer-events: auto;
 }
 
 .game-log__chan.active {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.6);
+  color: var(--spd-title);
 }
 
-.game-log__chan:nth-child(1).active {
-  background: rgba(60, 110, 190, 0.9);
-}
-
-.game-log__chan:nth-child(2).active {
-  background: rgba(60, 170, 90, 0.9);
-}
-
-.game-log__send {
-  font: bold 11px monospace;
-  color: #fff;
-  background: rgba(10, 10, 14, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 3px;
-  padding: 3px 8px;
-  cursor: pointer;
-}
-
-.game-log__send:hover {
-  border-color: rgba(255, 255, 255, 0.6);
-}
-
-/* Footer row: chat toggle button + inline open-hints. */
 .game-log__footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
-  margin-top: 2px;
+  gap: calc(3 * var(--spd-px));
+  margin-top: var(--spd-px);
 }
 
 .game-log__hint {
-  font: 10px monospace;
-  color: rgba(255, 255, 255, 0.55);
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  color: var(--spd-faded);
   pointer-events: none;
-  opacity: 0.85;
   white-space: nowrap;
 }
 
@@ -117,23 +86,5 @@
 }
 
 .game-log__toggle {
-  pointer-events: auto;
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  width: 24px;
-  height: 20px;
-  font: bold 11px monospace;
-  line-height: 1;
-  color: #fff;
-  background: rgba(10, 10, 14, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-.game-log__toggle:hover {
-  border-color: rgba(255, 255, 255, 0.6);
 }

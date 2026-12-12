@@ -21,7 +21,7 @@ export default function VictoryScreen({ kind, holderName, scoreBreakdown, onNewG
         <div className="victory-screen__subtitle">{t('game.victoryHolder', { name: holderName })}</div>
       )}
       {scoreBreakdown && (
-        <div className="game-over-score">
+        <div className="game-over-score spd-window">
           <div className="game-over-score__row">
             <span>{t('game.score.kills', 'Enemies slain')}</span>
             <span>{scoreBreakdown.kills}</span>
@@ -36,7 +36,7 @@ export default function VictoryScreen({ kind, holderName, scoreBreakdown, onNewG
           </div>
           {scoreBreakdown.total_score != null && (
             <button
-              className="wnd-close-btn"
+              className="spd-btn spd-btn--grey"
               style={{ marginTop: '8px', width: '100%' }}
               onClick={() => setShowScoreBreakdown(true)}
             >
@@ -46,8 +46,8 @@ export default function VictoryScreen({ kind, holderName, scoreBreakdown, onNewG
         </div>
       )}
       <div className="game-over-actions">
-        <button className="game-over-btn" onClick={onNewGame}>{t('game.newGame', 'New Game')}</button>
-        <button className="game-over-btn" onClick={onMenu}>{t('game.menu', 'Main Menu')}</button>
+        <button className="game-over-btn spd-btn" onClick={onNewGame}>{t('game.newGame', 'New Game')}</button>
+        <button className="game-over-btn spd-btn" onClick={onMenu}>{t('game.menu', 'Main Menu')}</button>
       </div>
       {showScoreBreakdown && (
         <WndScoreBreakdown

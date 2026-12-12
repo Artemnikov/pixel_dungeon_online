@@ -8,7 +8,7 @@ export default function SnipersMarkButton({ action, onTriggerSnipersMark }) {
     <div className="snipers-mark-btn-container">
       <button
         type="button"
-        className="snipers-mark-btn"
+        className="snipers-mark-btn spd-tag"
         onClick={() => onTriggerSnipersMark?.()}
         title={t('buffs.snipers_mark.name')}
       >

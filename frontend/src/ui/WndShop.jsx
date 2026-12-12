@@ -17,9 +17,9 @@ export default function WndShop({ npcId, stock, gold, backpackItems, onBuy, onSe
   return (
     <>
       <WndOverlay id="wnd-shop" level={WindowLevel.BASE} onClose={onClose} className="wnd-shop-overlay">
-        <div className="wnd-shop" onClick={(e) => e.stopPropagation()}>
+        <div className="wnd-shop spd-window" onClick={(e) => e.stopPropagation()}>
           <button
-            className="wnd-bag-close"
+            className="wnd-bag-close spd-btn"
             onClick={() => { AudioManager.play('CLICK'); onClose(); }}
             aria-label={t('menu.closeShop')}
           >
@@ -37,7 +37,7 @@ export default function WndShop({ npcId, stock, gold, backpackItems, onBuy, onSe
                 {stock.map(item => (
                   <button
                     key={item.id}
-                    className="wnd-shop-row"
+                    className="wnd-shop-row spd-btn spd-btn--grey"
                     onClick={() => { AudioManager.play('CLICK'); setBuyTarget(item); }}
                   >
                     <ItemIcon item={item} size={28} />
@@ -54,7 +54,7 @@ export default function WndShop({ npcId, stock, gold, backpackItems, onBuy, onSe
                 {sellable.map(item => (
                   <button
                     key={item.id}
-                    className="wnd-shop-row"
+                    className="wnd-shop-row spd-btn spd-btn--grey"
                     onClick={() => { AudioManager.play('CLICK'); setSellTarget(item); }}
                   >
                     <ItemIcon item={item} size={28} />

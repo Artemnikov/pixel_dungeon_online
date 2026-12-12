@@ -23,7 +23,7 @@ export default function WndWandmaker({ npcId, text, canClaim, wand1, wand2, onCh
   if (pendingItem) {
     return (
       <WndOverlay id="wnd-wandmaker-pending" level={WindowLevel.SECONDARY} onClose={() => setPending(null)}>
-        <div className="wnd-item" onClick={(e) => e.stopPropagation()}>
+        <div className="wnd-item spd-window" onClick={(e) => e.stopPropagation()}>
           <div className="wnd-item-title">
             <ItemIcon item={pendingItem} size={16} />
             <span>{itemLabel(pendingItem)}</span>
@@ -33,12 +33,12 @@ export default function WndWandmaker({ npcId, text, canClaim, wand1, wand2, onCh
           )}
           <div className="wnd-item-actions">
             <button
-              className="default"
+              className="default spd-btn"
               onClick={() => { AudioManager.play('CLICK'); onChoose(npcId, pending); }}
             >
               {t('wandmaker.confirm')}
             </button>
-            <button onClick={() => { AudioManager.play('CLICK'); setPending(null); }}>
+            <button className="spd-btn" onClick={() => { AudioManager.play('CLICK'); setPending(null); }}>
               {t('wandmaker.cancel')}
             </button>
           </div>
@@ -49,13 +49,13 @@ export default function WndWandmaker({ npcId, text, canClaim, wand1, wand2, onCh
 
   return (
     <WndOverlay id="wnd-wandmaker" level={WindowLevel.BASE} onClose={onClose}>
-      <div className="wnd-item" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-item spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-item-title">{t('wandmaker.title')}</div>
         <div className="wnd-item-desc">{text}</div>
         <div className="wnd-item-actions">
           {canClaim && wand1 && (
             <button
-              className="default"
+              className="default spd-btn"
               onClick={() => { AudioManager.play('CLICK'); setPending('wand1'); }}
             >
               {t('wandmaker.takeWand1')}: {itemLabel(wand1)}
@@ -63,13 +63,13 @@ export default function WndWandmaker({ npcId, text, canClaim, wand1, wand2, onCh
           )}
           {canClaim && wand2 && (
             <button
-              className="default"
+              className="default spd-btn"
               onClick={() => { AudioManager.play('CLICK'); setPending('wand2'); }}
             >
               {t('wandmaker.takeWand2')}: {itemLabel(wand2)}
             </button>
           )}
-          <button onClick={() => { AudioManager.play('CLICK'); onClose(); }}>{t('wandmaker.close')}</button>
+          <button className="spd-btn" onClick={() => { AudioManager.play('CLICK'); onClose(); }}>{t('wandmaker.close')}</button>
         </div>
       </div>
     </WndOverlay>

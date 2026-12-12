@@ -1,122 +1,90 @@
-/* --- Choice overlays (Subclass, Armor Ability) — SPD-style --- */
+/* --- Choice overlays (Subclass, Armor Ability) --- */
 .choice-overlay {
   position: fixed; inset: 0; z-index: 550;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.5);
 }
 .choice-modal {
-  background: #1e1e24;
-  border: 2px solid #4a4a55;
-  border-radius: 12px;
-  width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--spd-px));
+  width: calc(150 * var(--spd-px));
   max-width: 94vw;
-  padding: 0;
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.8);
-  font-family: 'Courier New', Courier, monospace;
-  overflow: hidden;
+  max-height: 94vh;
+  overflow-y: auto;
+  padding: calc(2 * var(--spd-px));
+}
+.choice-modal h3 {
+  margin: 0;
+  color: var(--spd-title);
+  font-size: var(--spd-text-title);
+  line-height: var(--spd-lh-title);
+  font-weight: 400;
+}
+.choice-modal > .spd-btn {
+  width: 100%;
+  min-height: calc(16 * var(--spd-px));
 }
 .choice-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
-  background: #2a2a35;
-  border-bottom: 2px solid #3a3a44;
+  gap: calc(2 * var(--spd-px));
 }
 .choice-header-icon {
-  font-size: 20px;
+  font-size: var(--spd-text-title);
 }
 .choice-header-title {
-  color: #ffe070;
-  font-size: 16px;
-  font-weight: bold;
+  color: var(--spd-title);
+  font-size: var(--spd-text-title);
+  line-height: var(--spd-lh-title);
 }
 .choice-subtitle {
-  margin: 12px 20px 16px;
-  color: #999;
-  font-size: 12px;
-  text-align: center;
+  margin: 0;
+  color: var(--spd-white);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  text-align: left;
 }
 .choice-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 0 14px;
+  gap: var(--spd-px);
 }
 .choice-list-item {
   display: flex;
-  align-items: center;
-  gap: 2px;
+  align-items: stretch;
+  gap: var(--spd-px);
 }
 .choice-list-btn {
   flex: 1;
-  display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 10px 14px;
-  background: #16161c;
-  border: 1px solid #3a3a44;
-  border-radius: 4px;
-  cursor: pointer;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--spd-px);
+  padding: var(--spd-px) calc(2 * var(--spd-px));
   text-align: left;
-  font-family: inherit;
-  transition: background 0.1s;
-}
-.choice-list-btn:hover {
-  background: #22222a;
-  border-color: #555;
 }
 .choice-list-name {
-  color: #e0e0e8;
-  font-size: 13px;
-  font-weight: bold;
+  color: var(--spd-white);
+  font-size: var(--spd-text-title);
+  line-height: var(--spd-lh-title);
 }
 .choice-list-desc {
-  color: #999;
-  font-size: 11px;
+  color: var(--spd-hud-text);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
 }
 .choice-info-btn {
-  width: 28px;
-  height: 28px;
+  width: calc(16 * var(--spd-px));
   flex-shrink: 0;
-  background: #1a1a22;
-  border: 1px solid #3a3a44;
-  border-radius: 4px;
-  color: #88ccff;
-  font-size: 13px;
-  cursor: pointer;
-  font-family: inherit;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.choice-info-btn:hover {
-  background: #2a2a35;
-  border-color: #88ccff;
+  padding: 0;
 }
 .choice-skip {
-  display: block;
-  margin: 14px auto 14px;
-  padding: 6px 14px;
-  background: none;
-  border: 1px solid #555;
-  border-radius: 4px;
-  color: #777;
-  font-size: 11px;
-  font-family: inherit;
-  cursor: pointer;
-}
-.choice-skip:hover {
-  color: #aaa;
-  border-color: #777;
+  width: 100%;
+  min-height: calc(16 * var(--spd-px));
 }
 
 .wnd-cleric-surface {
-  background: #1e1e24;
-  border: 2px solid #4a4a55;
-  border-radius: 10px;
-  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.95);
-  font-family: 'Courier New', Courier, monospace;
   pointer-events: auto;
   z-index: 600;
 }
@@ -124,91 +92,72 @@
 .wnd-cleric-castbar {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: calc(2 * var(--spd-px));
   max-width: min(820px, calc(100vw - 16px));
-  padding: 6px 8px;
+  padding: calc(1 * var(--spd-px));
 }
 
 .wnd-cleric-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
-  color: #ffd700;
-  padding: 0 4px;
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  color: var(--spd-title);
 }
 
 .wnd-cleric-header-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(2 * var(--spd-px));
 }
 
 .wnd-cleric-close-btn {
+  border-radius: 0;
+  margin: 0;
+  padding: 0 var(--spd-px);
+  border: 0;
   background: none;
-  border: none;
-  color: #888;
+  color: var(--spd-white);
   cursor: pointer;
-  font-size: 12px;
-  padding: 0 2px;
-  line-height: 1;
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-title);
+  line-height: var(--spd-lh-title);
 }
 
 .wnd-cleric-close-btn:hover {
-  color: #ffd700;
+  color: var(--spd-title);
 }
 
 .wnd-cleric-spells {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--spd-px);
 }
 
 .wnd-cleric-cast-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background: #1a1a24;
-  border: 1px solid #3a3a44;
-  border-radius: 6px;
-  color: #eee;
-  font-family: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  position: relative;
+  gap: calc(2 * var(--spd-px));
+  padding: 0 calc(2 * var(--spd-px));
+  min-height: calc(14 * var(--spd-px));
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
 }
 
-.wnd-cleric-cast-btn:hover {
-  background: #2a2a38;
-  border-color: #ffd700;
+.wnd-cleric-cast-btn.is-quick-spell {
+  color: var(--spd-title);
 }
 
 .wnd-cleric-cast-btn.on-cooldown {
-  opacity: 0.5;
-  cursor: not-allowed;
-  border-color: #2a2a30;
-}
-
-.wnd-cleric-cast-btn.on-cooldown:hover {
-  background: #1a1a24;
-  border-color: #2a2a30;
+  color: var(--spd-faded);
 }
 
 .wnd-cleric-cast-icon {
-  font-size: 16px;
   flex-shrink: 0;
 }
 
 .wnd-cleric-cast-key {
-  font-size: 10px;
-  color: #889;
-  background: #111118;
-  border: 1px solid #445;
-  border-radius: 3px;
-  padding: 0 3px;
-  margin-right: 1px;
-  line-height: 1.2;
+  color: var(--spd-faded);
 }
 
 .wnd-cleric-cast-name {
@@ -216,8 +165,18 @@
 }
 
 .wnd-cleric-cast-cd {
-  color: #fa4;
-  font-size: 11px;
-  font-weight: bold;
-  margin-left: 4px;
+  color: var(--spd-warning);
+  margin-left: var(--spd-px);
+}
+
+.wnd-cleric-cast-cost {
+  color: var(--spd-energy);
+  margin-left: var(--spd-px);
+}
+
+.wnd-cleric-cast-star {
+  position: absolute;
+  top: calc(-1 * var(--spd-px));
+  right: var(--spd-px);
+  color: var(--spd-title);
 }

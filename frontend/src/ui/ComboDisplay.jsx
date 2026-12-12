@@ -29,7 +29,7 @@ export default function ComboDisplay({
           {unlockedMoves.map(([id, move]) => (
             <button
               key={id}
-              className="combo-move-btn"
+              className="combo-move-btn spd-btn spd-btn--grey"
               style={{ color: move.tint, borderColor: move.tint }}
               onClick={() => onUseComboMove?.(id)}
             >

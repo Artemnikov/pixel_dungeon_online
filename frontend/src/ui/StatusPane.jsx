@@ -391,7 +391,7 @@ export default function StatusPane({ myStats, depth, exitPos, isAdmin, hasTalent
           {t('ui.floor', { depth })}{isAdmin ? ' ▾' : ''}
         </span>
         {showFloorPicker && (
-          <div className="floor-picker" onClick={(e) => e.stopPropagation()}>
+          <div className="floor-picker spd-toast spd-toast--opaque spd-scroll" onClick={(e) => e.stopPropagation()}>
             {floorNumbers.map(f => (
               <div
                 key={f}

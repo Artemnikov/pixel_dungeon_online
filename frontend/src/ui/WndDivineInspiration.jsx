@@ -16,7 +16,7 @@ export default function WndDivineInspiration({ data, onChoose, onCancel }) {
       closeOnEscape={dismissible}
       closeOnBackdrop={dismissible}
     >
-      <div className="wnd-options" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-options spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-options-title">
           {t('item.potion_of_divine_inspiration', { defaultValue: 'Potion of Divine Inspiration' })}
         </div>
@@ -25,7 +25,7 @@ export default function WndDivineInspiration({ data, onChoose, onCancel }) {
           {TIERS.map((tier) => (
             <button
               key={tier}
-              className="wnd-opt-btn"
+              className="wnd-opt-btn spd-btn"
               disabled={!data.enabled.includes(tier)}
               onClick={() => onChoose(tier)}
             >

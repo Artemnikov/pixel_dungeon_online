@@ -28,7 +28,7 @@ export default function ToastOverlay() {
   return (
     <div className="toast-overlay">
       {toasts.map(t => (
-        <div key={t.id} className={`toast-overlay__item${t.fadeOut ? ' toast-overlay__item--fade' : ''}`}>
+        <div key={t.id} className={`toast-overlay__item spd-toast${t.fadeOut ? ' toast-overlay__item--fade' : ''}`}>
           {t.text}
         </div>
       ))}

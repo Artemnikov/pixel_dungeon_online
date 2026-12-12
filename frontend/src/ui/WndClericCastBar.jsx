@@ -98,7 +98,7 @@ export default function WndClericCastBar({
   return (
     <div
       ref={barRef}
-      className="wnd-cleric-castbar wnd-cleric-surface"
+      className="wnd-cleric-castbar wnd-cleric-surface spd-pane"
       style={{
         position: 'fixed',
         left: `${barPos.left}px`,
@@ -127,7 +127,7 @@ export default function WndClericCastBar({
             <button
               key={item.id}
               type="button"
-              className="wnd-cleric-cast-btn ready"
+              className="wnd-cleric-cast-btn spd-btn spd-btn--grey ready"
               onClick={() => { onClose?.(); onCastSpell?.(pickingFor.id, item.id); }}
             >
               <span className="wnd-cleric-cast-name">{item.name || item.kind}</span>
@@ -147,17 +147,17 @@ export default function WndClericCastBar({
             <button
               key={spell.id}
               type="button"
-              className={`wnd-cleric-cast-btn ${onCd ? 'on-cooldown' : 'ready'} ${isQuick ? 'is-quick-spell' : ''}`}
+              className={`wnd-cleric-cast-btn spd-btn spd-btn--grey ${onCd ? 'on-cooldown' : 'ready'} ${isQuick ? 'is-quick-spell' : ''}`}
               onClick={() => handleSpellClick(spell)}
               onContextMenu={(e) => handleContextMenu(e, spell)}
               title={`${getSpellTitle(t, spell, 0)} (Cost: ⚡${spell.cost})${keyNumber ? ` [Key: ${keyNumber}]` : ''} - Right-click to set Quick-Cast`}
-              style={{ position: 'relative' }}
+             
             >
               {keyNumber && <span className="wnd-cleric-cast-key">{keyNumber}</span>}
               <span className="wnd-cleric-cast-icon">{spell.icon}</span>
               <span className="wnd-cleric-cast-name">{label}</span>
-              <span style={{ fontSize: '9px', opacity: 0.8, marginLeft: '3px' }}>⚡{spell.cost}</span>
-              {isQuick && <span style={{ position: 'absolute', top: -2, right: 2, fontSize: '8px', color: '#ffd700' }}>★</span>}
+              <span className="wnd-cleric-cast-cost">⚡{spell.cost}</span>
+              {isQuick && <span className="wnd-cleric-cast-star">★</span>}
             </button>
           );
         })}

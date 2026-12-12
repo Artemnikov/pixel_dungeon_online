@@ -26,26 +26,26 @@ export default function GameMenu({ depth, guidePages, onClose, onLeaveGame, onRe
 
   return (
     <WndOverlay id="game-menu" level={WindowLevel.BASE} onClose={onClose} className="game-menu-overlay">
-      <div className="game-menu" onClick={(e) => e.stopPropagation()}>
-        <h2 className="game-menu-title">{t('game.menu')}</h2>
-        <button className="game-menu-btn" onClick={() => setShowJournal(true)}>
+      <div className="game-menu spd-window" onClick={(e) => e.stopPropagation()}>
+        <h2 className="game-menu-title spd-title">{t('game.menu')}</h2>
+        <button className="game-menu-btn spd-btn" onClick={() => setShowJournal(true)}>
           {t('journal.title')}
         </button>
-        <button className="game-menu-btn" onClick={() => setShowSettings(true)}>
+        <button className="game-menu-btn spd-btn" onClick={() => setShowSettings(true)}>
           {t('game.settings')}
         </button>
-        <button className="game-menu-btn" onClick={() => setShowFeedback(true)}>
+        <button className="game-menu-btn spd-btn" onClick={() => setShowFeedback(true)}>
           {t('menu.feedback', 'Feedback')}
         </button>
         {onReplayTutorial && (
-          <button className="game-menu-btn" onClick={() => { onClose(); onReplayTutorial(); }}>
+          <button className="game-menu-btn spd-btn" onClick={() => { onClose(); onReplayTutorial(); }}>
             {t('tutorial.replay')}
           </button>
         )}
-        <button className="game-menu-btn danger" onClick={onLeaveGame}>
+        <button className="game-menu-btn spd-btn danger" onClick={onLeaveGame}>
           {t('game.leaveGame')}
         </button>
-        <button className="game-menu-btn accent" onClick={onClose}>
+        <button className="game-menu-btn spd-btn accent" onClick={onClose}>
           {t('game.resume')}
         </button>
       </div>

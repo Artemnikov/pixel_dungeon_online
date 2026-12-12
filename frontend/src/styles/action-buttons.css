@@ -1,309 +1,174 @@
-/* --- Ability button --- */
-.ability-btn-container {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  z-index: 300;
-  padding: 4px;
-}
-.ability-btn-container {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  z-index: 300;
-  padding: 4px;
-}
-.ability-btn {
-  background: #2a2a35;
-  border: 2px solid #555;
-  border-radius: 6px;
-  color: #ccc;
-  cursor: pointer;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 11px;
-  padding: 4px 12px;
-  display: flex;
+.ability-btn,
+.berserk-btn,
+.prep-btn,
+.momentum-btn,
+.snipers-mark-btn,
+.duelist-btn {
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  line-height: 1;
+  gap: var(--spd-px);
+  width: auto;
+  height: auto;
+  min-width: calc(24 * var(--spd-px));
+  min-height: calc(24 * var(--spd-px));
+  margin: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
-.ability-btn:hover {
-  border-color: #aaa;
-  background: #333340;
+.ability-btn:active:not(:disabled),
+.berserk-btn:active:not(:disabled),
+.prep-btn:active,
+.momentum-btn:active,
+.snipers-mark-btn:active,
+.duelist-btn:active:not(:disabled) {
+  filter: brightness(1.2);
 }
-.ability-btn-ready {
-  border-color: #ffe070;
-  box-shadow: 0 0 8px rgba(255, 224, 112, 0.4);
-}
-.ability-btn-label {
+.ability-btn-label,
+.berserk-btn-label,
+.prep-btn-label,
+.momentum-btn-label,
+.snipers-mark-btn-label,
+.duelist-btn-label {
   white-space: nowrap;
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
 }
-.ability-btn-charge-bar {
-  width: 60px;
-  height: 4px;
-  background: #1a1a22;
-  border-radius: 2px;
+.ability-btn-charge-bar,
+.berserk-btn-bar,
+.prep-btn-bar,
+.duelist-btn-bar,
+.combo-bar-track {
+  width: calc(30 * var(--spd-px));
+  height: calc(2 * var(--spd-px));
+  background: var(--spd-divider);
   overflow: hidden;
 }
-.ability-btn-charge-fill {
+.ability-btn-charge-fill,
+.berserk-btn-fill,
+.prep-btn-fill,
+.duelist-btn-fill,
+.combo-bar-fill {
   height: 100%;
-  background: #5af;
-  border-radius: 2px;
-  transition: width 0.15s;
+}
+.ability-btn-charge-fill { background: var(--spd-energy); }
+.berserk-btn-fill { background: var(--spd-negative); }
+.prep-btn-fill { background: var(--spd-positive); }
+.duelist-btn-fill { background: var(--spd-warning); }
+.combo-bar-fill { background: var(--spd-neutral); }
+.ability-btn,
+.prep-btn,
+.momentum-btn,
+.snipers-mark-btn,
+.duelist-btn {
+  color: var(--spd-divider);
+}
+.berserk-btn-ready .berserk-btn-label {
+  color: var(--spd-title);
+}
+.berserk-btn:disabled,
+.duelist-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.berserk-btn-ready,
+.duelist-btn-ready {
+  animation: tag-ready-blink 0.8s steps(2, jump-none) infinite;
+}
+@keyframes tag-ready-blink {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.4); }
+}
+.prep-btn-tier {
+  color: var(--spd-divider);
+  margin-left: calc(2 * var(--spd-px));
+}
+.duelist-btn-count {
+  font-size: var(--spd-text-body);
+  color: var(--spd-divider);
 }
 
-/* --- Berserk button --- */
+.ability-btn-container {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 300;
+  padding: calc(2 * var(--spd-px));
+}
 .berserk-btn-container {
   position: absolute;
   bottom: 100%;
   left: 50%;
-  z-index: 300;
-  padding: 4px;
   transform: translateX(-50%);
+  z-index: 300;
+  padding: calc(2 * var(--spd-px));
 }
-.berserk-btn {
-  background: #2a1a1a;
-  border: 2px solid #633;
-  border-radius: 6px;
-  color: #ccc;
-  cursor: pointer;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 11px;
-  padding: 4px 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  line-height: 1;
-}
-.berserk-btn:disabled {
-  opacity: 0.7;
-  cursor: default;
-}
-.berserk-btn:not(:disabled):hover {
-  border-color: #f44;
-  background: #3a1a1a;
-}
-.berserk-btn-ready {
-  border-color: #f44;
-  box-shadow: 0 0 10px rgba(255, 68, 68, 0.6);
-  animation: berserk-pulse 0.8s ease-in-out infinite alternate;
-}
-@keyframes berserk-pulse {
-  from { box-shadow: 0 0 6px rgba(255, 68, 68, 0.4); }
-  to { box-shadow: 0 0 14px rgba(255, 68, 68, 0.8); }
-}
-.berserk-btn-label {
-  white-space: nowrap;
-  font-weight: bold;
-}
-.berserk-btn-bar {
-  width: 60px;
-  height: 4px;
-  background: #1a1a22;
-  border-radius: 2px;
-  overflow: hidden;
-}
-.berserk-btn-fill {
-  height: 100%;
-  background: #f44;
-  border-radius: 2px;
-  transition: width 0.15s;
-}
-
-/* --- Prep strike button --- */
 .prep-btn-container {
   position: absolute;
   bottom: 100%;
   left: 0;
   z-index: 300;
-  padding: 4px;
+  padding: calc(2 * var(--spd-px));
 }
-.prep-btn {
-  background: #1a2a1a;
-  border: 2px solid #363;
-  border-radius: 6px;
-  color: #cfc;
-  cursor: pointer;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 11px;
-  padding: 4px 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  line-height: 1;
-}
-.prep-btn:hover {
-  border-color: #4a4;
-  background: #1a3a1a;
-}
-.prep-btn-label { white-space: nowrap; }
-.prep-btn-tier { color: #8f8; margin-left: 4px; }
-.prep-btn-bar { width: 60px; height: 4px; background: #1a1a22; border-radius: 2px; overflow: hidden; }
-.prep-btn-fill { height: 100%; background: #4a4; border-radius: 2px; transition: width 0.15s; }
-
-/* --- Momentum button --- */
 .momentum-btn-container {
   position: absolute;
   bottom: 100%;
   right: 0;
   z-index: 300;
-  padding: 4px;
+  padding: calc(2 * var(--spd-px));
 }
-.momentum-btn {
-  background: #2a2a1a;
-  border: 2px solid #663;
-  border-radius: 6px;
-  color: #ffc;
-  cursor: pointer;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 11px;
-  padding: 4px 12px;
-  line-height: 1;
-}
-.momentum-btn:hover {
-  border-color: #aa4;
-  background: #3a3a1a;
-}
-.momentum-btn-label { white-space: nowrap; }
-
-/* --- Sniper's Mark button --- */
 .snipers-mark-btn-container {
   position: absolute;
   bottom: 100%;
   right: 0;
   z-index: 300;
-  padding: 4px;
+  padding: calc(2 * var(--spd-px));
 }
-.snipers-mark-btn {
-  background: #1a2a2a;
-  border: 2px solid #366;
-  border-radius: 6px;
-  color: #cff;
-  cursor: pointer;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 11px;
-  padding: 4px 12px;
-  line-height: 1;
+.duelist-btn-container {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  padding: calc(2 * var(--spd-px));
 }
-.snipers-mark-btn:hover {
-  border-color: #4aa;
-  background: #1a3a3a;
-}
-.snipers-mark-btn-label { white-space: nowrap; }
 
-/* --- Combo display --- */
 .combo-container {
   position: absolute;
   bottom: 100%;
   right: 0;
   z-index: 300;
-  padding: 4px;
+  padding: calc(2 * var(--spd-px));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 2px;
+  gap: var(--spd-px);
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
 }
 .combo-label {
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 12px;
-  color: #ddd;
+  color: var(--spd-white);
 }
 .combo-count {
-  color: #ff8;
-  font-weight: bold;
-  font-size: 14px;
+  color: var(--spd-title);
 }
 .combo-max {
-  color: #666;
-  font-size: 10px;
+  color: var(--spd-faded);
 }
 .combo-bar-track {
-  width: 80px;
-  height: 4px;
-  background: #1a1a22;
-  border-radius: 2px;
-  overflow: hidden;
-}
-.combo-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #fc0, #f80);
-  border-radius: 2px;
-  transition: width 0.15s;
+  width: calc(40 * var(--spd-px));
 }
 .combo-moves {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: var(--spd-px);
   justify-content: flex-end;
 }
-.combo-move {
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 9px;
-  color: #aaa;
-  background: #1a1a22;
-  border: 1px solid #333;
-  border-radius: 3px;
-  padding: 1px 4px;
-}
-
-.duelist-btn-container {
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  z-index: 300;
-  padding: 4px;
-  transform: translateX(-50%);
-}
-.duelist-btn {
-  background: #2a2010;
-  border: 2px solid #653;
-  border-radius: 6px;
-  color: #ccc;
-  cursor: pointer;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 11px;
-  padding: 4px 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  line-height: 1;
-}
-.duelist-btn:disabled {
-  opacity: 0.7;
-  cursor: default;
-}
-.duelist-btn:not(:disabled):hover {
-  border-color: #f90;
-  background: #3a2810;
-}
-.duelist-btn-ready {
-  border-color: #fc0;
-  color: #fff;
-  box-shadow: 0 0 10px rgba(255, 204, 0, 0.6);
-  animation: duelist-pulse 0.8s ease-in-out infinite alternate;
-}
-@keyframes duelist-pulse {
-  from { box-shadow: 0 0 6px rgba(255, 204, 0, 0.4); }
-  to { box-shadow: 0 0 14px rgba(255, 204, 0, 0.8); }
-}
-.duelist-btn-label {
-  white-space: nowrap;
-  font-weight: bold;
-}
-.duelist-btn-bar {
-  width: 60px;
-  height: 4px;
-  background: #1a1a22;
-  border-radius: 2px;
-  overflow: hidden;
-}
-.duelist-btn-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #f90, #fc0);
-  border-radius: 2px;
-  transition: width 0.15s;
+.combo-move-btn {
+  min-height: calc(12 * var(--spd-px));
+  padding: 0 calc(2 * var(--spd-px));
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
 }
