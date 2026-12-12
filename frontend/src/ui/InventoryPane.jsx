@@ -168,7 +168,7 @@ export default function InventoryPane({ belongings, gold, energy, strength, mySt
   // a state write — derive the effective id each render instead.
   const effectiveBagId = bags.some(b => b.id === activeBagId) ? activeBagId : backpack.id;
 
-  // SPD InventoryPane BAG_1..BAG_5 keys: cycle the active bag tab. Tab / ] go
+  // SPD InventoryPane BAG_1..BAG_5 keys: cycle the active bag tab. ] goes
   // forward, [ goes back. Only bound while more than one bag exists. Keyed on a
   // primitive id list so the effect doesn't re-subscribe every render.
   const bagIds = bags.map(b => b.id).join(',');
@@ -177,7 +177,7 @@ export default function InventoryPane({ belongings, gold, energy, strength, mySt
     if (ids.length <= 1) return;
     const onKey = (e) => {
       let dir = 0;
-      if (e.key === 'Tab' || e.key === ']') dir = 1;
+      if (e.key === ']') dir = 1;
       else if (e.key === '[') dir = -1;
       else return;
       e.preventDefault();

@@ -1,5 +1,6 @@
 import { useEffect, useState, memo } from 'react';
 import Icon from '../menu/Icon';
+import { getVisibleHostiles } from '../game/visibleEnemies';
 
 function DangerIndicator({ visionRef, entitiesRef, myPlayerIdRef, onCycleEnemy }) {
   const [count, setCount] = useState(0);
@@ -12,19 +13,13 @@ function DangerIndicator({ visionRef, entitiesRef, myPlayerIdRef, onCycleEnemy }
         const myId = myPlayerIdRef?.current;
         const myPlayer = myId ? entitiesRef?.current?.players?.[myId] : null;
         const myFaction = myPlayer?.faction || 'player';
-        const mobs = entitiesRef?.current?.mobs || {};
-        const players = entitiesRef?.current?.players || {};
-        let c = 0;
-        for (const m of Object.values(mobs)) {
-          if (m.is_alive !== false && (m.faction || 'dungeon') !== myFaction && m.renderPos && v.has(`${Math.round(m.renderPos.x)},${Math.round(m.renderPos.y)}`)) {
-            c++;
-          }
-        }
-        for (const p of Object.values(players)) {
-          if (p.id !== myId && p.is_alive !== false && !p.is_downed && (p.faction || 'player') !== myFaction && p.renderPos && v.has(`${Math.round(p.renderPos.x)},${Math.round(p.renderPos.y)}`)) {
-            c++;
-          }
-        }
+        const c = getVisibleHostiles({
+          mobs: entitiesRef?.current?.mobs,
+          players: entitiesRef?.current?.players,
+          visible: v,
+          myId,
+          myFaction,
+        }).length;
         setCount(c);
       }
       raf = requestAnimationFrame(tick);

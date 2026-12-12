@@ -19,6 +19,7 @@ export interface InputContext {
   onOpenItemBrowser?: () => void;
   setShowInventory?: (cb: (prev: boolean) => boolean) => void;
   onExamineOrReveal?: () => void;
+  onCycleEnemy?: () => void;
   onCancelModes?: () => void;
   emergencyDrinkItem?: SerializedItem | null;
   onEmergencyDrink?: (item: SerializedItem) => void;
