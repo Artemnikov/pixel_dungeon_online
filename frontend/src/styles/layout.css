@@ -35,7 +35,6 @@
 .desktop-mode label,
 .desktop-mode .inv-slot,
 .desktop-mode .inv-bag-tab,
-.desktop-mode .toolbar-slot,
 .desktop-mode .toolbar-canvas,
 .desktop-mode .quickslot,
 .desktop-mode .opd-fade-catcher {
@@ -43,30 +42,21 @@
 }
 
 .toolbar-tooltip {
+  --spd-bw: calc(4 * var(--spd-px));
   position: absolute;
   bottom: 100%;
   transform: translateX(-50%);
-  margin-bottom: 4px;
-  padding: 2px 6px;
+  margin-bottom: calc(2 * var(--spd-px));
   white-space: nowrap;
-  background: rgba(0, 0, 0, 0.85);
-  color: #fff;
-  font-size: 12px;
-  border: 1px solid #555;
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: var(--spd-bw);
+  border-image: url("../assets/pixel-dungeon/interfaces/chrome/toast.png") 4 fill / var(--spd-bw) stretch;
+  color: var(--spd-white);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
   pointer-events: none;
   z-index: 10;
-}
-
-.targeting-active {
-  border-color: #e74c3c !important;
-  box-shadow: 0 0 10px #e74c3c;
-  animation: pulse 1s infinite;
-}
-
-@keyframes pulse {
-  0% { box-shadow: 0 0 5px #e74c3c; }
-  50% { box-shadow: 0 0 15px #e74c3c; }
-  100% { box-shadow: 0 0 5px #e74c3c; }
 }
 
 .esc-hint {

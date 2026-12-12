@@ -75,7 +75,7 @@ export default function SettingsPanel({ onClose }) {
         </select>
       </div>
 
-      <div style={{ marginTop: '20px' }}>
+      <div style={{ marginTop: 'calc(6 * var(--spd-px))' }}>
         <button
           className="opd-menu-btn"
           style={{ width: '100%' }}

@@ -21,7 +21,7 @@ const ICON_FRAMES = {
 const SHEET_W = 256;
 const SHEET_H = 128;
 
-export default function Icon({ name, scale = 2, className = '', style = {} }) {
+export default function Icon({ name, scale = 1, className = '', style = {} }) {
   const f = ICON_FRAMES[name];
   if (!f) return null;
   return (
@@ -29,12 +29,12 @@ export default function Icon({ name, scale = 2, className = '', style = {} }) {
       className={`opd-icon ${className}`}
       style={{
         display: 'inline-block',
-        width: f.w * scale,
-        height: f.h * scale,
+        width: `calc(${f.w * scale} * var(--spd-px))`,
+        height: `calc(${f.h * scale} * var(--spd-px))`,
         backgroundImage: `url(${iconsUrl})`,
         backgroundRepeat: 'no-repeat',
-        backgroundSize: `${SHEET_W * scale}px ${SHEET_H * scale}px`,
-        backgroundPosition: `-${f.x * scale}px -${f.y * scale}px`,
+        backgroundSize: `calc(${SHEET_W * scale} * var(--spd-px)) calc(${SHEET_H * scale} * var(--spd-px))`,
+        backgroundPosition: `calc(${-f.x * scale} * var(--spd-px)) calc(${-f.y * scale} * var(--spd-px))`,
         imageRendering: 'pixelated',
         ...style,
       }}

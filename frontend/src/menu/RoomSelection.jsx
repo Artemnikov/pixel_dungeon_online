@@ -127,7 +127,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
           )}
         />
 
-        <div className="opd-rooms-card">
+        <div className="opd-rooms-card spd-window">
           <h2 className="opd-section-title">{t('rooms.groupsTitle')}</h2>
           {loading && <p className="opd-empty-sub">{t('rooms.loading')}</p>}
           {!loading && rooms.groups.length === 0 && (
@@ -165,7 +165,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
           )}
         </div>
 
-        <div className="opd-rooms-card">
+        <div className="opd-rooms-card spd-window">
           <h2 className="opd-section-title">{t('rooms.createTitle')}</h2>
           <input
             className="opd-rooms-create-name"
@@ -183,7 +183,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
             value={createPassword}
             onChange={(e) => setCreatePassword(e.target.value)}
           />
-          <label className="hero-challenge-toggle" style={{ margin: '8px 0', color: '#ccc', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+          <label className="hero-challenge-toggle opd-rooms-check">
             <input
               type="checkbox"
               checked={createAllowDungeon}
@@ -191,10 +191,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
             />
             {t('rooms.allowDungeon')}
           </label>
-          <label
-            className="hero-challenge-toggle"
-            style={{ margin: '0 0 8px', color: '#ccc', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}
-          >
+          <label className="hero-challenge-toggle opd-rooms-check">
             <input
               type="checkbox"
               checked={createGameMode === 'turnbased'}
@@ -206,10 +203,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
             {t('rooms.turnBased')}
           </label>
           {createGameMode === 'turnbased' && (
-            <label
-              className="opd-rooms-create-turn-timer"
-              style={{ margin: '0 0 8px', color: '#ccc', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px' }}
-            >
+            <label className="opd-rooms-create-turn-timer opd-rooms-check">
               {t('rooms.turnTimer')}
               <input
                 type="number"
@@ -218,7 +212,6 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
                 step={5}
                 value={createTurnTimer}
                 onChange={(e) => setCreateTurnTimer(e.target.value)}
-                style={{ width: '64px' }}
               />
             </label>
           )}
@@ -232,7 +225,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
         </div>
 
         <button className="opd-rooms-back-btn" onClick={() => { AudioManager.play('CLICK'); onBack(); }}>
-          <Icon name="CHEVRON" scale={2} />
+          <Icon name="CHEVRON" />
           <span>{t('rooms.back')}</span>
         </button>
       </div>
