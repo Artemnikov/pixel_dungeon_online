@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import Icon from '../menu/Icon';
 import ItemIcon from './ItemIcon';
 import useRegisterWindow from '../game/window/useRegisterWindow';
 import { WindowLevel } from '../game/window/WindowTypes';
@@ -79,10 +80,10 @@ export default function AdminItemBrowser({ catalog, onClose, onGiveItem }) {
 
   return (
     <div className="talent-overlay" onClick={onClose}>
-      <div className="talent-pane item-browser-pane" onClick={(e) => e.stopPropagation()}>
+      <div className="talent-pane spd-window item-browser-pane" onClick={(e) => e.stopPropagation()}>
         <div className="talent-header">
           <h2 className="talent-title">{t('admin.giveItem')}</h2>
-          <button className="talent-close" onClick={onClose}>&times;</button>
+          <button className="talent-close" onClick={onClose} aria-label={t('menu.close')}><Icon name="CLOSE" /></button>
         </div>
         <div className="item-browser-search">
           <input
@@ -148,7 +149,7 @@ function SpawnPopup({ entry, pos, onGive }) {
   return (
     <div
       ref={popupRef}
-      className="admin-spawn-popup"
+      className="admin-spawn-popup spd-window"
       style={{ position: 'fixed', top: pos.top, left: pos.left, transform: 'translateX(-50%)' }}
       onClick={(e) => e.stopPropagation()}
     >
@@ -159,12 +160,12 @@ function SpawnPopup({ entry, pos, onGive }) {
 
       {step === 'pick' && (
         <div className="admin-spawn-popup-buttons">
-          <button className="admin-spawn-btn normal" onClick={() => onGive({})}>
+          <button className="admin-spawn-btn spd-btn normal" onClick={() => onGive({})}>
             Normal
           </button>
           {canBeCursed && (
             <button
-              className="admin-spawn-btn cursed"
+              className="admin-spawn-btn spd-btn spd-btn--grey cursed"
               onClick={() => {
                 if (hasEnchantOptions) { setStep('cursed'); setEnchant(''); }
                 else onGive({ cursed: true });
@@ -175,7 +176,7 @@ function SpawnPopup({ entry, pos, onGive }) {
           )}
           {hasEnchantOptions && (
             <button
-              className="admin-spawn-btn inscribed"
+              className="admin-spawn-btn spd-btn spd-btn--grey inscribed"
               onClick={() => { setStep('inscribe'); setEnchant(''); }}
             >
               Inscribed
@@ -197,9 +198,9 @@ function SpawnPopup({ entry, pos, onGive }) {
             ))}
           </select>
           <div className="admin-spawn-inscribe-actions">
-            <button className="admin-spawn-btn back" onClick={() => setStep('pick')}>Back</button>
+            <button className="admin-spawn-btn spd-btn spd-btn--grey back" onClick={() => setStep('pick')}>Back</button>
             <button
-              className="admin-spawn-btn cursed"
+              className="admin-spawn-btn spd-btn spd-btn--grey cursed"
               onClick={() => onGive({ cursed: true, enchant: enchant || undefined })}
             >
               Give
@@ -221,9 +222,9 @@ function SpawnPopup({ entry, pos, onGive }) {
             ))}
           </select>
           <div className="admin-spawn-inscribe-actions">
-            <button className="admin-spawn-btn back" onClick={() => setStep('pick')}>Back</button>
+            <button className="admin-spawn-btn spd-btn spd-btn--grey back" onClick={() => setStep('pick')}>Back</button>
             <button
-              className="admin-spawn-btn inscribed"
+              className="admin-spawn-btn spd-btn spd-btn--grey inscribed"
               onClick={() => onGive({ enchant: enchant || undefined })}
             >
               Give

@@ -110,155 +110,301 @@
   background: #444;
 }
 
-/* --- SPD-style inventory pane (InventoryPane) --- */
 .inv-pane {
-  background: #2a2a33;
-  border: 4px solid #4a4a55;
-  border-radius: 10px;
-  width: 380px;
+  width: calc(200 * var(--spd-px));
   max-width: 96vw;
-  padding: 12px;
-  box-shadow: 0 0 30px rgba(0, 0, 0, 0.85);
-  font-family: 'Courier New', Courier, monospace;
+  padding: 0;
+  box-sizing: border-box;
 }
+
+.hud-bottom .inv-pane { width: calc(180 * var(--spd-px)); max-width: 96vw; padding: 0; }
+.desktop-mode .hud-bottom .inv-pane { width: calc(200 * var(--spd-px)); }
 
 .inv-equip-row {
   display: flex;
-  gap: 5px;
-  align-items: center;
-  padding-bottom: 10px;
-  margin-bottom: 10px;
-  border-bottom: 2px solid #3a3a44;
+  gap: var(--spd-px);
+  align-items: flex-start;
+  position: relative;
+  min-height: calc(24 * var(--spd-px));
+  margin-bottom: var(--spd-px);
 }
 
 .inv-equip-right {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  margin-left: auto;
-  gap: 4px;
+  align-items: flex-start;
+  margin-left: calc(1 * var(--spd-px));
+  gap: calc(2 * var(--spd-px));
+  flex: 1;
+  min-width: 0;
 }
 
 .inv-currency {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  padding-right: 4px;
+  flex-direction: row;
+  align-items: center;
+  gap: calc(2 * var(--spd-px));
+  padding-top: calc(1.5 * var(--spd-px));
+  min-height: calc(8 * var(--spd-px));
 }
-.inv-prompt {
-  font-size: 12px;
-  color: #ffff88;
-  max-width: 160px;
-  text-align: right;
-  padding-right: 4px;
-  align-self: center;
-}
-.inv-gold { color: #f1c40f; font-size: 14px; display: inline-flex; align-items: center; gap: 4px; }
-.inv-energy { color: #44ccff; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
-.inv-gold-icon, .inv-energy-icon {
-  width: 9px; height: 9px; display: inline-block; border-radius: 50%;
-}
-.inv-gold-icon { background: #f1c40f; box-shadow: inset -2px -2px 0 rgba(0,0,0,0.3); }
-.inv-energy-icon { background: #44ccff; box-shadow: inset -2px -2px 0 rgba(0,0,0,0.3); }
 
-.inv-bag-tabs { display: flex; gap: 4px; }
-.inv-bag-tab {
-  padding: 4px; display: flex; align-items: center; justify-content: center;
-  background: #42443d; border: 1px solid #55555f; border-radius: 4px; cursor: pointer;
+.inv-prompt {
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  color: var(--spd-white);
+  text-align: left;
+  align-self: stretch;
 }
-.inv-bag-tab.active { background: #53564d; color: #fff; border-color: #f1c40f; }
+
+.inv-gold,
+.inv-energy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spd-px);
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+}
+
+.inv-gold { color: var(--spd-title); }
+.inv-energy { color: var(--spd-energy); }
+
+.inv-gold-icon,
+.inv-energy-icon {
+  display: inline-block;
+  background-image: url("../assets/pixel-dungeon/interfaces/icons.png");
+  background-repeat: no-repeat;
+  background-size: calc(256 * var(--spd-px)) calc(128 * var(--spd-px));
+  image-rendering: pixelated;
+}
+
+.inv-gold-icon {
+  width: calc(7 * var(--spd-px));
+  height: calc(7 * var(--spd-px));
+  background-position: calc(-168 * var(--spd-px)) calc(-80 * var(--spd-px));
+}
+
+.inv-energy-icon {
+  width: calc(8 * var(--spd-px));
+  height: calc(7 * var(--spd-px));
+  background-position: calc(-168 * var(--spd-px)) calc(-88 * var(--spd-px));
+}
+
+.inv-bag-tabs {
+  display: flex;
+  gap: var(--spd-px);
+}
+
+.inv-bag-tab.spd-slot {
+  --spd-slot-bg: var(--spd-tab-inactive);
+  flex-direction: column;
+  width: calc(17 * var(--spd-px));
+  height: calc(14 * var(--spd-px));
+  padding: 0;
+}
+
+.inv-bag-tab.spd-slot.active {
+  --spd-slot-bg: var(--spd-slot);
+}
+
+.inv-bag-tab .item-icon {
+  transform: scale(calc(var(--z) / 2 * 0.5));
+}
+
 .inv-bag-cap {
-  display: block;
-  font-size: 8px;
-  color: #888;
-  text-align: center;
-  line-height: 1;
-  margin-top: 1px;
+  position: absolute;
+  right: var(--spd-px);
+  bottom: 0;
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  color: var(--spd-faded);
+  text-align: right;
+  pointer-events: none;
 }
 
 .inv-grid {
   display: grid;
-  /* SPD InventoryPane packs portrait slots left-to-right and wraps on width
-     overflow (~8-10 per row), rather than a fixed 5-wide stretched grid. Fixed
-     36px columns + auto-fill reproduce that; the old repeat(5,1fr) stretched 5
-     columns across the pane and left the fixed-width slots floating in dead
-     space. */
-  grid-template-columns: repeat(auto-fill, 36px);
-  gap: 2px;
-  justify-content: center;
-  max-height: 300px;
+  grid-template-columns: repeat(auto-fill, calc(17 * var(--spd-px)));
+  grid-auto-rows: calc(24 * var(--spd-px));
+  gap: var(--spd-px);
+  justify-content: start;
+  max-height: calc(150 * var(--spd-px));
   overflow-y: auto;
 }
 
-.inv-slot {
-  position: relative;
-  /* border-box so the declared size is the outer footprint and lines up with
-     the grid's fixed 36px tracks regardless of border width. */
+.inv-slot.spd-slot {
   box-sizing: border-box;
-  /* SPD ItemSlot is 17x24 (portrait). Scaled ~2x here (icons are 32px). */
-  width: 36px;
-  height: 50px;
-  background: #53564d;
-  border: 2px solid #3a3a44;
-  border-radius: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  cursor: pointer;
+  width: calc(17 * var(--spd-px));
+  height: calc(24 * var(--spd-px));
+  min-width: 0;
 }
-.inv-slot.filled:hover { border-color: #f1c40f; }
-.inv-slot.empty { background: #16161a; border-style: dashed; cursor: default; }
+
+.inv-slot.empty { cursor: default; }
 .desktop-mode .inv-slot.empty { cursor: var(--cursor-mouse, pointer); }
-/* equipped items get a lighter background, like ItemSlot.EQUIPPED */
-.inv-slot.equipped { background: #91938c; }
-/* Identification / curse tints. Like ItemSlot.java these are an additive overlay ON TOP
-   of the (normal or equipped) background rather than a replacement, so an equipped +
-   unidentified item keeps its lighter background and is tinted. Rendered as a translucent
-   inset fill that sits behind the item sprite. */
-.inv-slot.tint-cursed { box-shadow: inset 0 0 0 60px rgba(255, 70, 70, 0.32); }
-.inv-slot.tint-unknown { box-shadow: inset 0 0 0 60px rgba(190, 90, 255, 0.30); }
-.inv-slot.tint-magic { box-shadow: inset 0 0 0 60px rgba(70, 130, 255, 0.32); }
-.inv-slot-label { font-size: 9px; color: #888; text-transform: uppercase; }
+
+.inv-slot .item-icon {
+  transform: scale(calc(var(--z) / 2));
+}
+
 .inv-slot-unselectable { opacity: 0.35; cursor: default; }
-.inv-slot-unselectable:hover { border-color: #3a3a44; }
 
 .wnd-bag-title {
   text-align: center;
-  font-size: 12px;
-  color: #f1c40f;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 6px;
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-title);
+  line-height: var(--spd-lh-title);
+  color: var(--spd-title);
+  margin-bottom: calc(2 * var(--spd-px));
 }
 
-.inv-qty {
-  position: absolute; top: 1px; left: 2px;
-  font-size: 11px; color: #fff; text-shadow: 1px 1px 0 #000;
+.inv-qty,
+.inv-str,
+.inv-level {
+  position: absolute;
+  font-family: "SPD Pixel", monospace;
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  text-shadow: none;
+  pointer-events: none;
 }
-.inv-str { position: absolute; top: 1px; right: 2px; font-size: 10px; text-shadow: 1px 1px 0 #000; }
-.inv-str.str-ok { color: #fff; }
-.inv-str.str-bad { color: #ff4444; }
-.inv-str.str-warn { color: #ff8800; }
-.inv-level { position: absolute; bottom: 1px; right: 2px; font-size: 10px; text-shadow: 1px 1px 0 #000; }
-.inv-level.up { color: #44ff44; }
-.inv-level.down { color: #ff4444; }
-.inv-level.enhanced { color: #3399ff; }
-.inv-level.warning { color: #ff8800; }
-.inv-curse { position: absolute; bottom: 1px; left: 2px; font-size: 10px; color: #c060ff; text-shadow: 1px 1px 0 #000; }
-/* Identification glow animation (SPD-style brief yellow flash when item becomes known) */
+
+.inv-qty { top: var(--spd-px); left: var(--spd-px); color: var(--spd-white); }
+.inv-str { top: var(--spd-px); right: var(--spd-px); }
+.inv-str.str-ok { color: var(--spd-white); }
+.inv-str.str-bad { color: var(--spd-degraded); }
+.inv-str.str-warn { color: var(--spd-warning); }
+.inv-level { bottom: var(--spd-px); right: var(--spd-px); }
+.inv-level.up { color: var(--spd-upgraded); }
+.inv-level.down { color: var(--spd-degraded); }
+.inv-level.enhanced { color: var(--spd-enhanced); }
+.inv-level.warning { color: var(--spd-warning); }
+.inv-curse { position: absolute; bottom: var(--spd-px); left: var(--spd-px); pointer-events: none; }
+
+.inv-slot.just-identified::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(255, 255, 100, 0.6);
+  animation: identify-glow 0.8s steps(4) forwards;
+}
+
 @keyframes identify-glow {
-  0% { box-shadow: inset 0 0 0 60px rgba(255, 255, 100, 0.6); }
-  50% { box-shadow: inset 0 0 0 60px rgba(255, 255, 100, 0.3); }
-  100% { box-shadow: inset 0 0 0 60px transparent; }
+  0% { opacity: 1; }
+  100% { opacity: 0; }
 }
-.inv-slot.just-identified {
-  animation: identify-glow 0.8s ease-out;
-}
-/* SPD ItemSlot type-glyph: small icon on identified consumables, top-right. */
-.inv-glyph { position: absolute; right: 2px; top: 2px; background-repeat: no-repeat; pointer-events: none; }
 
-/* Docked inventory panel sits directly below the toolbar */
-.hud-bottom .inv-pane { width: 360px; max-width: 96vw; padding: 12px; }
-.desktop-mode .hud-bottom .inv-pane { width: 404px; }
+.inv-glyph {
+  position: absolute;
+  right: var(--spd-px);
+  top: calc(8 * var(--spd-px));
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.wnd-qb {
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--spd-px));
+  max-width: 92vw;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.wnd-qb-title {
+  margin: 0;
+  font-size: var(--spd-text-title);
+  line-height: var(--spd-lh-title);
+}
+
+.wnd-qb-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spd-px);
+}
+
+.wnd-qb-item {
+  justify-content: flex-start;
+  padding: 0 calc(2 * var(--spd-px));
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  text-align: left;
+}
+
+.wnd-qb-item .item-icon { transform: scale(calc(var(--z) / 2 * 0.5)); margin: calc(-4 * var(--spd-px)); }
+
+.rc-menu {
+  position: fixed;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spd-px);
+  padding: 0 calc(2 * var(--spd-px));
+  min-width: calc(50 * var(--spd-px));
+}
+
+.rc-menu-title {
+  color: var(--spd-title);
+  padding: 0 0 var(--spd-px);
+  margin-bottom: var(--spd-px);
+  border-bottom: var(--spd-px) solid #000;
+}
+
+.rc-menu .spd-btn {
+  min-height: calc(12 * var(--spd-px));
+  padding: 0 calc(2 * var(--spd-px));
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+}
+
+.rc-menu .spd-btn.default { color: var(--spd-title); }
+
+.inv-pane,
+.rc-menu,
+.wnd-qb {
+  letter-spacing: 0;
+}
+
+.bmp {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  image-rendering: pixelated;
+  line-height: 0;
+  pointer-events: none;
+}
+.bmp--small {
+  transform: scale(0.8);
+  transform-origin: top left;
+}
+.bmp__g {
+  display: block;
+  flex: none;
+  height: 100%;
+  margin-right: calc(-1 * var(--spd-px));
+  background-color: currentColor;
+  background-image: url("../assets/fonts/pixel_font.png");
+  background-blend-mode: multiply;
+  background-repeat: no-repeat;
+  background-size: calc(1024 * var(--spd-px)) 100%;
+  background-position: calc(-1 * var(--gx) * var(--spd-px)) 0;
+  -webkit-mask-image: url("../assets/fonts/pixel_font.png");
+  mask-image: url("../assets/fonts/pixel_font.png");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: calc(1024 * var(--spd-px)) 100%;
+  mask-size: calc(1024 * var(--spd-px)) 100%;
+  -webkit-mask-position: calc(-1 * var(--gx) * var(--spd-px)) 0;
+  mask-position: calc(-1 * var(--gx) * var(--spd-px)) 0;
+  image-rendering: pixelated;
+}
+.bmp__g:last-child {
+  margin-right: 0;
+}
+
+.inv-slot .bmp.inv-qty,
+.inv-slot .bmp.inv-str { top: 0; }
+.inv-slot .bmp.inv-qty { left: 0; }
+.inv-slot .bmp.inv-str { right: 0; }
+.inv-slot .bmp.inv-level { right: 0; bottom: calc(-1 * var(--spd-px)); }

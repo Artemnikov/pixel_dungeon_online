@@ -1,7 +1,8 @@
 import { useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import IconTitle from './IconTitle';
-import HeroIcon from './HeroIcon';
+import HeroAvatar from './HeroAvatar';
+import Icon from '../menu/Icon';
 import WndInfoBuff from './WndInfoBuff';
 import TalentPane from './TalentPane';
 import WndOverlay from './WndOverlay';
@@ -9,8 +10,6 @@ import { WindowLevel } from '../game/window/WindowTypes';
 import BuffIconView from './BuffIconView';
 import { titleCase } from './buffIcon';
 import { buffName } from './buffText';
-
-const CLASS_ICON_INDEX = { warrior: 0, mage: 1, rogue: 2, huntress: 3, duelist: 4, cleric: 5 };
 
 // SPD WndHero.java port: tabbed hero window with Stats / Talents / Buffs tabs.
 // The Talents tab embeds the full TalentPane (with upgrade controls). Opened
@@ -27,7 +26,6 @@ function BuffRow({ buff, onClick }) {
 
 function StatsTab({ myStats, depth, gold }) {
   const { t } = useTranslation();
-  const classIcon = CLASS_ICON_INDEX[myStats?.classType] ?? 0;
   const className = t(`hero.classes.${myStats?.classType}.name`, {
     defaultValue: t(`class.${myStats?.classType || 'warrior'}`, {
       defaultValue: myStats?.classType || 'Warrior',
@@ -56,7 +54,7 @@ function StatsTab({ myStats, depth, gold }) {
 
   return (
     <div className="wnd-hero-tab">
-      <IconTitle icon={<HeroIcon index={classIcon} classType={myStats?.classType} size={16} />} title={title} />
+      <IconTitle icon={<HeroAvatar classType={myStats?.avatarClass || myStats?.classType} armorTier={myStats?.armorTier} />} title={title} />
       <div className="wnd-hero-stats">
         {rows.map((r, i) => (
           <div key={i} className="wnd-hero-stat-row">
@@ -88,20 +86,20 @@ function WndHero({ myStats, depth, gold, heroTab, onTabChange, onClose, talentPa
   const [buffPopup, setBuffPopup] = useState(null);
 
   const tabs = [
-    { label: t('ui.stats'), icon: '★' },
-    { label: t('ui.talents'), icon: '✦' },
-    { label: t('ui.buffs'), icon: '✧' },
+    { label: t('ui.stats'), icon: <Icon name="RANKINGS" /> },
+    { label: t('ui.talents'), icon: <Icon name="TALENT" /> },
+    { label: t('ui.buffs'), icon: <Icon name="BUFFS" /> },
   ];
 
   return (
     <>
       <WndOverlay id="wnd-hero" level={WindowLevel.BASE} onClose={onClose}>
-        <div className="wnd-hero wnd-hero--wide" onClick={(e) => e.stopPropagation()}>
+        <div className="wnd-hero wnd-hero--wide spd-window" onClick={(e) => e.stopPropagation()}>
           <div className="wnd-hero-tabs">
             {tabs.map((tb, i) => (
               <button
                 key={i}
-                className={`wnd-hero-tab-btn${heroTab === i ? ' active' : ''}`}
+                className={`wnd-hero-tab-btn spd-tab${heroTab === i ? ' spd-tab--selected active' : ''}`}
                 onClick={() => onTabChange(i)}
               >
                 <span className="wnd-hero-tab-icon">{tb.icon}</span>
@@ -109,7 +107,7 @@ function WndHero({ myStats, depth, gold, heroTab, onTabChange, onClose, talentPa
               </button>
             ))}
           </div>
-          <div className="wnd-hero-content">
+          <div className="wnd-hero-content spd-scroll">
             {heroTab === 0 && <StatsTab myStats={myStats} depth={depth} gold={gold} />}
             {heroTab === 1 && (
               <div className="wnd-hero-tab wnd-hero-tab--talents">
@@ -118,7 +116,7 @@ function WndHero({ myStats, depth, gold, heroTab, onTabChange, onClose, talentPa
             )}
             {heroTab === 2 && <BuffsTab effects={myStats?.effects} onBuffClick={setBuffPopup} />}
           </div>
-          <button className="wnd-close-btn" onClick={onClose}>{t('ui.close')}</button>
+          <button className="wnd-close-btn spd-btn" onClick={onClose}>{t('ui.close')}</button>
         </div>
       </WndOverlay>
       {buffPopup && (

@@ -26,7 +26,7 @@ export default function WndChallenges({ activeChallenges, onClose }) {
 
   return (
     <WndOverlay id="wnd-challenges" level={WindowLevel.SECONDARY} onClose={onClose}>
-      <div className="wnd-info-card" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-info-card spd-window" onClick={(e) => e.stopPropagation()}>
         <IconTitle
           icon={<div style={{ width: 16, height: 16, background: '#8a3a3a' }} />}
           title={t('challenges.title')}
@@ -48,7 +48,7 @@ export default function WndChallenges({ activeChallenges, onClose }) {
             </div>
           );
         })}
-        <button className="wnd-close-btn" onClick={onClose}>{t('ui.close')}</button>
+        <button className="wnd-close-btn spd-btn" onClick={onClose}>{t('ui.close')}</button>
       </div>
     </WndOverlay>
   );

@@ -5,6 +5,26 @@
 
 const CHANGELOG = [
   {
+    version: '1.7.0',
+    title: { en: 'SPD UI Overhaul & Rankings', ru: 'Обновление интерфейса SPD и рейтинги' },
+    date: '2026-12-12',
+    type: 'minor',
+    changes: [
+      { category: { en: 'Added', ru: 'Добавлено' }, description: {
+        en: 'Added a global Rankings leaderboard accessible from the main menu, backed by Cloud Firestore. Filter runs by All Time or This Week and by difficulty, and expand any entry to inspect run details including outcome, level, kills, gold, respawns and game mode.',
+        ru: 'В главном меню появилась глобальная таблица рейтингов на базе Cloud Firestore. Доступны фильтры «За всё время» и «За эту неделю», а также фильтр по сложности; каждую запись можно раскрыть, чтобы посмотреть подробности забега: исход, уровень, убийства, золото, возрождения и режим игры.',
+      } },
+      { category: { en: 'UI', ru: 'Интерфейс' }, description: {
+        en: 'Full Shattered Pixel Dungeon UI overhaul with pixel font, nine-patch windows and chrome, and redesigned main menu, lobby, hero selection, in-game HUD, inventory, logs and modals.',
+        ru: 'Полное обновление интерфейса в стиле Shattered Pixel Dungeon: пиксельный шрифт, nine-patch окна и рамки, а также переработанные главное меню, лобби, выбор героя, игровой HUD, инвентарь, журнал и диалоговые окна.',
+      } },
+      { category: { en: 'Visuals', ru: 'Графика' }, description: {
+        en: 'Replaced remaining UI glyphs and emoji with crisp SPD sprite icons, and added armor-tiered hero avatars in Rankings and the Hero window.',
+        ru: 'Оставшиеся текстовые символы и эмодзи в интерфейсе заменены чёткими спрайтовыми иконками из SPD, а в рейтингах и окне героя появились аватары героев, отражающие уровень их брони.',
+      } },
+    ],
+  },
+  {
     version: '1.6.3',
     title: { en: 'Tap to Act', ru: 'Тап для действия' },
     date: '2026-12-11',

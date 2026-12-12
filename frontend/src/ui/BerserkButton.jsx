@@ -14,7 +14,7 @@ export default function BerserkButton({
     <div className="berserk-btn-container">
       <button
         type="button"
-        className={`berserk-btn ${ready ? 'berserk-btn-ready' : ''}`}
+        className={`berserk-btn spd-tag spd-tag--danger ${ready ? 'berserk-btn-ready' : ''}`}
         onClick={() => ready && onTriggerBerserk?.()}
         disabled={!ready}
         title={ready ? t('combat.triggerBerserk') : t('combat.ragePct', { pct: Math.round(pct * 100) })}

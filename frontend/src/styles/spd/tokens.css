@@ -47,7 +47,7 @@
   --spd-text-body: calc(6 * var(--spd-font-unit) * var(--z) * 1px);
   --spd-text-toast: calc(8 * var(--spd-font-unit) * var(--z) * 1px);
   --spd-text-title: calc(9 * var(--spd-font-unit) * var(--z) * 1px);
-  --spd-lh-body: calc(5 * var(--z) * 1px);
-  --spd-lh-toast: calc(6 * var(--z) * 1px);
-  --spd-lh-title: calc(7 * var(--z) * 1px);
+  --spd-lh-body: calc(8 * var(--z) * 1px);
+  --spd-lh-toast: calc(10 * var(--z) * 1px);
+  --spd-lh-title: calc(11 * var(--z) * 1px);
 }

@@ -34,11 +34,11 @@ export default function RightClickMenu({ item, x, y, onAction, onAssignQuickslot
   return (
     <div
       ref={ref}
-      className="rc-menu"
+      className="rc-menu spd-pane"
       style={{ left: x, top: y }}
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <div className="rc-menu-title">{itemName}</div>
+      <div className="rc-menu-title spd-text">{itemName}</div>
       <ItemActionButtons
         item={item}
         onAction={onAction}

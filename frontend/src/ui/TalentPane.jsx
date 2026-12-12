@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import Icon from '../menu/Icon';
 import TalentTierPane from './TalentTierPane';
 import WndInfoTalent from './WndInfoTalent';
 import { isMetamorphed } from '../game/talents/talentQueries';
@@ -86,10 +87,10 @@ export default function TalentPane({
       </div>
     ) : (
       <div className="talent-overlay" onClick={onClose}>
-        <div className="talent-pane" onClick={(e) => e.stopPropagation()}>
+        <div className="talent-pane spd-window" onClick={(e) => e.stopPropagation()}>
           <div className="talent-header">
             <h2 className="talent-title">{t('talent.title')}</h2>
-            <button className="talent-close" onClick={onClose}>×</button>
+            <button className="talent-close" onClick={onClose} aria-label={t('menu.close')}><Icon name="CLOSE" /></button>
           </div>
           <div className="talent-loading">{t('talent.loading')}</div>
         </div>
@@ -107,10 +108,10 @@ export default function TalentPane({
       </div>
     ) : (
       <div className="talent-overlay" onClick={onClose}>
-        <div className="talent-pane" onClick={(e) => e.stopPropagation()}>
+        <div className="talent-pane spd-window" onClick={(e) => e.stopPropagation()}>
           <div className="talent-header">
             <h2 className="talent-title">{t('talent.title')}</h2>
-            <button className="talent-close" onClick={onClose}>×</button>
+            <button className="talent-close" onClick={onClose} aria-label={t('menu.close')}><Icon name="CLOSE" /></button>
           </div>
           <div className="talent-error">{t('talent.error', { error })}</div>
         </div>
@@ -124,7 +125,7 @@ export default function TalentPane({
         <h2 className="talent-title">{t('talent.title')}</h2>
         <span className="talent-level-badge">Lv.{level}</span>
         {isAdmin && (
-          <button className="admin-level-btn" onClick={onAdminLevelUp}>{t('talent.levelUpAdmin')}</button>
+          <button className="admin-level-btn spd-btn spd-btn--grey" onClick={onAdminLevelUp}>{t('talent.levelUpAdmin')}</button>
         )}
         {subclass && (
           <span className="talent-badge subclass-badge" title={subclass}>
@@ -145,7 +146,7 @@ export default function TalentPane({
               ))}
           </span>
         )}
-        {!embedded && <button className="talent-close" onClick={onClose}>&times;</button>}
+        {!embedded && <button className="talent-close" onClick={onClose} aria-label={t('menu.close')}><Icon name="CLOSE" /></button>}
       </div>
 
       <div className="talent-body">
@@ -201,7 +202,7 @@ export default function TalentPane({
     </>
   ) : (
     <div className="talent-overlay" onClick={onClose}>
-      <div className="talent-pane" onClick={(e) => e.stopPropagation()}>
+      <div className="talent-pane spd-window" onClick={(e) => e.stopPropagation()}>
         {pane}
       </div>
 

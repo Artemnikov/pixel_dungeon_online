@@ -6,3 +6,4 @@ python-jose[cryptography]==3.5.0
 passlib[bcrypt]==1.7.4
 python-multipart==0.0.24
 python-dotenv==1.0.1
+google-cloud-firestore==2.34.3

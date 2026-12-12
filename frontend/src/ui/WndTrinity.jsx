@@ -16,7 +16,7 @@ export default function WndTrinity({ data, onUseForm, onSelectEffect, onClose })
 
   return (
     <WndOverlay id="wnd-trinity" level={WindowLevel.SECONDARY} onClose={onClose}>
-      <div className="window choose-enchant-window" onClick={(e) => e.stopPropagation()}>
+      <div className="window choose-enchant-window spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="window-title">{t('trinity.title')}</div>
         <div className="window-content">
           {data.mode === 'use' && (
@@ -27,7 +27,7 @@ export default function WndTrinity({ data, onUseForm, onSelectEffect, onClose })
                 return (
                   <button
                     key={form}
-                    className="choose-enchant-btn"
+                    className="choose-enchant-btn spd-btn"
                     disabled={!info.enabled}
                     onClick={() => { onUseForm(form, info); onClose(); }}
                   >
@@ -42,7 +42,7 @@ export default function WndTrinity({ data, onUseForm, onSelectEffect, onClose })
               <p className="choose-enchant-desc">{t('trinity.selectText')}</p>
               {data.options.length === 0 && <p>{t('trinity.noOptions')}</p>}
               {data.options.map((option) => (
-                <button key={option.id} className="choose-enchant-btn" onClick={() => setPicked(option)}>
+                <button key={option.id} className="choose-enchant-btn spd-btn" onClick={() => setPicked(option)}>
                   {option.name}
                 </button>
               ))}
@@ -52,14 +52,14 @@ export default function WndTrinity({ data, onUseForm, onSelectEffect, onClose })
             <>
               <p className="choose-enchant-desc">{picked.name}: {describeUse(t, picked.use)}</p>
               <button
-                className="choose-enchant-btn"
+                className="choose-enchant-btn spd-btn"
                 onClick={() => { onSelectEffect(data.spell, picked.id); onClose(); }}
               >
                 {t(`trinity.assign.${formOfSpell}`)}
               </button>
             </>
           )}
-          <button className="choose-enchant-cancel" onClick={onClose}>{t('trinity.cancel')}</button>
+          <button className="choose-enchant-cancel spd-btn spd-btn--grey" onClick={onClose}>{t('trinity.cancel')}</button>
         </div>
       </div>
     </WndOverlay>

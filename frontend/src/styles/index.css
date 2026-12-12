@@ -2,7 +2,6 @@
 @import "./spd/primitives.css";
 @import './layout.css';
 @import './responsive.css';
-@import './legacy.css';
 @import './hud.css';
 @import './indicators.css';
 @import './toolbar.css';

@@ -15,17 +15,17 @@ export default function WndTradeItem({ item, mode, onConfirm, onCancel, price, c
 
   return (
     <WndOverlay id="wnd-trade-item" level={WindowLevel.SECONDARY} onClose={onCancel}>
-      <div className="wnd-info-card wnd-trade" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-trade spd-window" onClick={(e) => e.stopPropagation()}>
         <WndInfoItem item={item} />
         <div className="wnd-trade-actions">
           <button
-            className="wnd-trade-btn"
+            className="wnd-trade-btn spd-btn"
             disabled={mode === 'buy' && !canAfford}
             onClick={() => { AudioManager.play('CLICK'); onConfirm(); }}
           >
             {label}
           </button>
-          <button className="wnd-trade-btn cancel" onClick={() => { AudioManager.play('CLICK'); onCancel(); }}>
+          <button className="wnd-trade-btn cancel spd-btn spd-btn--grey" onClick={() => { AudioManager.play('CLICK'); onCancel(); }}>
             {t('ui.cancel')}
           </button>
         </div>

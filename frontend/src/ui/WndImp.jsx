@@ -8,19 +8,19 @@ export default function WndImp({ npcId, text, canClaim, onClaim, onClose }) {
 
   return (
     <WndOverlay id="wnd-imp" level={WindowLevel.BASE} onClose={onClose}>
-      <div className="wnd-item" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-item spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-item-title">{t('imp.title')}</div>
         <div className="wnd-item-desc">{text}</div>
         <div className="wnd-item-actions">
           {canClaim && (
             <button
-              className="default"
+              className="default spd-btn"
               onClick={() => { AudioManager.play('CLICK'); onClaim(npcId); }}
             >
               {t('imp.claimReward')}
             </button>
           )}
-          <button onClick={() => { AudioManager.play('CLICK'); onClose(); }}>{t('imp.close')}</button>
+          <button className="spd-btn" onClick={() => { AudioManager.play('CLICK'); onClose(); }}>{t('imp.close')}</button>
         </div>
       </div>
     </WndOverlay>

@@ -18,7 +18,7 @@ const ICON_SIZE = 16;
 const SHEET_W = 128;
 const SHEET_H = 256;
 
-export default function HeroIcon({ index, size, className, classType }) {
+export default function HeroIcon({ index, size, className, classType, spd = false }) {
   const s = size || ICON_SIZE;
 
   if (classType && !isHeroClass(classType)) {
@@ -47,6 +47,23 @@ export default function HeroIcon({ index, size, className, classType }) {
   const col = idx % COLS;
   const row = Math.floor(idx / COLS);
   const scale = s / ICON_SIZE;
+
+  if (spd) {
+    return (
+      <div
+        className={`hero-icon ${className || ''}`}
+        style={{
+          width: `calc(${ICON_SIZE} * var(--spd-px))`,
+          height: `calc(${ICON_SIZE} * var(--spd-px))`,
+          backgroundImage: 'url(/assets/hero_icons.png)',
+          backgroundPosition: `calc(${-col * ICON_SIZE} * var(--spd-px)) calc(${-row * ICON_SIZE} * var(--spd-px))`,
+          backgroundSize: `calc(${SHEET_W} * var(--spd-px)) calc(${SHEET_H} * var(--spd-px))`,
+          imageRendering: 'pixelated',
+          flexShrink: 0,
+        }}
+      />
+    );
+  }
 
   return (
     <div

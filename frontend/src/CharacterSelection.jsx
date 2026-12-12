@@ -298,7 +298,7 @@ const CharacterSelection = ({ onSelect, showDifficulty = true, allowDungeon = tr
         </div>
 
         <button className="hero-start-btn" onClick={start} disabled={!selectedClass}>
-          <Icon name="ENTER" scale={2} />
+          <Icon name="ENTER" />
           <span>{t('hero.enterDungeon')}</span>
         </button>
       </div>

@@ -20,7 +20,7 @@ export function WndTenguJoinPrompt({ initiatorName, onApprove, onDecline }) {
       level={WindowLevel.DIALOG}
       onClose={onDecline}
     >
-      <div className="wnd-chasm-jump" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-chasm-jump spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-chasm-jump__title">{t('game.tenguPrompt.title', 'Tengu Boss Fight')}</div>
         <div className="wnd-chasm-jump__desc">
           {t('game.tenguPrompt.joinDesc', {
@@ -29,10 +29,10 @@ export function WndTenguJoinPrompt({ initiatorName, onApprove, onDecline }) {
           })}
         </div>
         <div className="wnd-chasm-jump__actions">
-          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--yes" onClick={onApprove}>
+          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--yes spd-btn" onClick={onApprove}>
             {t('game.tenguPrompt.joinYes', 'Join Fight')}
           </button>
-          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--no" onClick={onDecline}>
+          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--no spd-btn" onClick={onDecline}>
             {t('game.tenguPrompt.joinNo', 'Not Ready')}
           </button>
         </div>
@@ -51,7 +51,7 @@ export function WndTenguPartyStatus({ status, onStartWithout, onWait }) {
       level={WindowLevel.DIALOG}
       onClose={onWait}
     >
-      <div className="wnd-chasm-jump" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-chasm-jump spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-chasm-jump__title">{t('game.tenguPrompt.title', 'Tengu Boss Fight')}</div>
         {declined_names.length > 0 && (
           <div className="wnd-chasm-jump__desc">
@@ -71,11 +71,11 @@ export function WndTenguPartyStatus({ status, onStartWithout, onWait }) {
         )}
         <div className="wnd-chasm-jump__actions">
           {(can_decide || pending_names.length > 0) && (
-            <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--yes" onClick={onStartWithout}>
+            <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--yes spd-btn" onClick={onStartWithout}>
               {t('game.tenguPrompt.startWithout', 'Start Without Them')}
             </button>
           )}
-          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--no" onClick={onWait}>
+          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--no spd-btn" onClick={onWait}>
             {t('game.tenguPrompt.wait', 'Wait')}
           </button>
         </div>

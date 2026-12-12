@@ -48,6 +48,9 @@ export const ACTION_INDICATOR_ICONS = {
 };
 
 export const CLERIC_SPELL_ICONS = {
+  guiding_light: 40,
+  holy_weapon: 41,
+  holy_ward: 42,
   holy_intuition: 43,
   shield_of_light: 44,
   recall_inscription: 45,
@@ -55,9 +58,11 @@ export const CLERIC_SPELL_ICONS = {
   divine_sense: 47,
   bless: 48,
   cleanse: 49,
+  radiance: 50,
   holy_lance: 51,
   hallowed_ground: 52,
   mnemonic_prayer: 53,
+  smite: 54,
   lay_on_hands: 55,
   aura_of_protection: 56,
   wall_of_light: 57,

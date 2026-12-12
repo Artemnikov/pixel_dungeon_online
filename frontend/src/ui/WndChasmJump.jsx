@@ -24,14 +24,14 @@ export default function WndChasmJump({ onConfirm, onDecline }) {
       level={WindowLevel.DIALOG}
       onClose={onDecline}
     >
-      <div className="wnd-chasm-jump" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-chasm-jump spd-window" onClick={(e) => e.stopPropagation()}>
         <div className="wnd-chasm-jump__title">{t('game.chasm.title', 'Chasm')}</div>
         <div className="wnd-chasm-jump__desc">{t('game.chasm.desc', 'Do you really want to jump into the chasm? A fall that far will be painful.')}</div>
         <div className="wnd-chasm-jump__actions">
-          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--yes" onClick={onConfirm}>
+          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--yes spd-btn" onClick={onConfirm}>
             {t('game.chasm.yes', 'Yes, I know what I\'m doing')}
           </button>
-          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--no" onClick={onDecline}>
+          <button className="wnd-chasm-jump__btn wnd-chasm-jump__btn--no spd-btn" onClick={onDecline}>
             {t('game.chasm.no', 'No, I changed my mind')}
           </button>
         </div>

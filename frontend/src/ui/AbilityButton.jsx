@@ -16,7 +16,7 @@ export default function AbilityButton({
     <div className="ability-btn-container">
       <button
         type="button"
-        className={`ability-btn ${pct >= 1 ? 'ability-btn-ready' : ''}`}
+        className={`ability-btn spd-tag ${pct >= 1 ? 'ability-btn-ready' : ''}`}
         onClick={() => onUseAbility?.(armorAbility)}
         title={t('combat.chargePct', { label, pct: Math.round(pct * 100) })}
       >

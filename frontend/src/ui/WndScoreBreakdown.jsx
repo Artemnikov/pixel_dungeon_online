@@ -31,7 +31,7 @@ export default function WndScoreBreakdown({ scoreBreakdown, onClose }) {
 
   return (
     <WndOverlay id="wnd-score-breakdown" level={WindowLevel.SECONDARY} onClose={onClose}>
-      <div className="wnd-info-card" onClick={(e) => e.stopPropagation()}>
+      <div className="wnd-info-card spd-window" onClick={(e) => e.stopPropagation()}>
         <IconTitle
           icon={<div style={{ width: 16, height: 16, background: '#4a6a9a' }} />}
           title={t('score.title')}
@@ -66,7 +66,7 @@ export default function WndScoreBreakdown({ scoreBreakdown, onClose }) {
           <div className="wnd-info-stat-row">{t('game.score.floors', 'Floors explored')}: {scoreBreakdown.floors}</div>
           <div className="wnd-info-stat-row">{t('game.score.gold', 'Gold collected')}: {scoreBreakdown.gold}</div>
         </div>
-        <button className="wnd-close-btn" onClick={onClose}>{t('ui.close')}</button>
+        <button className="wnd-close-btn spd-btn" onClick={onClose}>{t('ui.close')}</button>
       </div>
     </WndOverlay>
   );

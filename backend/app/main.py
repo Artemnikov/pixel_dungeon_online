@@ -15,6 +15,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.connection_manager import manager
+from app.api.leaderboard import flush_leaderboard_writes
 from app.api.routes import router
 from app.engine.game.constants import GAME_LOOP_HZ, TARGET_TICK_INTERVAL
 
@@ -92,6 +93,11 @@ async def global_game_loop():
 @app.on_event("startup")
 async def startup_event():
     asyncio.create_task(global_game_loop())
+
+
+@app.on_event("shutdown")
+async def shutdown_event():
+    await flush_leaderboard_writes()
 
 if __name__ == "__main__":
     import uvicorn
