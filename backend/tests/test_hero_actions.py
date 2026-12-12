@@ -10,7 +10,7 @@ from app.engine.entities.base import Position
 from app.engine.entities.items.union import Chest
 from app.engine.entities.mobs.sewers import Rat
 from app.engine.entities.quest_bosses import Ghost
-from app.engine.game.constants import PATH_BLOCKED_GIVE_UP_TICKS, TIME_TO_MOVE_BASE
+from app.engine.game.constants import PATH_BLOCKED_GIVE_UP_TICKS, TIME_TO_MOVE_BASE, TURN_MOVE_TIME_SCALE
 from app.engine.game.hero_action import (
     HeroActionResult,
     hero_action_step,
@@ -195,7 +195,7 @@ def test_the_talk_happens_in_the_step_that_arrives_and_costs_only_that_step(room
     assert len(_events(game, "GHOST_DIALOGUE")) == 1
     assert hero.movement.hero_action is None
     if before is not None:
-        assert game._player_actors["p1"].scheduled_time - before == pytest.approx(TIME_TO_MOVE_BASE)
+        assert game._player_actors["p1"].scheduled_time - before == pytest.approx(TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
 
 
 def test_tapping_an_adjacent_npc_in_a_turn_room_costs_no_turn():

@@ -484,7 +484,11 @@ function App() {
           />
         )}
 
-        <GameLog send={send} yourTurn={showYourTurn} />
+        <GameLog
+          send={send}
+          yourTurn={showYourTurn}
+          yourTurnSteps={turnState?.steps_per_turn > 0 ? turnState.steps_left : undefined}
+        />
         <ToastOverlay />
 
         {showBossSlainBanner && bossSlainData && (

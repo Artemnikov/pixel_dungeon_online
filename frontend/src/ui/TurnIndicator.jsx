@@ -1,8 +1,5 @@
 import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import Icon from '../menu/Icon';
-import ItemIcon from './ItemIcon';
-import { getClassItemCoords } from '../data/classItems';
 
 /** How often the countdown re-renders. Frames arrive far slower than this. */
 const TICK_MS = 200;
@@ -33,7 +30,8 @@ function TurnIndicator({ turn, myPlayerId }) {
 
   if (!turn) return null;
 
-  const mine = turn.is_my_turn === true;
+  const exploring = turn.exploring === true;
+  const mine = turn.is_my_turn === true && !exploring;
   const left = shown.forTimer === timer ? shown.left : timer;
 
   const playerEntries = (turn.order || []).filter((a) => a.kind === 'player');
@@ -68,15 +66,16 @@ function TurnIndicator({ turn, myPlayerId }) {
           {playerEntries.map((p) => {
             const isMe = Boolean(myPlayerId && p.id === myPlayerId);
             const isWaiting = p.needs_input !== false;
-            const classKey = (p.class_type || '').toLowerCase();
-            const classCoords = getClassItemCoords(classKey);
             const rawName = p.name || t('turn.hero');
             const displayName = isMe ? `${rawName} (${t('turn.you')})` : rawName;
             const busyTurns = !isWaiting && p.ready_in > 0 ? Math.ceil(p.ready_in) : 0;
+            const isExploring = p.exploring === true && !isWaiting;
             const statusText = isWaiting
               ? t('turn.acting')
               : busyTurns > 0
               ? t('turn.busy', { count: busyTurns })
+              : isExploring
+              ? t('turn.exploring')
               : t('turn.ready');
 
             return (
@@ -85,17 +84,12 @@ function TurnIndicator({ turn, myPlayerId }) {
                 className={`turn-badge ${isWaiting ? 'turn-badge--waiting' : 'turn-badge--ready'} ${isMe ? 'turn-badge--me' : ''}`}
                 title={`${displayName} — ${statusText}`}
               >
-                <span className="turn-badge__icon">{classCoords && <ItemIcon coords={classCoords} spd />}</span>
                 <span className="turn-badge__name">{displayName}</span>
-                <span className="turn-badge__status">
-                  {isWaiting ? <Icon name="BUSY" /> : busyTurns > 0 ? <><Icon name="BUSY" />{busyTurns}</> : <Icon name="CHECKED" />}
-                </span>
               </div>
             );
           })}
           {hasMobs && (
             <div className="turn-badge turn-badge--dungeon" title={t('turn.dungeon')}>
-              <span className="turn-badge__icon"><Icon name="SKULL" /></span>
               <span className="turn-badge__name">{t('turn.dungeon')}</span>
             </div>
           )}

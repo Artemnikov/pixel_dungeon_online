@@ -43,7 +43,9 @@ from app.engine.manager import GameInstance
 from app.engine.game.hero_action import HeroActionResult, hero_action_step
 from app.engine.turn.actions import build_turn_action, hero_action_time
 from app.engine.turn.actors import MobActor, PlayerActor
+from app.engine.turn.exploration import hero_sees_hostile
 from app.engine.turn.scheduler import TurnScheduler
+from app.engine.turn.step_budget import step_budget
 from app.engine.turn.walk import walk_interrupted
 from app.engine.turn.world import pending_upkeep_units, run_turn_upkeep
 
@@ -113,6 +115,16 @@ class TurnBasedGameInstance(GameInstance):
     def _hero_due(self, actor: PlayerActor) -> bool:
         return actor.scheduled_time <= self.scheduler.now + TURN_TIME_EPSILON
 
+    def _hero_parked(self, actor: PlayerActor) -> bool:
+        """An idle hero who sees no hostile: due, owes nothing, and never holds the clock."""
+        return (
+            actor.player.is_active
+            and self._hero_due(actor)
+            and actor.pending_action is None
+            and not actor.is_auto_walking()
+            and not hero_sees_hostile(self, actor.player)
+        )
+
     # --- the 40Hz pump -----------------------------------------------------
 
     def update_tick(self, dt: float = 0.0) -> None:
@@ -151,11 +163,15 @@ class TurnBasedGameInstance(GameInstance):
         """Move the world clock forward while no active hero is due."""
         for _ in range(MAX_TURN_STEPS_PER_TICK):
             heroes = [a for a in self._player_actors.values() if a.player.is_active]
-            if not heroes or any(self._hero_due(a) for a in heroes):
+            parked = [a for a in heroes if self._hero_parked(a)]
+            counted = [a for a in heroes if a not in parked]
+            if not counted or any(self._hero_due(a) for a in counted):
                 return
             next_unit = math.floor(self.scheduler.now + TURN_TIME_EPSILON) + 1.0
-            target = min(min(a.scheduled_time for a in heroes), next_unit)
+            target = min(min(a.scheduled_time for a in counted), next_unit)
             self._advance_world_to(target)
+            for actor in parked:
+                actor.scheduled_time = max(actor.scheduled_time, self.scheduler.now)
 
     def _advance_world_to(self, target: float) -> None:
         """Run the dungeon up to `target`, then move the clock there.
@@ -265,6 +281,7 @@ class TurnBasedGameInstance(GameInstance):
     def _update_turn_timer(self) -> None:
         has_waiting_player = any(
             actor.player.is_active and self._hero_due(actor) and actor.requires_input()
+            and not self._hero_parked(actor)
             for actor in self._player_actors.values()
         )
         if has_waiting_player:
@@ -277,7 +294,7 @@ class TurnBasedGameInstance(GameInstance):
         """Auto-wait every active hero that is due; busy heroes are untouched."""
         self._turn_deadline = None
         for pid, actor in list(self._player_actors.items()):
-            if not actor.player.is_active or not self._hero_due(actor):
+            if not actor.player.is_active or not self._hero_due(actor) or self._hero_parked(actor):
                 continue
             actor.clear_walk()
             actor.pending_action = None
@@ -463,6 +480,9 @@ class TurnBasedGameInstance(GameInstance):
                 "busy_turns": 0.0,
                 "order": [],
                 "timer": None,
+                "exploring": False,
+                "steps_left": 0,
+                "steps_per_turn": 0,
             }
 
         actor = self._player_actors.get(player_id)
@@ -477,7 +497,9 @@ class TurnBasedGameInstance(GameInstance):
             if p.is_active:
                 p_actor = self._player_actors.get(pid)
                 p_due = p_actor is not None and self._hero_due(p_actor)
-                needs_input = p_due and p_actor.requires_input()
+                p_sees_hostile = hero_sees_hostile(self, p)
+                p_steps_left, p_steps_per_turn = step_budget(self, p_actor) if p_actor is not None else (0, 0)
+                needs_input = p_due and p_actor.requires_input() and p_sees_hostile
                 order.append(
                     {
                         "id": pid,
@@ -485,9 +507,12 @@ class TurnBasedGameInstance(GameInstance):
                         "name": p.name,
                         "class_type": p.class_type,
                         "needs_input": bool(needs_input),
+                        "exploring": not p_sees_hostile,
                         "has_acted": not p_due,
                         "due": bool(p_due),
                         "ready_in": round(max(0.0, p_actor.scheduled_time - now), 3) if p_actor is not None else 0.0,
+                        "steps_left": p_steps_left,
+                        "steps_per_turn": p_steps_per_turn,
                     }
                 )
 
@@ -510,8 +535,10 @@ class TurnBasedGameInstance(GameInstance):
             if len(order) >= TURN_ORDER_PREVIEW:
                 break
 
-        timer = self.turn_timer_remaining() if (due and actor.requires_input()) else None
+        sees_hostile = hero_sees_hostile(self, player)
+        timer = self.turn_timer_remaining() if (due and actor.requires_input() and sees_hostile) else None
         my_time = round(actor.scheduled_time, 3) if actor is not None else None
+        steps_left, steps_per_turn = step_budget(self, actor) if actor is not None else (0, 0)
 
         return {
             "game_mode": self.game_mode,
@@ -522,6 +549,9 @@ class TurnBasedGameInstance(GameInstance):
             "busy_turns": round(max(0.0, my_time - now), 3) if my_time is not None else 0.0,
             "order": order[:TURN_ORDER_PREVIEW],
             "timer": timer,
+            "exploring": not sees_hostile,
+            "steps_left": steps_left,
+            "steps_per_turn": steps_per_turn,
         }
 
     def active_actor(self) -> Optional[PlayerActor]:

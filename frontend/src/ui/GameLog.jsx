@@ -59,7 +59,7 @@ const CHANNELS = [
 /** Lookup helpers over the CHANNELS registry. */
 const channelById = (id) => CHANNELS.find(c => c.id === id) || CHANNELS[0];
 
-export default function GameLog({ send, yourTurn }) {
+export default function GameLog({ send, yourTurn, yourTurnSteps }) {
   const { t } = useTranslation();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -157,7 +157,13 @@ export default function GameLog({ send, yourTurn }) {
 
   return (
     <div className={`game-log${open ? ' game-log--chat' : ''}`}>
-      {yourTurn && <div className="game-log__your-turn spd-toast">{t('turn.yourTurn')}</div>}
+      {yourTurn && (
+        <div className="game-log__your-turn spd-toast">
+          {Number.isFinite(yourTurnSteps)
+            ? t('turn.yourTurnSteps', { count: yourTurnSteps })
+            : t('turn.yourTurn')}
+        </div>
+      )}
       <div className="game-log__list spd-scroll" ref={listRef}>
         {visible.map(m => {
           if (m.kind === 'chat') {

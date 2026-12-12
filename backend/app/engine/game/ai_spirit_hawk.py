@@ -13,7 +13,7 @@ from typing import Optional
 from app.engine.entities.base import Position, is_hostile
 from app.engine.entities.mobs import HawkAlly
 from app.engine.game.ai_shadow_clone import _attack, _can_attack, _step
-from app.engine.game.ai_spd_common import attack_delay, move_cost
+from app.engine.game.ai_spd_common import attack_delay, turn_move_cost
 from app.engine.game.constants import AUTO_MOVE_INTERVAL, GAME_MODE_TURNBASED, TIME_TO_IDLE
 from app.engine.game.spirit_hawk import move_speed, view_distance
 
@@ -113,7 +113,7 @@ def update_spirit_hawk(game, hawk: HawkAlly, floor, floor_id: int) -> None:
 
     if turn_based:
         if (hawk.pos.x, hawk.pos.y) != before_pos:
-            spent = move_cost(hawk)
+            spent = turn_move_cost(hawk)
         elif hawk.last_attack_time != before_attack:
             spent = attack_delay(hawk)
         else:

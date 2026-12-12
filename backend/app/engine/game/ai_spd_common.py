@@ -14,7 +14,7 @@ from typing import Optional, Set, Tuple
 from app.engine.entities.base import Faction, is_hostile
 from app.engine.entities.char_speed import buff_speed_multiplier, time_scale
 from app.engine.game.boss_targets import mob_fov
-from app.engine.game.constants import ASCENSION_ENEMY_SPEED_MULT
+from app.engine.game.constants import ASCENSION_ENEMY_SPEED_MULT, TIME_TO_MOVE_BASE, TURN_MOVE_TIME_SCALE
 
 INFINITE_ACCURACY = 1_000_000
 
@@ -127,6 +127,10 @@ def beckon(game, mob, cell) -> None:
 
 def move_cost(mob) -> float:
     return 1.0 / max(0.1, mob_speed(mob)) / time_scale(mob)
+
+
+def turn_move_cost(mob) -> float:
+    return TIME_TO_MOVE_BASE * move_cost(mob) * TURN_MOVE_TIME_SCALE
 
 
 def is_paralysed(mob) -> bool:
