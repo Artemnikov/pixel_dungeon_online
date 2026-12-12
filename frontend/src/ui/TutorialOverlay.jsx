@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import useRegisterWindow from '../game/window/useRegisterWindow';
 import { WindowLevel } from '../game/window/WindowTypes';
+import Icon from '../menu/Icon';
 import warriorSprite from '../assets/pixel-dungeon/sprites/warrior.png';
 import ratSprite from '../assets/pixel-dungeon/sprites/rat.png';
 
@@ -227,10 +228,10 @@ function SlideMovement({ t }) {
         <span className="tutorial-key">D</span>
       </div>
       <div className="tutorial-keys">
-        <span className="tutorial-key">&uarr;</span>
-        <span className="tutorial-key">&larr;</span>
-        <span className="tutorial-key">&darr;</span>
-        <span className="tutorial-key">&rarr;</span>
+        <span className="tutorial-key tutorial-key--arrow"><Icon name="LEFTARROW" className="tutorial-key-arrow--turn" /></span>
+        <span className="tutorial-key tutorial-key--arrow"><Icon name="LEFTARROW" /></span>
+        <span className="tutorial-key tutorial-key--arrow"><Icon name="RIGHTARROW" className="tutorial-key-arrow--turn" /></span>
+        <span className="tutorial-key tutorial-key--arrow"><Icon name="RIGHTARROW" /></span>
       </div>
     </>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
+import Icon from '../menu/Icon';
 import ItemIcon from './ItemIcon';
 import WndBag from './WndBag';
 import { coordsForKind } from '../rendering/sprites';
@@ -91,7 +92,7 @@ export default function AlchemyOverlay({
       <div className="alchemy-gradient" />
       <BubbleCanvas />
 
-      <button className="alchemy-exit-btn spd-btn spd-btn--grey" onClick={onClose}>✕</button>
+      <button className="alchemy-exit-btn" onClick={onClose} aria-label={t('menu.close')}><Icon name="EXIT" /></button>
 
       <div className="alchemy-scene">
         {recipes.length === 0 && (
@@ -127,14 +128,14 @@ export default function AlchemyOverlay({
                   type: 'ALCHEMY_BREW', ingredient_ids: ids, recipe_index: r.recipe_index,
                 })}
               >
-                <span className="alchemy-combine-icon">▶</span>
+                <span className="alchemy-combine-icon"><Icon name="ARROW" /></span>
                 {r.cost > 0 && (
                   <span className={`alchemy-combine-cost${r.affordable ? '' : ' alchemy-combine-cost-bad'}`}>
                     {r.cost}
                   </span>
                 )}
               </button>
-            )) : <div className="alchemy-combine-hint">▶</div>}
+            )) : <div className="alchemy-combine-hint"><Icon name="ARROW" /></div>}
           </div>
 
           {/* ── Column 3: output slots ── */}
@@ -167,14 +168,16 @@ export default function AlchemyOverlay({
         {/* ── Controls (cancel / repeat) ── */}
         <div className="alchemy-controls">
           <button
-            className="alchemy-control-btn spd-btn spd-btn--grey"
+            className="alchemy-control-btn"
             onClick={clearSlots}
             title={t('alchemy.cancel')}
-          >✕</button>
+            aria-label={t('alchemy.cancel')}
+          ><Icon name="CLOSE" /></button>
           <button
-            className="alchemy-control-btn alchemy-control-disabled spd-btn spd-btn--grey"
+            className="alchemy-control-btn alchemy-control-disabled"
             title={t('alchemy.repeat')}
-          >↻</button>
+            aria-label={t('alchemy.repeat')}
+          ><Icon name="REPEAT" /></button>
         </div>
 
         {/* ── Guide button (SPD AlchemyScene btnGuide, above energy) ── */}
@@ -191,7 +194,7 @@ export default function AlchemyOverlay({
           <span className="alchemy-energy-text">
             {t('alchemy.energy')}: {preview ? preview.available_energy : energy}
           </span>
-          <button className="alchemy-energize-btn spd-btn" onClick={() => setEnergizePick(true)}>+</button>
+          <button className="alchemy-energize-btn" onClick={() => setEnergizePick(true)}><Icon name="PLUS" /></button>
         </div>
       </div>
 

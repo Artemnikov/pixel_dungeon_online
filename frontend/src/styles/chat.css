@@ -43,13 +43,23 @@
 .game-log__chan,
 .game-log__send,
 .game-log__toggle {
-  font-size: var(--spd-text-body);
-  line-height: var(--spd-lh-body);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: calc(12 * var(--spd-px));
   min-width: calc(12 * var(--spd-px));
+  margin: 0;
   padding: 0 calc(2 * var(--spd-px));
-  color: var(--spd-white);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
   pointer-events: auto;
+}
+.game-log__toggle:active { filter: brightness(1.5); }
+
+.game-log__hint-icon {
+  vertical-align: middle;
 }
 
 .game-log__chan.active {

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getHeroIconIndex } from '../data/heroIcons';
 import HeroIcon from './HeroIcon';
+import ItemIcon from './ItemIcon';
+import { MASTERY_COORDS } from '../data/classItems';
 import WndOverlay from './WndOverlay';
 import { WindowLevel, WindowBackdrop } from '../game/window/WindowTypes';
 
@@ -86,7 +88,7 @@ export default function SubclassChoice({ options, onChoose, onSkip }) {
     >
       <div className="choice-modal spd-window wnd-choose-subclass" onClick={(e) => e.stopPropagation()}>
         <div className="choice-header">
-          <span className="choice-header-icon">⚔</span>
+          <span className="choice-header-icon"><ItemIcon coords={MASTERY_COORDS} spd /></span>
           <span className="choice-header-title">{t('subclass.title')}</span>
         </div>
         <p className="choice-subtitle">{t('subclass.subtitle')}</p>

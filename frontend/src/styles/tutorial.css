@@ -126,6 +126,15 @@
   font-size: var(--spd-text-title);
 }
 
+.tutorial-key--arrow {
+  width: calc(17 * var(--spd-px));
+  padding: 0;
+}
+
+.tutorial-key-arrow--turn {
+  transform: rotate(90deg);
+}
+
 .tutorial-key::before {
   content: "";
   position: absolute;

@@ -350,7 +350,7 @@
 }
 .wnd-info-compare-eq { color: var(--spd-faded); }
 .wnd-info-compare-item { color: var(--spd-title); }
-.wnd-info-compare-arrow { color: var(--spd-faded); }
+.wnd-info-compare-arrow { display: inline-flex; align-items: center; }
 
 /* --- WndHero / WndJournal --- */
 .wnd-hero {
@@ -389,7 +389,9 @@
   color: var(--spd-faded);
 }
 .wnd-hero-tab-icon {
-  font-size: var(--spd-text-body);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .wnd-hero-content {
   flex: 1;
@@ -536,6 +538,9 @@
   padding: 0;
   border: 0;
   background: none;
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spd-px));
   color: var(--spd-faded);
   font-family: "SPD Pixel", monospace;
   font-size: var(--spd-text-body);

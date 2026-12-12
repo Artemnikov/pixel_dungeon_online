@@ -2,6 +2,8 @@ import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
 import { getClericSpell } from '../data/clericSpells';
+import { getHeroIconIndex } from '../data/heroIcons';
+import HeroIcon from './HeroIcon';
 
 function ClericQuickSpellTag({ myStats, onCastSpell, setTargetingMode }) {
   const { t } = useTranslation();
@@ -35,7 +37,7 @@ function ClericQuickSpellTag({ myStats, onCastSpell, setTargetingMode }) {
       }}
       title={title}
     >
-      <span className="side-tag-icon">{spell.icon}</span>
+      <span className="side-tag-icon"><HeroIcon index={getHeroIconIndex('cleric_spell', spell.id)} spd /></span>
     </div>
   );
 }

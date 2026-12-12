@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import Icon from '../menu/Icon';
 import { findTalentDef } from '../game/talents/talentQueries';
 
 export default function RankingsPane({
@@ -80,7 +81,7 @@ export default function RankingsPane({
           {ownedTalents.map(([tid, lvl]) => (
             <div key={tid} className="rankings-talent-row">
               <span className="rankings-talent-name">{talentName(tid)}</span>
-              <span className="rankings-talent-level">{'★'.repeat(lvl)}</span>
+              <span className="rankings-talent-level">{Array.from({ length: lvl }, (_, k) => <Icon key={k} name="TALENT" />)}</span>
             </div>
           ))}
         </div>

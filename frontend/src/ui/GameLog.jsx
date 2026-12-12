@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation, Trans } from 'react-i18next';
+import Icon from '../menu/Icon';
 
 const MAX_LINES = 6;
 const MAX_HISTORY = 80;
@@ -224,18 +225,18 @@ export default function GameLog({ send, yourTurn }) {
         {!open && (
           <>
             <span className="game-log__hint game-log__hint--desktop">{t('ui.chatHintDesktop')}</span>
-            <span className="game-log__hint game-log__hint--mobile">{t('ui.chatHintMobile')}</span>
+            <span className="game-log__hint game-log__hint--mobile"><Trans i18nKey="ui.chatHintMobile" components={{ icon: <Icon name="NEWS" className="game-log__hint-icon" /> }} /></span>
           </>
         )}
         <button
           type="button"
-          className="game-log__toggle spd-btn spd-btn--grey"
+          className="game-log__toggle"
           title={open ? t('ui.close') : t('ui.openChat')}
           aria-label={open ? t('ui.close') : t('ui.openChat')}
           onClick={toggleChat}
           onMouseDown={preventBlur}
         >
-          {open ? '\u2715' : '\u{1F4AC}'}
+          {open ? <Icon name="CLOSE" /> : <Icon name="NEWS" />}
         </button>
       </div>
     </div>

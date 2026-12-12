@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Icon from '../menu/Icon';
+import ItemIcon from './ItemIcon';
 import WndOverlay from './WndOverlay';
 import { WindowLevel } from '../game/window/WindowTypes';
+import { MASTERY_COORDS } from '../data/classItems';
 
 // SPD WndJournal.java port: tabbed journal with Guide, Catalog, and Story
 // tabs. The Guide tab shows the Adventurer's Guide pages with progressive
@@ -26,7 +29,7 @@ function GuideTab({ guidePages = [] }) {
           className="wnd-journal-guide-back"
           onClick={() => setOpenPage(null)}
         >
-          &larr; {t('ui.close')}
+          <Icon name="LEFTARROW" /> {t('ui.close')}
         </button>
         <h3 className="wnd-journal-guide-page-title">
           {t(`guide.pages.${openPage}.title`)}
@@ -102,9 +105,9 @@ export default function WndJournal({ depth, guidePages, onClose }) {
   const [tab, setTab] = useState(0);
 
   const tabs = [
-    { label: t('journal.guide', 'Guide'), icon: '?' },
-    { label: t('journal.catalog', 'Catalog'), icon: '◇' },
-    { label: t('journal.story', 'Story'), icon: '✦' },
+    { label: t('journal.guide', 'Guide'), icon: <ItemIcon coords={MASTERY_COORDS} spd /> },
+    { label: t('journal.catalog', 'Catalog'), icon: <Icon name="CATALOG" /> },
+    { label: t('journal.story', 'Story'), icon: <Icon name="JOURNAL" /> },
   ];
 
   return (

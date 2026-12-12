@@ -252,7 +252,7 @@ export default function useGameRenderer({
       advanceAndDrawFloatingText(ctx, { floatingTextRef });
       advanceAndDrawSurprises(ctx, { surpriseRef });
       advanceShieldBreakFx(ctx, shieldHaloRef);
-      advanceAndDrawStateEffects(ctx, { stateEffectsRef });
+      advanceAndDrawStateEffects(ctx, { stateEffectsRef, assetImages });
       drawTransmuting(ctx, { transmuteEffectsRef, assetImages });
       advanceAndDrawProjectiles(ctx, { projectilesRef, assetImages });
       advanceAndDrawMagicMissiles(ctx, magicMissileRef, particlesRef);

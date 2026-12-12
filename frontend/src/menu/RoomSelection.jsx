@@ -137,11 +137,11 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
             <div key={room.room_id} className="opd-room-row">
               <span className="opd-room-name">
                 {room.has_password && (
-                  <span className="opd-room-lock" aria-label={t('rooms.locked')}>&#128274;</span>
+                  <span className="opd-room-lock" role="img" aria-label={t('rooms.locked')}><Icon name="WARNING" /></span>
                 )}
                 {room.name}
                 {room.game_mode === 'turnbased' && (
-                  <span className="opd-room-mode" title={t('rooms.turnBased')}>&#9878;</span>
+                  <span className="opd-room-mode" title={t('rooms.turnBased')}><Icon name="BUSY" /></span>
                 )}
               </span>
               <span className="opd-room-count">{room.player_count}/{room.max_players}</span>

@@ -175,7 +175,7 @@
     "tapToView": "Tap to view",
     "openChat": "Open chat",
     "chatHintDesktop": "Press Enter to chat",
-    "chatHintMobile": "Tap 💬 to open chat",
+    "chatHintMobile": "Tap <icon/> to open chat",
     "points": "Points: {{current}}/{{max}}",
     "upgrade": "Upgrade",
     "maxed": "MAXED",

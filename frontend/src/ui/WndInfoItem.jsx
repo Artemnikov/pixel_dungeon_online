@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import IconTitle from './IconTitle';
+import Icon from '../menu/Icon';
 import ItemIcon from './ItemIcon';
 import { titleColor } from './itemActions';
 import { statLines } from './itemStatLines';
@@ -48,7 +49,7 @@ export default function WndInfoItem({ item, belongings }) {
             <div key={i} className="wnd-info-compare-row">
               <span className="wnd-info-compare-label">{row.label}</span>
               <span className="wnd-info-compare-val wnd-info-compare-eq">{row.eqVal}</span>
-              <span className="wnd-info-compare-arrow">&rarr;</span>
+              <span className="wnd-info-compare-arrow"><Icon name="RIGHTARROW" /></span>
               <span className="wnd-info-compare-val wnd-info-compare-item">{row.itemVal}</span>
             </div>
           ))}

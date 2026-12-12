@@ -110,8 +110,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.opd-room-lock { color: var(--spd-faded); }
-.opd-room-mode { margin-left: calc(2 * var(--spd-px)); color: var(--spd-positive); }
+.opd-room-lock,
+.opd-room-mode { display: inline-flex; vertical-align: middle; }
+.opd-room-lock { margin-right: calc(2 * var(--spd-px)); }
+.opd-room-mode { margin-left: calc(2 * var(--spd-px)); }
 .opd-room-count { color: var(--spd-faded); }
 .opd-room-join-btn,
 .opd-rooms-compact-btn { min-height: calc(11 * var(--spd-px)); padding: 0 calc(4 * var(--spd-px)); font-size: var(--spd-text-body); line-height: var(--spd-lh-body); }
