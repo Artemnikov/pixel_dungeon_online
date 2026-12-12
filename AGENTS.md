@@ -123,6 +123,7 @@ npm test           # npx tsx --test "src/**/*.test.js"
 ## Security considerations
 
 - Never commit `.env` (git-ignored). Secrets: `ADMIN_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
-- Admin access is gated by `ADMIN_SECRET`, which defaults to `"admin"` in `main.py:55` and in `docker-compose.yml` — and `deploy.sh` doesn't set it at all in production.
+- Admin access is gated by `ADMIN_SECRET` (compared with `hmac.compare_digest`) and has **no default**: admin is disabled unless the env var is set and non-empty. `deploy.sh` reads it from the shell or root `.env` (must not contain commas); `docker-compose.yml` sets `admin` for local dev only.
+- The WebSocket endpoint rejects (close `4002` "connection refused") handshakes whose `Origin` isn't in `ALLOWED_WS_ORIGINS` (`constants.py`) or that lack `session`/`name` — add any new frontend domain there.
 - `POST /dev/xp/{game_id}/{player_id}/{amount}` (`backend/app/api/routes.py:318`) is an **unauthenticated** grant-XP route that ships to production; CORS is `*` by design. Room passwords are checked server-side in `connection_manager.check_room_join` before any game state is created.
 - The backend Docker image runs as a non-root user; keep secrets in env vars, not command-line history or logs.

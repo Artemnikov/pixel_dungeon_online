@@ -1,4 +1,4 @@
-import asyncio, logging, time, uuid, os, sys
+import asyncio, hmac, logging, time, os, sys
 from typing import Optional
 
 from pathlib import Path
@@ -19,6 +19,7 @@ from app.api.leaderboard import flush_leaderboard_writes
 from app.api.room_store import flush_room_saves
 from app.api.routes import router
 from app.engine.game.constants import (
+    ALLOWED_WS_ORIGINS,
     GAME_LOOP_HZ,
     ROOM_CLEANUP_SWEEP_INTERVAL_SECONDS,
     TARGET_TICK_INTERVAL,
@@ -39,9 +40,24 @@ app.add_middleware(
 app.include_router(router)
 
 
+def _is_admin(admin_secret: str) -> bool:
+    expected = os.environ.get("ADMIN_SECRET", "")
+    return bool(expected and admin_secret and hmac.compare_digest(admin_secret.encode(), expected.encode()))
+
+
+def _join_params_valid(websocket: WebSocket, session: Optional[str], name: Optional[str]) -> bool:
+    origin = (websocket.headers.get("origin") or "").rstrip("/")
+    return origin in ALLOWED_WS_ORIGINS and bool(session and session.strip()) and bool(name and name.strip())
+
+
 @app.websocket("/ws/game/{game_id}")
 async def game_websocket(websocket: WebSocket, game_id: str, class_type: str = "warrior", name: Optional[str] = None, admin_secret: str = "", session: Optional[str] = None, seed: str = "", room_password: str = "", faction: str = "player", claim_player_id: str = ""):
-    session_id = session or str(uuid.uuid4())
+    if not _join_params_valid(websocket, session, name):
+        await websocket.accept()
+        await websocket.close(code=4002, reason="connection refused")
+        return
+
+    session_id = session.strip()
 
     rejection = manager.check_room_join(game_id, session_id, room_password, faction=faction)
     if rejection is not None:
@@ -65,8 +81,8 @@ async def game_websocket(websocket: WebSocket, game_id: str, class_type: str = "
 
     game = manager.game_instances[game_id]
     if is_new:
-        is_admin = bool(admin_secret and admin_secret == os.environ.get("ADMIN_SECRET", "admin"))
-        player_name = "admin" if is_admin else (name.strip()[:20] if name and name.strip() else f"Player_{player_id[:4]}")
+        is_admin = _is_admin(admin_secret)
+        player_name = "admin" if is_admin else name.strip()[:20]
         game.add_player(player_id, player_name, class_type, is_admin=is_admin, faction=faction)
         if faction == "dungeon":
             game.add_event("MESSAGE", {"text": f"{player_name} joined the Dungeon faction."})

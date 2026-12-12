@@ -65,7 +65,7 @@
   "hero": {
     "title": "Choose Your Hero",
     "selectPrompt": "Select a hero",
-    "namePlaceholder": "Name (optional)",
+    "nameRequired": "Enter a name",
     "difficulty": "Difficulty",
     "strongerBosses": "Stronger Bosses",
     "enterDungeon": "Enter Dungeon",
