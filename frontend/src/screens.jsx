@@ -8,8 +8,8 @@ import { RESUME_SESSION_KEY, RESUME_RUN_KEY } from './game/useResumeBundle';
 export default function Screens({
   gameState, isDesktop, mouseCursorVal,
   roomJoinError, setRoomJoinError, setGameId, roomPassword, setRoomPassword,
-  setGameState, gameId, setSelectedClass, setDifficulty,
-  setChallenges, setPlayerName, setSessionId,
+  setGameState, gameId, setSelectedClass,
+  setPlayerName, setSessionId,
   faction, setFaction, allowDungeon, setAllowDungeon,
 }) {
   const { t } = useTranslation();
@@ -59,20 +59,16 @@ export default function Screens({
         <div className={isDesktop ? 'desktop-mode' : ''}
              style={isDesktop ? { '--cursor-mouse': mouseCursorVal } : {}}>
           <CharacterSelection
-            showDifficulty={gameId !== 'public'}
             allowDungeon={allowDungeon !== false}
             initialFaction={faction || 'player'}
-            onSelect={(c, d, n, strongerBosses, f) => {
-              const runChallenges = strongerBosses ? 'stronger_bosses' : '';
+            onSelect={(c, n, f) => {
               const chosenFaction = f || 'player';
               setSelectedClass(c);
-              setDifficulty(d);
-              setChallenges(runChallenges);
               setPlayerName(n);
               if (setFaction) setFaction(chosenFaction);
               const newSession = crypto.randomUUID();
               sessionStorage.setItem(RESUME_SESSION_KEY, newSession);
-              sessionStorage.setItem(RESUME_RUN_KEY, JSON.stringify({ class: c, difficulty: d, name: n, challenges: runChallenges, gameId, faction: chosenFaction, roomPassword: roomPassword || '' }));
+              sessionStorage.setItem(RESUME_RUN_KEY, JSON.stringify({ class: c, name: n, gameId, faction: chosenFaction, roomPassword: roomPassword || '' }));
               if (n) localStorage.setItem('opd_last_name', n);
               setSessionId(newSession);
               setGameState('PLAYING');

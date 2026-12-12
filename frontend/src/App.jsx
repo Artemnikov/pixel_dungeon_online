@@ -50,8 +50,7 @@ function App() {
   const [gameState, setGameState] = useState(RESUME ? 'PLAYING' : 'WELCOME');
   const [selectedClass, setSelectedClass] = useState(RESUME?.class || '');
   const [playerName, setPlayerName] = useState(RESUME?.name || '');
-  const [difficulty, setDifficulty] = useState(RESUME?.difficulty || 'normal');
-  const [challenges, setChallenges] = useState(RESUME?.challenges || '');
+  const [difficulty, setDifficulty] = useState('normal');
   const [faction, setFaction] = useState(RESUME?.faction || 'player');
   const [allowDungeon, setAllowDungeon] = useState(true);
   const [gameId, setGameId] = useState(RESUME?.gameId || 'public');
@@ -156,7 +155,7 @@ function App() {
     canvasRef, inspectPopupRef, inspectSubRef,
     gameState, setGameState, selectedClass, setSelectedClass,
     playerName, setPlayerName, difficulty, setDifficulty,
-    challenges, setChallenges, faction, setFaction, gameId, setGameId,
+    faction, setFaction, gameId, setGameId,
     roomPassword, setRoomPassword, sessionId, setSessionId,
     setConnectionStatus, showTutorial, setShowTutorial,
     grid, setGrid, myPlayerId, setMyPlayerId,
@@ -272,8 +271,7 @@ function App() {
         roomJoinError={roomJoinError} setRoomJoinError={setRoomJoinError}
         setGameId={setGameId} roomPassword={roomPassword} setRoomPassword={setRoomPassword}
         setGameState={setGameState} gameId={gameId}
-        setSelectedClass={setSelectedClass} setDifficulty={setDifficulty}
-        setChallenges={setChallenges} setPlayerName={setPlayerName}
+        setSelectedClass={setSelectedClass} setPlayerName={setPlayerName}
         setSessionId={setSessionId}
         faction={faction} setFaction={setFaction}
         allowDungeon={allowDungeon} setAllowDungeon={setAllowDungeon}

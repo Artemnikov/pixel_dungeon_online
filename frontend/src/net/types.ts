@@ -251,8 +251,6 @@ export interface HookProps {
   roomPassword?: string;
   sessionId: string;
   selectedClass: string;
-  difficulty: string;
-  challenges?: string;
   playerName: string;
   faction?: string;
   setConnectionStatus?: (status: string) => void;

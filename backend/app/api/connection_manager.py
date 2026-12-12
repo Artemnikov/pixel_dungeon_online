@@ -98,7 +98,8 @@ class RoomMeta:
     def __init__(self, room_id: str, name: str, is_public: bool = False,
                  password: Optional[str] = None, max_players: Optional[int] = None,
                  allow_dungeon_faction: bool = True, game_mode: str = GAME_MODE_REALTIME,
-                 turn_timer_seconds: float = DEFAULT_TURN_TIMER_SECONDS):
+                 turn_timer_seconds: float = DEFAULT_TURN_TIMER_SECONDS,
+                 difficulty: str = "normal", challenges: str = ""):
         self.room_id = room_id
         self.name = name
         self.is_public = is_public
@@ -107,6 +108,8 @@ class RoomMeta:
         self.allow_dungeon_faction = allow_dungeon_faction
         self.game_mode = game_mode
         self.turn_timer_seconds = turn_timer_seconds
+        self.difficulty = difficulty
+        self.challenges = challenges
         if password:
             self.password_salt: Optional[str] = secrets.token_hex(8)
             self.password_hash: Optional[str] = _hash_password(password, self.password_salt)
@@ -192,7 +195,11 @@ class ConnectionManager:
         game_mode = getattr(room, "game_mode", GAME_MODE_REALTIME) if room else GAME_MODE_REALTIME
         cls = _GAME_MODE_CLASSES.get(game_mode, GameInstance)
         turn_timer = getattr(room, "turn_timer_seconds", DEFAULT_TURN_TIMER_SECONDS)
-        return cls(game_id, seed=seed, turn_timer_seconds=turn_timer)
+        game = cls(game_id, seed=seed, turn_timer_seconds=turn_timer)
+        if room:
+            game.change_difficulty(getattr(room, "difficulty", "normal"))
+            game.set_challenges(getattr(room, "challenges", ""))
+        return game
 
     def _start_fresh_game(self, game_id: str, seed) -> None:
         # A finished run (SPD Dungeon.win) is frozen; the next newcomer starts a

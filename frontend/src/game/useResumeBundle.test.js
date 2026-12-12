@@ -27,9 +27,7 @@ test('readResumeBundle restores roomPassword, faction, and run fields', () => {
     [RESUME_SESSION_KEY]: 'sess-123',
     [RESUME_RUN_KEY]: JSON.stringify({
       class: 'mage',
-      difficulty: 'hard',
       name: 'Alice',
-      challenges: 'stronger_bosses',
       gameId: 'room-42',
       faction: 'dungeon',
       roomPassword: 'secret',
@@ -39,9 +37,7 @@ test('readResumeBundle restores roomPassword, faction, and run fields', () => {
   assert.deepEqual(readResumeBundle(storage), {
     session: 'sess-123',
     class: 'mage',
-    difficulty: 'hard',
     name: 'Alice',
-    challenges: 'stronger_bosses',
     gameId: 'room-42',
     faction: 'dungeon',
     roomPassword: 'secret',
@@ -59,9 +55,7 @@ test('readResumeBundle defaults roomPassword to empty string and faction to play
   assert.deepEqual(readResumeBundle(storage), {
     session: 'sess-456',
     class: 'warrior',
-    difficulty: 'normal',
     name: '',
-    challenges: '',
     gameId: 'public',
     faction: 'player',
     roomPassword: '',
@@ -107,7 +101,7 @@ test('readResumeBundle returns null when storage, session, run, or class is miss
   assert.equal(
     readResumeBundle(createMockStorage({
       [RESUME_SESSION_KEY]: 'sess-1',
-      [RESUME_RUN_KEY]: JSON.stringify({ difficulty: 'normal' }),
+      [RESUME_RUN_KEY]: JSON.stringify({ name: 'x' }),
     })),
     null
   );

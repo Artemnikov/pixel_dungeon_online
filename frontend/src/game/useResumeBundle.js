@@ -5,8 +5,8 @@ export const RESUME_RUN_KEY = 'opd_run';
 // resumable run behind, skip WELCOME/SELECT entirely and reconnect straight
 // into PLAYING with the same session id -- the backend's WS connect() rebinds
 // to the still-alive-or-ghosted hero automatically (see main.py ConnectionManager).
-// If that hero already died or the session is gone, the same class/difficulty/
-// name/challenges are reused as connect params, so a lost cause still yields a
+// If that hero already died or the session is gone, the same class/name
+// are reused as connect params, so a lost cause still yields a
 // sane state instead of a special "resume failed" screen.
 export function readResumeBundle(storage = typeof sessionStorage !== 'undefined' ? sessionStorage : null) {
   if (!storage) return null;
@@ -19,9 +19,7 @@ export function readResumeBundle(storage = typeof sessionStorage !== 'undefined'
     return {
       session,
       class: run.class,
-      difficulty: run.difficulty || 'normal',
       name: run.name || '',
-      challenges: run.challenges || '',
       gameId: run.gameId || 'public',
       faction: run.faction || 'player',
       roomPassword: typeof run.roomPassword === 'string' ? run.roomPassword : '',

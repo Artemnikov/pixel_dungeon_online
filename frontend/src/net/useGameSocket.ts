@@ -35,8 +35,6 @@ export default function useGameSocket({
   roomPassword,
   sessionId,
   selectedClass,
-  difficulty,
-  challenges,
   playerName,
   faction,
   setConnectionStatus,
@@ -329,10 +327,9 @@ export default function useGameSocket({
       const urlParams = new URLSearchParams(window.location.search);
       const adminSecret = urlParams.get('admin_secret') || '';
       const adminParam = adminSecret ? `&admin_secret=${encodeURIComponent(adminSecret)}` : '';
-      const challengesParam = challenges ? `&challenges=${encodeURIComponent(challenges)}` : '';
       const roomPasswordParam = roomPassword ? `&room_password=${encodeURIComponent(roomPassword)}` : '';
       const factionParam = faction ? `&faction=${encodeURIComponent(faction)}` : '';
-      const ws = new WebSocket(`${wsBaseUrl}/ws/game/${gameId}?class_type=${selectedClass}&difficulty=${difficulty}${challengesParam}${nameParam}${adminParam}${sessionParam}${roomPasswordParam}${factionParam}`);
+      const ws = new WebSocket(`${wsBaseUrl}/ws/game/${gameId}?class_type=${selectedClass}${nameParam}${adminParam}${sessionParam}${roomPasswordParam}${factionParam}`);
       socketRef.current = ws;
 
       ws.onopen = () => {

@@ -151,7 +151,7 @@ def handle_equip_ghost_item(
 def handle_change_difficulty(
     game: GameInstance, player_id: str, message: msg.ChangeDifficulty
 ):
-    game.change_difficulty(message.difficulty)
+    game.request_difficulty_change(message.difficulty)
 
 
 @dispatcher.register(msg.Attack)
