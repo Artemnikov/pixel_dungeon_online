@@ -12,6 +12,7 @@ class DummyWebSocket:
         self.accepted = False
         self.closed = None
         self.messages = []
+        self.headers = {"origin": "http://localhost:3000"}
 
     async def accept(self):
         self.accepted = True
@@ -167,7 +168,7 @@ def test_check_room_join_public_room_allowed():
 def test_game_websocket_unknown_room_closes_4002_without_creating_game():
     async def scenario():
         ws = DummyWebSocket()
-        await game_websocket(ws, "does-not-exist")
+        await game_websocket(ws, "does-not-exist", name="Tester", session="sess-1")
         assert ws.accepted is True
         assert ws.closed == (4002, "room not found")
         assert ws.messages == []
@@ -182,7 +183,7 @@ def test_game_websocket_wrong_password_closes_4001_without_creating_game():
         room_id = res["room_id"]
         try:
             ws = DummyWebSocket()
-            await game_websocket(ws, room_id, room_password="wrong")
+            await game_websocket(ws, room_id, room_password="wrong", name="Tester", session="sess-1")
             assert ws.accepted is True
             assert ws.closed == (4001, "wrong password")
             assert ws.messages == []
@@ -199,7 +200,7 @@ def test_game_websocket_empty_password_closes_4001_without_creating_game():
         room_id = res["room_id"]
         try:
             ws = DummyWebSocket()
-            await game_websocket(ws, room_id, room_password="")
+            await game_websocket(ws, room_id, room_password="", name="Tester", session="sess-1")
             assert ws.accepted is True
             assert ws.closed == (4001, "wrong password")
             assert ws.messages == []
@@ -216,7 +217,7 @@ def test_game_websocket_correct_password_connects_and_sends_init():
         room_id = res["room_id"]
         try:
             ws = DummyWebSocket()
-            await game_websocket(ws, room_id, room_password="secret", name="Tester")
+            await game_websocket(ws, room_id, room_password="secret", name="Tester", session="sess-1")
             assert ws.accepted is True
             assert ws.closed is None
             assert room_id in manager.game_instances
@@ -237,7 +238,7 @@ def test_game_websocket_no_password_room_connects_and_sends_init():
         room_id = res["room_id"]
         try:
             ws = DummyWebSocket()
-            await game_websocket(ws, room_id, name="OpenTester")
+            await game_websocket(ws, room_id, name="OpenTester", session="sess-1")
             assert ws.accepted is True
             assert ws.closed is None
             assert room_id in manager.game_instances

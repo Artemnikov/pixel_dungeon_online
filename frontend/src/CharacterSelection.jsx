@@ -175,7 +175,7 @@ const CharacterSelection = ({
   }, [heroId]);
 
   const start = () => {
-    if (!selectedClass) return;
+    if (!selectedClass || !playerName.trim()) return;
     AudioManager.play('CLICK');
     const descendAudio = new Audio(descendSound);
     descendAudio.volume = effectiveMusicVolume();
@@ -303,14 +303,14 @@ const CharacterSelection = ({
             autoFocus
             className="hero-name-input"
             type="text"
-            placeholder={t('hero.namePlaceholder')}
+            placeholder={t('hero.nameRequired')}
             maxLength={20}
             value={playerName}
             onChange={e => setPlayerName(e.target.value)}
           />
         </div>
 
-        <button className="hero-start-btn" onClick={start} disabled={!selectedClass}>
+        <button className="hero-start-btn" onClick={start} disabled={!selectedClass || !playerName.trim()}>
           <Icon name="ENTER" />
           <span>{t('hero.enterDungeon')}</span>
         </button>

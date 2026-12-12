@@ -997,3 +997,11 @@ ROOM_SAVE_RETRY_BACKOFF_SECONDS = 15.0
 ROOM_CLEANUP_SWEEP_INTERVAL_SECONDS = 3600.0
 
 LEADERBOARD_MIN_LEVEL = 2
+
+ALLOWED_WS_ORIGINS = frozenset({
+    "https://spd.online",
+    "https://frontend-toqfublnha-ew.a.run.app",
+    "https://frontend-765991295854.europe-west1.run.app",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+})

@@ -51,6 +51,7 @@ class DummyWebSocket:
         self.accepted = False
         self.closed = None
         self.messages: List[dict] = []
+        self.headers = {"origin": "http://localhost:3000"}
         self._disconnect_on_recv = disconnect_on_recv
 
     async def accept(self):
@@ -536,7 +537,7 @@ def test_websocket_corrupt_snapshot_closes_4002(isolated_room_store):
         assert room_id in manager.rooms
 
         ws = DummyWebSocket()
-        await game_websocket(ws, room_id)
+        await game_websocket(ws, room_id, name="Tester", session="sess-1")
         assert ws.accepted is True
         assert ws.closed == (4002, "room not found")
         assert room_id not in manager.rooms

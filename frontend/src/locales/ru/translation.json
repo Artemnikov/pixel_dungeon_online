@@ -67,7 +67,7 @@
   "hero": {
     "title": "Выберите героя",
     "selectPrompt": "Выберите героя",
-    "namePlaceholder": "Имя (необязательно)",
+    "nameRequired": "Введите имя",
     "difficulty": "Сложность",
     "strongerBosses": "Сильные боссы",
     "enterDungeon": "Войти в подземелье",

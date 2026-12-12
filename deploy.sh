@@ -63,7 +63,7 @@ docker push "$FRONTEND_IMAGE:latest"
 PUBLIC_ROOM_SEED="${PUBLIC_ROOM_SEED:-}"
 BACKEND_ENV=("PUBLIC_ROOM_SEED=${PUBLIC_ROOM_SEED}")
 
-# Telegram credentials: the shell wins, then the root .env. Empty values are
+# Telegram credentials and ADMIN_SECRET: the shell wins, then the root .env. Empty values are
 # skipped so a deploy never wipes the values already stored on the service.
 read_dotenv() {
   local file="$ROOT_DIR/.env"
@@ -72,7 +72,7 @@ read_dotenv() {
     | sed -E "s/^[[:space:]]*(export[[:space:]]+)?$1=//; s/[[:space:]]+\$//; s/^\"(.*)\"\$/\1/; s/^'(.*)'\$/\1/"
 }
 
-for key in TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID; do
+for key in TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID ADMIN_SECRET; do
   value="${!key:-}"
   [ -n "$value" ] || value="$(read_dotenv "$key")"
   if [ -n "$value" ]; then
