@@ -1,9 +1,11 @@
 import { getTalentIconIndex } from '../data/talentIcons';
 
-const ICON_SIZE = 32;
+const ICON_SIZE = 16;
 const COLS = 32;
-const SHEET_W = 1024;
-const SHEET_H = 256;
+const SHEET_W = 512;
+const SHEET_H = 128;
+
+const units = (n) => `calc(${n} * var(--spd-px))`;
 
 export default function TalentIcon({ talentId, iconIndex, className, alpha, classType, armorAbility }) {
   const idx = iconIndex ?? getTalentIconIndex(talentId, classType, armorAbility);
@@ -14,11 +16,11 @@ export default function TalentIcon({ talentId, iconIndex, className, alpha, clas
     <div
       className={`talent-icon ${className || ''}`}
       style={{
-        width: ICON_SIZE,
-        height: ICON_SIZE,
+        width: units(ICON_SIZE),
+        height: units(ICON_SIZE),
         backgroundImage: 'url(/assets/talent_icons.png)',
-        backgroundPosition: `-${col * ICON_SIZE}px -${row * ICON_SIZE}px`,
-        backgroundSize: `${SHEET_W}px ${SHEET_H}px`,
+        backgroundPosition: `${units(-col * ICON_SIZE)} ${units(-row * ICON_SIZE)}`,
+        backgroundSize: `${units(SHEET_W)} ${units(SHEET_H)}`,
         imageRendering: 'pixelated',
         opacity: alpha ?? 1,
         flexShrink: 0,
