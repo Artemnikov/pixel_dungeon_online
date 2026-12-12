@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, lazy } from 'react'
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'
@@ -7,6 +7,10 @@ import i18n from './i18n.js'
 import App from './App.jsx'
 import ErrorBoundary from './ui/ErrorBoundary.jsx'
 
+const Root = import.meta.env.DEV && new URLSearchParams(window.location.search).has('spd-preview')
+  ? lazy(() => import('./dev/SpdUiPreview.jsx'))
+  : App
+
 const rootElement = document.getElementById('root')
 
 const app = (
@@ -14,7 +18,7 @@ const app = (
     <ErrorBoundary>
       <I18nextProvider i18n={i18n}>
         <Suspense fallback="">
-          <App />
+          <Root />
         </Suspense>
       </I18nextProvider>
     </ErrorBoundary>

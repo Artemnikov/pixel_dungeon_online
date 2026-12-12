@@ -7,6 +7,7 @@ import { RESUME, clearResumeBundle, RESUME_SESSION_KEY, RESUME_RUN_KEY } from '.
 import useGameHooks from './hooks/gameHooks';
 import useInputHooks from './hooks/inputHooks';
 import useRenderingHooks from './hooks/renderingHooks';
+import useSpdZoom from './hooks/useSpdZoom';
 import WndWarpBeacon from './ui/WndWarpBeacon';
 import Screens from './screens';
 
@@ -248,6 +249,8 @@ function App() {
     visionRef, entitiesRef, myPlayerIdRef, modals, talent, targeting,
     sendSelectScrollTarget, sendStoneTarget, effects,
   } = game;
+
+  useSpdZoom(interfaceSize);
 
   const showYourTurn = gameDesktop && isAwaitingMyInput(turnState, myPlayerId);
 
