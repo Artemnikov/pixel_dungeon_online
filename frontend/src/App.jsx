@@ -212,6 +212,7 @@ function App() {
     drinkEmergencyHeal: game.drinkEmergencyHeal,
     viewport,
     gameModeRef, canActRef,
+    onCycleEnemy: game.cycleEnemyCamera,
   });
 
   const rendering = useRenderingHooks({
@@ -348,19 +349,7 @@ function App() {
             visionRef={visionRef}
             entitiesRef={entitiesRef}
             myPlayerIdRef={myPlayerIdRef}
-            onCycleEnemy={() => {
-              const visible = visionRef.current.visible;
-              if (!visible) return;
-              const myId = myPlayerIdRef.current;
-              const myFaction = myStats?.faction || entitiesRef.current.players?.[myId]?.faction || 'player';
-              const hostileMobs = Object.values(entitiesRef.current.mobs).filter(m =>
-                m.is_alive !== false && (m.faction || 'dungeon') !== myFaction && m.renderPos && visible.has(`${Math.round(m.renderPos.x)},${Math.round(m.renderPos.y)}`)
-              );
-              const hostilePlayers = Object.values(entitiesRef.current.players).filter(p =>
-                p.id !== myId && p.is_alive !== false && !p.is_downed && (p.faction || 'player') !== myFaction && p.renderPos && visible.has(`${Math.round(p.renderPos.x)},${Math.round(p.renderPos.y)}`)
-              );
-              cycleEnemyCamera([...hostileMobs, ...hostilePlayers]);
-            }}
+            onCycleEnemy={cycleEnemyCamera}
           />
         </SideTags>
 

@@ -34,6 +34,7 @@ export default function useKeyboardControls(props) {
         onOpenItemBrowser: p.onOpenItemBrowser,
         setShowInventory: p.setShowInventory,
         onExamineOrReveal: p.onExamineOrReveal,
+        onCycleEnemy: p.onCycleEnemy,
         onCancelModes: p.onCancelModes,
         emergencyDrinkItem: p.emergencyDrinkItem,
         onEmergencyDrink: p.onEmergencyDrink,

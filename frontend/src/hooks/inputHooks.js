@@ -25,6 +25,7 @@ export default function useInputHooks({
   viewport,
   gameModeRef,
   canActRef,
+  onCycleEnemy,
 }) {
   const talentLevelsRef = useRef(myStats.talentLevels);
   useEffect(() => {
@@ -55,6 +56,7 @@ export default function useInputHooks({
     socketRef, inventory: [], setShowInventory: modals.setShowInventory,
     handleToolbarClick, handleToolbarDoubleClick,
     onExamineOrReveal: targeting.handleExamineOrReveal, onCancelModes: handleEscape,
+    onCycleEnemy,
     triggerWait: () => send({ type: 'WAIT' }),
     isRefocusingRef, isDraggingRef, floorFadeRef,
     isCameraDetachedRef, panOffsetRef,

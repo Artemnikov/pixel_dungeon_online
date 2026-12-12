@@ -10,6 +10,7 @@ import { getLoreForDepth } from '../game/loreTexts';
 import useModalState from '../game/useModalState';
 import useTalents from '../game/talents/useTalents';
 import useTargetingExamine from '../game/useTargetingExamine';
+import { getVisibleHostiles, nextCycleTarget } from '../game/visibleEnemies';
 import AudioManager from '../audio/AudioManager';
 import { useItemActions } from '../handlers/itemActions';
 import { useTargetingHandlers } from '../handlers/targetingHandlers';
@@ -103,6 +104,9 @@ export default function useGameHooks(state) {
   const surpriseRef = useRef([]);
   const flyingItemsRef = useRef([]);
   const selectedEnemyIdRef = useRef(null);
+  const lastCycledEnemyIdRef = useRef(null);
+  const myStatsRef = useRef(myStats);
+  useEffect(() => { myStatsRef.current = myStats; });
   const hoveredCellRef = useRef(null);
   const customTilesRef = useRef([]);
   const customWallsRef = useRef([]);
@@ -434,9 +438,16 @@ export default function useGameHooks(state) {
     send({ type: 'USE_ITEM', item_id: item.id });
   }, [send]);
 
-  const cycleEnemyCamera = useCallback((hostile) => {
-    if (!hostile || hostile.length === 0) return;
-    const pos = (hostile[0].targetPos || hostile[0].renderPos);
+  const cycleEnemyCamera = useCallback(() => {
+    const myId = myPlayerIdRef.current;
+    const { mobs, players } = entitiesRef.current;
+    const myFaction = myStatsRef.current?.faction || players?.[myId]?.faction || 'player';
+    const hostile = getVisibleHostiles({ mobs, players, visible: visionRef.current.visible, myId, myFaction });
+    const target = nextCycleTarget(hostile, lastCycledEnemyIdRef.current);
+    if (!target) return;
+    lastCycledEnemyIdRef.current = target.id;
+    if (mobs?.[target.id]) selectedEnemyIdRef.current = target.id;
+    const pos = (target.targetPos || target.renderPos);
     const lw = canvasRef.current?.getBoundingClientRect()?.width || window.innerWidth;
     const lh = canvasRef.current?.getBoundingClientRect()?.height || window.innerHeight;
     const z = zoomRef.current;
@@ -444,7 +455,6 @@ export default function useGameHooks(state) {
       x: Math.round(pos.x) * TILE_SIZE + TILE_SIZE / 2 - lw / 2 / z,
       y: Math.round(pos.y) * TILE_SIZE + TILE_SIZE / 2 - lh / 2 / z,
     };
-    cameraLerpRef.current = { ...targetCam };
     detachedCameraRef.current = { ...targetCam };
     panOffsetRef.current = { x: 0, y: 0 };
     isRefocusingRef.current = false;

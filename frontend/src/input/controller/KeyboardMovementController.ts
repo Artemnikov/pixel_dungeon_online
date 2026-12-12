@@ -11,6 +11,7 @@ import { InventoryToggleCommand } from './commands/InventoryToggleCommand';
 import { TalentsToggleCommand } from './commands/TalentsToggleCommand';
 import { WaitEmergencyDrinkCommand } from './commands/WaitEmergencyDrinkCommand';
 import { ExamineCommand } from './commands/ExamineCommand';
+import { CycleEnemyCommand } from './commands/CycleEnemyCommand';
 import { CancelModesCommand } from './commands/CancelModesCommand';
 import { AdminBrowserCommand } from './commands/AdminBrowserCommand';
 import { isFloorFadeActive } from '../../rendering/floorTransition';
@@ -50,6 +51,7 @@ export class KeyboardMovementController {
     this.registry.register(new TalentsToggleCommand());
     this.registry.register(new WaitEmergencyDrinkCommand());
     this.registry.register(new ExamineCommand());
+    this.registry.register(new CycleEnemyCommand());
     this.registry.register(new CancelModesCommand());
     this.registry.register(new AdminBrowserCommand());
   }
