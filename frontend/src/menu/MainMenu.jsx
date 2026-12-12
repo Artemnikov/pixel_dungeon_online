@@ -47,7 +47,7 @@ export default function MainMenu({ onStart }) {
 
     settings: <MenuButton key="settings" icon="PREFS" label={t('menu.settings')} onClick={open('settings')} />,
     changes:  <MenuButton key="changes" icon="CHANGES" label={t('menu.changes')} onClick={open('changes')} />,
-    about:    <MenuButton key="about" icon="SHPX" label={t('menu.about')} onClick={open('about')} />,
+    about:    <MenuButton key="about" icon="INFO" label={t('menu.about')} onClick={open('about')} />,
   };
 
   const rows = landscape

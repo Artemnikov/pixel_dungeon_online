@@ -55,8 +55,33 @@
   "about": {
     "title": "About",
     "heading": "Online Pixel Dungeon",
-    "p1": "An online, real-time multiplayer remake inspired by <1>Shattered Pixel Dungeon</1> by Evan Debenham, itself based on the original <5>Pixel Dungeon</5> by Oleg Dolya.",
-    "p2": "Art, audio and the title-screen design are from Shattered Pixel Dungeon, which is free software released under the GPLv3.",
+    "intro": "A free, open-source multiplayer browser port of <1>Shattered Pixel Dungeon</1>. Descend together with other players across a full 25-floor dungeon — no download or account required.",
+    "featuresTitle": "Features",
+    "features": {
+      "modes": {
+        "title": "Real-time & Turn-based",
+        "desc": "Play together on a shared real-time server clock, or host a turn-based room powered by an SPD-faithful turn scheduler with a configurable turn timer."
+      },
+      "rooms": {
+        "title": "Public & Private Rooms",
+        "desc": "Jump straight into the public dungeon or create a private, optionally password-protected room with friends and optional Dungeon Faction PvP. Private rooms past Floor 1 save progress automatically."
+      },
+      "classes": {
+        "title": "6 Hero Classes & Dungeon Monsters",
+        "desc": "Play as Warrior, Mage, Rogue, Huntress, Duelist, or Cleric with subclasses, talents, and armor abilities — or join as a dungeon monster in PvP rooms."
+      },
+      "descent": {
+        "title": "25 Floors, 5 Bosses & Ascension",
+        "desc": "Fight through the Sewers, Prison, Caves, Dwarven City, and Demon Halls, defeat all five bosses, claim the Amulet of Yendor, and take on the Ascension Challenge back to Floor 1."
+      },
+      "mechanics": {
+        "title": "Faithful SPD Mechanics",
+        "desc": "Traps, alchemy, wands, rings, artifacts, seeds, status effects, difficulty presets, Stronger Bosses, Ankh resurrection, Lost Backpack recovery, and in-game chat."
+      }
+    },
+    "creditsTitle": "Credits & License",
+    "p1": "Built as a multiplayer port of <1>Shattered Pixel Dungeon</1> by Evan Debenham, itself based on the original <5>Pixel Dungeon</5> by Oleg Dolya (Watabou).",
+    "p2": "Game ruleset, pixel art, audio, and UI design come from Shattered Pixel Dungeon. Both Shattered Pixel Dungeon and Online Pixel Dungeon are free open-source software released under the GPLv3.",
     "linkShattered": "shatteredpixel.com",
     "linkPatreon": "Support Evan on Patreon",
     "linkSource": "SPD Source (GPLv3)",
