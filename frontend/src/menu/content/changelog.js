@@ -5,6 +5,46 @@
 
 const CHANGELOG = [
   {
+    version: '1.10.0',
+    title: { en: 'Enemy Cycling', ru: 'Переключение между врагами' },
+    date: '2026-12-12',
+    type: 'minor',
+    changes: [
+      { category: { en: 'Added', ru: 'Добавлено' }, description: {
+        en: 'Press Tab to cycle through visible enemies: the camera smoothly pans to each one and selects it as your target.',
+        ru: 'Нажмите Tab, чтобы переключаться между видимыми врагами: камера плавно переходит к каждому из них и выбирает его целью.',
+      } },
+      { category: { en: 'Fix', ru: 'Исправление' }, description: {
+        en: 'Clicking the danger indicator (skull) now cycles through visible enemies instead of always jumping to the first one, and selects each as your target.',
+        ru: 'Нажатие на индикатор опасности (череп) теперь переключает между видимыми врагами, а не всегда переходит к первому, и выбирает каждого целью.',
+      } },
+      { category: { en: 'Changed', ru: 'Изменено' }, description: {
+        en: 'Tab no longer switches bag tabs in the inventory; use ] and [ instead.',
+        ru: 'Tab больше не переключает вкладки сумок в инвентаре — используйте ] и [.',
+      } },
+    ],
+  },
+  {
+    version: '1.9.0',
+    title: { en: 'Faster Party Turns', ru: 'Быстрые ходы отряда' },
+    date: '2026-12-12',
+    type: 'minor',
+    changes: [
+      { category: { en: 'Changed', ru: 'Изменено' }, description: {
+        en: 'In turn-based rooms you can now take two steps per turn. Attacks, items and abilities cost the same as before.',
+        ru: 'В пошаговых комнатах теперь можно сделать два шага за ход. Атаки, предметы и способности стоят столько же, сколько раньше.',
+      } },
+      { category: { en: 'Added', ru: 'Добавлено' }, description: {
+        en: 'Exploration mode for parties: while no hostile is in view, your hero never holds up the other players and the turn timer does not run for you. When an enemy comes into view, you are back in combat and prompted for your turn as usual.',
+        ru: 'Режим исследования для отряда: пока в поле зрения нет врагов, ваш герой не задерживает других игроков, а таймер хода для вас не идёт. Когда появляется враг, вы снова в бою и получаете ход как обычно.',
+      } },
+      { category: { en: 'UI', ru: 'Интерфейс' }, description: {
+        en: 'The "Your turn" badge now shows how many steps you have left, and the turn panel shows player names only. Exploring players are marked "Exploring".',
+        ru: 'Значок «Ваш ход» теперь показывает, сколько шагов у вас осталось, а панель ходов показывает только имена игроков. Исследующие игроки отмечены как «Исследует».',
+      } },
+    ],
+  },
+  {
     version: '1.8.2',
     title: { en: 'Saved Rooms', ru: 'Сохранённые комнаты' },
     date: '2026-12-12',
