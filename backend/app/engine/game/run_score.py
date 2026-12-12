@@ -11,7 +11,7 @@ from app.engine.dungeon.constants import TileType
 from app.engine.dungeon.spd_levelgen.run_state import is_boss_level
 from app.engine.entities.base import Faction
 from app.engine.entities.player import Player
-from app.engine.game.constants import GAME_MODE_REALTIME, MAX_FLOOR_ID, PUBLIC_ROOM_ID
+from app.engine.game.constants import GAME_MODE_REALTIME, LEADERBOARD_MIN_LEVEL, MAX_FLOOR_ID, PUBLIC_ROOM_ID
 
 QUEST_GHOST, QUEST_WANDMAKER, QUEST_BLACKSMITH, QUEST_IMP = 0, 1, 2, 3
 
@@ -226,6 +226,8 @@ class RunScoreMixin:
         if player.faction != Faction.PLAYER:
             return False
         if bool(getattr(self, "seed_text", None)) and getattr(self, "game_id", None) != PUBLIC_ROOM_ID:
+            return False
+        if int(getattr(player, "level", 1) or 1) < LEADERBOARD_MIN_LEVEL:
             return False
 
         sb = score_breakdown if score_breakdown is not None else self._score_breakdown(player, victory=victory)
