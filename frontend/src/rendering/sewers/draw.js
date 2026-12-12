@@ -204,7 +204,7 @@ export const drawWaterBackground = (ctx, waterTex, visibleClipPath, hiddenClipPa
   // 2) Animated scroll pass drawn only over currently-visible water cells, so
   //    the flowing animation is never visible beyond line of sight.
   if (!visibleClipPath) return;
-  const scale = DEST_TILE_SIZE / waterTex.width;
+  const scale = DEST_TILE_SIZE / SOURCE_TILE_SIZE;
   const scrollPx = -(nowMs / 1000) * WATER_SCROLL_PX_PER_SEC;
   const pattern = ctx.createPattern(waterTex, 'repeat');
   if (!pattern) return;
