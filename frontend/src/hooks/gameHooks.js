@@ -15,7 +15,7 @@ import { useItemActions } from '../handlers/itemActions';
 import { useTargetingHandlers } from '../handlers/targetingHandlers';
 import { useGameLifecycle } from './useGameLifecycle';
 import { windowManager } from '../game/window/WindowManager';
-import { RESUME_SESSION_KEY } from '../game/useResumeBundle';
+import { clearResumeBundle } from '../game/useResumeBundle';
 import { addGameLog } from '../ui/gameLogHelpers';
 import i18n from '../i18n';
 
@@ -25,7 +25,7 @@ export default function useGameHooks(state) {
     gameState, setGameState, selectedClass,
     difficulty, setDifficulty,
     challenges, gameId,
-    playerName, roomPassword, sessionId,
+    playerName, roomPassword, setRoomPassword, sessionId,
     setConnectionStatus, setShowTutorial,
     setGrid, setMyPlayerId,
     viewport, setViewport,
@@ -191,6 +191,8 @@ export default function useGameHooks(state) {
     faction: state.faction,
     setConnectionStatus,
     onRoomRejected: (reason) => {
+      clearResumeBundle();
+      setRoomPassword('');
       setRoomJoinError(reason || 'Could not join room');
       setGameState('ROOMS');
     },
@@ -333,6 +335,7 @@ export default function useGameHooks(state) {
     setVictory, setRespawnsUsed, setMaxRespawns, setLootDropped,
     resetMetamorph: talent.resetMetamorph, setGameState,
     setGameMenuOpen: modals.setGameMenuOpen,
+    setSwappedQuickslots: modals.setSwappedQuickslots,
   });
 
   useEffect(() => {

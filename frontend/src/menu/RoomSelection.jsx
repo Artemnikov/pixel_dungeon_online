@@ -14,6 +14,7 @@ const REASON_KEYS = {
   'wrong password': 'rooms.reasonWrongPassword',
   'room full': 'rooms.reasonRoomFull',
   'dungeon faction disabled': 'rooms.reasonDungeonDisabled',
+  'room not found': 'rooms.reasonRoomNotFound',
 };
 
 export default function RoomSelection({ onJoin, onBack, joinError, onDismissError }) {
@@ -64,7 +65,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
   };
 
   const confirmPassword = () => {
-    if (!passwordPrompt) return;
+    if (!passwordPrompt || !passwordInput) return;
     const room = rooms.groups.find(r => r.room_id === passwordPrompt);
     onJoin(passwordPrompt, passwordInput, room?.allow_dungeon !== false);
   };
@@ -72,6 +73,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
   const createGroup = async () => {
     const name = createName.trim();
     if (!name || creating) return;
+    const effectivePassword = createPassword.trim() ? createPassword : '';
     setCreating(true);
     try {
       const res = await fetch(`${getApiBaseUrl()}/api/rooms`, {
@@ -79,7 +81,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name,
-          password: createPassword || null,
+          password: effectivePassword || null,
           allow_dungeon: createAllowDungeon,
           game_mode: createGameMode,
           // Only meaningful for a turn room; the server defaults it otherwise.
@@ -91,7 +93,7 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
       const data = await res.json();
       if (data.room_id) {
         onDismissError?.();
-        onJoin(data.room_id, createPassword, createAllowDungeon);
+        onJoin(data.room_id, effectivePassword, createAllowDungeon);
       }
     } catch {
       // swallow -- user can retry
@@ -134,35 +136,47 @@ export default function RoomSelection({ onJoin, onBack, joinError, onDismissErro
             <p className="opd-empty-sub">{t('rooms.noGroups')}</p>
           )}
           {rooms.groups.map((room) => (
-            <div key={room.room_id} className="opd-room-row">
-              <span className="opd-room-name">
-                {room.has_password && (
-                  <span className="opd-room-lock" role="img" aria-label={t('rooms.locked')}><Icon name="WARNING" /></span>
-                )}
-                {room.name}
-                {room.game_mode === 'turnbased' && (
-                  <span className="opd-room-mode" title={t('rooms.turnBased')}><Icon name="BUSY" /></span>
-                )}
-              </span>
-              <span className="opd-room-count">{room.player_count}/{room.max_players}</span>
-              <MenuButton className="opd-room-join-btn" onClick={() => joinGroup(room)} label={t('rooms.join')} />
+            <div key={room.room_id} className="opd-room-entry">
+              <div className="opd-room-row">
+                <span className="opd-room-name">
+                  {room.has_password && (
+                    <span className="opd-room-lock" role="img" aria-label={t('rooms.locked')}><Icon name="WARNING" /></span>
+                  )}
+                  {room.name}
+                  {room.game_mode === 'turnbased' && (
+                    <span className="opd-room-mode" title={t('rooms.turnBased')}><Icon name="BUSY" /></span>
+                  )}
+                </span>
+                <span className="opd-room-count">{room.player_count}/{room.max_players}</span>
+                <MenuButton className="opd-room-join-btn" onClick={() => joinGroup(room)} label={t('rooms.join')} />
+              </div>
+
+              {passwordPrompt === room.room_id && (
+                <div className="opd-rooms-password-prompt">
+                  <input
+                    autoFocus
+                    type="password"
+                    maxLength={30}
+                    placeholder={t('rooms.passwordPlaceholder')}
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') confirmPassword(); }}
+                  />
+                  <MenuButton
+                    className="opd-rooms-compact-btn"
+                    onClick={confirmPassword}
+                    label={t('rooms.join')}
+                    disabled={!passwordInput}
+                  />
+                  <MenuButton
+                    className="opd-rooms-compact-btn"
+                    onClick={() => setPasswordPrompt(null)}
+                    label={t('rooms.cancel')}
+                  />
+                </div>
+              )}
             </div>
           ))}
-
-          {passwordPrompt && (
-            <div className="opd-rooms-password-prompt">
-              <input
-                autoFocus
-                type="password"
-                placeholder={t('rooms.passwordPlaceholder')}
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') confirmPassword(); }}
-              />
-              <MenuButton className="opd-rooms-compact-btn" onClick={confirmPassword} label={t('rooms.join')} />
-              <MenuButton className="opd-rooms-compact-btn" onClick={() => setPasswordPrompt(null)} label={t('rooms.cancel')} />
-            </div>
-          )}
         </div>
 
         <div className="opd-rooms-card spd-window">

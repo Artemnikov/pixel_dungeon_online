@@ -144,6 +144,7 @@
     "reasonWrongPassword": "неверный пароль",
     "reasonRoomFull": "комната заполнена",
     "reasonDungeonDisabled": "фракция подземелья отключена в этой комнате",
+    "reasonRoomNotFound": "комната не найдена",
     "allowDungeon": "Разрешить фракцию Подземелья (PvP)",
     "turnBased": "Пошаговый (порядок ходов SPD)",
     "turnTimer": "Авто-ожидание через (с):"

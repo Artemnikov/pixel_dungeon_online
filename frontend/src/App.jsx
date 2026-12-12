@@ -55,7 +55,7 @@ function App() {
   const [faction, setFaction] = useState(RESUME?.faction || 'player');
   const [allowDungeon, setAllowDungeon] = useState(true);
   const [gameId, setGameId] = useState(RESUME?.gameId || 'public');
-  const [roomPassword, setRoomPassword] = useState('');
+  const [roomPassword, setRoomPassword] = useState(RESUME?.roomPassword || '');
   const [roomJoinError, setRoomJoinError] = useState('');
   const [sessionId, setSessionId] = useState(
     () => sessionStorage.getItem(RESUME_SESSION_KEY) || ''
@@ -270,7 +270,7 @@ function App() {
         gameState={gameState} isDesktop={gameDesktop}
         mouseCursorVal={mouseCursorVal}
         roomJoinError={roomJoinError} setRoomJoinError={setRoomJoinError}
-        setGameId={setGameId} setRoomPassword={setRoomPassword}
+        setGameId={setGameId} roomPassword={roomPassword} setRoomPassword={setRoomPassword}
         setGameState={setGameState} gameId={gameId}
         setSelectedClass={setSelectedClass} setDifficulty={setDifficulty}
         setChallenges={setChallenges} setPlayerName={setPlayerName}
