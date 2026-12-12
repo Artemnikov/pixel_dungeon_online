@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef, memo } from 'react';
 import useRegisterWindow from '../game/window/useRegisterWindow';
 import { WindowLevel } from '../game/window/WindowTypes';
+import Icon from '../menu/Icon';
 
 import sewersSplash from '../assets/pixel-dungeon/splashes/sewers.jpg';
 import prisonSplash from '../assets/pixel-dungeon/splashes/prison.jpg';
@@ -108,7 +109,7 @@ function LoreOverlay({ depth, body, onContinue }) {
 
           <div className="lore-actions">
             <button className="lore-continue spd-btn" onClick={handleDismiss}>
-              ⬇ Continue
+              <Icon name="CHEVRON" style={{ transform: 'rotate(180deg)' }} /> Continue
             </button>
           </div>
         </div>

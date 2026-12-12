@@ -1,6 +1,7 @@
 import { useRef, useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
+import Icon from '../menu/Icon';
 import ItemIcon from './ItemIcon';
 import ItemGlyph from './ItemGlyph';
 import BitmapText from './BitmapText';
@@ -150,7 +151,7 @@ function ItemSlot({ item, holderKey, equipped, strength, empty, onOpen, onContex
       {levelDisplayText(item) && (
         <BitmapText className={`inv-level ${levelColorClass(item)}`} text={levelDisplayText(item)} />
       )}
-      {item.cursed && item.cursed_known && <span className="inv-curse">✗</span>}
+      {item.cursed && item.cursed_known && <Icon name="SKULL" className="inv-curse" />}
     </button>
   );
 }

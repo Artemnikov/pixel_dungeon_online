@@ -68,6 +68,11 @@
   text-transform: lowercase;
 }
 
+.status-floor-chevron {
+  margin-left: calc(2 * var(--spd-px));
+  vertical-align: middle;
+}
+
 .status-floor-label--admin {
   cursor: pointer;
   user-select: none;

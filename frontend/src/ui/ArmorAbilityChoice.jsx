@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getHeroIconIndex } from '../data/heroIcons';
 import HeroIcon from './HeroIcon';
+import ItemIcon from './ItemIcon';
+import { getClassArmorCoords } from '../data/classItems';
 import WndOverlay from './WndOverlay';
 import WndInfoArmorAbility from './WndInfoArmorAbility';
 import { WindowLevel, WindowBackdrop } from '../game/window/WindowTypes';
 
-export default function ArmorAbilityChoice({ options, onChoose, onSkip }) {
+export default function ArmorAbilityChoice({ options, onChoose, onSkip, classType }) {
   const { t } = useTranslation();
   const [confirm, setConfirm] = useState(null);
   const [info, setInfo] = useState(null);
@@ -57,7 +59,7 @@ export default function ArmorAbilityChoice({ options, onChoose, onSkip }) {
     >
       <div className="choice-modal spd-window wnd-choose-armor-ability" onClick={(e) => e.stopPropagation()}>
         <div className="choice-header">
-          <span className="choice-header-icon">🛡</span>
+          <span className="choice-header-icon">{getClassArmorCoords(classType) && <ItemIcon coords={getClassArmorCoords(classType)} spd />}</span>
           <span className="choice-header-title">{t('ability.title')}</span>
         </div>
         <p className="choice-subtitle">{t('ability.subtitle')}</p>

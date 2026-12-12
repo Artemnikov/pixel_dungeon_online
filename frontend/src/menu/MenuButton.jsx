@@ -10,7 +10,7 @@ export default function MenuButton({ icon, label, onClick, accent = false, class
       onClick={() => { AudioManager.play('CLICK'); onClick?.(); }}
       disabled={disabled}
     >
-      {icon && <Icon name={icon} scale={2} />}
+      {icon && <Icon name={icon} />}
       <span className="opd-menu-btn-label">{label}</span>
     </button>
   );

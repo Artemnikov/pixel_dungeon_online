@@ -1,4 +1,4 @@
-import { TILE_SIZE } from '../../constants';
+import { TILE_SIZE, TILE_SCALE } from '../../constants';
 import { setLightMode } from './blending';
 import { drawBurning, playIgniteSound } from './burningState';
 
@@ -7,6 +7,9 @@ const FROST_PARTICLE_DURATION = 800;
 const SNOW_PARTICLE_DURATION = 1000;
 const MARK_PARTICLE_DURATION = 700;
 const HEART_PARTICLE_DURATION = 900;
+const SPECK_SIZE = 7;
+const SPECK_STAR = 1;
+const SPECK_HEART = 11;
 
 const CONTINUOUS_EFFECTS = new Set(['burning', 'frozen', 'chilled', 'shielded', 'bleeding', 'levitation', 'stagger', 'illuminated']);
 
@@ -52,7 +55,7 @@ export function spawnStateParticles(stateEffectsRef, cx, cy, type, color = '') {
   });
 }
 
-export function advanceAndDrawStateEffects(ctx, { stateEffectsRef }) {
+export function advanceAndDrawStateEffects(ctx, { stateEffectsRef, assetImages }) {
   if (!stateEffectsRef?.current?.length) return;
 
   const now = performance.now();
@@ -82,7 +85,7 @@ export function advanceAndDrawStateEffects(ctx, { stateEffectsRef }) {
         drawMarked(ctx, e, elapsed, dt);
         break;
       case 'hearts':
-        drawHearts(ctx, e, elapsed, dt);
+        drawHearts(ctx, e, elapsed, dt, assetImages);
         break;
       case 'shielded':
         drawShielded(ctx, e, elapsed, dt);
@@ -91,10 +94,10 @@ export function advanceAndDrawStateEffects(ctx, { stateEffectsRef }) {
         drawBleeding(ctx, e, elapsed, dt);
         break;
       case 'daze':
-        drawDaze(ctx, e, elapsed, dt);
+        drawDaze(ctx, e, elapsed, dt, assetImages);
         break;
       case 'stagger':
-        drawDaze(ctx, e, elapsed, dt);
+        drawDaze(ctx, e, elapsed, dt, assetImages);
         break;
       case 'levitation':
         drawLevitation(ctx, e, elapsed, dt);
@@ -262,7 +265,12 @@ function drawMarked(ctx, e, elapsed, dt) {
   drawParticles(ctx, e, '#440044');
 }
 
-function drawHearts(ctx, e, elapsed, dt) {
+function drawSpeck(ctx, specks, frame, x, y, scale) {
+  const size = SPECK_SIZE * TILE_SCALE * scale;
+  ctx.drawImage(specks, frame * SPECK_SIZE, 0, SPECK_SIZE, SPECK_SIZE, x - size / 2, y - size / 2, size, size);
+}
+
+function drawHearts(ctx, e, elapsed, dt, assetImages) {
   const cx = e.cx;
   const cy = e.cy;
 
@@ -280,14 +288,13 @@ function drawHearts(ctx, e, elapsed, dt) {
   }
   updateParticles(e, dt, false);
 
+  const specks = assetImages?.specks;
+  if (!specks) return;
   ctx.save();
-  ctx.font = '8px Arial';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.imageSmoothingEnabled = false;
   for (const p of e.particles) {
     ctx.globalAlpha = p.alpha * 0.6;
-    ctx.fillStyle = '#ff4466';
-    ctx.fillText('\u2665', Math.round(p.x), Math.round(p.y));
+    drawSpeck(ctx, specks, SPECK_HEART, Math.round(p.x), Math.round(p.y), p.alpha);
   }
   ctx.restore();
 }
@@ -351,7 +358,7 @@ function drawBleeding(ctx, e, elapsed, dt) {
   ctx.restore();
 }
 
-function drawDaze(ctx, e, elapsed, dt) {
+function drawDaze(ctx, e, elapsed, dt, assetImages) {
   const cx = e.cx;
   const cy = e.cy;
 
@@ -379,17 +386,16 @@ function drawDaze(ctx, e, elapsed, dt) {
     p.angle += p.spin * dt;
     p.alpha = Math.max(0, p.life / p.maxLife);
   }
+  const specks = assetImages?.specks;
+  if (!specks) return;
   ctx.save();
-  ctx.font = '6px Arial';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.imageSmoothingEnabled = false;
   for (const p of e.particles) {
     ctx.globalAlpha = p.alpha * 0.5;
-    ctx.fillStyle = '#ffff00';
     ctx.save();
     ctx.translate(Math.round(p.x), Math.round(p.y));
     ctx.rotate(p.angle);
-    ctx.fillText('\u2606', 0, 0);
+    drawSpeck(ctx, specks, SPECK_STAR, 0, 0, p.alpha);
     ctx.restore();
   }
   ctx.restore();

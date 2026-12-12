@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import Icon from '../menu/Icon';
 import ItemIcon from './ItemIcon';
 import useRegisterWindow from '../game/window/useRegisterWindow';
 import { WindowLevel } from '../game/window/WindowTypes';
@@ -82,7 +83,7 @@ export default function AdminItemBrowser({ catalog, onClose, onGiveItem }) {
       <div className="talent-pane spd-window item-browser-pane" onClick={(e) => e.stopPropagation()}>
         <div className="talent-header">
           <h2 className="talent-title">{t('admin.giveItem')}</h2>
-          <button className="talent-close" onClick={onClose}>&times;</button>
+          <button className="talent-close" onClick={onClose} aria-label={t('menu.close')}><Icon name="CLOSE" /></button>
         </div>
         <div className="item-browser-search">
           <input

@@ -179,7 +179,7 @@
     "tapToView": "Нажмите для просмотра",
     "openChat": "Открыть чат",
     "chatHintDesktop": "Нажмите Enter, чтобы открыть чат",
-    "chatHintMobile": "Нажмите 💬, чтобы открыть чат",
+    "chatHintMobile": "Нажмите <icon/>, чтобы открыть чат",
     "points": "Очки: {{current}}/{{max}}",
     "upgrade": "Улучшить",
     "maxed": "МАКС",

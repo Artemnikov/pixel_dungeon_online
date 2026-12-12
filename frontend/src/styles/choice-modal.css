@@ -31,7 +31,8 @@
   gap: calc(2 * var(--spd-px));
 }
 .choice-header-icon {
-  font-size: var(--spd-text-title);
+  display: flex;
+  align-items: center;
 }
 .choice-header-title {
   color: var(--spd-title);
@@ -106,6 +107,12 @@
   color: var(--spd-title);
 }
 
+.wnd-cleric-header-tag {
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--spd-px));
+}
+
 .wnd-cleric-header-right {
   display: flex;
   align-items: center;
@@ -113,20 +120,20 @@
 }
 
 .wnd-cleric-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 0;
   margin: 0;
   padding: 0 var(--spd-px);
   border: 0;
   background: none;
-  color: var(--spd-white);
   cursor: pointer;
-  font-family: "SPD Pixel", monospace;
-  font-size: var(--spd-text-title);
-  line-height: var(--spd-lh-title);
 }
 
-.wnd-cleric-close-btn:hover {
-  color: var(--spd-title);
+.wnd-cleric-close-btn:hover,
+.wnd-cleric-close-btn:active {
+  filter: brightness(1.5);
 }
 
 .wnd-cleric-spells {
@@ -153,6 +160,7 @@
 }
 
 .wnd-cleric-cast-icon {
+  display: flex;
   flex-shrink: 0;
 }
 
@@ -170,6 +178,9 @@
 }
 
 .wnd-cleric-cast-cost {
+  display: flex;
+  align-items: center;
+  gap: var(--spd-px);
   color: var(--spd-energy);
   margin-left: var(--spd-px);
 }
@@ -178,5 +189,5 @@
   position: absolute;
   top: calc(-1 * var(--spd-px));
   right: var(--spd-px);
-  color: var(--spd-title);
+  display: flex;
 }

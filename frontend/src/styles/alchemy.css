@@ -41,9 +41,13 @@
 /* --- Exit button (top-right, matches SPD ExitButton) -------------- */
 .alchemy-exit-btn {
   position: absolute; top: calc(6 * var(--spd-px)); right: calc(6 * var(--spd-px)); z-index: 2;
+  display: flex; align-items: center; justify-content: center;
   width: calc(16 * var(--spd-px)); height: calc(16 * var(--spd-px));
-  padding: 0;
+  margin: 0; padding: 0;
+  background: none; border: 0; border-radius: 0;
+  cursor: pointer;
 }
+.alchemy-exit-btn:active { filter: brightness(1.5); }
 
 /* --- Scene content container -------------------------------------- */
 .alchemy-scene {
@@ -95,17 +99,15 @@
   flex-direction: column; gap: 0;
 }
 
-.alchemy-combine-icon { color: var(--spd-neutral); font-size: var(--spd-text-title); line-height: 1; }
-.alchemy-combine-btn:disabled .alchemy-combine-icon { color: rgba(0,0,0,0.5); }
+.alchemy-combine-icon { display: flex; }
+.alchemy-combine-btn:disabled .alchemy-combine-icon { opacity: 0.5; }
 .alchemy-combine-cost { color: var(--spd-energy); font-family: "SPD Pixel", monospace; font-size: var(--spd-text-body); line-height: 1; }
 .alchemy-combine-cost-bad { color: var(--spd-negative); }
 
 .alchemy-combine-hint {
   width: calc(30 * var(--spd-px)); height: calc(20 * var(--spd-px));
   display: flex; align-items: center; justify-content: center;
-  color: rgba(255,255,255,0.2);
-  font-family: "SPD Pixel", monospace;
-  font-size: var(--spd-text-title);
+  opacity: 0.2;
 }
 
 /* --- Right: output slots ------------------------------------------ */
@@ -134,9 +136,13 @@
   display: flex; gap: calc(2 * var(--spd-px)); justify-content: center;
 }
 .alchemy-control-btn {
+  display: flex; align-items: center; justify-content: center;
   width: calc(16 * var(--spd-px)); height: calc(16 * var(--spd-px));
-  padding: 0;
+  margin: 0; padding: 0;
+  background: none; border: 0; border-radius: 0;
+  cursor: pointer;
 }
+.alchemy-control-btn:active { filter: brightness(1.5); }
 .alchemy-control-disabled { opacity: 0.4; cursor: default; }
 
 /* --- Energy display (bottom-center, SPD style) -------------------- */
@@ -149,9 +155,13 @@
   font-size: var(--spd-text-toast); line-height: var(--spd-lh-toast);
 }
 .alchemy-energize-btn {
+  display: flex; align-items: center; justify-content: center;
   width: calc(12 * var(--spd-px)); height: calc(12 * var(--spd-px));
-  min-height: 0; padding: 0; line-height: 1;
+  margin: 0; padding: 0;
+  background: none; border: 0; border-radius: 0;
+  cursor: pointer;
 }
+.alchemy-energize-btn:active { filter: brightness(1.5); }
 
 /* --- Brewed-item animation ---------------------------------------- */
 .alchemy-brewed { animation: alchemy-puff 0.4s ease-out; }

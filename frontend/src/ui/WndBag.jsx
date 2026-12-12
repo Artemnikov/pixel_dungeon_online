@@ -1,4 +1,5 @@
 import AudioManager from '../audio/AudioManager';
+import Icon from '../menu/Icon';
 import InventoryPane from './InventoryPane';
 import WndOverlay from './WndOverlay';
 import { WindowLevel } from '../game/window/WindowTypes';
@@ -19,11 +20,11 @@ export default function WndBag({
     >
       <div className="wnd-bag" onClick={(e) => e.stopPropagation()}>
         <button
-          className="wnd-bag-close spd-btn"
+          className="wnd-bag-close"
           onClick={() => { AudioManager.play('CLICK'); onClose(); }}
           aria-label="Close inventory"
         >
-          ✕
+          <Icon name="CLOSE" />
         </button>
         <InventoryPane
           belongings={belongings}

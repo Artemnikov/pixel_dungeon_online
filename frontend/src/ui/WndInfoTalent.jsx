@@ -42,12 +42,12 @@ export default function WndInfoTalent({
         <div className="wnd-info-actions">
           {action ? (
             <button className="wnd-upgrade-btn spd-btn" onClick={() => { action.onSelect(); onClose?.(); }}>
-              <Icon name="TALENT" scale={1} className="wnd-upgrade-icon" />
+              <Icon name="TALENT" scale={0.5} className="wnd-upgrade-icon" />
               {action.label}
             </button>
           ) : canUpgrade ? (
             <button className="wnd-upgrade-btn spd-btn" onClick={() => { onUpgrade?.(talentId); onClose?.(); }}>
-              <Icon name="TALENT" scale={1} className="wnd-upgrade-icon" />
+              <Icon name="TALENT" scale={0.5} className="wnd-upgrade-icon" />
               {t('ui.upgrade')}
             </button>
           ) : (

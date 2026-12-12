@@ -70,6 +70,7 @@ export default function TalentLayer({
       {showArmorAbilityChoice && (
         <ArmorAbilityChoice
           options={armorAbilityOptions}
+          classType={myStats.classType}
           onChoose={(tid) => {
             handleChooseArmorAbility(tid);
             setShowArmorAbilityChoice(false);

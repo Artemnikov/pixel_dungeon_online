@@ -6,6 +6,7 @@ import useTitleAnimation from './useTitleAnimation';
 import useActivePlayerCount from './useActivePlayerCount';
 import MenuButton from './MenuButton';
 import Icon from './Icon';
+import BitmapText from '../ui/BitmapText';
 import { APP_VERSION } from './content/changelog';
 
 import SettingsPanel from './SettingsPanel';
@@ -87,10 +88,10 @@ export default function MainMenu({ onStart }) {
           aria-label={t('menu.hideMenu')}
           onClick={() => setUiHidden(true)}
         >
-          <Icon name="CHEVRON" scale={2} style={{ transform: 'rotate(180deg)' }} />
+          <Icon name="CHEVRON" style={{ transform: 'rotate(180deg)' }} />
         </button>
 
-        <span className="opd-version">v{APP_VERSION}</span>
+        <BitmapText className="opd-version" text={`v${APP_VERSION}`} />
       </div>
 
       {panel === 'settings' && <SettingsPanel onClose={() => setPanel(null)} />}

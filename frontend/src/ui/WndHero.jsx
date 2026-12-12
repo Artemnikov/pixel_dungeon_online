@@ -2,6 +2,7 @@ import { useState, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import IconTitle from './IconTitle';
 import HeroIcon from './HeroIcon';
+import Icon from '../menu/Icon';
 import WndInfoBuff from './WndInfoBuff';
 import TalentPane from './TalentPane';
 import WndOverlay from './WndOverlay';
@@ -88,9 +89,9 @@ function WndHero({ myStats, depth, gold, heroTab, onTabChange, onClose, talentPa
   const [buffPopup, setBuffPopup] = useState(null);
 
   const tabs = [
-    { label: t('ui.stats'), icon: '★' },
-    { label: t('ui.talents'), icon: '✦' },
-    { label: t('ui.buffs'), icon: '✧' },
+    { label: t('ui.stats'), icon: <Icon name="RANKINGS" /> },
+    { label: t('ui.talents'), icon: <Icon name="TALENT" /> },
+    { label: t('ui.buffs'), icon: <Icon name="BUFFS" /> },
   ];
 
   return (

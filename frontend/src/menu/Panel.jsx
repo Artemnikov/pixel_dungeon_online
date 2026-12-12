@@ -16,21 +16,21 @@ export default function Panel({ title, icon, onClose, children, wide = false, le
   return (
     <div className="opd-panel-overlay" onClick={onClose}>
       <div
-        className={`opd-panel ${wide ? 'wide' : ''}`}
+        className={`opd-panel spd-window ${wide ? 'wide' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="opd-panel-header">
-          {icon && <Icon name={icon} scale={2} />}
-          <h2>{title}</h2>
+          {icon && <Icon name={icon} />}
+          <h2 className="spd-title">{title}</h2>
           <button
             className="opd-panel-close"
             aria-label={t('menu.close')}
             onClick={() => { AudioManager.play('CLICK'); onClose(); }}
           >
-            <Icon name="CLOSE" scale={2} />
+            <Icon name="CLOSE" />
           </button>
         </div>
-        <div className="opd-panel-body">{children}</div>
+        <div className="opd-panel-body spd-scroll">{children}</div>
       </div>
     </div>
   );

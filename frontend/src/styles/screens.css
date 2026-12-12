@@ -159,7 +159,9 @@
   color: var(--spd-white);
 }
 .rankings-talent-level {
-  color: var(--spd-title);
+  display: flex;
+  align-items: center;
+  gap: var(--spd-px);
 }
 .rankings-empty {
   color: var(--spd-faded);

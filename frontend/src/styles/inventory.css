@@ -261,8 +261,7 @@
 
 .inv-qty,
 .inv-str,
-.inv-level,
-.inv-curse {
+.inv-level {
   position: absolute;
   font-family: "SPD Pixel", monospace;
   font-size: var(--spd-text-body);
@@ -281,7 +280,7 @@
 .inv-level.down { color: var(--spd-degraded); }
 .inv-level.enhanced { color: var(--spd-enhanced); }
 .inv-level.warning { color: var(--spd-warning); }
-.inv-curse { bottom: var(--spd-px); left: var(--spd-px); color: var(--spd-curse-infused); }
+.inv-curse { position: absolute; bottom: var(--spd-px); left: var(--spd-px); pointer-events: none; }
 
 .inv-slot.just-identified::after {
   content: "";

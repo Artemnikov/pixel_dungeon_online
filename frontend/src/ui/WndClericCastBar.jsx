@@ -1,12 +1,17 @@
 import { useState, useRef, useLayoutEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import AudioManager from '../audio/AudioManager';
+import Icon from '../menu/Icon';
 import { getClericSpell } from '../data/clericSpells';
+import { getHeroIconIndex } from '../data/heroIcons';
+import HeroIcon from './HeroIcon';
+import ItemIcon from './ItemIcon';
 import { getPopupPos, getSpellLabel, getSpellTitle } from './clericPickerUtils';
 import useRegisterWindow from '../game/window/useRegisterWindow';
 import { WindowLevel, WindowBackdrop } from '../game/window/WindowTypes';
 
 const BAR_MAX_WIDTH = 820;
+const TOME_COORDS = [7, 16];
 
 export default function WndClericCastBar({
   anchor = null,
@@ -45,7 +50,7 @@ export default function WndClericCastBar({
   const [pickingFor, setPickingFor] = useState(null);
 
   const unlockedSpells = useMemo(() => (myStats?.clericSpells || []).map(sv => ({
-    ...(getClericSpell(sv.id) || { id: sv.id, label: sv.id, icon: '✨', desc: '' }),
+    ...(getClericSpell(sv.id) || { id: sv.id, label: sv.id, desc: '' }),
     tier: sv.tier,
     targeting: sv.targeting,
     cost: sv.charge_use,
@@ -107,16 +112,16 @@ export default function WndClericCastBar({
       onClick={(e) => e.stopPropagation()}
     >
       <div className="wnd-cleric-header">
-        <span>📖 Holy Tome</span>
+        <span className="wnd-cleric-header-tag"><ItemIcon coords={TOME_COORDS} spd />Holy Tome</span>
         <div className="wnd-cleric-header-right">
-          <span>⚡ {tomeCharge} / {tomeChargeCap}</span>
+          <span className="wnd-cleric-header-tag"><Icon name="ENERGY_SML" />{tomeCharge} / {tomeChargeCap}</span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
             className="wnd-cleric-close-btn"
           >
-            ✕
+            <Icon name="CLOSE" />
           </button>
         </div>
       </div>
@@ -154,10 +159,10 @@ export default function WndClericCastBar({
              
             >
               {keyNumber && <span className="wnd-cleric-cast-key">{keyNumber}</span>}
-              <span className="wnd-cleric-cast-icon">{spell.icon}</span>
+              <span className="wnd-cleric-cast-icon"><HeroIcon index={getHeroIconIndex('cleric_spell', spell.id)} spd /></span>
               <span className="wnd-cleric-cast-name">{label}</span>
-              <span className="wnd-cleric-cast-cost">⚡{spell.cost}</span>
-              {isQuick && <span className="wnd-cleric-cast-star">★</span>}
+              <span className="wnd-cleric-cast-cost"><Icon name="ENERGY_SML" />{spell.cost}</span>
+              {isQuick && <span className="wnd-cleric-cast-star"><Icon name="TALENT" /></span>}
             </button>
           );
         })}

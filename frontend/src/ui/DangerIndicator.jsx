@@ -1,4 +1,5 @@
 import { useEffect, useState, memo } from 'react';
+import Icon from '../menu/Icon';
 
 function DangerIndicator({ visionRef, entitiesRef, myPlayerIdRef, onCycleEnemy }) {
   const [count, setCount] = useState(0);
@@ -36,9 +37,7 @@ function DangerIndicator({ visionRef, entitiesRef, myPlayerIdRef, onCycleEnemy }
 
   return (
     <div className="danger-indicator spd-tag spd-tag--danger" onClick={onCycleEnemy} title={`${count} visible enemy${count !== 1 ? 'ies' : 'y'}`}>
-      <svg viewBox="0 0 16 16" width="16" height="16" fill="#c03838">
-        <path d="M8 1L1 15h14L8 1z" />
-      </svg>
+      <Icon name="SKULL" />
       <span className="danger-indicator__count">{count}</span>
     </div>
   );
