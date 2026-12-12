@@ -6,6 +6,9 @@ import './index.css'
 import i18n from './i18n.js'
 import App from './App.jsx'
 import ErrorBoundary from './ui/ErrorBoundary.jsx'
+import { installGlobalErrorHandlers } from './net/errorReporter'
+
+installGlobalErrorHandlers()
 
 const Root = import.meta.env.DEV && new URLSearchParams(window.location.search).has('spd-preview')
   ? lazy(() => import('./dev/SpdUiPreview.jsx'))

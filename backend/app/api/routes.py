@@ -4,9 +4,14 @@ The WebSocket game endpoint lives in main.py, since it's the app's actual
 transport entrypoint rather than a lobby-layer concern.
 """
 
+import asyncio
 import base64
+from collections import deque
+import html
 import json
+import logging
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -23,7 +28,21 @@ from app.api.connection_manager import (
 )
 from app.engine.game.constants import DEFAULT_TURN_TIMER_SECONDS
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
+
+_CLIENT_ERROR_DEDUP_WINDOW_SEC = 60.0
+_CLIENT_ERROR_GLOBAL_WINDOW_SEC = 60.0
+_CLIENT_ERROR_GLOBAL_MAX = 20
+_TELEGRAM_MAX_MESSAGE_LEN = 4000
+
+_client_error_seen: dict[tuple[str, str], float] = {}
+_client_error_global_timestamps: deque[float] = deque()
+
+
+def _reset_client_error_rate_limits() -> None:
+    _client_error_seen.clear()
+    _client_error_global_timestamps.clear()
 
 
 class FeedbackRequest(BaseModel):
@@ -134,6 +153,185 @@ async def send_feedback(body: FeedbackRequest):
         error_body = http_err.read().decode('utf-8', errors='ignore')
         raise HTTPException(status_code=502, detail=f"Telegram API HTTP error {http_err.code}: {error_body}")
     except Exception as e:
+        raise HTTPException(status_code=502, detail=f"Failed to send telegram message: {str(e)}")
+
+
+class ClientErrorRequest(BaseModel):
+    source: str = "unknown"
+    message: str
+    stack: Optional[str] = None
+    component_stack: Optional[str] = None
+    url: Optional[str] = None
+    user_agent: Optional[str] = None
+    version: Optional[str] = None
+    context: Optional[str] = None
+
+
+def _escape_fit(text: str, max_len: int) -> str:
+    if max_len <= 0:
+        return ""
+    escaped = html.escape(text)
+    if len(escaped) <= max_len:
+        return escaped
+    suffix = "..."
+    if max_len <= len(suffix):
+        return suffix[:max_len]
+    lo, hi = 0, min(len(text), max_len)
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if len(html.escape(text[:mid])) + len(suffix) <= max_len:
+            lo = mid
+        else:
+            hi = mid - 1
+    return html.escape(text[:lo]) + suffix
+
+
+def _format_client_error_message(
+    body: ClientErrorRequest,
+    source: str,
+    message_text: str,
+    max_len: int = _TELEGRAM_MAX_MESSAGE_LEN,
+) -> str:
+    lines = [
+        "<b>Client Error</b> 🚨",
+        f"<b>Source:</b> {_escape_fit(source, 100)}",
+    ]
+    if body.version and body.version.strip():
+        lines.append(f"<b>Version:</b> {_escape_fit(body.version.strip(), 64)}")
+    if body.url and body.url.strip():
+        lines.append(f"<b>URL:</b> {_escape_fit(body.url.strip(), 300)}")
+    if body.context and body.context.strip():
+        lines.append(f"<b>Context:</b> {_escape_fit(body.context.strip(), 300)}")
+    if body.user_agent and body.user_agent.strip():
+        lines.append(f"<b>User-Agent:</b> {_escape_fit(body.user_agent.strip(), 300)}")
+
+    result = "\n".join(lines)
+
+    msg_prefix = "\n\n<b>Message:</b>\n<pre>"
+    pre_suffix = "</pre>"
+    msg_available = max_len - len(result) - len(msg_prefix) - len(pre_suffix)
+    if msg_available > 0:
+        msg_budget = min(1000, msg_available)
+        result += f"{msg_prefix}{_escape_fit(message_text, msg_budget)}{pre_suffix}"
+
+    stack_text = (body.stack or "").strip()
+    comp_stack_text = (body.component_stack or "").strip()
+
+    sections: list[tuple[str, str]] = []
+    if stack_text:
+        sections.append(("\n\n<b>Stack:</b>\n<pre>", stack_text))
+    if comp_stack_text:
+        sections.append(("\n\n<b>Component Stack:</b>\n<pre>", comp_stack_text))
+
+    if len(sections) == 2:
+        remaining = max_len - len(result)
+        stack_prefix, s_text = sections[0]
+        comp_prefix, c_text = sections[1]
+        overhead = len(stack_prefix) + len(pre_suffix) + len(comp_prefix) + len(pre_suffix)
+        content_budget = remaining - overhead
+        if content_budget > 0:
+            s_escaped_len = len(html.escape(s_text))
+            c_escaped_len = len(html.escape(c_text))
+            if s_escaped_len + c_escaped_len <= content_budget:
+                s_budget = s_escaped_len
+                c_budget = c_escaped_len
+            else:
+                s_share = int(content_budget * 0.65)
+                c_share = content_budget - s_share
+                if s_escaped_len < s_share:
+                    s_budget = s_escaped_len
+                    c_budget = content_budget - s_budget
+                elif c_escaped_len < c_share:
+                    c_budget = c_escaped_len
+                    s_budget = content_budget - c_budget
+                else:
+                    s_budget = s_share
+                    c_budget = c_share
+            if s_budget > 0:
+                result += f"{stack_prefix}{_escape_fit(s_text, s_budget)}{pre_suffix}"
+            if c_budget > 0:
+                result += f"{comp_prefix}{_escape_fit(c_text, c_budget)}{pre_suffix}"
+    elif len(sections) == 1:
+        sec_prefix, sec_text = sections[0]
+        sec_available = max_len - len(result) - len(sec_prefix) - len(pre_suffix)
+        if sec_available > 0:
+            result += f"{sec_prefix}{_escape_fit(sec_text, sec_available)}{pre_suffix}"
+
+    return result
+
+
+def _send_telegram_text(bot_token: str, chat_id: str, text: str) -> None:
+    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    payload_dict = {
+        "chat_id": chat_id,
+        "text": text,
+        "parse_mode": "HTML",
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload_dict).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        if resp.status != 200:
+            raise HTTPException(status_code=502, detail="Telegram API error")
+
+
+@router.post("/api/client-error")
+async def report_client_error(body: ClientErrorRequest):
+    message_text = (body.message or "").strip()
+    if not message_text:
+        raise HTTPException(status_code=400, detail="Message content cannot be empty")
+
+    source = (body.source or "unknown").strip() or "unknown"
+    logger.error(
+        "Client error [%s] %s (version=%s, url=%s, context=%s)",
+        source,
+        message_text,
+        body.version,
+        body.url,
+        body.context,
+    )
+
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
+    chat_id = os.getenv("TELEGRAM_CHAT_ID")
+    if not bot_token or not chat_id:
+        return {"success": False, "detail": "Telegram bot is not configured on the server"}
+
+    now = time.monotonic()
+    expired_sigs = [
+        sig for sig, ts in _client_error_seen.items()
+        if now - ts >= _CLIENT_ERROR_DEDUP_WINDOW_SEC
+    ]
+    for sig in expired_sigs:
+        del _client_error_seen[sig]
+    while (
+        _client_error_global_timestamps
+        and now - _client_error_global_timestamps[0] >= _CLIENT_ERROR_GLOBAL_WINDOW_SEC
+    ):
+        _client_error_global_timestamps.popleft()
+
+    signature = (source, message_text[:120])
+    if signature in _client_error_seen or len(_client_error_global_timestamps) >= _CLIENT_ERROR_GLOBAL_MAX:
+        return {"success": True, "deduplicated": True}
+
+    _client_error_seen[signature] = now
+    _client_error_global_timestamps.append(now)
+
+    text = _format_client_error_message(body, source, message_text)
+    try:
+        await asyncio.to_thread(_send_telegram_text, bot_token, chat_id, text)
+        return {"success": True}
+    except urllib.error.HTTPError as http_err:
+        error_body = http_err.read().decode("utf-8", errors="ignore")
+        logger.warning("Failed to send client error to Telegram (HTTP %s): %s", http_err.code, error_body)
+        raise HTTPException(status_code=502, detail=f"Telegram API HTTP error {http_err.code}: {error_body}")
+    except HTTPException as http_exc:
+        logger.warning("Failed to send client error to Telegram: %s", http_exc.detail)
+        raise
+    except Exception as e:
+        logger.warning("Failed to send client error to Telegram: %s", e)
         raise HTTPException(status_code=502, detail=f"Failed to send telegram message: {str(e)}")
 
 

@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { reportClientError } from '../net/errorReporter';
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -12,6 +13,12 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('ErrorBoundary caught an unhandled error:', error, errorInfo);
+    reportClientError({
+      source: 'ErrorBoundary',
+      message: error?.message || String(error),
+      stack: error?.stack,
+      component_stack: errorInfo?.componentStack,
+    });
   }
 
   handleReload = () => {
