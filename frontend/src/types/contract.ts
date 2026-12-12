@@ -1837,6 +1837,12 @@ export interface TurnOrderEntry {
   has_acted?: boolean;
   due?: boolean;
   ready_in?: number;
+  /** The hero sees no hostile, so it never holds the world clock. */
+  exploring?: boolean;
+  /** Steps this hero can still take before the next whole turn (0 when busy or immobile). */
+  steps_left?: number;
+  /** Steps this hero takes per whole turn at its current speed (0 when it cannot move). */
+  steps_per_turn?: number;
 }
 
 /**
@@ -1859,6 +1865,12 @@ export interface TurnState {
   time?: number;
   my_time?: number | null;
   busy_turns?: number;
+  /** The viewer sees no hostile: their idle time does not hold the world clock. */
+  exploring?: boolean;
+  /** The viewer's steps left before the next whole turn. */
+  steps_left?: number;
+  /** The viewer's steps per whole turn (0 when it cannot move). */
+  steps_per_turn?: number;
 }
 
 /** Sent on connect and whenever the player changes floor (main.py:154). */

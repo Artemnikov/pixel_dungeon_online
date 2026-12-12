@@ -47,6 +47,7 @@ from app.engine.game.constants import (
     TIME_TO_UNLOCK,
     TIME_TO_WAIT,
     TIME_TO_ZAP,
+    TURN_MOVE_TIME_SCALE,
 )
 from app.engine.game.hero_action import (
     INTERACTABLE_TILES,
@@ -55,6 +56,7 @@ from app.engine.game.hero_action import (
     hero_action_step,
     resolve_hero_action,
 )
+from app.engine.game.movement.melee import hero_bump_attacks
 from app.engine.turn.walk import refresh_visible_enemies
 from app.schemas import messages as msg
 
@@ -101,15 +103,23 @@ class TurnAction:
 # --- cost helpers --------------------------------------------------------
 
 
+def _move_speed(game, player) -> float:
+    floor = game._get_or_create_floor(player.floor_id)
+    nearby = game._has_enemies_nearby(floor, player, radius=3)
+    return player.get_movement_speed(enemies_nearby=nearby)
+
+
+def _move_cost_for_speed(speed: float) -> float:
+    return TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE / speed
+
+
 def _move_cost(game, player) -> float:
     """SPD Char.move(): `spend(1 / speed())` -- actors/Char.java:298.
 
     A speed-1.3 mob therefore pays 0.77 per step and acts more often than a
     speed-1.0 hero, exactly as in SPD.
     """
-    floor = game._get_or_create_floor(player.floor_id)
-    nearby = game._has_enemies_nearby(floor, player, radius=3)
-    return TIME_TO_MOVE_BASE / player.get_movement_speed(enemies_nearby=nearby)
+    return _move_cost_for_speed(_move_speed(game, player))
 
 
 _ITEM_ACTION_COSTS: Dict[str, float] = {
@@ -240,8 +250,13 @@ def _build_move(game, player, message):
     dx, dy = message.direction.delta
     if not _bump_is_actionable(game, player, dx, dy):
         return None
+    target = game._entity_at(
+        game._get_or_create_floor(player.floor_id), player.floor_id,
+        player.pos.x + dx, player.pos.y + dy, player.id, active_players_only=True,
+    )
+    bumps_attack = target is not None and hero_bump_attacks(player, target)
     return TurnAction(
-        _move_cost(game, player),
+        _attack_cost(game, player) if bumps_attack else _move_cost(game, player),
         lambda g, p, _m: g.step_player_move(p.id, dx, dy),
         "MOVE",
         message,

@@ -144,6 +144,7 @@ MOB_PRIO = -20
 
 # Char.move(): `c.spend(1 / c.speed())` -- actors/Char.java:298
 TIME_TO_MOVE_BASE = 1.0
+TURN_MOVE_TIME_SCALE = 0.5
 # Mob/Hero.onAttackComplete(): `spend(attackDelay())`, 1f, /1.5 under Adrenaline
 # -- actors/mobs/Mob.java:678, actors/hero/Hero.java:2325
 TIME_TO_ATTACK = 1.0

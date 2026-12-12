@@ -61,6 +61,7 @@ from app.engine.game.constants import (
     SPIKE_BOOST,
     SPIKE_KNOCKBACK,
     STANCE_DURATION_BASE,
+    TURN_MOVE_TIME_SCALE,
     PERMANENT_BUFF_DURATION,
 )
 from app.engine.systems.combat import _is_surprise_attack, resolve_melee_attack
@@ -450,7 +451,7 @@ class LungeAbility(WeaponAbility):
                 player.belongings._ability_weapon = None
                 spend_charge(player, 1.0)
                 _refuse(game, player, NO_TARGET)
-                _spend(game, player, 1.0 / max(0.1, player.get_movement_speed()))
+                _spend(game, player, TURN_MOVE_TIME_SCALE / max(0.1, player.get_movement_speed()))
         finally:
             player.belongings._ability_weapon = None
         return True

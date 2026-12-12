@@ -157,16 +157,6 @@
   color: var(--spd-white);
 }
 
-.turn-badge__icon,
-.turn-badge__status {
-  display: flex;
-  align-items: center;
-  gap: var(--spd-px);
-  min-width: calc(8 * var(--spd-px));
-  font-size: var(--spd-text-body);
-  line-height: 1;
-}
-
 .turn-badge__name {
   flex: 1;
   max-width: calc(45 * var(--spd-px));
@@ -178,9 +168,6 @@
 .turn-badge--waiting {
   color: var(--spd-warning);
 }
-.turn-badge--waiting .turn-badge__status {
-  animation: turn-pulse 1.2s infinite steps(2, jump-none);
-}
 .turn-badge--waiting.turn-badge--me {
   color: var(--spd-positive);
 }
@@ -189,11 +176,6 @@
 }
 .turn-badge--dungeon {
   color: var(--spd-faded);
-}
-
-@keyframes turn-pulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
 }
 
 .loot-indicator {

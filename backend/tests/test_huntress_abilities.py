@@ -21,7 +21,7 @@ from app.engine.entities.talent_enum import ArmorAbilityType, Talent
 from app.engine.entities.weapons import weapon_enchants
 from app.engine.game import spectral_blades, spirit_hawk
 from app.engine.game.ai_spirit_hawk import update_spirit_hawk
-from app.engine.game.constants import TICK_DURATION
+from app.engine.game.constants import TICK_DURATION, TURN_MOVE_TIME_SCALE
 from app.engine.manager import GameInstance
 from app.engine.turn.instance import TurnBasedGameInstance
 
@@ -460,7 +460,7 @@ def test_the_hawk_time_counts_down_by_spd_time_in_a_turn_room():
     hawk.defend_pos = (15, 5)
     before = hawk.time_remaining
     _tick(g, hawk, floor)
-    assert before - hawk.time_remaining == pytest.approx(0.5)
+    assert before - hawk.time_remaining == pytest.approx(0.5 * TURN_MOVE_TIME_SCALE)
 
 
 def test_the_owner_sees_through_the_hawk(either):

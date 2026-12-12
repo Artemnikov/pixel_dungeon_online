@@ -37,6 +37,9 @@ def _hero(g, pid, x, y):
     p = g.add_player(pid, pid)
     p.pos = Position(x=x, y=y)
     p.floor_id = 1
+    watcher = Rat(id=f"watcher-{pid}", pos=Position(x=x, y=y + 3))
+    watcher.ai_state = "sleeping"
+    g._get_or_create_floor(1).mobs[watcher.id] = watcher
     return p
 
 
@@ -80,7 +83,7 @@ def test_long_action_keeps_hero_busy_while_the_other_waits(room, monkeypatch):
     assert room.turn_state_for(a.id)["turn"] == 3
 
 
-def test_hasted_hero_moves_twice_per_unit(room, monkeypatch):
+def test_hasted_hero_moves_twice_as_often_as_a_normal_hero(room, monkeypatch):
     fast = _hero(room, "fast", 2, 2)
     slow = _hero(room, "slow", 2, 10)
     original = type(fast).get_movement_speed
@@ -98,7 +101,7 @@ def test_hasted_hero_moves_twice_per_unit(room, monkeypatch):
                 _pump(room, 1)
                 moves[hero.id] += hero.pos.x - before
         _pump(room, 1)
-    assert moves == {fast.id: 2, slow.id: 1}
+    assert moves == {fast.id: 4, slow.id: 2}
 
 
 def test_spend_overrides_listed_cost(room, monkeypatch):

@@ -12,7 +12,7 @@ from typing import Optional
 
 from app.engine.game import spd_act_clock
 from app.engine.game.ai_spd_common import (
-    adjacent, is_paralysed, move_cost, spd_attack, visible_enemy,
+    adjacent, is_paralysed, move_cost, spd_attack, turn_move_cost, visible_enemy,
 )
 from app.engine.game.boss_targets import mob_fov
 from app.engine.mechanics.spd_pathfinder import flee_step
@@ -57,5 +57,7 @@ def scorpio_act(game, mob, floor, floor_id: int) -> Optional[float]:
         before = (mob.pos.x, mob.pos.y)
         game.move_entity(mob.id, step[0], step[1])
         if (mob.pos.x, mob.pos.y) != before:
+            if spd_act_clock._is_turn_room(game):
+                return turn_move_cost(mob)
             return move_cost(mob)
     return 1.0

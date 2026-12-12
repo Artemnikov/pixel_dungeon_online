@@ -61,7 +61,6 @@ from app.engine.game.constants import (
     GAME_TURN_TICKS,
     TIME_TO_ATTACK,
     TIME_TO_IDLE,
-    TIME_TO_MOVE_BASE,
     TIME_TO_WAIT,
     TIME_TO_ZAP,
 )
@@ -87,8 +86,8 @@ class TurnMobActor:
 
     def move_cost(self) -> float:
         """SPD `Char.move()`: `spend(1 / speed())` -- Char.java:298."""
-        from app.engine.game.ai_spd_common import move_cost
-        return TIME_TO_MOVE_BASE * move_cost(self.mob)
+        from app.engine.game.ai_spd_common import turn_move_cost
+        return turn_move_cost(self.mob)
 
     def attack_cost(self) -> float:
         """SPD `Char.attackDelay()`: `spend(attackDelay())` -- Char.java:775."""

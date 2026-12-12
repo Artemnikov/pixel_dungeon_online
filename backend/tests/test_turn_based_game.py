@@ -29,6 +29,7 @@ from app.engine.game.constants import (
     TIME_TO_EAT,
     TIME_TO_IDLE,
     TIME_TO_MOVE_BASE,
+    TURN_MOVE_TIME_SCALE,
     TIME_TO_REST,
     TIME_TO_SEARCH,
     TIME_TO_WAIT,
@@ -111,6 +112,13 @@ def _add_mob(game, x, y, mob_cls=None):
     return mob
 
 
+def _watch(game, x, y):
+    """A sleeping hostile in view: its presence makes an idle hero block the world clock."""
+    mob = _add_mob(game, x, y)
+    mob.ai_state = "sleeping"
+    return mob
+
+
 def _wall_at(game, x, y):
     floor = game._get_or_create_floor(1)
     floor.grid[y][x] = TileType.WALL
@@ -122,6 +130,7 @@ def _wall_at(game, x, y):
 
 def test_room_pauses_on_hero_and_waits_for_input(turn_game):
     hero = _add_hero(turn_game)
+    _watch(turn_game, 9, 5)
     _pump(turn_game)
 
     state = turn_game.turn_state_for(hero.id)
@@ -201,8 +210,7 @@ def test_multiple_players_move_and_mobs_act_in_dungeon_phase(turn_game):
     assert (p2.pos.x, p2.pos.y) == (8, 7)
     # Dungeon mob moved towards p1 or p2
     assert (rat.pos.x, rat.pos.y) != (5, 8)
-    # Turn clock incremented
-    assert turn_game.scheduler.now == pytest.approx(1.0)
+    assert turn_game.scheduler.now == pytest.approx(TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
     # New player turn is ready for both players
     assert turn_game.turn_state_for(p1.id)["is_my_turn"] is True
     assert turn_game.turn_state_for(p2.id)["is_my_turn"] is True
@@ -213,6 +221,7 @@ def test_turn_timer_auto_waits_only_unacted_players(turn_game):
     p2 = turn_game.add_player("p2", "Hero2")
     p2.pos = Position(x=8, y=8)
     p2.floor_id = 1
+    _watch(turn_game, 8, 5)
     _pump(turn_game)
 
     # p1 moves
@@ -224,9 +233,10 @@ def test_turn_timer_auto_waits_only_unacted_players(turn_game):
     # p1 moved, p2 was auto-waited
     assert (p1.pos.x, p1.pos.y) == (6, 5)
     assert (p2.pos.x, p2.pos.y) == (8, 8)
-    assert turn_game.scheduler.now == pytest.approx(1.0)
+    assert turn_game._player_actors[p2.id].scheduled_time == pytest.approx(TIME_TO_WAIT)
+    assert turn_game.scheduler.now == pytest.approx(TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
     assert turn_game.turn_state_for(p1.id)["is_my_turn"] is True
-    assert turn_game.turn_state_for(p2.id)["is_my_turn"] is True
+    assert turn_game.turn_state_for(p2.id)["is_my_turn"] is False
 
 
 def test_one_player_autowalks_while_another_moves_manually(turn_game):
@@ -244,7 +254,7 @@ def test_one_player_autowalks_while_another_moves_manually(turn_game):
     _pump(turn_game, ticks=1)
     assert (p1.pos.x, p1.pos.y) == (6, 5)
     assert (p2.pos.x, p2.pos.y) == (8, 7)
-    assert turn_game.scheduler.now == pytest.approx(1.0)
+    assert turn_game.scheduler.now == pytest.approx(TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
 
     # Turn 2: p1 continues auto-walk; p2 makes another step
     # Reset movement cooldown for step pacing in pump
@@ -254,7 +264,7 @@ def test_one_player_autowalks_while_another_moves_manually(turn_game):
     _pump(turn_game, ticks=1)
     assert (p1.pos.x, p1.pos.y) == (7, 5)
     assert (p2.pos.x, p2.pos.y) == (7, 7)
-    assert turn_game.scheduler.now == pytest.approx(2.0)
+    assert turn_game.scheduler.now == pytest.approx(2 * TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
     assert p1.movement.has_hero_action() is False
 
 
@@ -270,7 +280,7 @@ def test_move_costs_one_over_speed(turn_game):
     )
     assert action is not None
     speed = hero.get_movement_speed(enemies_nearby=False)
-    assert action.cost == pytest.approx(TIME_TO_MOVE_BASE / speed)
+    assert action.cost == pytest.approx(TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE / speed)
 
 
 def test_move_advances_hero_by_one_tile_per_turn(turn_game):
@@ -283,10 +293,10 @@ def test_move_advances_hero_by_one_tile_per_turn(turn_game):
     _pump(turn_game)
 
     assert (hero.pos.x, hero.pos.y) == (6, 5)
-    assert turn_game.scheduler.now == pytest.approx(1.0)
+    assert turn_game.scheduler.now == pytest.approx(TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
 
 
-def test_two_turns_of_moving_cost_two_time_units(turn_game):
+def test_two_moves_cost_two_move_costs(turn_game):
     hero = _add_hero(turn_game, 5, 5)
     _pump(turn_game)
 
@@ -297,7 +307,7 @@ def test_two_turns_of_moving_cost_two_time_units(turn_game):
         _pump(turn_game)
 
     assert (hero.pos.x, hero.pos.y) == (7, 5)
-    assert turn_game.scheduler.now == pytest.approx(2.0)
+    assert turn_game.scheduler.now == pytest.approx(2 * TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
 
 
 def test_attack_and_search_costs_match_spd(turn_game):
@@ -415,7 +425,18 @@ def test_moving_into_a_mob_is_a_turn_that_attacks(turn_game):
         e["type"] == "ATTACK" and e["data"]["source"] == hero.id
         for e in turn_game.events
     )
-    assert turn_game.scheduler.now == pytest.approx(TIME_TO_MOVE_BASE)
+    assert turn_game.scheduler.now == pytest.approx(hero.get_attack_delay())
+
+
+def test_bump_attack_costs_the_attack_delay_not_a_step(turn_game):
+    hero = _add_hero(turn_game, 5, 5)
+    _add_mob(turn_game, 6, 5)
+    _pump(turn_game)
+
+    action = build_turn_action(turn_game, hero, msg.Move(type="MOVE", direction=Direction.RIGHT))
+    assert action.cost == pytest.approx(hero.get_attack_delay())
+    free = build_turn_action(turn_game, hero, msg.Move(type="MOVE", direction=Direction.LEFT))
+    assert free.cost == pytest.approx(TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE / hero.get_movement_speed())
 
 
 # --- dropped movement plumbing -------------------------------------------
@@ -503,6 +524,7 @@ def test_sim_units_are_spd_scales():
 
 def test_turn_timer_arms_only_while_waiting_on_a_hero(turn_game):
     hero = _add_hero(turn_game, 5, 5)
+    _watch(turn_game, 9, 5)
     _pump(turn_game)
 
     remaining = turn_game.turn_timer_remaining()
@@ -512,6 +534,7 @@ def test_turn_timer_arms_only_while_waiting_on_a_hero(turn_game):
 
 def test_expired_turn_timer_auto_waits_the_hero(turn_game):
     hero = _add_hero(turn_game, 5, 5)
+    _watch(turn_game, 9, 5)
     _pump(turn_game)
     assert turn_game.scheduler.now == 0.0
 
@@ -565,10 +588,10 @@ def test_mob_step_cost_follows_spd_one_over_speed(turn_game):
     turn_game._tick_mob = _step
 
     assert turn_game._mob_take_turn(slow) == pytest.approx(
-        TIME_TO_MOVE_BASE / slow.speed
+        TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE / slow.speed
     )
     assert turn_game._mob_take_turn(fast) == pytest.approx(
-        TIME_TO_MOVE_BASE / fast.speed
+        TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE / fast.speed
     )
 
 
@@ -1033,18 +1056,19 @@ def test_far_tap_walks_one_tile_then_keeps_walking(turn_game):
     # One tap is one turn: a single tile, charged as a move.
     _pump(turn_game, ticks=1)
     assert (hero.pos.x, hero.pos.y) == (5, 6)
-    assert turn_game.scheduler.now == pytest.approx(TIME_TO_MOVE_BASE)
+    assert turn_game.scheduler.now == pytest.approx(TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
 
     _pump(turn_game, ticks=1)
     assert (hero.pos.x, hero.pos.y) == (5, 7)
     _pump(turn_game, ticks=1)
     assert (hero.pos.x, hero.pos.y) == (5, 8)
-    assert turn_game.scheduler.now == pytest.approx(3 * TIME_TO_MOVE_BASE)
+    assert turn_game.scheduler.now == pytest.approx(3 * TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
 
     # Arrival hands the turn back to the player.
     assert hero.movement.has_hero_action() is False
     assert turn_game.turn_state_for(hero.id)["is_my_turn"] is True
-    assert turn_game.turn_state_for(hero.id)["order"][0]["needs_input"] is True
+    assert turn_game.turn_state_for(hero.id)["order"][0]["needs_input"] is False
+    assert turn_game.turn_state_for(hero.id)["exploring"] is True
 
 
 def test_turn_based_walk_is_paced_by_step_duration(turn_game):
@@ -1075,7 +1099,7 @@ def test_far_tap_costs_one_move_regardless_of_distance(turn_game):
 
     action = build_turn_action(turn_game, hero, msg.TapCell(type="TAP_CELL", x=5, y=9))
     assert action is not None
-    assert action.cost == pytest.approx(TIME_TO_MOVE_BASE)
+    assert action.cost == pytest.approx(TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
     assert action.label == "TAP_CELL"
 
 
@@ -1218,6 +1242,7 @@ def test_realtime_room_stores_a_hero_action_for_the_tick_pump(open_game_factory)
 
 def test_turn_state_payload_shape(turn_game):
     hero = _add_hero(turn_game, 5, 5)
+    _watch(turn_game, 9, 5)
     _pump(turn_game)
 
     state = turn_game.turn_state_for(hero.id)
@@ -1227,6 +1252,9 @@ def test_turn_state_payload_shape(turn_game):
     assert isinstance(state["order"], list)
     assert state["order"][0]["kind"] == "player"
     assert 0 < state["timer"] <= turn_game.turn_timer_seconds
+    assert state["exploring"] is False
+    assert state["order"][0]["exploring"] is False
+    assert state["order"][0]["needs_input"] is True
 
 
 def test_weapon_attack_delays_match_spd(turn_game):
@@ -1689,7 +1717,7 @@ def test_turn_based_afk_player_does_not_block_round_progression(turn_game):
     _pump(turn_game)
 
     assert (p1.pos.x, p1.pos.y) == (6, 5)
-    assert turn_game.scheduler.now == pytest.approx(1.0)
+    assert turn_game.scheduler.now == pytest.approx(TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
     assert turn_game.turn_state_for(p1.id)["is_my_turn"] is True
 
 
@@ -1766,6 +1794,7 @@ def test_turn_based_reconnect_restores_player_to_turn_scheduler(turn_game):
     p2 = turn_game.add_player("p2", "Hero2")
     p2.pos = Position(x=8, y=8)
     p2.floor_id = 1
+    _watch(turn_game, 9, 9)
     _pump(turn_game)
 
     # p2 disconnects
@@ -1789,7 +1818,7 @@ def test_turn_based_reconnect_restores_player_to_turn_scheduler(turn_game):
     _pump(turn_game)
     # p1's step executed, but turn round does NOT complete yet because p2 has not acted
     assert (p1.pos.x, p1.pos.y) == (7, 5)
-    assert turn_game.scheduler.now == pytest.approx(1.0)
+    assert turn_game.scheduler.now == pytest.approx(TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
     assert turn_game.turn_state_for(p2.id)["is_my_turn"] is True
 
     assert turn_game.submit_turn_action(p2.id, msg.Move(type="MOVE", direction=Direction.UP)) is True
@@ -1797,7 +1826,7 @@ def test_turn_based_reconnect_restores_player_to_turn_scheduler(turn_game):
     # Now both acted and round completes; clock advances
     assert (p1.pos.x, p1.pos.y) == (7, 5)
     assert (p2.pos.x, p2.pos.y) == (8, 7)
-    assert turn_game.scheduler.now == pytest.approx(2.0)
+    assert turn_game.scheduler.now == pytest.approx(2 * TIME_TO_MOVE_BASE * TURN_MOVE_TIME_SCALE)
 
 
 
