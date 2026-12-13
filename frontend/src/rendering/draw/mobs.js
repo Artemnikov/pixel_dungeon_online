@@ -15,6 +15,7 @@ import { drawShieldFx } from './shieldHalo';
 import { drawAura } from './flare';
 import { spawnSparkStatic } from './sparkParticle';
 import { spawnBombBlast } from './particles';
+import { tickBlacksmithForge, forgetBlacksmithForge } from '../blacksmithEffects';
 import AudioManager from '../../audio/AudioManager';
 
 // Track previous ai_state per mob to detect sleeping→hunting transitions.
@@ -177,6 +178,16 @@ export function drawMobs(ctx, { entitiesRef, visionRef, assetImages, mobAnimRef,
         mob.jumpLift = baseLift;
         pourFistEmitter(mob, particlesRef, now);
       }
+      if (entry.id === 'Troll Blacksmith' && particlesRef) {
+        tickBlacksmithForge({
+          mob,
+          sel,
+          now,
+          particlesRef,
+          heroPos: entitiesRef.current.players?.[myPlayerId]?.renderPos,
+          entry,
+        });
+      }
       if (entry.id === 'DM-300' && mob.supercharged && particlesRef && Math.random() < 0.35) {
         const sparkX = (mob.renderPos.x + (Math.random() - 0.5) * 1.1) * TILE_SIZE + TILE_SIZE / 2;
         const sparkY = (mob.renderPos.y + (Math.random() - 0.5) * 1.1) * TILE_SIZE + TILE_SIZE / 2 - ENTITY_LIFT;
@@ -237,6 +248,7 @@ export function drawMobs(ctx, { entitiesRef, visionRef, assetImages, mobAnimRef,
       spawnBlood(particlesRef, cx, cy, Math.random() * Math.PI * 2, entry.deathSplash.count, entry.deathSplash.color);
     }
     if (entry.fist) forgetFistEmitter(id);
+    forgetBlacksmithForge(id);
     // MobSprite: the die animation plays, its last frame holds, then alpha fades to 0
     // over FADE_TIME (AlphaTweener). Sprites that killAndErase on completion skip the fade.
     const dieMs = getMobDeathDuration(mob);

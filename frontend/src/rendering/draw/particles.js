@@ -676,6 +676,32 @@ export function spawnMaskSpecks(particlesRef, cx, cy) {
   }
 }
 
+// Speck.FORGE (BlacksmithSprite idle burst): STAR frame thrown into the upper half-plane, pulled down by gravity
+export function spawnForgeSpecks(particlesRef, cx, cy, count) {
+  for (let i = 0; i < count; i++) {
+    const dir = -Math.random() * Math.PI;
+    const speed = Math.random() * 64 * TILE_SCALE;
+    const life = 0.51;
+    particlesRef.current.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(dir) * speed,
+      vy: Math.sin(dir) * speed,
+      accX: 0,
+      accY: 128 * TILE_SCALE,
+      life,
+      maxLife: life,
+      angle: Math.random() * Math.PI * 2,
+      angularSpeed: (Math.random() * 2 - 1) * 2 * Math.PI,
+      gravity: false,
+      speckFrame: 1,
+      scale: TILE_SCALE,
+      starFade: true,
+      shrink: false,
+    });
+  }
+}
+
 export function advanceAndDrawParticles(ctx, { particlesRef, assetImages, visionRef }) {
   const now = performance.now();
   if (lastNow == null) lastNow = now;
@@ -721,6 +747,8 @@ export function advanceAndDrawParticles(ctx, { particlesRef, assetImages, vision
     let alpha = t;
     if (p.quadraticFade) {
       alpha = 1 - elapsed * elapsed;
+    } else if (p.starFade) {
+      alpha = elapsed < 0.2 ? elapsed * 5 : t * 1.25;
     } else if (p.isShaft) {
       alpha = t < 0.5 ? t : 1 - t;
     } else if (p.fadeIn) {
@@ -772,7 +800,7 @@ export function advanceAndDrawParticles(ctx, { particlesRef, assetImages, vision
     if (p.additive) setLightMode(ctx);
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
     if (p.speckFrame !== undefined && specksImg) {
-      const scale = p.scale || 1;
+      const scale = (p.scale || 1) * (p.starFade ? t : 1);
       const destSize = SPECK_SIZE * scale;
       ctx.translate(Math.round(p.x), Math.round(p.y));
       if (p.angle) ctx.rotate(p.angle);

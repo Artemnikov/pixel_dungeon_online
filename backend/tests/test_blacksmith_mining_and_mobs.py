@@ -165,6 +165,51 @@ def test_mining_wall_deco_grants_stacking_dark_gold_1_hunger_no_crystal_shatter_
     assert any("5" in m and "dark gold" in m.lower() for m in msgs)
 
 
+def test_mining_crystal_shatters_adjacent_crystal():
+    game, floor, player, fid = _make_mining_game()
+    _give_pickaxe(player, equipped=False)
+
+    floor.grid[4][5] = TileType.MINE_CRYSTAL
+    floor.grid[3][6] = TileType.MINE_CRYSTAL
+    floor.rebuild_flags()
+
+    game.events.clear()
+    game.move_entity(player.id, 1, 0)
+
+    assert floor.grid[4][5] == TileType.FLOOR
+    assert floor.grid[3][6] == TileType.FLOOR
+    patches = [t for e in game.events if e["type"] == "MAP_PATCH" for t in e["data"]["tiles"]]
+    assert {"x": 6, "y": 3, "tile": TileType.FLOOR} in patches
+
+
+def test_mining_boulder_shatters_adjacent_crystal():
+    game, floor, player, fid = _make_mining_game()
+    _give_pickaxe(player, equipped=False)
+
+    floor.grid[4][5] = TileType.MINE_BOULDER
+    floor.grid[5][5] = TileType.MINE_CRYSTAL
+    floor.rebuild_flags()
+
+    game.events.clear()
+    game.move_entity(player.id, 1, 0)
+
+    assert floor.grid[4][5] == TileType.EMPTY_DECO
+    assert floor.grid[5][5] == TileType.FLOOR
+    sounds = [e["data"]["sound"] for e in game.events if e["type"] == "PLAY_SOUND"]
+    assert "MINE" in sounds
+    assert "SHATTER" in sounds
+
+
+def test_fadeleaf_ascend_on_mining_floor_teleports_in_floor():
+    game, floor, player, fid = _make_mining_game()
+    player.subclass_info.subclass = "warden"
+
+    game._apply_fadeleaf_ascend(player, player.id, fid)
+
+    assert player.floor_id == fid
+    assert floor.flags.passable[player.pos.y][player.pos.x]
+
+
 def test_mining_wall_deco_drops_dark_gold_when_backpack_full():
     game, floor, player, fid = _make_mining_game()
     _give_pickaxe(player, equipped=True)

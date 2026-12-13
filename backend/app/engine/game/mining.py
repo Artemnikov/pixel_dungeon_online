@@ -84,7 +84,16 @@ class MiningMixin:
         patches = []
         shattered_crystals = False
 
+        crystal_adjacent = False
+        for dx, dy in _NEIGHBOURS8:
+            cx, cy = nx + dx, ny + dy
+            if 0 < cx < floor.width - 1 and 0 < cy < floor.height - 1:
+                if floor.grid[cy][cx] == TileType.MINE_CRYSTAL:
+                    crystal_adjacent = True
+                    break
+
         if tile == TileType.WALL_DECO:
+            crystal_adjacent = False
             player.hunger = min(HUNGER_STARVING + 50.0, player.hunger + MINING_BASE_HUNGER)
             floor.grid[ny][nx] = TileType.EMPTY_DECO
             patches.append({"x": nx, "y": ny, "tile": TileType.EMPTY_DECO})
@@ -104,7 +113,6 @@ class MiningMixin:
                         floor_id=floor_id,
                         player_id=player.id,
                     )
-            self.add_event("MAP_PATCH", {"tiles": patches}, floor_id=floor_id)
             self.add_event("PLAY_SOUND", {"sound": "EVOKE", "x": nx, "y": ny}, floor_id=floor_id)
 
         elif tile == TileType.WALL:
@@ -116,6 +124,19 @@ class MiningMixin:
             patches.append({"x": nx, "y": ny, "tile": TileType.EMPTY_DECO})
             self.add_event("PLAY_SOUND", {"sound": "MINE", "x": nx, "y": ny}, floor_id=floor_id)
 
+        elif tile == TileType.MINE_CRYSTAL:
+            player.hunger = min(HUNGER_STARVING + 50.0, player.hunger + MINING_BASE_HUNGER)
+            floor.grid[ny][nx] = TileType.FLOOR
+            patches.append({"x": nx, "y": ny, "tile": TileType.FLOOR})
+            self.add_event("PLAY_SOUND", {"sound": "SHATTER", "x": nx, "y": ny}, floor_id=floor_id)
+
+        elif tile == TileType.MINE_BOULDER:
+            player.hunger = min(HUNGER_STARVING + 50.0, player.hunger + MINING_BASE_HUNGER)
+            floor.grid[ny][nx] = TileType.EMPTY_DECO
+            patches.append({"x": nx, "y": ny, "tile": TileType.EMPTY_DECO})
+            self.add_event("PLAY_SOUND", {"sound": "MINE", "x": nx, "y": ny}, floor_id=floor_id)
+
+        if crystal_adjacent:
             for dx, dy in _NEIGHBOURS8:
                 cx, cy = nx + dx, ny + dy
                 if 0 < cx < floor.width - 1 and 0 < cy < floor.height - 1:
@@ -124,23 +145,9 @@ class MiningMixin:
                         patches.append({"x": cx, "y": cy, "tile": TileType.FLOOR})
                         shattered_crystals = True
 
-            self.add_event("MAP_PATCH", {"tiles": patches}, floor_id=floor_id)
-            if shattered_crystals:
-                self.add_event("PLAY_SOUND", {"sound": "SHATTER", "x": nx, "y": ny}, floor_id=floor_id)
-
-        elif tile == TileType.MINE_CRYSTAL:
-            player.hunger = min(HUNGER_STARVING + 50.0, player.hunger + MINING_BASE_HUNGER)
-            floor.grid[ny][nx] = TileType.FLOOR
-            patches.append({"x": nx, "y": ny, "tile": TileType.FLOOR})
-            self.add_event("MAP_PATCH", {"tiles": patches}, floor_id=floor_id)
+        self.add_event("MAP_PATCH", {"tiles": patches}, floor_id=floor_id)
+        if shattered_crystals:
             self.add_event("PLAY_SOUND", {"sound": "SHATTER", "x": nx, "y": ny}, floor_id=floor_id)
-
-        elif tile == TileType.MINE_BOULDER:
-            player.hunger = min(HUNGER_STARVING + 50.0, player.hunger + MINING_BASE_HUNGER)
-            floor.grid[ny][nx] = TileType.EMPTY_DECO
-            patches.append({"x": nx, "y": ny, "tile": TileType.EMPTY_DECO})
-            self.add_event("MAP_PATCH", {"tiles": patches}, floor_id=floor_id)
-            self.add_event("PLAY_SOUND", {"sound": "MINE", "x": nx, "y": ny}, floor_id=floor_id)
 
         floor.rebuild_flags()
         self._invalidate_fov_cache()

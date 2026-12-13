@@ -45,6 +45,8 @@ const lullabySound = new URL('../assets/sounds/lullaby.mp3', import.meta.url).hr
 const challengeSound = new URL('../assets/sounds/challenge.mp3', import.meta.url).href;
 const teleportSound = new URL('../assets/sounds/teleport.mp3', import.meta.url).href;
 const meldSound = new URL('../assets/sounds/meld.mp3', import.meta.url).href;
+const mineSound = new URL('../assets/sounds/mine.mp3', import.meta.url).href;
+const evokeSound = new URL('../assets/sounds/evoke.mp3', import.meta.url).href;
 const gasSound = new URL('../assets/sounds/gas.mp3', import.meta.url).href;
 const shatterSound = new URL('../assets/sounds/shatter.mp3', import.meta.url).href;
 const bonesSound = new URL('../assets/sounds/bones.mp3', import.meta.url).href;
@@ -62,11 +64,6 @@ import { isGrassTile } from '../constants';
 const MIN_PLAY_INTERVAL_MS = {
     BURNING: 1000,
     MIMIC: 300,
-};
-
-const SOUND_ALIASES = {
-    MINE: 'ROCKS',
-    EVOKE: 'MELD',
 };
 
 class AudioManager {
@@ -135,6 +132,8 @@ class AudioManager {
         this.loadSound('CHALLENGE', challengeSound);
         this.loadSound('TELEPORT', teleportSound);
         this.loadSound('MELD', meldSound);
+        this.loadSound('EVOKE', evokeSound);
+        this.loadSound('MINE', mineSound);
         this.loadSound('GAS', gasSound);
         this.loadSound('SHATTER', shatterSound);
         this.loadSound('BONES', bonesSound);
@@ -164,7 +163,7 @@ class AudioManager {
         }
     }
 
-    play(soundName, rate = 1.0, throttleMs = 0) {
+    play(soundName, rate = 1.0, throttleMs = 0, volume = 1.0) {
         if (!this.enabled || !this.audioCtx) return;
         const minInterval = Math.max(throttleMs, MIN_PLAY_INTERVAL_MS[soundName] || 0);
         if (minInterval > 0) {
@@ -178,19 +177,13 @@ class AudioManager {
             this.audioCtx.resume();
         }
 
-        const resolvedName = SOUND_ALIASES[soundName] || soundName;
-
         if (this.loadedSounds[soundName]) {
-            this.playSoundBuffer(this.loadedSounds[soundName], rate);
-            return;
-        }
-        if (resolvedName !== soundName && this.loadedSounds[resolvedName]) {
-            this.playSoundBuffer(this.loadedSounds[resolvedName], rate);
+            this.playSoundBuffer(this.loadedSounds[soundName], rate, volume);
             return;
         }
 
         // Fallback to synthesized sounds for unmatched names
-        switch (resolvedName) {
+        switch (soundName) {
             case 'MOVE':
                 this.playTone(200, 'sine', 0.05, 0.1);
                 break;
@@ -260,6 +253,7 @@ class AudioManager {
                 this.playTone(900, 'sine', 0.3, 0.1, 0.2);
                 break;
             case 'MELD':
+            case 'EVOKE':
             case 'MASTERY':
                 this.playTone(440, 'triangle', 0.25, 0.25);
                 this.playTone(554.37, 'triangle', 0.25, 0.25, 0.08);
@@ -274,6 +268,7 @@ class AudioManager {
                 this.playNoise(0.24 / Math.max(0.1, rate), 0.2, 'bandpass', 1200 * rate);
                 break;
             case 'ROCKS':
+            case 'MINE':
                 this.playTone(65 * rate, 'sawtooth', 0.35, 0.45);
                 this.playTone(90 * rate, 'sawtooth', 0.25, 0.35, 0.05);
                 this.playTone(45 * rate, 'sine', 0.45, 0.5, 0.1);
@@ -330,11 +325,18 @@ class AudioManager {
         noise.start();
     }
 
-    playSoundBuffer(buffer, rate = 1.0) {
+    playSoundBuffer(buffer, rate = 1.0, volume = 1.0) {
         const source = this.audioCtx.createBufferSource();
         source.buffer = buffer;
         source.playbackRate.value = rate;
-        source.connect(this.masterGain);
+        if (volume !== 1) {
+            const gain = this.audioCtx.createGain();
+            gain.gain.value = volume;
+            source.connect(gain);
+            gain.connect(this.masterGain);
+        } else {
+            source.connect(this.masterGain);
+        }
         source.start(0);
     }
 
@@ -356,5 +358,5 @@ class AudioManager {
     }
 }
 
-export { AudioManager, SOUND_ALIASES };
+export { AudioManager };
 export default new AudioManager();
