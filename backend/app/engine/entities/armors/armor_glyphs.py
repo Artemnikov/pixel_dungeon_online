@@ -490,12 +490,14 @@ def _spawn_random_enemy(floor, floor_id: int):
         Bat, Brute, FireElemental, Golem, DM100,
     )
 
+    depth = floor.depth
+
     # Basic enemy pool by dungeon region (mirrors SPD mobClass distribution).
-    if floor_id <= 4:
+    if depth <= 4:
         pool = [Rat, Gnoll, Crab]
-    elif floor_id <= 9:
+    elif depth <= 9:
         pool = [Skeleton, Thief, Shaman, Guard]
-    elif floor_id <= 14:
+    elif depth <= 14:
         pool = [DM200, Spinner, Warlock, Monk, Bat, Brute]
     else:
         pool = [Succubus, Eye, Scorpio, FireElemental, Golem, DM100]

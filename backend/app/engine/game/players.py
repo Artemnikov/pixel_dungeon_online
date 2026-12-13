@@ -26,6 +26,7 @@ from app.engine.entities.player import Belongings, CharacterClass, Difficulty, P
 from app.engine.entities.buffs import add_buff, remove_buff
 from app.engine.entities.items.catalog import make_catalog_item
 from app.engine.game.constants import MAX_FLOOR_ID, RESPAWN_MAX_USES, RESPAWN_SPAWN_PROTECTION_TURNS
+from app.engine.game.floor_ids import branch_of
 from app.engine.game.floor_state import FloorState
 from app.engine.dungeon.spd_levelgen.run_state import is_boss_level
 
@@ -300,11 +301,11 @@ class PlayersMixin:
             class_init(player)
 
         self.players[player_id] = player
-        self.depth = 1
+        self.current_floor_id = 1
         return player
 
     def _get_stairs_pos(self, tile_type: int, floor_id: Optional[int] = None) -> Position:
-        floor = self._get_or_create_floor(floor_id or self.depth)
+        floor = self._get_or_create_floor(floor_id or self.current_floor_id)
         for y in range(floor.height):
             for x in range(floor.width):
                 if floor.grid[y][x] == tile_type:
@@ -312,12 +313,13 @@ class PlayersMixin:
         return Position(x=0, y=0)
 
     def _move_player_to_floor(self, player: Player, target_floor_id: int, spawn_tile: int):
-        target_floor_id = max(1, min(MAX_FLOOR_ID, target_floor_id))
-        self._get_or_create_floor(target_floor_id)
+        target_floor_id = branch_of(target_floor_id).clamp(target_floor_id)
+        floor = self._get_or_create_floor(target_floor_id)
 
-        first_visit = target_floor_id > player.floors_explored
+        eff_depth = floor.depth
+        first_visit = eff_depth > player.floors_explored
         player.floor_id = target_floor_id
-        player.floors_explored = max(player.floors_explored, target_floor_id)
+        player.floors_explored = max(player.floors_explored, eff_depth)
         player.pos = self._get_stairs_pos(spawn_tile, floor_id=target_floor_id)
 
         # Purge any movement queue / intent from the previous floor so that steps
@@ -329,13 +331,13 @@ class PlayersMixin:
         player.movement.stop()
         player.reset_move_cooldown()
 
-        self.depth = target_floor_id
-        self.max_depth_reached = max(getattr(self, "max_depth_reached", 1), target_floor_id)
+        self.current_floor_id = target_floor_id
+        self.max_depth_reached = max(getattr(self, "max_depth_reached", 1), eff_depth)
 
         # Grant Adventurer's Guide pages on first visit (SPD
         # EntranceRoom.placeEarlyGuidePages + Document page discovery).
         if first_visit:
-            self._grant_guide_pages_for_floor(player, target_floor_id)
+            self._grant_guide_pages_for_floor(player, eff_depth)
 
         self._on_player_floor_switch(player)
         player.talents.fire("on_floor_entered", self, target_floor_id)
@@ -403,7 +405,7 @@ class PlayersMixin:
         player = self.players.get(player_id)
         if not player or not player.is_admin:
             return
-        target_floor = max(1, min(MAX_FLOOR_ID, target_floor))
+        target_floor = branch_of(target_floor).clamp(target_floor)
         self._move_player_to_floor(player, target_floor, TileType.STAIRS_UP)
 
     def admin_give_item(self, player_id: str, item_kind: str,
@@ -551,7 +553,7 @@ class PlayersMixin:
         player.floor_id = floor_id + 1
         player.floors_explored = max(player.floors_explored, floor_id + 1)
         player.pos = landing
-        self.depth = floor_id + 1
+        self.current_floor_id = floor_id + 1
         self.max_depth_reached = max(getattr(self, "max_depth_reached", 1), floor_id + 1)
         self._on_player_floor_switch(player)
 

@@ -44,7 +44,8 @@ from app.engine.entities.items.potions import (
 from app.engine.entities.items.scrolls import Scroll
 from app.engine.entities.wands import Wand
 from app.engine.entities.player import Item, Mob as MobEntity, Weapon
-from app.engine.dungeon.spd_levelgen.run_state import SCROLL_DEFAULT_PROBS_TOTAL, POTION_DEFAULT_PROBS_TOTAL
+from app.engine.dungeon.spd_levelgen.run_state import SCROLL_DEFAULT_PROBS_TOTAL, POTION_DEFAULT_PROBS_TOTAL, region_for_depth
+from app.engine.game.floor_ids import floor_depth
 from app.engine.entities.items.catalog import FLOOR_SCROLL_KINDS, make_catalog_item
 from app.engine.entities.weapons.weapon_defs import WEP_TIER_ORDER
 from app.engine.entities.weapons.weapon_enchants import roll_weapon_enchant
@@ -839,7 +840,7 @@ def _adapt_gen_mobs_and_items(gen_mobs, width: int):
     return mobs, extra_items
 
 
-def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
+def gen_level_to_floor_state(gen_level: GenLevel, floor_id: int) -> FloorState:
     w = gen_level.width()
     h = gen_level.height()
     grid: List[List[int]] = []
@@ -889,7 +890,8 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
         if spd_val == spd_terrain.ALCHEMY:
             alchemy_pots.append((cell % w, cell // w))
 
-    region = "sewers" if depth <= 5 else "prison" if depth <= 10 else "caves" if depth <= 15 else "city" if depth <= 20 else "halls"
+    eff_depth = floor_depth(floor_id)
+    region = getattr(gen_level, "region", None) or region_for_depth(eff_depth)
 
     magic_wells = [
         {**well, "pos": (well["pos"] % w, well["pos"] // w)}
@@ -918,7 +920,7 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
         exit_pos = None
 
     boss_spawn_pos: Optional[Tuple[int, int]] = None
-    if depth == 10:
+    if eff_depth == 10:
         from app.engine.dungeon.spd_levelgen import prison_boss_layout as prison_layout
         boss_spawn_pos = (prison_layout.TENGU_CELL_CENTER.x, prison_layout.TENGU_CELL_CENTER.y)
     elif getattr(gen_level, 'yog_pos', None) is not None:
@@ -932,7 +934,7 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
                 break
 
     floor = FloorState(
-        floor_id=depth,
+        floor_id=floor_id,
         grid=grid,
         rooms=rooms,
         mobs=mobs,

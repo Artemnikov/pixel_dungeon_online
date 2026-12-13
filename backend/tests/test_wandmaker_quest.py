@@ -376,11 +376,11 @@ def test_ritual_site_room_spawns_wandmaker_and_four_candles():
 
 def _setup_ritual(g, ritual_x=10, ritual_y=10):
     g.grid = [[TileType.FLOOR for _ in range(20)] for _ in range(20)]
-    floor = g._get_or_create_floor(g.depth)
+    floor = g._get_or_create_floor(g.current_floor_id)
     floor.rebuild_flags()
     quest = g.run_state.wandmaker_quest
     quest.ritual_pos = ritual_x + ritual_y * floor.width
-    quest.ritual_floor_id = g.depth
+    quest.ritual_floor_id = g.current_floor_id
     return floor, quest
 
 
@@ -395,7 +395,7 @@ def test_dropping_fourth_candle_completes_ritual_and_spawns_elemental():
         floor.items[c.id] = c
 
     p.pos = Position(x=cardinals[3][0], y=cardinals[3][1])
-    p.floor_id = g.depth
+    p.floor_id = g.current_floor_id
     last_candle = CeremonialCandle(id="c3")
     p.inventory.append(last_candle)
 
@@ -417,9 +417,9 @@ def test_dropping_only_three_candles_does_not_complete_ritual():
         c = CeremonialCandle(id=f"c{i}", pos=Position(x=cx, y=cy))
         floor.items[c.id] = c
     p.pos = Position(x=rx, y=ry)
-    p.floor_id = g.depth
+    p.floor_id = g.current_floor_id
 
-    g._check_ritual_candles(g.depth)
+    g._check_ritual_candles(g.current_floor_id)
 
     assert not any(isinstance(m, NewbornFireElemental) for m in floor.mobs.values())
     assert sum(1 for i in floor.items.values() if isinstance(i, CeremonialCandle)) == 3
@@ -428,7 +428,7 @@ def test_dropping_only_three_candles_does_not_complete_ritual():
 def test_newborn_fire_elemental_ranged_attack_burns_target():
     g = GameInstance("wandmaker-elemental-ranged")
     g.grid = [[TileType.FLOOR for _ in range(10)] for _ in range(10)]
-    g._get_or_create_floor(g.depth).rebuild_flags()
+    g._get_or_create_floor(g.current_floor_id).rebuild_flags()
     p = g.add_player("p1", "Bob")
     p.pos = Position(x=1, y=1)
     floor = g._get_or_create_floor(p.floor_id)

@@ -16,7 +16,7 @@ def _water_grid(w: int = 10, h: int = 10) -> GameInstance:
     game.players = {}
     game.mobs = {}
     game.grid = [[TileType.FLOOR for _ in range(w)] for _ in range(h)]
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid[1][4] = TileType.FLOOR_WATER
     floor.grid[1][5] = TileType.FLOOR_WATER
     floor.rebuild_flags()
@@ -46,7 +46,7 @@ def test_zap_bare_water_seeds_electricity_blob():
     updates = _electric_blob_updates(events)
     assert updates, "zapping bare water must emit an electricity BLOB_UPDATE"
 
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     blobs = [b for b in floor.blob_areas.values() if b.get("type") == "electricity"]
     assert blobs, "electricity blob must exist in floor.blob_areas"
     assert (4, 1) in blobs[0]["cells"], "blob must cover the zapped water tile"
@@ -72,7 +72,7 @@ def test_zap_bare_water_blob_spreads_to_adjacent_water():
     updates = _electric_blob_updates(events)
     assert updates, "spreading blob must keep emitting BLOB_UPDATE"
 
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     blobs = [b for b in floor.blob_areas.values() if b.get("type") == "electricity"]
     assert blobs, "electricity blob must persist across ticks"
     assert (5, 1) in blobs[0]["cells"], "blob must spread to adjacent water tile"

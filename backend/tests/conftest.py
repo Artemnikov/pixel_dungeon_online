@@ -96,16 +96,16 @@ def make_game_with_floors(*floors: FloorState, game_id: str = "test-game", set_d
     for floor in floors:
         g.floors[floor.floor_id] = floor
     if set_depth and floors:
-        g.depth = floors[-1].floor_id
+        g.current_floor_id = floors[-1].floor_id
     return g
 
 
 def make_grid_game(grid) -> GameInstance:
     """A GameInstance whose only floor is `grid` (rows of tile ids)."""
     g = GameInstance("test-game")
-    floor = FloorState(floor_id=g.depth, grid=grid, rooms=[], mobs={}, items={})
+    floor = FloorState(floor_id=g.current_floor_id, grid=grid, rooms=[], mobs={}, items={})
     floor.rebuild_flags()
-    g.floors[g.depth] = floor
+    g.floors[g.current_floor_id] = floor
     return g
 
 

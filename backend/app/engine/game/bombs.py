@@ -253,7 +253,7 @@ class BombsMixin:
         cx, cy = bomb.pos.x, bomb.pos.y
         cells4 = self._explosion_cells_radius(floor, cx, cy, bomb.EXPLOSION_RANGE + 2)
         # Sheep.initialize(bossLevel ? 20 : 200) + Random.Float(-2, 2) jitter.
-        base_life = 20.0 if is_boss_level(floor_id) else 200.0
+        base_life = 20.0 if is_boss_level(floor.depth) else 200.0
         placed = []
         for nx, ny in cells4:
             if floor.flags and (floor.flags.solid[ny][nx] or floor.flags.pit[ny][nx]):

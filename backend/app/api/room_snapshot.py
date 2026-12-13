@@ -4,6 +4,7 @@ import zlib
 from typing import Any, Dict, Iterable, List, Tuple
 
 from app.engine.game.constants import GAME_MODE_TURNBASED
+from app.engine.game.floor_ids import floor_depth
 
 SNAPSHOT_SCHEMA_VERSION = 1
 
@@ -15,9 +16,9 @@ def room_max_depth(game: Any) -> int:
     for player in getattr(game, "players", {}).values():
         depths.append(int(getattr(player, "floors_explored", 1) or 1))
     for fid in getattr(game, "floors", {}).keys():
-        depths.append(int(fid))
+        depths.append(floor_depth(int(fid)))
     for fid in getattr(game, "floor_cache", {}).keys():
-        depths.append(int(fid))
+        depths.append(floor_depth(int(fid)))
     return max(depths)
 
 

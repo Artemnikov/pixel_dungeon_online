@@ -38,6 +38,7 @@ export default function useGameHooks(state) {
     myStats, setMyStats, bossInfo, setBossInfo,
     bossFightActive, setBossFightActive, bossBleeding, setBossBleeding,
     depth, setDepth,
+    branch, setBranch, region, setRegion,
     setGameMode, setTurnState,
     amuletState, setAmuletState,
     bossLurking, setBossLurking,
@@ -112,10 +113,14 @@ export default function useGameHooks(state) {
   const customWallsRef = useRef([]);
   const torchesRef = useRef([]);
   const depthRef = useRef(1);
+  const branchRef = useRef(0);
+  const regionRef = useRef(null);
   const floorFadeRef = useRef(null);
   const onOpenAlchemyRef = useRef(null);
 
   useEffect(() => { depthRef.current = depth; }, [depth]);
+  useEffect(() => { branchRef.current = branch; }, [branch]);
+  useEffect(() => { regionRef.current = region; }, [region]);
 
   // Callback ref for canvas-wrapper resize observer
   const resizeObserverRef = useRef(null);
@@ -231,7 +236,9 @@ export default function useGameHooks(state) {
     customTilesRef, customWallsRef, torchesRef,
     mobAnimRef, dyingMobsRef, playerAnimRef, particlesRef, searchEffectsRef, floatingTextRef, screenFlashRef, screenShakeRef, wasDownedRef, warnedTilesRef, rockfallTelegraphRef, transmuteEffectsRef, flareEffectsRef, spellSpriteEffectsRef, lightningRef, shieldHaloRef, stateEffectsRef, magicMissileRef, staffAmbientRef, surpriseRef, flyingItemsRef, selectedEnemyIdRef, beamRef, blobAreasRef,
     cameraLerpRef, isCameraDetachedRef, floorFadeRef,
-    setGrid, setDepth, setGameMode, setTurnState, setMyPlayerId, setInventory,
+    setGrid, setDepth, setBranch, setRegion,
+    branchRef, regionRef,
+    setGameMode, setTurnState, setMyPlayerId, setInventory,
     setEquippedItems, setMyStats, setDifficulty, setBossInfo,
     setGold, setEnergy, setAmuletState, setBossLurking, setExitPos, setEntrancePos, setBelongings, setQuickslot,
     onLoreNeeded: handleLoreNeeded,
@@ -473,10 +480,10 @@ export default function useGameHooks(state) {
     screenFlashRef, screenShakeRef, beamRef, blobAreasRef, lightningRef,
     shieldHaloRef, stateEffectsRef, surpriseRef, flyingItemsRef,
     selectedEnemyIdRef, hoveredCellRef, customTilesRef,
-    customWallsRef, torchesRef, depthRef, floorFadeRef, onOpenAlchemyRef,
+    customWallsRef, torchesRef, depthRef, branchRef, regionRef, floorFadeRef, onOpenAlchemyRef,
     wrapperRef,
     // computed
-    depth, bossBleedingEffective, interfaceSize, isDesktop, TILE_SCREEN,
+    depth, branch, region, bossBleedingEffective, interfaceSize, isDesktop, TILE_SCREEN,
     // callbacks
     send, handleLoreNeeded, handleLoreDismiss, handleReplayTutorial,
     // domain hooks

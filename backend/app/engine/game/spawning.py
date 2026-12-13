@@ -114,16 +114,17 @@ class SpawnTickMixin:
         amulet_depth1 = self.amulet_obtained and floor_id == 1
         if not is_public and floor_id in NO_RESPAWN_FLOORS and not amulet_depth1:
             return
+        eff_depth = floor.depth
         live_mobs = sum(1 for m in floor.mobs.values() if m.is_alive)
         mob_limit = AMULET_DEPTH1_MOB_LIMIT if amulet_depth1 else floor.mob_limit
         if live_mobs >= mob_limit:
             floor.respawn_counter = 0
             return
         floor.respawn_counter += self.sim_ticks
-        base_ticks = RESPAWN_TURNS + floor_id * RESPAWN_TURNS_FLOOR_SCALE
+        base_ticks = RESPAWN_TURNS + eff_depth * RESPAWN_TURNS_FLOOR_SCALE
         threshold_ticks = int(base_ticks * PUBLIC_MOB_RESPAWN_SPEEDUP) if is_public else base_ticks
         if self.amulet_obtained:
-            threshold_ticks = int(threshold_ticks * self._amulet_respawn_cooldown(floor_id, live_mobs)
+            threshold_ticks = int(threshold_ticks * self._amulet_respawn_cooldown(eff_depth, live_mobs)
                                   / SPD_TIME_TO_RESPAWN)
         if floor.respawn_counter < threshold_ticks:
             return

@@ -64,7 +64,7 @@ def test_goo_fight_started_fires_once_on_notice():
     game = GameInstance("test-goo-notice")
     game.players = {}
     game.grid = [[TileType.FLOOR for _ in range(10)] for _ in range(10)]
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.entrance_pos = None  # stale from the real depth-1 floor; out of bounds for this 10x10 grid
     floor.rebuild_flags()
     game.mobs = {}
@@ -98,7 +98,7 @@ def test_goo_does_not_freeze_when_player_starts_diagonally_adjacent():
     game = GameInstance("test-goo-diagonal")
     game.players = {}
     game.grid = [[TileType.FLOOR for _ in range(10)] for _ in range(10)]
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.entrance_pos = None  # stale from the real depth-1 floor; out of bounds for this 10x10 grid
     floor.rebuild_flags()
     game.mobs = {}
@@ -129,7 +129,7 @@ def test_goo_can_chase_through_rat_king_room():
     game = GameInstance("test-goo-ratking-room")
     game.players = {}
     game.grid = [[TileType.FLOOR for _ in range(20)] for _ in range(20)]
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.entrance_pos = None  # stale from the real depth-1 floor; out of bounds for this 20x20 grid
     floor.rebuild_flags()
     # Rat King room (rooms[-1]) covers the tile directly above Goo - Goo's
@@ -162,7 +162,7 @@ def test_goo_enrage_no_longer_plays_alert_sound():
     game = GameInstance("test-goo-enrage-sound")
     game.players = {}
     game.grid = [[TileType.FLOOR for _ in range(10)] for _ in range(10)]
-    game._get_or_create_floor(game.depth).rebuild_flags()
+    game._get_or_create_floor(game.current_floor_id).rebuild_flags()
     game.mobs = {}
 
     goo = Goo(id="goo1", pos=Position(x=5, y=5), faction=Faction.DUNGEON)
@@ -172,7 +172,7 @@ def test_goo_enrage_no_longer_plays_alert_sound():
     player = game.add_player("p1", "Hero")
     player.pos = Position(x=5, y=4)
 
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     _goo_sync_enrage(game, goo, floor.floor_id)
     events = game.flush_events()
 
@@ -263,7 +263,7 @@ def test_goo_ranged_kill_drops_key_matching_locked_door():
     # Goo down with a bow never dropped the boss-arena key -- a dungeon
     # soft-lock. Both kill paths now share GameInstance._finish_kill.
     game = GameInstance("test-goo-ranged-death")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid = [[TileType.FLOOR for _ in range(10)] for _ in range(10)]
     floor.entrance_pos = None  # stale from the real depth-1 floor; out of bounds for this 10x10 grid
     floor.rebuild_flags()
@@ -357,7 +357,7 @@ def test_goo_fight_started_seals_entrance_with_water():
     game = GameInstance("test-goo-seal")
     game.players = {}
     game.grid = [[TileType.FLOOR for _ in range(10)] for _ in range(10)]
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.entrance_pos = (2, 2)
     floor.grid[2][2] = TileType.STAIRS_UP
     floor.rebuild_flags()
@@ -385,7 +385,7 @@ def test_goo_fight_started_seals_entrance_with_water():
 
 def test_goo_unseal_entrance_restores_stairs_and_is_idempotent():
     game = GameInstance("test-goo-unseal")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.entrance_pos = (2, 2)
     floor.grid[2][2] = TileType.FLOOR_WATER
     floor.rebuild_flags()
@@ -404,7 +404,7 @@ def test_goo_unseal_entrance_restores_stairs_and_is_idempotent():
 def test_goo_water_heal_disqualifies_boss_challenge_badge():
     # SPD Goo.act(): healing in water sets qualifiedForBossChallengeBadge = false.
     game = GameInstance("test-goo-water-heal-badge")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid = [[TileType.FLOOR_WATER for _ in range(10)] for _ in range(10)]
     floor.rebuild_flags()
     game.qualified_for_boss_challenge = True
@@ -484,7 +484,7 @@ def test_boss_exit_flanked_by_torch_positions():
 
 def test_goo_seal_sets_locked_floor_left_for_players_on_floor():
     game = GameInstance("test-goo-lockedfloor-seal")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.entrance_pos = (2, 2)
     floor.grid[2][2] = TileType.STAIRS_UP
     floor.rebuild_flags()
@@ -498,7 +498,7 @@ def test_goo_seal_sets_locked_floor_left_for_players_on_floor():
 def test_goo_seal_uses_shorter_timer_with_stronger_bosses_challenge():
     game = GameInstance("test-goo-lockedfloor-seal-challenge")
     game.challenges = ["stronger_bosses"]
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.entrance_pos = (2, 2)
     floor.grid[2][2] = TileType.STAIRS_UP
     floor.rebuild_flags()
@@ -510,7 +510,7 @@ def test_goo_seal_uses_shorter_timer_with_stronger_bosses_challenge():
 
 def test_goo_unseal_clears_locked_floor_left():
     game = GameInstance("test-goo-lockedfloor-unseal")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.entrance_pos = (2, 2)
     floor.grid[2][2] = TileType.FLOOR_WATER
     floor.rebuild_flags()
@@ -523,7 +523,7 @@ def test_goo_unseal_clears_locked_floor_left():
 
 def test_goo_water_heal_drains_locked_floor_time():
     game = GameInstance("test-goo-lockedfloor-drain")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid = [[TileType.FLOOR_WATER for _ in range(10)] for _ in range(10)]
     floor.rebuild_flags()
     player = game.add_player("p1", "Hero")
@@ -540,7 +540,7 @@ def test_goo_water_heal_drains_locked_floor_time():
 
 def test_goo_damage_taken_in_melee_adds_locked_floor_time():
     game = GameInstance("test-goo-lockedfloor-add")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid = [[TileType.FLOOR for _ in range(10)] for _ in range(10)]
     floor.rebuild_flags()
     floor.mobs = {}
@@ -563,7 +563,7 @@ def test_goo_damage_taken_in_melee_adds_locked_floor_time():
 
 def test_goo_damage_taken_caps_locked_floor_time_at_50():
     game = GameInstance("test-goo-lockedfloor-cap")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid = [[TileType.FLOOR for _ in range(10)] for _ in range(10)]
     floor.rebuild_flags()
     floor.mobs = {}
@@ -627,7 +627,7 @@ def test_locked_floor_buff_surfaces_as_active_effect_icon():
 
 def test_boss_lurking_true_while_goo_alive_and_unfought():
     game = GameInstance("test-boss-lurking")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.mobs = {}
     goo = Goo(id="goo1", pos=Position(x=5, y=5), faction=Faction.DUNGEON)
     floor.mobs[goo.id] = goo
@@ -637,7 +637,7 @@ def test_boss_lurking_true_while_goo_alive_and_unfought():
 
 def test_boss_lurking_false_once_fight_started():
     game = GameInstance("test-boss-lurking-started")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.mobs = {}
     goo = Goo(id="goo1", pos=Position(x=5, y=5), faction=Faction.DUNGEON)
     goo.fight_started = True
@@ -648,7 +648,7 @@ def test_boss_lurking_false_once_fight_started():
 
 def test_boss_lurking_false_once_goo_is_dead():
     game = GameInstance("test-boss-lurking-dead")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.mobs = {}
     goo = Goo(id="goo1", pos=Position(x=5, y=5), faction=Faction.DUNGEON)
     goo.hp = 0
@@ -660,7 +660,7 @@ def test_boss_lurking_false_once_goo_is_dead():
 
 def test_boss_lurking_false_with_no_boss_mobs():
     game = GameInstance("test-boss-lurking-none")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.mobs = {}
 
     assert game._boss_lurking_on_floor(floor.floor_id) is False

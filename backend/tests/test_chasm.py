@@ -62,7 +62,7 @@ def test_chasm_prompt_event_is_registered():
 
 def test_player_step_onto_chasm_prompts_instead_of_moving():
     game = GameInstance("test-chasm-prompt")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid = [[TileType.FLOOR for _ in range(5)] for _ in range(5)]
     floor.grid[2][3] = TileType.CHASM
     floor.rebuild_flags()
@@ -83,7 +83,7 @@ def test_mob_step_onto_chasm_is_a_no_op():
     from app.engine.entities.base import Faction, Position
     from app.engine.entities.player import Mob as MobEntity
     game = GameInstance("test-chasm-mob-noop")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid = [[TileType.FLOOR for _ in range(5)] for _ in range(5)]
     floor.grid[2][3] = TileType.CHASM
     floor.rebuild_flags()
@@ -99,7 +99,7 @@ def test_mob_step_onto_chasm_is_a_no_op():
 
 def test_any_other_move_clears_a_stale_pending_chasm_fall():
     game = GameInstance("test-chasm-clear-stale")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid = [[TileType.FLOOR for _ in range(5)] for _ in range(5)]
     floor.rebuild_flags()
     player = game.add_player("p1", "Hero")
@@ -114,7 +114,7 @@ def test_any_other_move_clears_a_stale_pending_chasm_fall():
 def test_chasm_step_at_max_floor_id_is_a_silent_no_op():
     from app.engine.game.constants import MAX_FLOOR_ID
     game = GameInstance("test-chasm-last-floor")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid = [[TileType.FLOOR for _ in range(5)] for _ in range(5)]
     floor.grid[2][3] = TileType.CHASM
     floor.rebuild_flags()
@@ -132,7 +132,7 @@ def test_chasm_step_at_max_floor_id_is_a_silent_no_op():
 def test_get_next_step_to_routes_around_chasm():
     from app.engine.entities.base import Position
     game = GameInstance("test-chasm-pathfind-mob")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     # 7x7 so the detour gap (y=1) is an interior row, not the border row
     # (y=0) that build_flag_maps always forces impassable.
     floor.grid = [[TileType.FLOOR for _ in range(7)] for _ in range(7)]
@@ -151,7 +151,7 @@ def test_get_next_step_to_routes_around_chasm():
 def test_get_next_step_to_allows_flying_entity_through_chasm():
     from app.engine.entities.base import Position
     game = GameInstance("test-chasm-pathfind-flying")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid = [[TileType.FLOOR for _ in range(7)] for _ in range(7)]
     for y in range(2, 5):
         floor.grid[y][3] = TileType.CHASM
@@ -164,11 +164,11 @@ def test_get_next_step_to_allows_flying_entity_through_chasm():
 
 def make_chasm_fall_game():
     game = GameInstance("test-chasm-fall")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid = [[TileType.FLOOR for _ in range(5)] for _ in range(5)]
     floor.grid[2][3] = TileType.CHASM
     floor.rebuild_flags()
-    below = game._get_or_create_floor(game.depth + 1)
+    below = game._get_or_create_floor(game.current_floor_id + 1)
     below.grid = [[TileType.FLOOR for _ in range(5)] for _ in range(5)]
     below.rebuild_flags()
     player = game.add_player("p1", "Hero")

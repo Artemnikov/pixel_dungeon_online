@@ -81,7 +81,7 @@ def test_los_blocked_by_wall():
     assert game._is_in_los(p1, p2) is False
 
     grid[1][1] = TileType.FLOOR
-    game.floors[game.depth].rebuild_flags()
+    game.floors[game.current_floor_id].rebuild_flags()
     game._invalidate_fov_cache()
     assert game._is_in_los(p1, p2) is True
 
@@ -142,10 +142,10 @@ def test_get_state_filters_mobs_by_los():
     game.add_player("p1", "Tester")
     game.players["p1"].pos = Position(x=10, y=10)
 
-    game.floors[game.depth].mobs["m1"] = Mob(
+    game.floors[game.current_floor_id].mobs["m1"] = Mob(
         id="m1", name="Rat1", pos=Position(x=11, y=11),
         hp=10, max_hp=10, attack=1, defense=0, faction="dungeon")
-    game.floors[game.depth].mobs["m2"] = Mob(
+    game.floors[game.current_floor_id].mobs["m2"] = Mob(
         id="m2", name="Rat2", pos=Position(x=0, y=0),
         hp=10, max_hp=10, attack=1, defense=0, faction="dungeon")
 
@@ -170,7 +170,7 @@ def test_mobs_in_fov_filters_by_visibility_and_faction():
 
     player = game.add_player("p1", "Tester")
     player.pos = Position(x=10, y=10)
-    floor = game.floors[game.depth]
+    floor = game.floors[game.current_floor_id]
 
     visible_mob = Mob(
         id="m1", name="Rat1", pos=Position(x=11, y=10),
@@ -181,7 +181,7 @@ def test_mobs_in_fov_filters_by_visibility_and_faction():
     floor.mobs["m1"] = visible_mob
     floor.mobs["m2"] = hidden_mob
 
-    found = game._mobs_in_fov(player, floor, game.depth)
+    found = game._mobs_in_fov(player, floor, game.current_floor_id)
     found_ids = {m.id for m in found}
     assert found_ids == {"m1"}
 
@@ -191,8 +191,8 @@ def test_mobs_in_fov_filters_by_visibility_and_faction():
         hp=10, max_hp=10, attack=1, defense=0, faction="player")
     floor.mobs["m3"] = ally_mob
 
-    found = game._mobs_in_fov(player, floor, game.depth)
+    found = game._mobs_in_fov(player, floor, game.current_floor_id)
     assert "m3" not in {m.id for m in found}
 
-    found = game._mobs_in_fov(player, floor, game.depth, include_allies=True)
+    found = game._mobs_in_fov(player, floor, game.current_floor_id, include_allies=True)
     assert "m3" in {m.id for m in found}
