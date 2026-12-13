@@ -52,6 +52,7 @@ _ITEM_OVERRIDES: dict[str, str] = {
     "PotionBandolier": "item.potion_bandolier",
     "VelvetPouch": "item.velvet_pouch",
     "DwarfToken": "item.dwarf_token",
+    "DarkGold": "item.dark_gold",
     "KingsCrown": "item.kings_crown",
     "BrokenSeal": "item.broken_seal",
     "RevivingPotion": "item.reviving_potion",

@@ -31,6 +31,7 @@ class Dart(MissileWeapon):
     quantity: int = DART_DEFAULT_QUANTITY
     level_known: bool = True
     cursed_known: bool = True
+    upgradable: ClassVar[bool] = False
     hit_sound: str = "HIT_ARROW"
     hit_sound_pitch: float = 1.3
     allied_effect: ClassVar[bool] = False
@@ -45,9 +46,6 @@ class Dart(MissileWeapon):
 
     def dmg_max(self, lvl: int = 0) -> int:
         return DART_BASE_MAX + 2 * lvl
-
-    def is_upgradable(self) -> bool:
-        return False
 
     def is_identified(self) -> bool:
         return True

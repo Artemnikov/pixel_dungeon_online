@@ -18,7 +18,7 @@ from app.engine.entities.runestone_actions import (
     apply_stone_augment, apply_stone_intuition_guess, apply_stone_intuition_pick,
     apply_stone_target,
 )
-from app.engine.entities.scroll_predicates import PREDICATE
+from app.engine.entities.scroll_predicates import PREDICATE, is_upgradable
 from app.engine.game.item_types_discovered import record_item_type_discoveries
 from app.engine.dungeon.spd_levelgen.run_state import GUIDE_PAGE_ORDER
 
@@ -274,7 +274,7 @@ class ItemsMixin:
             infusion = next((it for it in player.belongings.all_items() if it.kind == "magical_infusion"), None)
         if infusion is None:
             return
-        if not getattr(item, "is_upgradable", lambda: True)():
+        if not is_upgradable(item, self):
             return
         item.level += 1
         item.level_known = True

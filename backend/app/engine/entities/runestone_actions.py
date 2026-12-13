@@ -10,6 +10,7 @@ from app.engine.entities.items.equip import Armor, KindOfWeapon
 from app.engine.entities.items.wands import Wand
 from app.engine.entities.weapons.weapon_enchants import apply_random_enchant_or_glyph
 from app.engine.entities.buffs import remove_roots
+from app.engine.entities.scroll_predicates import is_upgradable
 
 
 _THROW_SOUNDS = {
@@ -269,7 +270,7 @@ def action_use_stone(game, player, item, tx=None, ty=None) -> None:
 
     if kind == "magical_infusion":
         candidates = [it.id for it in _player_inventory(player)
-                      if it.id != item.id and getattr(it, "is_upgradable", lambda: True)()]
+                      if it.id != item.id and is_upgradable(it, game)]
         game.add_event("STONE_SELECT_TARGET",
                        {"player": player.id, "stone_id": item.id, "stone_kind": kind,
                         "candidates": candidates},

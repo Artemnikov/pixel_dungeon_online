@@ -160,7 +160,7 @@ class DriedRose(Artifact):
             game.add_event("HEAL", {"target": ghost.id, "amount": heal, "x": ghost.pos.x, "y": ghost.pos.y},
                            floor_id=hero.floor_id)
 
-    def upgrade(self) -> "DriedRose":
+    def upgrade(self, hero=None) -> "DriedRose":
         self.dropped_petals = max(self.level, self.dropped_petals)
         self.level += 1
         self.level_known = True
@@ -755,12 +755,6 @@ class Petal(ItemBase):
     level_known: bool = True
     cursed_known: bool = True
     DESC: ClassVar[str] = "A dried rose petal. It can upgrade a Dried Rose artifact."
-
-    def is_upgradable(self) -> bool:
-        return False
-
-    def is_identified(self) -> bool:
-        return True
 
     def do_pickup(self, game: Any, player: Any, floor: Any, item_id: str) -> bool:
         rose = next((i for i in player.belongings.all_items() if isinstance(i, DriedRose)), None)

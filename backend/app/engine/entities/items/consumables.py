@@ -592,6 +592,18 @@ class DwarfToken(ItemBase):
     DESC: ClassVar[str] = "A small clay token, traded by dwarves of the Imp's homeland."
 
 
+class DarkGold(ItemBase):
+    kind: Literal["dark_gold"] = "dark_gold"
+    name: str = "Dark Gold Ore"
+    type: str = "misc"
+    stackable: ClassVar[bool] = True
+    unique: bool = True
+    quantity: int = 1
+    level_known: bool = True
+    cursed_known: bool = True
+    DESC: ClassVar[str] = "A lump of dark gold ore, prized by troll blacksmiths."
+
+
 class Ankh(ItemBase):
     # Resurrection item (SPD items.Ankh): auto-triggers on death. Blessed
     # variant requires full Waterskin and grants instant revive at 25% HP

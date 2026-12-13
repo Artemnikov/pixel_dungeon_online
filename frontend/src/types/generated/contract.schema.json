@@ -108,6 +108,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -198,6 +202,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -1277,6 +1282,7 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dark_gold": "#/$defs/DarkGold",
                 "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -2021,6 +2027,9 @@
                 "$ref": "#/$defs/DwarfToken"
               },
               {
+                "$ref": "#/$defs/DarkGold"
+              },
+              {
                 "$ref": "#/$defs/CorpseDust"
               },
               {
@@ -2214,6 +2223,7 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dark_gold": "#/$defs/DarkGold",
                   "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -2956,6 +2966,9 @@
                 },
                 {
                   "$ref": "#/$defs/DwarfToken"
+                },
+                {
+                  "$ref": "#/$defs/DarkGold"
                 },
                 {
                   "$ref": "#/$defs/CorpseDust"
@@ -3127,6 +3140,7 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dark_gold": "#/$defs/DarkGold",
                   "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -3869,6 +3883,9 @@
                 },
                 {
                   "$ref": "#/$defs/DwarfToken"
+                },
+                {
+                  "$ref": "#/$defs/DarkGold"
                 },
                 {
                   "$ref": "#/$defs/CorpseDust"
@@ -4040,6 +4057,7 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dark_gold": "#/$defs/DarkGold",
                   "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -4782,6 +4800,9 @@
                 },
                 {
                   "$ref": "#/$defs/DwarfToken"
+                },
+                {
+                  "$ref": "#/$defs/DarkGold"
                 },
                 {
                   "$ref": "#/$defs/CorpseDust"
@@ -4953,6 +4974,7 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dark_gold": "#/$defs/DarkGold",
                   "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -5695,6 +5717,9 @@
                 },
                 {
                   "$ref": "#/$defs/DwarfToken"
+                },
+                {
+                  "$ref": "#/$defs/DarkGold"
                 },
                 {
                   "$ref": "#/$defs/CorpseDust"
@@ -5866,6 +5891,7 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dark_gold": "#/$defs/DarkGold",
                   "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -6608,6 +6634,9 @@
                 },
                 {
                   "$ref": "#/$defs/DwarfToken"
+                },
+                {
+                  "$ref": "#/$defs/DarkGold"
                 },
                 {
                   "$ref": "#/$defs/CorpseDust"
@@ -6779,6 +6808,7 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dark_gold": "#/$defs/DarkGold",
                   "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -7521,6 +7551,9 @@
                 },
                 {
                   "$ref": "#/$defs/DwarfToken"
+                },
+                {
+                  "$ref": "#/$defs/DarkGold"
                 },
                 {
                   "$ref": "#/$defs/CorpseDust"
@@ -7999,6 +8032,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -8089,6 +8126,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -8553,6 +8591,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -8632,6 +8674,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -9603,6 +9646,7 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dark_gold": "#/$defs/DarkGold",
                 "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -10347,6 +10391,9 @@
                 "$ref": "#/$defs/DwarfToken"
               },
               {
+                "$ref": "#/$defs/DarkGold"
+              },
+              {
                 "$ref": "#/$defs/CorpseDust"
               },
               {
@@ -10622,6 +10669,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -10712,6 +10763,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -10833,6 +10885,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -10923,6 +10979,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -11686,6 +11743,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -11776,6 +11837,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -11961,6 +12023,108 @@
         "recharge_scale"
       ]
     },
+    "DarkGold": {
+      "properties": {
+        "kind": {
+          "const": "dark_gold",
+          "default": "dark_gold",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Dark Gold Ore",
+          "type": "string"
+        },
+        "type": {
+          "default": "misc",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 1,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": true,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": true,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "regular",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at"
+      ]
+    },
     "Dart": {
       "properties": {
         "kind": {
@@ -12069,6 +12233,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -12159,6 +12327,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -12484,6 +12653,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -12574,6 +12747,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -15584,6 +15758,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -15674,6 +15852,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -16021,6 +16200,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -16111,6 +16294,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -16518,6 +16702,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -16608,6 +16796,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -17385,6 +17574,7 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dark_gold": "#/$defs/DarkGold",
                 "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -18127,6 +18317,9 @@
               },
               {
                 "$ref": "#/$defs/DwarfToken"
+              },
+              {
+                "$ref": "#/$defs/DarkGold"
               },
               {
                 "$ref": "#/$defs/CorpseDust"
@@ -18412,6 +18605,7 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dark_gold": "#/$defs/DarkGold",
                 "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -19154,6 +19348,9 @@
               },
               {
                 "$ref": "#/$defs/DwarfToken"
+              },
+              {
+                "$ref": "#/$defs/DarkGold"
               },
               {
                 "$ref": "#/$defs/CorpseDust"
@@ -19889,6 +20086,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -19979,6 +20180,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -20304,6 +20506,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -20394,6 +20600,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -21128,6 +21335,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -21218,6 +21429,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -22250,6 +22462,7 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dark_gold": "#/$defs/DarkGold",
                 "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -22994,6 +23207,9 @@
                 "$ref": "#/$defs/DwarfToken"
               },
               {
+                "$ref": "#/$defs/DarkGold"
+              },
+              {
                 "$ref": "#/$defs/CorpseDust"
               },
               {
@@ -23160,6 +23376,7 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dark_gold": "#/$defs/DarkGold",
                   "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -23902,6 +24119,9 @@
                 },
                 {
                   "$ref": "#/$defs/DwarfToken"
+                },
+                {
+                  "$ref": "#/$defs/DarkGold"
                 },
                 {
                   "$ref": "#/$defs/CorpseDust"
@@ -24073,6 +24293,7 @@
                   "cursed_wand": "#/$defs/CursedWand",
                   "dagger": "#/$defs/Dagger",
                   "damage_wand": "#/$defs/DamageWand",
+                  "dark_gold": "#/$defs/DarkGold",
                   "dart": "#/$defs/Dart",
                   "dewdrop": "#/$defs/Dewdrop",
                   "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -24815,6 +25036,9 @@
                 },
                 {
                   "$ref": "#/$defs/DwarfToken"
+                },
+                {
+                  "$ref": "#/$defs/DarkGold"
                 },
                 {
                   "$ref": "#/$defs/CorpseDust"
@@ -25148,6 +25372,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -25238,6 +25466,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -25496,6 +25725,7 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dark_gold": "#/$defs/DarkGold",
                 "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -26238,6 +26468,9 @@
               },
               {
                 "$ref": "#/$defs/DwarfToken"
+              },
+              {
+                "$ref": "#/$defs/DarkGold"
               },
               {
                 "$ref": "#/$defs/CorpseDust"
@@ -31036,6 +31269,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -31126,6 +31363,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -31848,6 +32086,7 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dark_gold": "#/$defs/DarkGold",
                 "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -32590,6 +32829,9 @@
               },
               {
                 "$ref": "#/$defs/DwarfToken"
+              },
+              {
+                "$ref": "#/$defs/DarkGold"
               },
               {
                 "$ref": "#/$defs/CorpseDust"
@@ -35660,6 +35902,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -35750,6 +35996,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -35991,6 +36238,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -36081,6 +36332,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -36550,6 +36802,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -36633,6 +36889,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -36754,6 +37011,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -36864,6 +37125,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -39052,6 +39314,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -39135,6 +39401,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",
@@ -39845,6 +40112,7 @@
                 "cursed_wand": "#/$defs/CursedWand",
                 "dagger": "#/$defs/Dagger",
                 "damage_wand": "#/$defs/DamageWand",
+                "dark_gold": "#/$defs/DarkGold",
                 "dart": "#/$defs/Dart",
                 "dewdrop": "#/$defs/Dewdrop",
                 "dimensional_sundial": "#/$defs/DimensionalSundial",
@@ -40587,6 +40855,9 @@
               },
               {
                 "$ref": "#/$defs/DwarfToken"
+              },
+              {
+                "$ref": "#/$defs/DarkGold"
               },
               {
                 "$ref": "#/$defs/CorpseDust"
@@ -43620,6 +43891,10 @@
           ],
           "default": null
         },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
         "augment": {
           "anyOf": [
             {
@@ -43710,6 +43985,7 @@
         "range",
         "attack_cooldown",
         "enchantment",
+        "enchant_hardened",
         "augment",
         "projectile_type",
         "surprise_damage_floor",

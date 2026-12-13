@@ -34,7 +34,7 @@ from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position
 from app.engine.entities.items.union import Chest
 from app.engine.entities.items.artifacts import Petal
-from app.engine.entities.items.consumables import Amulet, CorpseDust, EnergyCrystal, Food, Gold, Key, Seed, Stone, SupplyRation
+from app.engine.entities.items.consumables import Amulet, CorpseDust, DarkGold, EnergyCrystal, Food, Gold, Key, Seed, Stone, SupplyRation
 from app.engine.entities.items.bombs import Bomb, MetalShard
 from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, MailArmor, make_named_melee_weapon, PlateArmor, ScaleArmor
 from app.engine.entities.items.potions import (
@@ -662,6 +662,7 @@ _DESCRIPTOR_ITEM_MAP = {
     "PotionOfStrength": lambda iid, pos: PotionOfStrength(id=iid, pos=pos),
     "Scroll": lambda iid, pos: _random_scroll(iid, pos),
     "Petal": lambda iid, pos: Petal(id=iid, pos=pos),
+    "DarkGold": lambda iid, pos: DarkGold(id=iid, pos=pos),
     "Runestone": lambda iid, pos: Stone(id=iid, pos=pos, name="Runestone", damage=1, range=5),
     "TrinketCatalyst": lambda iid, pos: TrinketCatalyst(id=iid, pos=pos, name="Trinket Catalyst"),
     "IronKey": lambda iid, pos: Key(id=iid, pos=pos, name="Iron Key", key_id="iron"),

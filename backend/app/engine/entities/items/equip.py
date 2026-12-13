@@ -56,12 +56,36 @@ class EquipableItem(ItemBase):
         return lines
 
 
+def _wear_hardening(weapon: "KindOfWeapon") -> None:
+    if weapon.level >= 6 and _random.random() * 10 < 2 ** (weapon.level - 6):
+        weapon.enchant_hardened = False
+
+
+def _lift_curse(weapon: "KindOfWeapon") -> None:
+    if _random.randint(0, 2) == 0:
+        weapon.enchantment = None
+
+
+def _wear_enchant(weapon: "KindOfWeapon") -> None:
+    if weapon.level >= 4 and _random.random() * 10 < 2 ** (weapon.level - 4):
+        weapon.enchantment = None
+
+
+_ENCHANT_UPGRADE_WEAR = {
+    (True, True): _wear_hardening,
+    (True, False): _wear_hardening,
+    (False, True): _lift_curse,
+    (False, False): _wear_enchant,
+}
+
+
 class KindOfWeapon(EquipableItem):
     type: str = "weapon"
     damage: int = 1
     range: int = 1
     attack_cooldown: float = 1.0
     enchantment: Optional[str] = None
+    enchant_hardened: bool = False
     augment: Optional[str] = None
     projectile_type: Optional[str] = None
     # On surprise attacks, damage floor is raised by this fraction of the range
@@ -100,6 +124,14 @@ class KindOfWeapon(EquipableItem):
         # Projecting enchant: +1 to missile throw range / melee reach.
         bonus = 1 if self.enchantment == "projecting" else 0
         return self.range + bonus
+
+    def upgrade(self, hero=None, preserve_enchant: bool = False) -> "KindOfWeapon":
+        if self.enchantment and not preserve_enchant:
+            from app.engine.entities.weapons.weapon_enchants import CURSES
+            _ENCHANT_UPGRADE_WEAR[(self.enchant_hardened, self.enchantment in CURSES)](self)
+        self.cursed = False
+        self.level += 1
+        return self
 
     def _info_lines(self, player: Optional["Player"] = None) -> List[str]:
         lines: List[str] = []
@@ -171,7 +203,7 @@ def make_named_melee_weapon(name: str, level: int = 0, **kwargs) -> MeleeWeapon:
     if name == "Dagger":
         return Dagger(level=level, **kwargs)
     if name == "Pickaxe":
-        return MeleeWeapon(name="Pickaxe", tier=2, level=level, strength_requirement=12, range=1, acc_factor=1.0, hit_sound="HIT_STAB", **kwargs)
+        return MeleeWeapon(name="Pickaxe", tier=2, level=level, strength_requirement=14, range=1, acc_factor=1.0, hit_sound="HIT_STAB", **kwargs)
     defn = WEAPON_DEFS[name]
     return MeleeWeapon(
         name=name, tier=defn.tier, level=level,
@@ -195,6 +227,7 @@ class SpiritBow(KindOfWeapon):
     name: str = "Spirit Bow"
     unique: bool = True
     bones: bool = False
+    upgradable: ClassVar[bool] = False
     projectile_type: str = "spirit_arrow"
     attack_cooldown: float = 1.0
     acc_factor: float = 1.0
@@ -216,9 +249,6 @@ class SpiritBow(KindOfWeapon):
 
     def dmg_max(self, hero_level: int) -> int:
         return 6 + int(hero_level / 2.5)
-
-    def is_upgradable(self) -> bool:
-        return False
 
     def _info_lines(self, player: Optional["Player"] = None) -> List[str]:
         lines = []
@@ -297,8 +327,8 @@ class Staff(MeleeWeapon):
         )
         self.imbued_wand.recharge_scale = 0.75
 
-    def upgrade(self, enchant: bool = True) -> "Staff":
-        self.level += 1
+    def upgrade(self, hero=None, preserve_enchant: bool = False) -> "Staff":
+        super().upgrade(hero, preserve_enchant=preserve_enchant)
         self.update_wand(True)
         return self
 
@@ -552,10 +582,10 @@ class Armor(EquipableItem):
             seal.glyph = "none"
         return seal
 
-    def upgrade(self, hero=None) -> "Armor":
+    def upgrade(self, hero=None, preserve_glyph: bool = False) -> "Armor":
         """SPD `Armor.upgrade`: upgrading may cost the glyph (10/20/40/80/100%
         from +4, +6 once hardened), or lift a curse glyph one time in three."""
-        if self.enchantment.type != "none":
+        if self.enchantment.type != "none" and not preserve_glyph:
             if self.glyph_hardened:
                 if self.level >= 6 and _random.random() * 10 < 2 ** (self.level - 6):
                     self.glyph_hardened = False
@@ -632,7 +662,7 @@ class Ring(KindofMisc):
     levels_to_id: float = 1.0
     DESC: ClassVar[str] = "A magical ring that grants a passive bonus while worn."
 
-    def upgrade(self) -> "Ring":
+    def upgrade(self, hero=None) -> "Ring":
         self.level += 1
         if _random.randint(0, 2) == 0:
             self.cursed = False
