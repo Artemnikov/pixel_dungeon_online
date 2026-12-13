@@ -5,6 +5,18 @@
 
 const CHANGELOG = [
   {
+    version: '1.10.1',
+    title: { en: 'About Page Update', ru: 'Обновление страницы «Об игре»' },
+    date: '2026-12-12',
+    type: 'patch',
+    changes: [
+      { category: { en: 'UI', ru: 'Интерфейс' }, description: {
+        en: 'Replaced the Shattered Pixel Dungeon icon on the About button and window with the Info icon, and expanded the About page with a full overview of Online Pixel Dungeon while keeping credits to Evan Debenham and Oleg Dolya.',
+        ru: 'Иконка Shattered Pixel Dungeon на кнопке и окне «Об игре» заменена на иконку информации, а сама страница дополнена подробным описанием Online Pixel Dungeon с сохранением упоминания Эвана Дебенэма и Олега Доли.',
+      } },
+    ],
+  },
+  {
     version: '1.10.0',
     title: { en: 'Enemy Cycling', ru: 'Переключение между врагами' },
     date: '2026-12-12',
