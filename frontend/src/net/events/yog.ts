@@ -132,6 +132,14 @@ export function createYogEventHandlers(): IGameEventHandler[] {
       },
     },
     {
+      eventType: 'TARGETED_CELLS',
+      handle(event: Extract<GameEvent, { type: 'TARGETED_CELLS' }>) {
+        const durationMs = Math.max(100, (event.data.duration ?? 2) * 1000);
+        addTargetedCells(event.data.cells, event.data.color, durationMs);
+        return true;
+      },
+    },
+    {
       // Beam.DeathRay from Yog's centre to each beam's collision cell, and
       // CellEmitter.center(yog).burst(PurpleParticle.BURST, 1..2) per hit.
       eventType: 'YOG_DEATH_RAY',

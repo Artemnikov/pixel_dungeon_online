@@ -23,8 +23,8 @@ from app.engine.dungeon.spd_levelgen.mob_spawner import GenMob
 from app.engine.dungeon.spd_levelgen.room import Room
 from app.engine.dungeon.spd_levelgen.room_types import SecretRoom, ShopRoom, SpecialRoom, StandardRoom
 from app.engine.dungeon.spd_levelgen.run_state import (
-    CachedRationsSlot, RunState, SPAWN_GOLDEN_KEY, SPAWN_GUIDE_PAGE_INTRO, SPAWN_SUPPLY_RATION, GUIDE_PAGE_ORDER,
-    is_boss_level, region_for_depth,
+    CachedRationsSlot, RunState, SPAWN_GOLDEN_KEY, SPAWN_GUIDE_PAGE_INTRO, SPAWN_PETAL,
+    SPAWN_SUPPLY_RATION, GUIDE_PAGE_ORDER, is_boss_level, region_for_depth,
 )
 from app.engine.game.constants import (
     CACHED_RATIONS_BASE_COUNT, CACHED_RATIONS_COUNT_STEP, CACHED_RATIONS_FIRST_FLOOR,
@@ -189,6 +189,18 @@ def _init_rooms(rng: SPDRandom, depth: int, feeling: Feeling, run_state: RunStat
         quest_room = run_state.wandmaker_quest.maybe_spawn_room(rng, depth)
         if quest_room is not None:
             init_rooms.append(quest_room)
+
+    # CavesLevel.initRooms(): Blacksmith.Quest.spawn() rolls for BlacksmithRoom
+    # on depths 12-14 (after all other rooms are decided).
+    if region_for_depth(depth) == "caves":
+        bq = run_state.blacksmith_quest
+        if bq.spawned and bq.floor_depth == depth:
+            from app.engine.dungeon.spd_levelgen.blacksmith_room import BlacksmithRoom
+            bs_room = BlacksmithRoom()
+            bs_room.init_size_cat(rng)
+            init_rooms.append(bs_room)
+        else:
+            bq.maybe_spawn(rng, depth, init_rooms)
 
     return init_rooms
 
@@ -542,7 +554,16 @@ def create_items(rng: SPDRandom, level: GenLevel, run_state: RunState) -> None:
     rng.push_generator(rng.Long())  # Bones.get() -- gated false (no bones file)
     rng.pop_generator()
 
-    rng.push_generator(rng.Long())  # DriedRose petals -- gated false (no item)
+    rng.push_generator(rng.Long())
+    if run_state.rose_petals_eligible:
+        petals_needed = math.ceil(((depth // 2) - run_state.rose_dropped_petals) / 3)
+        for _ in range(max(0, petals_needed)):
+            if run_state.rose_dropped_petals < 11:
+                cell = random_drop_cell(rng, level)
+                if cell != -1:
+                    level.drop(SPAWN_PETAL, cell).type = "HEAP"
+                    _ungrass(level, cell)
+                    run_state.rose_dropped_petals += 1
     rng.pop_generator()
 
     rng.push_generator(rng.Long())  # CACHED_RATIONS talent

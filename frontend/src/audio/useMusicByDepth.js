@@ -43,7 +43,7 @@ function buildPlaylist(tracks) {
   return q;
 }
 
-export default function useMusicByDepth({ enabled, menu, depth, bossFightActive, bossBleeding, bossLurking, tense, amuletObtained }) {
+export default function useMusicByDepth({ enabled, menu, depth, branch = 0, bossFightActive, bossBleeding, bossLurking, tense, amuletObtained }) {
   const playlist = useRef([]);
 
   useEffect(() => {
@@ -60,6 +60,10 @@ export default function useMusicByDepth({ enabled, menu, depth, bossFightActive,
     if (menu) {
       musicId = 'menu';
       genPlaylist = true;
+    } else if (branch > 0) {
+      musicId = 'tense:caves_tense';
+      track = 'caves_tense';
+      loop = true;
     } else if (depth === 1 && amuletObtained) {
       musicId = 'theme_finale';
       track = 'theme_finale';
@@ -132,5 +136,5 @@ export default function useMusicByDepth({ enabled, menu, depth, bossFightActive,
     } else {
       playNext();
     }
-  }, [enabled, menu, depth, bossFightActive, bossBleeding, bossLurking, tense, amuletObtained]);
+  }, [enabled, menu, depth, branch, bossFightActive, bossBleeding, bossLurking, tense, amuletObtained]);
 }

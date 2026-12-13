@@ -14,6 +14,7 @@ import WndRatKing from './WndRatKing';
 import WndSadGhost from './WndSadGhost';
 import WndGhostGear from './WndGhostGear';
 import WndWandmaker from './WndWandmaker';
+import WndBlacksmith, { WndBlacksmithPrompt } from './WndBlacksmith';
 import WndChasmJump from './WndChasmJump';
 import WndAmulet from './WndAmulet';
 import WndAscend from './WndAscend';
@@ -46,6 +47,7 @@ function GameModals({
   belongings, gold, energy, strength,
   depth, guidePages, myStats,
   executeItemAction, assignQuickslot, sendSelectScrollTarget, sendStoneTarget,
+  sendBlacksmithEnterMine, sendBlacksmithExitMine, sendBlacksmithAction,
   send, onCastSpell, setTargetingMode, onSetQuickSpell,
 }) {
   const { t } = useTranslation();
@@ -60,6 +62,8 @@ function GameModals({
     ratKingWindow, setRatKingWindow,
     ghostWindow, setGhostWindow,
     wandmakerWindow, setWandmakerWindow,
+    blacksmithWindow, setBlacksmithWindow,
+    blacksmithPrompt, setBlacksmithPrompt,
     ghostGearData, setGhostGearData,
     chasmPrompt, setChasmPrompt,
     dismissChasmPrompt,
@@ -184,6 +188,40 @@ function GameModals({
             setWandmakerWindow(null);
           }}
           onClose={() => setWandmakerWindow(null)}
+        />
+      )}
+
+      {blacksmithWindow && (
+        <WndBlacksmith
+          dialogue={blacksmithWindow}
+          belongings={belongings}
+          onEnterMine={(npcId) => {
+            if (sendBlacksmithEnterMine) sendBlacksmithEnterMine(npcId);
+            else send({ type: 'BLACKSMITH_ENTER_MINE', npc_id: npcId ?? null });
+            setBlacksmithWindow(null);
+          }}
+          onAction={(payload) => {
+            if (sendBlacksmithAction) sendBlacksmithAction(payload);
+            else send({ type: 'BLACKSMITH_ACTION', ...payload });
+          }}
+          onClose={() => setBlacksmithWindow(null)}
+        />
+      )}
+
+      {blacksmithPrompt && (
+        <WndBlacksmithPrompt
+          prompt={blacksmithPrompt}
+          onEnterMine={(npcId) => {
+            if (sendBlacksmithEnterMine) sendBlacksmithEnterMine(npcId);
+            else send({ type: 'BLACKSMITH_ENTER_MINE', npc_id: npcId ?? null });
+            setBlacksmithPrompt(null);
+          }}
+          onExitMine={() => {
+            if (sendBlacksmithExitMine) sendBlacksmithExitMine();
+            else send({ type: 'BLACKSMITH_EXIT_MINE' });
+            setBlacksmithPrompt(null);
+          }}
+          onClose={() => setBlacksmithPrompt(null)}
         />
       )}
 

@@ -55,3 +55,66 @@ test('an adjacent NPC and the same cell keep their local actions', () => {
   assert.deepEqual(resolveTapAction({ ...base, tileX: 2, tileY: 2, talentLevels: {} }), { type: 'WAIT' });
   assert.deepEqual(resolveTapAction({ ...base, mobs: {}, tileX: 3, tileY: 3, talentLevels: {} }), { type: 'MOVE', direction: 'DOWN_RIGHT' });
 });
+
+test('mining floor: far tap on interior mineable tile routes to nearest adjacent passable tile with mineTarget', () => {
+  const mineGrid = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => 2));
+  for (let i = 0; i < 8; i++) {
+    mineGrid[0][i] = 1;
+    mineGrid[7][i] = 1;
+    mineGrid[i][0] = 1;
+    mineGrid[i][7] = 1;
+  }
+  mineGrid[2][5] = 36; // MINE_CRYSTAL
+  const action = resolveTapAction({
+    tileX: 5,
+    tileY: 2,
+    playerTile: { x: 2, y: 2 },
+    mobs: {},
+    grid: mineGrid,
+    playerFaction: 'player',
+    talentLevels: {},
+    branch: 1,
+  });
+  assert.deepEqual(action, { type: 'TAP_CELL', x: 4, y: 2, mineTarget: { x: 5, y: 2 } });
+
+  // Outer border wall is not mineable
+  const borderAction = resolveTapAction({
+    tileX: 0,
+    tileY: 2,
+    playerTile: { x: 2, y: 2 },
+    mobs: {},
+    grid: mineGrid,
+    playerFaction: 'player',
+    talentLevels: {},
+    branch: 1,
+  });
+  assert.deepEqual(borderAction, { type: 'TAP_CELL', x: 0, y: 2 });
+
+  // Normal floor (branch 0) does not attach mineTarget
+  const normalAction = resolveTapAction({
+    tileX: 5,
+    tileY: 2,
+    playerTile: { x: 2, y: 2 },
+    mobs: {},
+    grid: mineGrid,
+    playerFaction: 'player',
+    talentLevels: {},
+    branch: 0,
+  });
+  assert.deepEqual(normalAction, { type: 'TAP_CELL', x: 5, y: 2 });
+});
+
+test('clicking a neutral Crystal Spire or sleeping Gnoll Geomancer targets the mob cell', () => {
+  const mobs = {
+    s1: { id: 's1', name: 'Crystal Spire', type: 'boss', faction: 'neutral', pos: { x: 6, y: 2 }, is_alive: true },
+    g1: { id: 'g1', name: 'Gnoll Geomancer', type: 'boss', faction: 'dungeon', ai_state: 'sleeping', pos: { x: 3, y: 2 }, is_alive: true },
+  };
+  assert.deepEqual(
+    resolveTapAction({ ...base, mobs, tileX: 6, tileY: 2, talentLevels: {}, branch: 1 }),
+    { type: 'TAP_CELL', x: 6, y: 2 },
+  );
+  assert.deepEqual(
+    resolveTapAction({ ...base, mobs, tileX: 3, tileY: 2, talentLevels: {}, branch: 1 }),
+    { type: 'MOVE', direction: 'RIGHT' },
+  );
+});

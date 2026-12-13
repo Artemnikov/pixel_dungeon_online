@@ -89,6 +89,16 @@ def action_unequip(game, player, item, tx=None, ty=None) -> None:
 
 
 def action_drop(game, player, item, tx=None, ty=None) -> None:
+    from app.engine.game.constants import is_mining_floor
+    from app.engine.game.mining import is_pickaxe
+    if is_pickaxe(item) and is_mining_floor(player.floor_id):
+        game.add_event(
+            "MESSAGE",
+            {"text": "You can't drop your pickaxe while in the mines!"},
+            floor_id=player.floor_id,
+            player_id=player.id,
+        )
+        return
     # Drop the whole stack/item, from the backpack or an equip slot.
     detached = player.belongings.backpack.detach_all(item.id)
     if detached is None and player.belongings.is_equipped(item.id):
@@ -463,6 +473,16 @@ _THROW_DISPATCH: Dict[str, Callable] = {
 
 
 def action_throw(game, player, item, tx=None, ty=None) -> None:
+    from app.engine.game.constants import is_mining_floor
+    from app.engine.game.mining import is_pickaxe
+    if is_pickaxe(item) and is_mining_floor(player.floor_id):
+        game.add_event(
+            "MESSAGE",
+            {"text": "You can't throw your pickaxe while in the mines!"},
+            floor_id=player.floor_id,
+            player_id=player.id,
+        )
+        return
     if tx is None or ty is None:
         return
     behavior = getattr(item, "throw_behavior", "regular")

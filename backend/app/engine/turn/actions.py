@@ -48,6 +48,7 @@ from app.engine.game.constants import (
     TIME_TO_WAIT,
     TIME_TO_ZAP,
     TURN_MOVE_TIME_SCALE,
+    is_mining_floor,
 )
 from app.engine.game.hero_action import (
     INTERACTABLE_TILES,
@@ -240,6 +241,14 @@ def _bump_is_actionable(game, player, dx: int, dy: int) -> bool:
     if floor.grid[ny][nx] in INTERACTABLE_TILES:
         return True
     if any(isinstance(item, Chest) for item in game._items_at(floor, nx, ny)):
+        return True
+    if (
+        is_mining_floor(player.floor_id)
+        and 0 < nx < floor.width - 1
+        and 0 < ny < floor.height - 1
+        and game.is_mineable_tile(floor.grid[ny][nx])
+        and game.player_has_pickaxe(player) is not None
+    ):
         return True
     if not floor.flags:
         return True
@@ -686,6 +695,25 @@ _FREE_MENUS: Dict[str, tuple] = {
     _msg_type(msg.RatKingCrownChoice): (
         lambda g, p, m: g.rat_king_crown_choice(p.id, m.npc_id, m.accept),
         "REWARD",
+    ),
+    _msg_type(msg.BlacksmithEnterMine): (
+        lambda g, p, m: g.blacksmith_enter_mine(p.id, npc_id=m.npc_id),
+        "BLACKSMITH",
+    ),
+    _msg_type(msg.BlacksmithExitMine): (
+        lambda g, p, m: g.blacksmith_exit_mine(p.id),
+        "BLACKSMITH",
+    ),
+    _msg_type(msg.BlacksmithAction): (
+        lambda g, p, m: g.blacksmith_action(
+            p.id,
+            m.npc_id,
+            m.action,
+            item_id=m.item_id,
+            item_id_2=m.item_id_2,
+            choice_index=m.choice_index,
+        ),
+        "BLACKSMITH",
     ),
     _msg_type(msg.ChangeDifficulty): (
         lambda g, p, m: g.request_difficulty_change(m.difficulty),

@@ -64,6 +64,11 @@ const MIN_PLAY_INTERVAL_MS = {
     MIMIC: 300,
 };
 
+const SOUND_ALIASES = {
+    MINE: 'ROCKS',
+    EVOKE: 'MELD',
+};
+
 class AudioManager {
     constructor() {
         this.sounds = {};
@@ -173,13 +178,19 @@ class AudioManager {
             this.audioCtx.resume();
         }
 
+        const resolvedName = SOUND_ALIASES[soundName] || soundName;
+
         if (this.loadedSounds[soundName]) {
             this.playSoundBuffer(this.loadedSounds[soundName], rate);
             return;
         }
+        if (resolvedName !== soundName && this.loadedSounds[resolvedName]) {
+            this.playSoundBuffer(this.loadedSounds[resolvedName], rate);
+            return;
+        }
 
         // Fallback to synthesized sounds for unmatched names
-        switch (soundName) {
+        switch (resolvedName) {
             case 'MOVE':
                 this.playTone(200, 'sine', 0.05, 0.1);
                 break;
@@ -248,6 +259,7 @@ class AudioManager {
                 this.playTone(700, 'sine', 0.2, 0.15, 0.1);
                 this.playTone(900, 'sine', 0.3, 0.1, 0.2);
                 break;
+            case 'MELD':
             case 'MASTERY':
                 this.playTone(440, 'triangle', 0.25, 0.25);
                 this.playTone(554.37, 'triangle', 0.25, 0.25, 0.08);
@@ -344,4 +356,5 @@ class AudioManager {
     }
 }
 
+export { AudioManager, SOUND_ALIASES };
 export default new AudioManager();

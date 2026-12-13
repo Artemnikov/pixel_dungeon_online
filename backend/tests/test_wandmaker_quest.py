@@ -129,7 +129,9 @@ def test_wandmaker_claim_reward_grants_wand_and_clears_dust():
     assert not any(isinstance(i, CorpseDust) for i in p.inventory)
     assert not p.has_buff("dust_ghost_spawner")
     assert wraith.id not in floor.mobs
-    assert npc.id in floor.mobs  # Wandmaker persists, unlike Ghost
+    assert npc.id not in floor.mobs
+    death_events = [e for e in g.events if e["type"] == "DEATH" and e["data"].get("target") == npc.id]
+    assert len(death_events) == 1
 
     wands = [i for i in p.inventory if isinstance(i, Wand)]
     assert len(wands) == 1

@@ -344,3 +344,29 @@ test('getSewerCap — cell above FURROWED_GRASS returns FURROWED_OVERHANG', () =
     `expected FURROWED_OVERHANG, got ${cap}`
   );
 });
+
+test('getSewerCap — cell above MINE_CRYSTAL or MINE_BOULDER returns matching overhang variant', () => {
+  const MC = BACKEND_TILE.MINE_CRYSTAL.id;
+  const MB = BACKEND_TILE.MINE_BOULDER.id;
+  const crystalGrid = g(
+    [F, F, F],
+    [F, F, F],
+    [F, MC, F],
+  );
+  const cCap = getSewerCap(crystalGrid, 1, 1, F, new Set());
+  assert.ok(
+    [WALL_INDEX.MINE_CRYSTAL_OVERHANG, WALL_INDEX.MINE_CRYSTAL_OVERHANG_ALT, WALL_INDEX.MINE_CRYSTAL_OVERHANG_ALT_2].includes(cCap),
+    `expected MINE_CRYSTAL_OVERHANG variant, got ${cCap}`,
+  );
+
+  const boulderGrid = g(
+    [F, F, F],
+    [F, F, F],
+    [F, MB, F],
+  );
+  const bCap = getSewerCap(boulderGrid, 1, 1, F, new Set());
+  assert.ok(
+    [WALL_INDEX.MINE_BOULDER_OVERHANG, WALL_INDEX.MINE_BOULDER_OVERHANG_ALT, WALL_INDEX.MINE_BOULDER_OVERHANG_ALT_2].includes(bCap),
+    `expected MINE_BOULDER_OVERHANG variant, got ${bCap}`,
+  );
+});

@@ -5,6 +5,9 @@ import type {
   MobState,
   Difficulty,
   GameEvent,
+  BlacksmithDialogueEvent,
+  BlacksmithMinePromptEvent,
+  BlacksmithExitPromptEvent,
   TrinityUseEvent,
   TrinitySelectEvent,
   SerializedItem,
@@ -158,6 +161,7 @@ export type BumpAction =
   | 'open-alchemy'
   | 'chasm-jump'
   | 'unlock-door'
+  | 'mine-tile'
   | 'face-only'
   | 'none';
 
@@ -166,7 +170,7 @@ export type BumpAction =
  * on a passable tile still yields a `moved` step. An *owned* ally (mirror
  * image / ghost hero) is never listed — the server pushes the hero through it. */
 export type BlockingEntity =
-  | { kind: 'wall'; tile?: number; action: 'none' }
+  | { kind: 'wall'; tile?: number; action: 'none' | 'mine-tile' }
   | { kind: 'door'; tile?: number; action: 'unlock-door' }
   | { kind: 'chasm'; tile?: number; action: 'chasm-jump' }
   | { kind: 'alchemy-table'; action: 'open-alchemy' }
@@ -297,6 +301,14 @@ export interface HookProps {
   isCameraDetachedRef?: Ref<boolean>;
   setGrid: Dispatch<SetStateAction<number[][]>>;
   setDepth: (depth: number) => void;
+  setBranch?: (branch: number) => void;
+  setRegion?: (region: string | null) => void;
+  setBranchExitPos?: (pos: [number, number] | null) => void;
+  setBranchEntrancePos?: (pos: [number, number] | null) => void;
+  branchRef?: Ref<number>;
+  regionRef?: Ref<string | null>;
+  branchExitPosRef?: Ref<[number, number] | null>;
+  branchEntrancePosRef?: Ref<[number, number] | null>;
   setGameMode?: (mode: GameMode) => void;
   setTurnState?: Dispatch<SetStateAction<TurnState | null>>;
   setMyPlayerId: (id: string) => void;
@@ -345,6 +357,9 @@ export interface HookProps {
   onGhostQuestComplete?: () => void;
   onGhostDialogue?: (data: { npc: string; text: string; can_claim: boolean; weapon?: SerializedItem | null; armor?: SerializedItem | null }) => void;
   onWandmakerDialogue?: (data: { npc: string; text: string; can_claim: boolean; wand1?: SerializedItem | null; wand2?: SerializedItem | null }) => void;
+  onBlacksmithDialogue?: (data: BlacksmithDialogueEvent['data']) => void;
+  onBlacksmithMinePrompt?: (data: BlacksmithMinePromptEvent['data']) => void;
+  onBlacksmithExitPrompt?: (data: BlacksmithExitPromptEvent['data']) => void;
   onScrollSelectTarget?: (data: { player: string; scroll_id: string; scroll_kind: string; candidates: string[] }) => void;
   onStoneSelectTarget?: (data: { player: string; stone_id: string; stone_kind: string; candidates: string[] }) => void;
   onDartOptions?: (data: { player: string; mode: 'tip' | 'clean'; dart_id: string; seed_id?: string; result_name: string; result_locale_key?: string | null; result_desc?: string; dart_quantity: number; max_to_tip?: number; max_seeds?: number; single_darts?: number; can_tip_all?: boolean }) => void;
@@ -436,6 +451,9 @@ export type HandlerCtx = Pick<
   onRatKingDialogue?: HookProps['onRatKingDialogue'];
   onGhostDialogue?: HookProps['onGhostDialogue'];
   onWandmakerDialogue?: HookProps['onWandmakerDialogue'];
+  onBlacksmithDialogue?: HookProps['onBlacksmithDialogue'];
+  onBlacksmithMinePrompt?: HookProps['onBlacksmithMinePrompt'];
+  onBlacksmithExitPrompt?: HookProps['onBlacksmithExitPrompt'];
   onGhostQuestGiven?: HookProps['onGhostQuestGiven'];
   onGhostQuestProcessed?: HookProps['onGhostQuestProcessed'];
   onGhostQuestComplete?: HookProps['onGhostQuestComplete'];

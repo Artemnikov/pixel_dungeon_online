@@ -643,6 +643,69 @@ export interface WandmakerRewardEvent {
   data: { player: string; npc: string; item: string };
 }
 
+export interface BlacksmithDialogueEvent {
+  type: 'BLACKSMITH_DIALOGUE';
+  data: {
+    player: string;
+    npc: string;
+    phase: 'intro' | 'active' | 'smith' | 'services' | 'done';
+    quest_type?: number;
+    text?: string;
+    favor?: number;
+    can_enter_mine?: boolean | null;
+    pickaxe_cost?: number | null;
+    pickaxe_available?: boolean | null;
+    free_pickaxe?: boolean | null;
+    reforge_cost?: number | null;
+    harden_cost?: number | null;
+    upgrade_cost?: number | null;
+    smith_cost?: number | null;
+    can_smith?: boolean | null;
+    smith_rewards?: SerializedItem[] | null;
+  };
+}
+
+export interface BlacksmithMinePromptEvent {
+  type: 'BLACKSMITH_MINE_PROMPT';
+  data: {
+    player: string;
+    npc?: string | null;
+    quest_type: number;
+    text: string;
+  };
+}
+
+export interface BlacksmithExitPromptEvent {
+  type: 'BLACKSMITH_EXIT_PROMPT';
+  data: {
+    player: string;
+    dark_gold: number;
+    boss_beaten: boolean;
+    quest_type: number;
+    text: string;
+  };
+}
+
+export interface BlacksmithResultEvent {
+  type: 'BLACKSMITH_RESULT';
+  data: {
+    player: string;
+    action: string;
+    favor: number;
+    npc?: string | null;
+    dark_gold?: number | null;
+    boss_beaten?: boolean | null;
+    free_pickaxe?: boolean | null;
+    item?: string | null;
+    item_name?: string | null;
+    consumed?: string | null;
+    level?: number | null;
+    cost?: number | null;
+    choice_index?: number | null;
+    gold?: number | null;
+  };
+}
+
 export interface GhostSummonEvent {
   type: 'GHOST_SUMMON';
   data: { player: string; ghost_id: string; x: number; y: number };
@@ -1527,6 +1590,12 @@ export interface YogTargetedCellsEvent {
   data: { mob: string; cells: [number, number][]; color: number; duration_ms: number };
 }
 
+/** Telegraphed cell markers (e.g. Crystal Spire, Gnoll Geomancer/Sapper). */
+export interface TargetedCellsEvent {
+  type: 'TARGETED_CELLS';
+  data: { mob?: string; cells: [number, number][]; color: string | number; duration: number };
+}
+
 /** Yog-Dzewa fires its death rays (one Beam.DeathRay per end cell). */
 export interface YogDeathRayEvent {
   type: 'YOG_DEATH_RAY';
@@ -1645,6 +1714,10 @@ export type GameEvent =
   | GhostQuestProcessedEvent
   | WandmakerDialogueEvent
   | WandmakerRewardEvent
+  | BlacksmithDialogueEvent
+  | BlacksmithMinePromptEvent
+  | BlacksmithExitPromptEvent
+  | BlacksmithResultEvent
   | GhostSummonEvent
   | GhostDirectEvent
   | GhostGearOpenEvent
@@ -1712,6 +1785,7 @@ export type GameEvent =
   | YogShadowBurstEvent
   | YogFistSpawnEvent
   | YogTargetedCellsEvent
+  | TargetedCellsEvent
   | YogDeathRayEvent
   | MobSpawnEvent
   | FistZapEvent
@@ -1877,6 +1951,8 @@ export interface TurnState {
 export interface InitMessage {
   type: 'INIT';
   depth: number;
+  branch?: number;
+  region?: string | null;
   grid: number[][];
   width: number;
   height: number;
@@ -1894,6 +1970,10 @@ export interface InitMessage {
   player_id?: string;
   /** True only when this connect spawned a brand-new hero; false on reconnect/resume. Only present alongside player_id. */
   is_new?: boolean;
+  entrance_pos?: [number, number] | null;
+  exit_pos?: [number, number] | null;
+  branch_exit_pos?: [number, number] | null;
+  branch_entrance_pos?: [number, number] | null;
   /**
    * Which loop this room runs. Sent on the connect INIT so the client can
    * switch input handling (no movement prediction, turn-gated actions) before
@@ -1926,6 +2006,10 @@ export interface StateUpdateMessage {
   events: GameEvent[];
   items?: SerializedItem[];
   depth?: number;
+  branch?: number;
+  region?: string | null;
+  branch_exit_pos?: [number, number] | null;
+  branch_entrance_pos?: [number, number] | null;
   traps?: TrapInfo[];
   plants?: PlantInfo[];
   mapped_tiles?: Vec2[];
@@ -2004,6 +2088,16 @@ export type ClientMessage =
   | { type: 'GHOST_CLAIM_REWARD'; npc_id: string; choice: 'weapon' | 'armor' }
   | { type: 'WANDMAKER_CLAIM_REWARD'; npc_id: string; choice: 'wand1' | 'wand2' }
   | { type: 'RAT_KING_CROWN_CHOICE'; npc_id: string; accept: boolean }
+  | { type: 'BLACKSMITH_ENTER_MINE'; npc_id?: string | null }
+  | { type: 'BLACKSMITH_EXIT_MINE' }
+  | {
+      type: 'BLACKSMITH_ACTION';
+      npc_id: string;
+      action: 'pickaxe' | 'reforge' | 'harden' | 'upgrade' | 'smith' | 'smith_choose' | 'cashout';
+      item_id?: string | null;
+      item_id_2?: string | null;
+      choice_index?: number | null;
+    }
   | { type: 'TRIGGER_BERSERK' }
   | { type: 'TRIGGER_MOMENTUM' }
   | { type: 'TRIGGER_SNIPERS_MARK' }

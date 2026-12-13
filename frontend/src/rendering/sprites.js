@@ -34,7 +34,22 @@ export const ITEM_SPRITES = {
   "Displacing Dart":  [11, 10], // DISPLACING_DART
   "Blinding Dart":    [12, 10], // BLINDING_DART
   "Dart":             [0, 10],  // DART
+  "Throwing Spike":   [1, 9],   // THROWING_SPIKE (MISSILE_WEP+1)
+  "Throwing Knife":   [2, 9],   // THROWING_KNIFE (MISSILE_WEP+2)
   "Throwable Dagger": [2, 9],   // THROWING_KNIFE (MISSILE_WEP+2)
+  "Throwing Stone":   [3, 9],   // THROWING_STONE (MISSILE_WEP+3)
+  "Fishing Spear":    [4, 9],   // FISHING_SPEAR (MISSILE_WEP+4) — before "Spear"
+  "Shuriken":         [5, 9],   // SHURIKEN (MISSILE_WEP+5)
+  "Throwing Club":    [6, 9],   // THROWING_CLUB (MISSILE_WEP+6) — before "Throwing"
+  "Throwing Spear":   [7, 9],   // THROWING_SPEAR (MISSILE_WEP+7) — before "Throwing"/"Spear"
+  "Bolas":            [8, 9],   // BOLAS (MISSILE_WEP+8)
+  "Kunai":            [9, 9],   // KUNAI (MISSILE_WEP+9)
+  "Javelin":          [10, 9],  // JAVELIN (MISSILE_WEP+10)
+  "Tomahawk":         [11, 9],  // TOMAHAWK (MISSILE_WEP+11)
+  "Heavy Boomerang":  [12, 9],  // BOOMERANG (MISSILE_WEP+12)
+  "Trident":          [13, 9],  // TRIDENT (MISSILE_WEP+13)
+  "Throwing Hammer":  [14, 9],  // THROWING_HAMMER (MISSILE_WEP+14) — before "Throwing"
+  "Force Cube":       [15, 9],  // FORCE_CUBE (MISSILE_WEP+15)
   "Throwing":         [2, 9],
   "Worn Key":         [10, 3],  // WORN_KEY (MISC_CONSUMABLE+10 = idx 58) — before "Worn"
   "Worn Shortsword":  [0, 6],   // WornShortsword (tier 1)
@@ -52,6 +67,7 @@ export const ITEM_SPRITES = {
   "Quarterstaff":     [11, 6],  // Quarterstaff (tier 2)
   "Dirk":             [12, 6],  // Dirk (tier 2)
   "Sickle":           [13, 6],  // Sickle (tier 2)
+  "Pickaxe":          [4, 29],  // PICKAXE (QUEST+4)
   "Shortsword":       [8, 6],   // Shortsword (tier 2)
   "Mace":             [1, 7],   // Mace (tier 3)
   "Scimitar":         [2, 7],   // Scimitar (tier 3)
@@ -108,6 +124,7 @@ export const ITEM_SPRITES = {
 
   "Dried Rose":       [4, 16],  // ARTIFACT_ROSE1
   "Holy Tome":        [7, 16],  // ARTIFACT_TOME (ARTIFACTS+23 = idx 263 = col 7, row 16)
+  "Rose Petal":       [6, 1],   // PETAL (UNCOLLECTIBLE+4)
   "Petal":            [6, 1],   // PETAL (UNCOLLECTIBLE+4)
 
   // Wands / rings / artifacts (section bases, generic first entry)
@@ -186,6 +203,9 @@ export const ITEM_SPRITES = {
   "dust of the corpse": [1, 29], // DUST (QUEST+1)
   "ceremonial candle":  [2, 29], // CANDLE (QUEST+2)
   "smoldering embers":  [3, 29], // EMBER (QUEST+3)
+  "Dark Gold Ore":      [5, 29], // ORE (QUEST+5) — before "Gold"
+  "Dark Gold":          [5, 29], // ORE (QUEST+5) — before "Gold"
+  "dark gold ore":      [5, 29], // ORE (QUEST+5)
   "seed of the rotberry": [0, 24], // SEED_ROTBERRY (SEEDS+0)
   "Ankh":             [0, 3],   // ANKH (MISC_CONSUMABLE+0 = idx 48)
   "Dwarf Token":      [14, 29], // TOKEN (QUEST+6 = idx 470)
@@ -538,6 +558,9 @@ const KIND_COORDS = {
   'pasty':                [6, 27],
   'supply_ration':        [12, 27],
   'berry':                [10, 27],
+  'pickaxe':              [4, 29],
+  'dark_gold':            [5, 29],
+  'petal':                [6, 1],
 };
 
 export function coordsForKind(kind) {
@@ -561,6 +584,8 @@ export function coordsForKind(kind) {
 export const fallbackTileMap = {
   1: { x: 0, y: 3 }, // Wall
   2: { x: 0, y: 0 }, // Floor
+  36: { x: 4, y: 8 }, // Mine crystal
+  37: { x: 4, y: 8 }, // Mine boulder
 };
 
 export const drawSpriteTile = (ctx, image, coords, x, y, flipX = false) => {

@@ -11,12 +11,13 @@ import time
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import is_immune
+from app.engine.entities.blacksmith_quest import CrystalGuardian, CrystalWisp
 from app.engine.entities.items.union import Chest
 from app.engine.entities.items.bombs import Bomb
 from app.engine.entities.items.consumables import CorpseDust, Dewdrop, EnergyCrystal, Gold, Key, LostBackpack
 from app.engine.entities.player import Player
 from app.engine.entities.buffs import add_buff, break_stationary_plant_buffs, has_buff, is_frozen, is_rooted
-from app.engine.game.constants import AUTO_MOVE_INTERVAL, MAX_FLOOR_ID, MAX_PLAYER_INPUT_QUEUE
+from app.engine.game.constants import AUTO_MOVE_INTERVAL, MAX_FLOOR_ID, MAX_PLAYER_INPUT_QUEUE, is_mining_floor
 from app.engine.game.ai_dm300 import _dm300_maybe_seal_arena
 from app.engine.game.amulet_flow import VICTORY_KIND_ASCENDED
 from app.engine.game.ai_dwarf_king import _dwarf_king_maybe_seal_arena
@@ -271,12 +272,46 @@ class MovementMixin:
             from app.engine.game.ai_dwarf_king import _maybe_initiate_dwarf_king_door_prompt
             _maybe_initiate_dwarf_king_door_prompt(self, entity, floor, new_x, new_y)
 
-        if not floor.flags or not (floor.flags.passable[new_y][new_x] or floor.flags.avoid[new_y][new_x]):
+        if (
+            isinstance(entity, Player)
+            and is_mining_floor(floor_id)
+            and self.is_mineable_tile(tile)
+            and self.player_has_pickaxe(entity) is not None
+        ):
+            if self._mine_tile(entity, floor, new_x, new_y):
+                _reject_move()
+                return
+
+        can_pass_crystal = (
+            tile == TileType.MINE_CRYSTAL
+            and (
+                isinstance(entity, CrystalWisp)
+                or (isinstance(entity, CrystalGuardian) and getattr(entity, "ai_state", "") == "hunting")
+            )
+        )
+
+        if not can_pass_crystal and (
+            not floor.flags or not (floor.flags.passable[new_y][new_x] or floor.flags.avoid[new_y][new_x])
+        ):
             _reject_move()
             return
 
         old_x, old_y = entity.pos.x, entity.pos.y
         entity.move(new_x - entity.pos.x, new_y - entity.pos.y)
+        if isinstance(entity, CrystalGuardian) and floor.grid[entity.pos.y][entity.pos.x] == TileType.MINE_CRYSTAL:
+            floor.grid[entity.pos.y][entity.pos.x] = TileType.FLOOR
+            floor.rebuild_flags()
+            self._invalidate_fov_cache()
+            self.add_event(
+                "MAP_PATCH",
+                {"tiles": [{"x": entity.pos.x, "y": entity.pos.y, "tile": TileType.FLOOR}]},
+                floor_id=floor_id,
+            )
+            self.add_event(
+                "PLAY_SOUND",
+                {"sound": "SHATTER", "x": entity.pos.x, "y": entity.pos.y},
+                floor_id=floor_id,
+            )
         self._apply_post_step(entity, entity_id, floor, floor_id, old_x, old_y, seq, emit_move=True)
 
     def _apply_post_step(self, entity, entity_id: str, floor, floor_id: int, old_x: int, old_y: int, seq: Optional[int], emit_move: bool = True) -> None:
@@ -418,8 +453,16 @@ class MovementMixin:
             record_item_type_discoveries(entity)
 
     def _handle_stairs_tile(self, entity: Player, entity_id: str, tile: int, floor, floor_id: int) -> None:
-        """STAIRS_DOWN/STAIRS_UP transitions, including the depth-1 victory
-        check when stepping onto the surface exit with the Amulet."""
+        """STAIRS_DOWN/STAIRS_UP transitions, including the Blacksmith mine
+        branch transitions and the depth-1 victory check with the Amulet."""
+        if floor.branch_exit_pos is not None and (entity.pos.x, entity.pos.y) == floor.branch_exit_pos:
+            self._handle_blacksmith_branch_exit_step(entity, floor)
+            return
+        if is_mining_floor(floor_id):
+            if floor.branch_entrance_pos is not None and (entity.pos.x, entity.pos.y) == floor.branch_entrance_pos:
+                self._handle_blacksmith_branch_entrance_step(entity, floor)
+            return
+
         if tile == TileType.STAIRS_DOWN and entity.floor_id < MAX_FLOOR_ID:
             first_visit = entity.floor_id + 1 > entity.floors_explored
             self._move_player_to_floor(entity, entity.floor_id + 1, TileType.STAIRS_UP)

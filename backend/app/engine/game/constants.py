@@ -10,8 +10,25 @@ backward-compatible imports.
 import os
 
 MAX_FLOOR_ID = 26
+BRANCH_FLOOR_OFFSET = 1000
 SEWERS_MAX_FLOOR = 4
 PRISON_MAX_FLOOR = 9
+
+
+def is_mining_floor(floor_id: int) -> bool:
+    return floor_id > BRANCH_FLOOR_OFFSET
+
+
+def floor_depth(floor_id: int) -> int:
+    return floor_id % BRANCH_FLOOR_OFFSET if floor_id > BRANCH_FLOOR_OFFSET else floor_id
+
+
+def floor_branch(floor_id: int) -> int:
+    return floor_id // BRANCH_FLOOR_OFFSET if floor_id > BRANCH_FLOOR_OFFSET else 0
+
+
+def mining_floor_id(depth: int) -> int:
+    return BRANCH_FLOOR_OFFSET + depth
 
 # Base server tick rate (Hz). Reads from env or defaults to 40.0 Hz.
 GAME_LOOP_HZ: float = float(os.environ.get("GAME_LOOP_HZ", "40.0"))
@@ -998,6 +1015,15 @@ ROOM_SAVE_RETRY_BACKOFF_SECONDS = 15.0
 ROOM_CLEANUP_SWEEP_INTERVAL_SECONDS = 3600.0
 
 LEADERBOARD_MIN_LEVEL = 2
+
+# --- Troll Blacksmith MiningLevel quest (MiningLevel.java, CrystalSpire.java, GnollGeomancer.java)
+MINING_BASE_HUNGER = 1.0
+MINING_WALL_EXTRA_HUNGER = 3.0
+MINING_RESPAWN_MULTIPLIER = 3
+CRYSTAL_SPIRE_ABILITY_CD = 15.0
+CRYSTAL_SPIRE_TELEGRAPH_SECS = 1.0
+GNOLL_ABILITY_TELEGRAPH_SECS = 1.0
+TARGETED_CELLS_COLOR_RED = "#FF0000"
 
 ALLOWED_WS_ORIGINS = frozenset({
     "https://spd.online",

@@ -8,15 +8,16 @@ import type {
   MoveResult,
   BumpAction,
 } from '../types';
-import { BACKEND_TILE, getTileDescriptor } from '../../constants.js';
+import { BACKEND_TILE, getTileDescriptor, isInteriorMineableTile } from '../../constants.js';
 import { isLevitating } from '../../pathfinding/passableLookup.js';
 
 const BUMP_PRECEDENCE: Record<BumpAction, number> = {
-  'melee-attack': 8,
-  'npc-interact': 7,
-  'open-chest': 6,
-  'unlock-door': 5,
-  'open-alchemy': 4,
+  'melee-attack': 9,
+  'npc-interact': 8,
+  'open-chest': 7,
+  'unlock-door': 6,
+  'open-alchemy': 5,
+  'mine-tile': 4,
   'chasm-jump': 3,
   'face-only': 2,
   'none': 1,
@@ -265,6 +266,7 @@ export class BlockerResolver {
     playerId: string,
     grid: number[][],
     entities: EntitiesState,
+    branch = 0,
   ): MoveResult | null {
     const blockers: BlockingEntity[] = [];
     const context: EvaluationContext = {
@@ -275,7 +277,10 @@ export class BlockerResolver {
     const row = grid[newY];
     const tile = row?.[newX];
     const overChasm = tile === BACKEND_TILE.CHASM.id && isLevitating(player);
-    const tileB = overChasm ? null : this.tileEvaluator.evaluate(tile);
+    let tileB = overChasm ? null : this.tileEvaluator.evaluate(tile);
+    if (tileB && tileB.kind === 'wall' && branch > 0 && isInteriorMineableTile(grid, newX, newY)) {
+      tileB = { kind: 'wall', tile, action: 'mine-tile' };
+    }
     if (tileB) blockers.push(tileB);
 
     const trap = entities.traps?.find(t => t.x === newX && t.y === newY);

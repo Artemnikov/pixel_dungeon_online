@@ -29,12 +29,9 @@ export interface InputContext {
    * is a ref read on every key event rather than a captured value.
    */
   gameModeRef?: { current: GameMode };
-  /**
-   * `false` while a turn-based room is waiting on somebody else. Only
-   * consulted in a turn room: a turn room drops anything sent out of turn
-   * without replying, so input has to stay quiet instead of firing and hoping.
-   */
   canActRef?: { current: boolean };
+  branchRef?: { current: number };
+  onManualMove?: () => void;
   onOpenTalents?: () => void;
   onOpenAlchemyRef?: { current?: () => void };
   quickslot?: { slots?: Array<{ item_id?: string }> };

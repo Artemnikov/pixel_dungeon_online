@@ -25,6 +25,13 @@ const pickVariant = (variants, x, y, salt = 0) => {
   return variants[idx];
 };
 
+const pickMineVariantOffset = (x, y) => {
+  const v = hashCell(x, y) % 100;
+  if (v >= 95) return 2;
+  if (v >= 50) return 1;
+  return 0;
+};
+
 const shouldUseCornerType = (grid, x, y, matcher, quadrant) => {
   const cells = QUADRANT_NEIGHBORS[quadrant];
   let matches = 0;
@@ -181,6 +188,14 @@ export const getSewerTerrainInstructions = (grid, x, y, tile, openDoors = new Se
 
   if (tile === BACKEND_TILE.REGION_DECO_ALT.id) {
     return [{ srcIndex: BACKEND_TILE.REGION_DECO_ALT.atlasIndex, quadrant: QUADRANT.FULL }];
+  }
+
+  if (tile === BACKEND_TILE.MINE_CRYSTAL.id) {
+    return [{ srcIndex: WALL_INDEX.RAISED_MINE_CRYSTAL + pickMineVariantOffset(x, y), quadrant: QUADRANT.FULL }];
+  }
+
+  if (tile === BACKEND_TILE.MINE_BOULDER.id) {
+    return [{ srcIndex: WALL_INDEX.RAISED_MINE_BOULDER + pickMineVariantOffset(x, y), quadrant: QUADRANT.FULL }];
   }
 
   if (tile === BACKEND_TILE.EMPTY_DECO.id) {

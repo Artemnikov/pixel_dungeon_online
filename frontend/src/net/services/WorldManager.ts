@@ -17,6 +17,14 @@ export interface WorldManagerRefs {
   openDoorsRef?: Ref<Set<string>>;
   depthRef?: Ref<number>;
   setDepth?: (depth: number) => void;
+  branchRef?: Ref<number>;
+  setBranch?: (branch: number) => void;
+  regionRef?: Ref<string | null>;
+  setRegion?: (region: string | null) => void;
+  branchExitPosRef?: Ref<[number, number] | null>;
+  setBranchExitPos?: (pos: [number, number] | null) => void;
+  branchEntrancePosRef?: Ref<[number, number] | null>;
+  setBranchEntrancePos?: (pos: [number, number] | null) => void;
   blobAreasRef?: Ref<Record<string, { type: string; cells: Map<string, number> }>>;
   customTilesRef?: Ref<CustomTileLayer[]>;
   customWallsRef?: Ref<CustomTileLayer[]>;
@@ -55,6 +63,42 @@ export class WorldManager {
   public setDepth(depth: number): void {
     if (this.refs.depthRef) this.refs.depthRef.current = depth;
     this.refs.setDepth?.(depth);
+  }
+
+  public get branch(): number {
+    return this.refs.branchRef?.current ?? 0;
+  }
+
+  public setBranch(branch: number): void {
+    if (this.refs.branchRef) this.refs.branchRef.current = branch;
+    this.refs.setBranch?.(branch);
+  }
+
+  public get region(): string | null {
+    return this.refs.regionRef?.current ?? null;
+  }
+
+  public setRegion(region: string | null): void {
+    if (this.refs.regionRef) this.refs.regionRef.current = region;
+    this.refs.setRegion?.(region);
+  }
+
+  public get branchExitPos(): [number, number] | null {
+    return this.refs.branchExitPosRef?.current ?? null;
+  }
+
+  public setBranchExitPos(pos: [number, number] | null): void {
+    if (this.refs.branchExitPosRef) this.refs.branchExitPosRef.current = pos;
+    this.refs.setBranchExitPos?.(pos);
+  }
+
+  public get branchEntrancePos(): [number, number] | null {
+    return this.refs.branchEntrancePosRef?.current ?? null;
+  }
+
+  public setBranchEntrancePos(pos: [number, number] | null): void {
+    if (this.refs.branchEntrancePosRef) this.refs.branchEntrancePosRef.current = pos;
+    this.refs.setBranchEntrancePos?.(pos);
   }
 
   public getGrid(): number[][] {
@@ -195,11 +239,15 @@ export class WorldManager {
   public initFloor(data: {
     grid: number[][];
     depth?: number;
+    branch?: number;
+    region?: string | null;
     customTiles?: CustomTileLayer[];
     customWalls?: CustomTileLayer[];
     torches?: [number, number][];
     exitPos?: [number, number] | null;
     entrancePos?: [number, number] | null;
+    branchExitPos?: [number, number] | null;
+    branchEntrancePos?: [number, number] | null;
     visited?: string;
   }): void {
     this.setFullGrid(data.grid);
@@ -210,8 +258,12 @@ export class WorldManager {
     if (this.refs.customWallsRef) this.refs.customWallsRef.current = data.customWalls || [];
     if (this.refs.torchesRef) this.refs.torchesRef.current = data.torches || [];
     if (typeof data.depth === 'number') this.setDepth(data.depth);
+    this.setBranch(typeof data.branch === 'number' ? data.branch : 0);
+    this.setRegion(data.region ?? null);
     if (this.refs.setExitPos) this.refs.setExitPos(data.exitPos ?? null);
     if (this.refs.setEntrancePos) this.refs.setEntrancePos(data.entrancePos ?? null);
+    this.setBranchExitPos(data.branchExitPos ?? null);
+    this.setBranchEntrancePos(data.branchEntrancePos ?? null);
     this.clearBlobs();
   }
 }

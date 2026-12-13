@@ -246,3 +246,32 @@ test('MoveResultDispatcher: Same-faction player bump with face-only does not sen
 
   assert.equal(sentMessages.length, 0);
 });
+
+test('MoveResultDispatcher: Mine-tile bump executes MineTileBumpStrategy and sends MOVE_STEP', () => {
+  const sentMessages = [];
+  const mockSocket = {
+    readyState: 1,
+    send: (msg) => sentMessages.push(JSON.parse(msg)),
+  };
+
+  const player = createMockPlayer();
+  const ctx = {
+    myPlayer: player,
+    socket: mockSocket,
+    dx: 1,
+    dy: 0,
+  };
+
+  const mineBumpRes = {
+    kind: 'bumped',
+    x: 11,
+    y: 10,
+    seq: 13,
+    blockers: [{ kind: 'wall', tile: 36, action: 'mine-tile' }],
+  };
+
+  defaultMoveResultDispatcher.dispatch(mineBumpRes, ctx);
+
+  assert.equal(sentMessages.length, 1);
+  assert.deepEqual(sentMessages[0], { type: 'MOVE_STEP', seq: 13, dx: 1, dy: 0 });
+});

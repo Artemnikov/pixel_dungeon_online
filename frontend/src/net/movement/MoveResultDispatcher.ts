@@ -92,6 +92,14 @@ export class UnlockDoorBumpStrategy implements IBumpActionStrategy {
   }
 }
 
+export class MineTileBumpStrategy implements IBumpActionStrategy {
+  public readonly action: BumpAction = 'mine-tile';
+
+  public execute(_blocker: BlockingEntity, ctx: BumpActionContext): void {
+    sendMoveStep(ctx.socket, ctx.seq, ctx.dx, ctx.dy);
+  }
+}
+
 export class PassiveBumpStrategy implements IBumpActionStrategy {
   public readonly action: BumpAction;
 
@@ -112,6 +120,7 @@ export class BumpStrategyRegistry {
     this.register(new NpcInteractBumpStrategy());
     this.register(new ChasmJumpBumpStrategy());
     this.register(new UnlockDoorBumpStrategy());
+    this.register(new MineTileBumpStrategy());
     this.register(new PassiveBumpStrategy('face-only'));
     this.register(new PassiveBumpStrategy('none'));
   }

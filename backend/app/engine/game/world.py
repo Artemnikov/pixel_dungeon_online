@@ -23,6 +23,7 @@ from app.engine.game.bleeding import apply_bleeding
 from app.engine.entities.talent_data.tree import base_class
 from app.engine.game.constants import BASE_SEARCH_DISTANCE, KEY_TIME_TO_UNLOCK, ROGUE_SEARCH_DISTANCE
 from app.engine.entities.buffs import remove_roots
+from app.engine.game.traps import _trap_gnoll_rockfall
 from app.engine.game.visited_cells import clear_visited
 
 _FIRE_CARDINALS = [(0, -1), (1, 0), (0, 1), (-1, 0)]
@@ -692,6 +693,7 @@ _TRAP_HANDLERS: Dict[str, Callable] = {
     "distortion_trap": _trap_distortion,
     "grim_trap": _trap_grim,
     "guardian_trap": _trap_guardian,
+    "gnoll_rockfall_trap": _trap_gnoll_rockfall,
 }
 
 

@@ -10,7 +10,7 @@ import pickle
 from typing import Dict, List, Optional, Set, Tuple
 
 from app.engine.entities.player import Item, Mob as MobEntity, Player
-from app.engine.game.constants import MAP_HEIGHT, MAP_WIDTH, MAX_FLOOR_ID
+from app.engine.game.constants import MAP_HEIGHT, MAP_WIDTH, MAX_FLOOR_ID, is_mining_floor
 from app.engine.game.floor_state import FloorState
 
 
@@ -75,7 +75,8 @@ class FloorAccessMixin:
         }
 
     def _get_or_create_floor(self, floor_id: int) -> FloorState:
-        floor_id = max(1, min(MAX_FLOOR_ID, floor_id))
+        if not is_mining_floor(floor_id):
+            floor_id = max(1, min(MAX_FLOOR_ID, floor_id))
         if floor_id in self.floors:
             return self.floors[floor_id]
         if floor_id in self.floor_cache:

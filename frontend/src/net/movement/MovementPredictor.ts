@@ -116,6 +116,7 @@ export class MovementPredictor {
     playerId: string,
     grid: number[][],
     entities: EntitiesState,
+    branch = 0,
   ): MoveResult & { seq?: number; replacedSeq?: number } {
     if (!this.pendingMove || !this.canPredict(player)) return { kind: 'busy' };
     const now = performance.now();
@@ -132,7 +133,7 @@ export class MovementPredictor {
     const newX = startTile.x + dx;
     const newY = startTile.y + dy;
 
-    const bumped = this.blockerResolver.bumpedOrNull(player, newX, newY, playerId, grid, entities);
+    const bumped = this.blockerResolver.bumpedOrNull(player, newX, newY, playerId, grid, entities, branch);
     if (bumped) {
       this.lastStepTime = now;
       const seq = ++this.seqCounter;
@@ -164,9 +165,10 @@ export class MovementPredictor {
     playerId: string,
     grid: number[][],
     entities: EntitiesState,
+    branch = 0,
   ): MoveResult & { seq?: number; replacedSeq?: number } {
     if (this.pendingMove) {
-      return this.redirectMove(player, dx, dy, playerId, grid, entities);
+      return this.redirectMove(player, dx, dy, playerId, grid, entities, branch);
     }
     if (!this.canPredict(player)) return { kind: 'busy' };
 
@@ -174,7 +176,7 @@ export class MovementPredictor {
     const newX = Math.round(from.x) + dx;
     const newY = Math.round(from.y) + dy;
 
-    const bumped = this.blockerResolver.bumpedOrNull(player, newX, newY, playerId, grid, entities);
+    const bumped = this.blockerResolver.bumpedOrNull(player, newX, newY, playerId, grid, entities, branch);
     if (bumped) {
       this.lastStepTime = performance.now();
       const seq = ++this.seqCounter;
@@ -202,13 +204,14 @@ export class MovementPredictor {
     playerId: string,
     grid: number[][],
     entities: EntitiesState,
+    branch = 0,
   ): MoveResult & { seq?: number } {
     if (this.unconfirmedSteps.length >= MAX_IN_FLIGHT_STEPS) return { kind: 'busy' };
 
     const from = player.targetPos || player.renderPos;
     const nx = Math.round(from.x) + dx;
     const ny = Math.round(from.y) + dy;
-    const bumped = this.blockerResolver.bumpedOrNull(player, nx, ny, playerId, grid, entities);
+    const bumped = this.blockerResolver.bumpedOrNull(player, nx, ny, playerId, grid, entities, branch);
     if (bumped) {
       const now = performance.now();
       const dur = this.getStepDuration(player);
@@ -227,7 +230,7 @@ export class MovementPredictor {
       this.pendingMove = false;
       this.predictedPos = null;
     }
-    return this.predictMove(player, dx, dy, playerId, grid, entities);
+    return this.predictMove(player, dx, dy, playerId, grid, entities, branch);
   }
 
   public onMoveResult(

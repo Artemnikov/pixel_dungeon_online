@@ -25,7 +25,7 @@ from app.engine.dungeon.spd_levelgen.traps import (
     ChillingTrap, ToxicTrap, PoisonDartTrap,
     ConfusionTrap, FlockTrap, SummoningTrap, TeleportationTrap, GatewayTrap,
     AlarmTrap, OozeTrap, GrippingTrap, GeyserTrap,
-    FrostTrap, CorrosionTrap, RockfallTrap, GuardianTrap, WarpingTrap, PitfallTrap,
+    FrostTrap, CorrosionTrap, RockfallTrap, GnollRockfallTrap, GuardianTrap, WarpingTrap, PitfallTrap,
     DisintegrationTrap, FlashingTrap, WeakeningTrap,
     DisarmingTrap, CursingTrap, DistortionTrap, GrimTrap,
     ExplosiveTrap,
@@ -33,7 +33,8 @@ from app.engine.dungeon.spd_levelgen.traps import (
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position
 from app.engine.entities.items.union import Chest
-from app.engine.entities.items.consumables import Amulet, CorpseDust, EnergyCrystal, Food, Gold, Key, Seed, Stone, SupplyRation
+from app.engine.entities.items.artifacts import Petal
+from app.engine.entities.items.consumables import Amulet, CorpseDust, DarkGold, EnergyCrystal, Food, Gold, Key, Seed, Stone, SupplyRation
 from app.engine.entities.items.bombs import Bomb, MetalShard
 from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, MailArmor, make_named_melee_weapon, PlateArmor, ScaleArmor
 from app.engine.entities.items.potions import (
@@ -51,6 +52,16 @@ from app.engine.entities.weapons.weapon_enchants import roll_weapon_enchant
 from app.engine.entities.armors.armor_glyphs import roll_armor_glyph
 from app.engine.entities.quest_bosses import FetidRat, Ghost, GnollTrickster, GreatCrab
 from app.engine.entities.wandmaker_quest import DustWraith, RotHeart, RotLasher, Wandmaker
+from app.engine.entities.blacksmith_quest import (
+    Blacksmith,
+    CrystalGuardian,
+    CrystalSpire,
+    CrystalWisp,
+    GnollGeomancer,
+    GnollGuard,
+    GnollSapper,
+)
+from app.engine.game.constants import floor_depth
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle
 from app.engine.entities.trinkets import TrinketCatalyst
 from app.engine.entities.mobs import (
@@ -237,8 +248,8 @@ _SPD_TO_TILE = {
     spd_terrain.STATUE_SP: TileType.STATUE,
     spd_terrain.REGION_DECO: TileType.REGION_DECO,
     spd_terrain.REGION_DECO_ALT: TileType.REGION_DECO_ALT,
-    spd_terrain.MINE_CRYSTAL: TileType.WALL,
-    spd_terrain.MINE_BOULDER: TileType.WALL,
+    spd_terrain.MINE_CRYSTAL: TileType.MINE_CRYSTAL,
+    spd_terrain.MINE_BOULDER: TileType.MINE_BOULDER,
     spd_terrain.WATER: TileType.FLOOR_WATER,
 }
 
@@ -337,6 +348,14 @@ _MOB_CLASSES: Dict[str, type[MobEntity]] = {
     "DustWraith": DustWraith,
     "RotHeart": RotHeart,
     "RotLasher": RotLasher,
+    # Caves Troll Blacksmith quest (depths 12-14 + MiningLevel branch)
+    "Blacksmith": Blacksmith,
+    "CrystalSpire": CrystalSpire,
+    "CrystalGuardian": CrystalGuardian,
+    "CrystalWisp": CrystalWisp,
+    "GnollGeomancer": GnollGeomancer,
+    "GnollSapper": GnollSapper,
+    "GnollGuard": GnollGuard,
 }
 
 # Trap class (SPD) -> remake TrapType
@@ -420,6 +439,7 @@ _register_trap(GeyserTrap, TrapType.GEYSER_TRAP)
 _register_trap(FrostTrap, TrapType.FROST_TRAP)
 _register_trap(CorrosionTrap, TrapType.CORROSION_TRAP)
 _register_trap(RockfallTrap, TrapType.ROCKFALL_TRAP)
+_register_trap(GnollRockfallTrap, TrapType.GNOLL_ROCKFALL_TRAP)
 _register_trap(GuardianTrap, TrapType.GUARDIAN_TRAP)
 _register_trap(WarpingTrap, TrapType.WARPING_TRAP)
 _register_trap(PitfallTrap, TrapType.PITFALL_TRAP)
@@ -490,6 +510,16 @@ def _spawn_mob(gen_mob: GenMob, width: int) -> MobEntity:
         # scaled by GAME_TURN_TICKS to match real-time turn rate.
         from app.engine.game.constants import GAME_TURN_TICKS
         mob.initial_charge_ticks = max(1, round(gen_mob.extra["charge_delay"] * GAME_TURN_TICKS))
+    if gen_mob.extra:
+        if "color_variant" in gen_mob.extra and hasattr(mob, "color_variant"):
+            mob.color_variant = int(gen_mob.extra["color_variant"])
+        if "rock_armor" in gen_mob.extra and hasattr(mob, "rock_armor"):
+            mob.rock_armor = int(gen_mob.extra["rock_armor"])
+        if "spawn_pos" in gen_mob.extra and hasattr(mob, "spawn_pos"):
+            sp = gen_mob.extra["spawn_pos"]
+            mob.spawn_pos = (int(sp[0]), int(sp[1]))
+    if isinstance(mob, GnollSapper) and mob.spawn_pos is None:
+        mob.spawn_pos = (x, y)
     return mob
 
 
@@ -676,6 +706,8 @@ _DESCRIPTOR_ITEM_MAP = {
     "Armor": lambda iid, pos: PlateArmor(id=iid, pos=pos),
     "CorpseDust": lambda iid, pos: CorpseDust(id=iid, pos=pos),
     "CeremonialCandle": lambda iid, pos: CeremonialCandle(id=iid, pos=pos),
+    "DarkGold": lambda iid, pos: DarkGold(id=iid, pos=pos),
+    "Petal": lambda iid, pos: Petal(id=iid, pos=pos),
 }
 
 
@@ -770,6 +802,7 @@ def _adapt_gen_mobs_and_items(gen_mobs, width: int):
     from app.engine.entities.base import Faction
     mobs: Dict[str, MobEntity] = {}
     extra_items: Dict[str, Item] = {}
+    paired_mobs: Dict[str, List[MobEntity]] = {}
     for gen_mob in gen_mobs:
         if not isinstance(gen_mob, GenMob):
             continue
@@ -834,6 +867,16 @@ def _adapt_gen_mobs_and_items(gen_mobs, width: int):
         else:
             mob = _spawn_mob(gen_mob, width)
             mobs[mob.id] = mob
+            pair_id = gen_mob.extra.get("pair_id") if gen_mob.extra else None
+            if pair_id:
+                paired_mobs.setdefault(pair_id, []).append(mob)
+
+    for pair in paired_mobs.values():
+        sapper = next((m for m in pair if isinstance(m, GnollSapper)), None)
+        guard = next((m for m in pair if isinstance(m, GnollGuard)), None)
+        if sapper is not None and guard is not None:
+            sapper.partner_id = guard.id
+            guard.partner_id = sapper.id
     return mobs, extra_items
 
 
@@ -887,7 +930,19 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
         if spd_val == spd_terrain.ALCHEMY:
             alchemy_pots.append((cell % w, cell // w))
 
-    region = "sewers" if depth <= 5 else "prison" if depth <= 10 else "caves" if depth <= 15 else "city" if depth <= 20 else "halls"
+    eff_depth = floor_depth(depth)
+    branch = getattr(gen_level, "branch", 0)
+    region = getattr(gen_level, "region", None) or (
+        "sewers" if eff_depth <= 5 else "prison" if eff_depth <= 10 else "caves" if eff_depth <= 15 else "city" if eff_depth <= 20 else "halls"
+    )
+    branch_exit_cell = getattr(gen_level, "branch_exit_cell", None)
+    branch_exit_pos: Optional[Tuple[int, int]] = (
+        (branch_exit_cell % w, branch_exit_cell // w) if branch_exit_cell is not None else None
+    )
+    branch_entrance_cell = getattr(gen_level, "branch_entrance_cell", None)
+    branch_entrance_pos: Optional[Tuple[int, int]] = (
+        (branch_entrance_cell % w, branch_entrance_cell // w) if branch_entrance_cell is not None else None
+    )
 
     magic_wells = [
         {**well, "pos": (well["pos"] % w, well["pos"] // w)}
@@ -936,6 +991,9 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
         mobs=mobs,
         items=items,
         region=region,
+        branch=branch,
+        branch_exit_pos=branch_exit_pos,
+        branch_entrance_pos=branch_entrance_pos,
         hidden_doors=hidden_doors,
         locked_doors=locked_doors,
         traps=traps,

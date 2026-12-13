@@ -120,6 +120,10 @@ function App() {
   const [bossFightActive, setBossFightActive] = useState(false);
   const [bossBleeding, setBossBleeding] = useState(false);
   const [depth, setDepth] = useState(1);
+  const [branch, setBranch] = useState(0);
+  const [region, setRegion] = useState(null);
+  const [branchExitPos, setBranchExitPos] = useState(null);
+  const [branchEntrancePos, setBranchEntrancePos] = useState(null);
   const [gameMode, setGameMode] = useState('realtime');
   const [turnState, setTurnState] = useState(null);
   // The input layer reads this synchronously on every key event, so it is a
@@ -174,6 +178,8 @@ function App() {
     myStats, setMyStats, bossInfo, setBossInfo,
     bossFightActive, setBossFightActive, bossBleeding, setBossBleeding,
     depth, setDepth,
+    branch, setBranch, region, setRegion,
+    branchExitPos, setBranchExitPos, branchEntrancePos, setBranchEntrancePos,
     gameMode, setGameMode, turnState, setTurnState,
     gold, setGold, energy, setEnergy, amuletState, setAmuletState,
     bossLurking, setBossLurking, exitPos, setExitPos, setEntrancePos,
@@ -194,7 +200,8 @@ function App() {
     gameState, showTutorial, loreOverlay, myStats,
     gridRef: game.gridRef, entitiesRef: game.entitiesRef,
     myPlayerIdRef: game.myPlayerIdRef,
-    visionRef: game.visionRef, socketRef: game.socketRef,
+    visionRef: game.visionRef, branchRef: game.branchRef, turnState,
+    socketRef: game.socketRef,
     playerAnimRef: game.playerAnimRef,
     canvasRef, zoomRef: game.zoomRef,
     cameraLerpRef: game.cameraLerpRef,
@@ -217,7 +224,7 @@ function App() {
 
   const rendering = useRenderingHooks({
     canvasRef, inspectPopupRef, inspectSubRef,
-    grid, myPlayerId, depth: game.depth,
+    grid, myPlayerId, depth: game.depth, region: game.region,
     floorFadeRef: game.floorFadeRef,
     assetImages: game.assetImages,
     entitiesRef: game.entitiesRef, visionRef: game.visionRef,
@@ -256,7 +263,9 @@ function App() {
     handleReplayTutorial, handleLeaveGame, resetForRestart, cycleEnemyCamera,
     emergencyHealItem, drinkEmergencyHeal, itemsById,
     visionRef, entitiesRef, myPlayerIdRef, modals, talent, targeting,
-    sendSelectScrollTarget, sendStoneTarget, effects,
+    sendSelectScrollTarget, sendStoneTarget,
+    sendBlacksmithEnterMine, sendBlacksmithExitMine, sendBlacksmithAction,
+    effects,
   } = game;
 
   useSpdZoom(interfaceSize);
@@ -364,6 +373,7 @@ function App() {
           myStats={myStats}
           interfaceSize={interfaceSize}
           depth={depth}
+          branch={branch}
           exitPos={amuletState?.obtained ? entrancePos : exitPos}
           isAdmin={myStats.isAdmin}
           hasTalentPoints={Object.values(talent.talentPoints || {}).some(p => p > 0)}
@@ -510,6 +520,9 @@ function App() {
           assignQuickslot={assignQuickslot}
           sendSelectScrollTarget={sendSelectScrollTarget}
           sendStoneTarget={sendStoneTarget}
+          sendBlacksmithEnterMine={sendBlacksmithEnterMine}
+          sendBlacksmithExitMine={sendBlacksmithExitMine}
+          sendBlacksmithAction={sendBlacksmithAction}
           send={send}
           handleToolbarClick={handleToolbarClick}
           onCastSpell={sendCastSpell}

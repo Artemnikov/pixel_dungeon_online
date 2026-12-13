@@ -62,6 +62,9 @@ export class MobsSynchronizer implements IStateSynchronizer {
         if ('pylons_activated' in m) (existing as RenderMob & { pylons_activated?: number }).pylons_activated = (m as { pylons_activated?: number }).pylons_activated;
         if ('fight_started' in m) (existing as RenderMob & { fight_started?: boolean }).fight_started = (m as { fight_started?: boolean }).fight_started;
         if ('pending_summons' in m) (existing as RenderMob & { pending_summons?: unknown }).pending_summons = (m as { pending_summons?: unknown }).pending_summons;
+        if ('color_variant' in m) (existing as RenderMob & { color_variant?: number }).color_variant = (m as { color_variant?: number }).color_variant;
+        if ('recovering' in m) (existing as RenderMob & { recovering?: boolean }).recovering = (m as { recovering?: boolean }).recovering;
+        if ('rock_armor' in m) (existing as RenderMob & { rock_armor?: number }).rock_armor = (m as { rock_armor?: number }).rock_armor;
         applyInvisFade(existing, m.invisible || 0);
       }
     });

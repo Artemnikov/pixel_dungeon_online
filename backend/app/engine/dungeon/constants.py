@@ -39,6 +39,8 @@ class TileType:
     CHASM = 33
     PEDESTAL = 34
     HERO_LKD_DR = 35
+    MINE_CRYSTAL = 36
+    MINE_BOULDER = 37
 
 
 class RoomKind:
@@ -69,6 +71,7 @@ class TrapType:
     FROST_TRAP = "frost_trap"
     CORROSION_TRAP = "corrosion_trap"
     ROCKFALL_TRAP = "rockfall_trap"
+    GNOLL_ROCKFALL_TRAP = "gnoll_rockfall_trap"
     GUARDIAN_TRAP = "guardian_trap"
     WARPING_TRAP = "warping_trap"
     PITFALL_TRAP = "pitfall_trap"
@@ -103,6 +106,7 @@ class TrapType:
         FROST_TRAP: True,
         CORROSION_TRAP: True,
         ROCKFALL_TRAP: False,
+        GNOLL_ROCKFALL_TRAP: False,
         GUARDIAN_TRAP: True,
         WARPING_TRAP: True,
         PITFALL_TRAP: True,
@@ -138,6 +142,7 @@ class TrapType:
         FROST_TRAP: True,
         CORROSION_TRAP: True,
         ROCKFALL_TRAP: True,
+        GNOLL_ROCKFALL_TRAP: True,
         GUARDIAN_TRAP: True,
         WARPING_TRAP: True,
         PITFALL_TRAP: True,
@@ -194,6 +199,7 @@ class TrapVisual:
         TrapType.FROST_TRAP: (WHITE, STARS),
         TrapType.CORROSION_TRAP: (GREY, GRILL),
         TrapType.ROCKFALL_TRAP: (GREY, DIAMOND),
+        TrapType.GNOLL_ROCKFALL_TRAP: (GREY, DIAMOND),
         TrapType.GUARDIAN_TRAP: (RED, STARS),
         TrapType.WARPING_TRAP: (TEAL, STARS),
         TrapType.PITFALL_TRAP: (RED, DIAMOND),

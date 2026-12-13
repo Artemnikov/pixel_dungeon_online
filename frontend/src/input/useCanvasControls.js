@@ -25,9 +25,12 @@ export default function useCanvasControls({
   onExamineTapRef,
   entitiesRef,
   myPlayerIdRef,
+  visionRef,
   hoveredCellRef,
   floorFadeRef,
   gridRef,
+  branchRef,
+  pendingMineTargetRef,
   onOpenAlchemyRef,
   playerAnimRef,
   gameModeRef,
@@ -236,10 +239,18 @@ export default function useCanvasControls({
         grid: gridRef?.current,
         playerFaction: myPlayer?.faction,
         talentLevels: talentLevelsRef?.current,
+        branch: branchRef?.current ?? 0,
+        discovered: visionRef?.current?.discovered ?? null,
       });
       if (action.type === 'OPEN_ALCHEMY') {
+        if (pendingMineTargetRef) pendingMineTargetRef.current = null;
         onOpenAlchemyRef?.current?.();
         return;
+      }
+      if (pendingMineTargetRef) {
+        pendingMineTargetRef.current = action.mineTarget
+          ? { x: action.mineTarget.x, y: action.mineTarget.y, branch: branchRef?.current ?? 0 }
+          : null;
       }
       if (action.type === 'MOVE' || action.type === 'TAP_CELL') {
         isCameraDetachedRef.current = false;
@@ -247,27 +258,20 @@ export default function useCanvasControls({
         isRefocusingRef.current = false;
       }
       if (isTurnRoom(gameModeRef)) {
-        // Turn-based: one tap is one turn, sent as a single message the
-        // scheduler can charge. A turn room drops the MOVE_STEP
-        // plumbing the real-time branch below relies on, so a tap that bumps a
-        // mob has to go out as a plain MOVE for the bump to become the attack.
         if (canActRef?.current === false) return;
         sendTurnRoomTap(socketRef.current, action);
         return;
       }
-      // One-shot actions (WAIT, NPC_INTERACT) and far-tap TAP_CELL go out as
-      // the plain message. Adjacent-tap MOVE is NOT sent raw: it goes through
-      // the same paced, seq-acked MOVE_STEP machinery as the keyboard, so the
-      // server can't race ahead of the client animation (which caused the
-      // position to snap/teleport back).
-      if (!myPlayer || action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT' || action.type === 'TAP_CELL') {
+      if (action.type === 'TAP_CELL') {
+        socketRef.current.send(JSON.stringify({ type: 'TAP_CELL', x: action.x, y: action.y }));
+      } else if (!myPlayer || action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT') {
         socketRef.current.send(JSON.stringify(action));
       }
       if (myPlayer && action.type === 'MOVE') {
         const dirMap = { UP: [0,-1], DOWN: [0,1], LEFT: [-1,0], RIGHT: [1,0], UP_LEFT: [-1,-1], UP_RIGHT: [1,-1], DOWN_LEFT: [-1,1], DOWN_RIGHT: [1,1] };
         const d = dirMap[action.direction];
         if (!d) return;
-        const res = movementPredictor.predictMove(myPlayer, d[0], d[1], myPlayerIdRef.current, gridRef.current, entitiesRef.current);
+        const res = movementPredictor.predictMove(myPlayer, d[0], d[1], myPlayerIdRef.current, gridRef.current, entitiesRef.current, branchRef?.current ?? 0);
         defaultMoveResultDispatcher.dispatch(res, {
           myPlayer,
           playerAnimRef,
@@ -297,7 +301,7 @@ export default function useCanvasControls({
       canvas.removeEventListener('touchmove', onTouchMove);
       canvas.removeEventListener('touchend', onTouchEnd);
     };
-  }, [enabled, canvasRef, socketRef, panOffsetRef, zoomRef, cameraLerpRef, isDraggingRef, isRefocusingRef, isPinchingRef, isCameraDetachedRef, detachedCameraRef, targetingModeRef, onTargetTapRef, examineModeRef, onExamineTapRef, entitiesRef, myPlayerIdRef, hoveredCellRef, floorFadeRef, gridRef, onOpenAlchemyRef, playerAnimRef, gameModeRef, canActRef, talentLevelsRef]);
+  }, [enabled, canvasRef, socketRef, panOffsetRef, zoomRef, cameraLerpRef, isDraggingRef, isRefocusingRef, isPinchingRef, isCameraDetachedRef, detachedCameraRef, targetingModeRef, onTargetTapRef, examineModeRef, onExamineTapRef, entitiesRef, myPlayerIdRef, visionRef, hoveredCellRef, floorFadeRef, gridRef, branchRef, pendingMineTargetRef, onOpenAlchemyRef, playerAnimRef, gameModeRef, canActRef, talentLevelsRef]);
 
   return { hasDraggedRef };
 }

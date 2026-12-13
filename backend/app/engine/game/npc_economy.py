@@ -13,6 +13,7 @@ from typing import Optional, Tuple
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position, chebyshev_distance
+from app.engine.entities.blacksmith_quest import Blacksmith
 from app.engine.entities.items.consumables import CorpseDust, DwarfToken
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle, Embers, RotberrySeed
 from app.engine.entities.items.equip import LeatherArmor, MailArmor, PlateArmor, ScaleArmor, make_named_melee_weapon
@@ -222,6 +223,9 @@ class NpcEconomyMixin:
 
         if isinstance(npc, RatKing):
             npc.interact(self, player)
+
+        elif isinstance(npc, Blacksmith):
+            self._interact_blacksmith(player, npc, floor)
 
         elif isinstance(npc, Shopkeeper):
             stock = [
@@ -633,14 +637,15 @@ class NpcEconomyMixin:
             reward.pos = Position(x=npc.pos.x, y=npc.pos.y)
             floor.items[reward.id] = reward
 
-        # Wandmaker.Quest.complete(): wand1/wand2 nulled -- Wandmaker itself
-        # does NOT despawn (unlike Ghost), matching Java exactly.
+        # WndWandmaker.selectReward(): destroy Wandmaker and complete quest.
+        del floor.mobs[npc.id]
         quest.wand1_index = None
         quest.wand2_index = None
         # Other Wandmaker variants award score when their boss is defeated.
         if quest.quest_type == 1:
             self.add_quest_score(QUEST_WANDMAKER, 2000)
 
+        self.add_event("DEATH", {"target": npc.id}, floor_id=player.floor_id)
         self.add_event(
             "WANDMAKER_REWARD",
             {"player": player.id, "npc": npc_id, "item": reward.id},

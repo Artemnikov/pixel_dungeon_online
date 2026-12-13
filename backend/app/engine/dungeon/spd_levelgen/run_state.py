@@ -99,6 +99,7 @@ SPAWN_TRINKET_CATALYST = frozenset({"TrinketCatalyst"})
 SPAWN_GOLDEN_KEY = frozenset({"GoldenKey"})
 SPAWN_GUIDE_PAGE_INTRO = frozenset({"GuidePage", "DocumentPage"})
 SPAWN_SUPPLY_RATION = frozenset({"SupplyRation"})
+SPAWN_PETAL = frozenset({"Petal"})
 
 # Adventurer's Guide page IDs in Document.ADVENTURERS_GUIDE.pageNames() order
 # (journal/Document.java static init) -- shared by the guide-page floor-item
@@ -250,6 +251,14 @@ class GhostQuestState:
             self.processed = True
             return True
         return False
+
+    def completed(self) -> bool:
+        return (
+            self.spawned
+            and self.processed
+            and self.weapon_tier_category is None
+            and self.armor_tier is None
+        )
 
     def maybe_spawn(self, rng: SPDRandom, level) -> Optional[GenMob]:
         """Ghost.Quest.spawn(SewerLevel, Room) (Ghost.java:303-364) -- depths
@@ -451,6 +460,97 @@ class WandmakerQuestState:
         return GenMob(cls_name="Wandmaker", pos=pos, depth=level.depth)
 
 
+class BlacksmithQuestState:
+    CRYSTAL = 1
+    GNOLL = 2
+
+    _ENCHANT_TIERS = (
+        ("blazing", "chilling", "kinetic", "shocking"),
+        ("blocking", "blooming", "elastic", "lucky", "projecting", "unstable"),
+        ("corrupting", "grim", "vampiric"),
+    )
+    _GLYPH_TIERS = (
+        ("obfuscation", "swiftness", "viscosity", "potential"),
+        ("brimstone", "stone", "entanglement", "repulsion", "camouflage", "flow"),
+        ("affection", "anti_magic", "thorns"),
+    )
+    _MISSILE_T4 = ("Javelin", "Tomahawk", "Heavy Boomerang")
+
+    def __init__(self) -> None:
+        self.spawned: bool = False
+        self.quest_type: int = 0
+        self.floor_depth: int = 0
+        self.given: bool = False
+        self.started: bool = False
+        self.boss_beaten: bool = False
+        self.completed: bool = False
+        self.favor: int = 0
+        self.free_pickaxe: bool = False
+        self.pickaxe_available: bool = False
+        self.reforges: int = 0
+        self.hardens: int = 0
+        self.upgrades: int = 0
+        self.smiths: int = 0
+        self.smith_pending: bool = False
+        self.smith_rewards: Optional[List[dict]] = None
+        self.smith_enchant: Optional[str] = None
+        self.smith_glyph: Optional[str] = None
+
+    def generate_rewards(self, rng: SPDRandom) -> None:
+        from app.engine.entities.weapons.weapon_defs import WEP_TIER_ORDER
+
+        wep_pool = WEP_TIER_ORDER["WEP_T4"]
+        wep1 = wep_pool[rng.IntMax(len(wep_pool))]
+        wep2 = wep_pool[rng.IntMax(len(wep_pool))]
+        while wep2 == wep1:
+            wep2 = wep_pool[rng.IntMax(len(wep_pool))]
+        mis = self._MISSILE_T4[rng.IntMax(len(self._MISSILE_T4))]
+
+        level_roll = rng.Float()
+        if level_roll < 0.3:
+            reward_level = 0
+        elif level_roll < 0.75:
+            reward_level = 1
+        elif level_roll < 0.95:
+            reward_level = 2
+        else:
+            reward_level = 3
+
+        self.smith_rewards = [
+            {"category": "weapon", "name": wep1, "tier": 4, "level": reward_level},
+            {"category": "weapon", "name": wep2, "tier": 4, "level": reward_level},
+            {"category": "missile", "name": mis, "tier": 4, "level": reward_level},
+            {"category": "armor", "name": "Scale Armor", "tier": 4, "level": reward_level},
+        ]
+
+        e_tier = rng.chances(_ENCHANT_GLYPH_TYPE_CHANCES)
+        enchant = self._ENCHANT_TIERS[e_tier][rng.IntMax(len(self._ENCHANT_TIERS[e_tier]))]
+        g_tier = rng.chances(_ENCHANT_GLYPH_TYPE_CHANCES)
+        glyph = self._GLYPH_TIERS[g_tier][rng.IntMax(len(self._GLYPH_TIERS[g_tier]))]
+
+        if rng.Float() > 0.3:
+            enchant = None
+            glyph = None
+
+        self.smith_enchant = enchant
+        self.smith_glyph = glyph
+
+    def maybe_spawn(self, rng: SPDRandom, depth: int, rooms: Optional[List[Room]] = None) -> bool:
+        if not self.spawned and 11 < depth < 15 and rng.IntMax(15 - depth) == 0:
+            self.spawned = True
+            self.floor_depth = depth
+            self.quest_type = rng.IntRange(1, 2)
+            self.given = False
+            self.generate_rewards(rng)
+            if rooms is not None:
+                from app.engine.dungeon.spd_levelgen.blacksmith_room import BlacksmithRoom
+                room = BlacksmithRoom()
+                room.init_size_cat(rng)
+                rooms.append(room)
+            return True
+        return False
+
+
 def is_boss_level(depth: int) -> bool:
     return depth in (5, 10, 15, 20, 25)
 
@@ -507,6 +607,10 @@ class RunState:
         # CrackedSpyglass.extraLootChance of the hero generating the floor, set around each floor build.
         self.extra_loot_chance: float = 0.0
 
+        # DriedRose petal drops (RegularLevel.java:506-524), synced around each floor build.
+        self.rose_petals_eligible: bool = False
+        self.rose_dropped_petals: int = 0
+
         # Generator's persistent state (categoryProbs/usingFirstDeck/per-
         # category decks incl. POTION/SCROLL for CrystalPathRoom rolls and
         # everything createItems/createMobs need), threaded across the run.
@@ -521,6 +625,9 @@ class RunState:
 
         # Wandmaker quest (actors/mobs/npcs/Wandmaker.Quest), prison depths 6-9.
         self.wandmaker_quest = WandmakerQuestState()
+
+        # Blacksmith quest (actors/mobs/npcs/Blacksmith.Quest), caves depths 12-14.
+        self.blacksmith_quest = BlacksmithQuestState()
 
         # Party-wide set of Adventurer's Guide pages any player has found --
         # gates the guide-page floor-item drop in create_items(), same as

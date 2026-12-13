@@ -48,8 +48,9 @@ export function redirectMove(
   playerId: string,
   grid: number[][],
   entities: EntitiesState,
+  branch = 0,
 ): MoveResult & { seq?: number; replacedSeq?: number } {
-  return instance.redirectMove(player, dx, dy, playerId, grid, entities);
+  return instance.redirectMove(player, dx, dy, playerId, grid, entities, branch);
 }
 
 export function predictMove(
@@ -59,8 +60,9 @@ export function predictMove(
   playerId: string,
   grid: number[][],
   entities: EntitiesState,
+  branch = 0,
 ): MoveResult & { seq?: number; replacedSeq?: number } {
-  return instance.predictMove(player, dx, dy, playerId, grid, entities);
+  return instance.predictMove(player, dx, dy, playerId, grid, entities, branch);
 }
 
 export function paceStep(
@@ -70,8 +72,9 @@ export function paceStep(
   playerId: string,
   grid: number[][],
   entities: EntitiesState,
+  branch = 0,
 ): MoveResult & { seq?: number; replacedSeq?: number } {
-  return instance.paceStep(player, dx, dy, playerId, grid, entities);
+  return instance.paceStep(player, dx, dy, playerId, grid, entities, branch);
 }
 
 export function onMoveResult(

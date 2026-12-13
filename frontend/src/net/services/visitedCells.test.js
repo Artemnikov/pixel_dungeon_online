@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeVisited } from './visitedCells';
 import { WorldManager } from './WorldManager';
+import { tilesForDepth } from '../../rendering/regions';
+import { getItemSpriteCoords, coordsForKind } from '../../rendering/sprites';
 
 test('decodeVisited: inverts the server pack_visited encoding', () => {
   assert.deepEqual(
@@ -37,4 +39,68 @@ test('WorldManager.initFloor: seeds discovered from visited, with the wall shell
 
   world.initFloor({ grid: [[2]] });
   assert.equal(visionRef.current.discovered.size, 0);
+});
+
+test('WorldManager.initFloor: stores and resets branch, region, and branch portal positions', () => {
+  const gridRef = { current: [] };
+  const visionRef = { current: { visible: new Set(), discovered: new Set() } };
+  const branchRef = { current: 0 };
+  const regionRef = { current: null };
+  const branchExitPosRef = { current: null };
+  const branchEntrancePosRef = { current: null };
+  const world = new WorldManager({
+    gridRef,
+    setGrid: (next) => { gridRef.current = next; },
+    visionRef,
+    branchRef,
+    regionRef,
+    branchExitPosRef,
+    branchEntrancePosRef,
+  });
+
+  world.initFloor({
+    grid: [[2]],
+    depth: 12,
+    branch: 1,
+    region: 'caves_crystal',
+    branchExitPos: [5, 6],
+    branchEntrancePos: [7, 8],
+  });
+  assert.equal(world.branch, 1);
+  assert.equal(world.region, 'caves_crystal');
+  assert.deepEqual(world.branchExitPos, [5, 6]);
+  assert.deepEqual(world.branchEntrancePos, [7, 8]);
+
+  world.initFloor({ grid: [[2]], depth: 12 });
+  assert.equal(world.branch, 0);
+  assert.equal(world.region, null);
+  assert.equal(world.branchExitPos, null);
+  assert.equal(world.branchEntrancePos, null);
+});
+
+test('tilesForDepth prefers explicit region tileset over depth fallback', () => {
+  const fakeAssets = {
+    tilesByRegion: {
+      sewers: 'sewers-img',
+      caves: 'caves-img',
+      caves_crystal: 'crystal-img',
+      caves_gnoll: 'gnoll-img',
+    },
+  };
+  assert.equal(tilesForDepth(fakeAssets, 12, 'caves_crystal'), 'crystal-img');
+  assert.equal(tilesForDepth(fakeAssets, 12, 'caves_gnoll'), 'gnoll-img');
+  assert.equal(tilesForDepth(fakeAssets, 12, null), 'caves-img');
+  assert.equal(tilesForDepth(fakeAssets, 12, 'unknown_region'), 'caves-img');
+});
+
+test('item sprite lookup maps Pickaxe, Dark Gold Ore, and Petal to exact SPD sheet cells', () => {
+  assert.deepEqual(getItemSpriteCoords('Pickaxe', 'weapon'), [4, 29]);
+  assert.deepEqual(getItemSpriteCoords('Dark Gold Ore', 'misc'), [5, 29]);
+  assert.deepEqual(getItemSpriteCoords('Dark Gold', 'misc'), [5, 29]);
+  assert.deepEqual(getItemSpriteCoords('dark gold ore', 'misc'), [5, 29]);
+  assert.deepEqual(getItemSpriteCoords('Petal', 'misc'), [6, 1]);
+  assert.deepEqual(getItemSpriteCoords('Rose Petal', 'misc'), [6, 1]);
+  assert.deepEqual(coordsForKind('pickaxe'), [4, 29]);
+  assert.deepEqual(coordsForKind('dark_gold'), [5, 29]);
+  assert.deepEqual(coordsForKind('petal'), [6, 1]);
 });

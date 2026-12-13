@@ -31,6 +31,8 @@ const TILE_NAMES = {
   31: 'tile.crystalDoor',
   32: 'tile.barricade',
   33: 'tile.chasm',
+  36: 'tile.mineCrystal',
+  37: 'tile.mineBoulder',
 };
 
 const TILE_DESC = {
@@ -40,6 +42,7 @@ const TILE_DESC = {
   19: 'tile.desc.highGrass', 30: 'tile.desc.highGrass',
   14: 'tile.desc.embers', 32: 'tile.desc.barricade',
   13: 'tile.desc.inactiveTrap', 31: 'tile.desc.crystalDoor',
+  36: 'tile.desc.mineCrystal', 37: 'tile.desc.mineBoulder',
 };
 
 // Logical tile of an animated entity: prefer its server destination (targetPos),

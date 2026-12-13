@@ -279,3 +279,21 @@ test('CHASM stitches to the water variant under a water tile', () => {
   const instructions = getSewerTerrainInstructions(grid, 1, 1, BACKEND_TILE.CHASM.id);
   assert.equal(instructions[0].srcIndex, CHASM_INDEX.WATER);
 });
+
+test('MINE_CRYSTAL and MINE_BOULDER render raised mine variants', () => {
+  const crystalGrid = gridOfIds(BACKEND_TILE.MINE_CRYSTAL.id);
+  const cInst = getSewerTerrainInstructions(crystalGrid, 1, 1, BACKEND_TILE.MINE_CRYSTAL.id);
+  assert.equal(cInst.length, 1);
+  assert.ok(
+    [WALL_INDEX.RAISED_MINE_CRYSTAL, WALL_INDEX.RAISED_MINE_CRYSTAL_ALT, WALL_INDEX.RAISED_MINE_CRYSTAL_ALT_2].includes(cInst[0].srcIndex),
+    `unexpected MINE_CRYSTAL srcIndex: ${cInst[0].srcIndex}`,
+  );
+
+  const boulderGrid = gridOfIds(BACKEND_TILE.MINE_BOULDER.id);
+  const bInst = getSewerTerrainInstructions(boulderGrid, 2, 2, BACKEND_TILE.MINE_BOULDER.id);
+  assert.equal(bInst.length, 1);
+  assert.ok(
+    [WALL_INDEX.RAISED_MINE_BOULDER, WALL_INDEX.RAISED_MINE_BOULDER_ALT, WALL_INDEX.RAISED_MINE_BOULDER_ALT_2].includes(bInst[0].srcIndex),
+    `unexpected MINE_BOULDER srcIndex: ${bInst[0].srcIndex}`,
+  );
+});

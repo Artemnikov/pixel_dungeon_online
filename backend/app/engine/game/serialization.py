@@ -20,7 +20,12 @@ from app.engine.entities.player import Difficulty
 from app.engine.entities.locale_keys import item_locale_key, mob_locale_key
 from app.engine.game.buff_icons import collect_effects
 from app.engine.game.visited_cells import mind_vision_cells, record_visited
-from app.engine.game.constants import GAME_MODE_TURNBASED, PUBLIC_ROOM_ID, TURN_BASED_WALK_SPEED_MULTIPLIER
+from app.engine.game.constants import (
+    GAME_MODE_TURNBASED,
+    PUBLIC_ROOM_ID,
+    TURN_BASED_WALK_SPEED_MULTIPLIER,
+    floor_depth,
+)
 
 # How long a freshly-dropped item (chest-open / monster-death loot) keeps
 # reporting `just_dropped` over the wire, so the client's drop-bounce
@@ -362,7 +367,11 @@ class SerializationMixin:
             if player.is_admin:
                 all_tiles = [(x, y) for y in range(floor.height) for x in range(floor.width)]
                 return {
-                    "depth": player.floor_id,
+                    "depth": floor_depth(floor.floor_id),
+                    "branch": floor.branch,
+                    "region": floor.region,
+                    "branch_exit_pos": floor.branch_exit_pos,
+                    "branch_entrance_pos": floor.branch_entrance_pos,
                     "self_player": self_player,
                     "players": stubs,
                     "mobs": [self._serialize_mob(m) for m in floor.mobs.values() if m.is_alive and not getattr(m, 'disguised', False)],
@@ -443,7 +452,11 @@ class SerializationMixin:
             ]
 
             return {
-                "depth": player.floor_id,
+                "depth": floor_depth(floor.floor_id),
+                "branch": floor.branch,
+                "region": floor.region,
+                "branch_exit_pos": floor.branch_exit_pos,
+                "branch_entrance_pos": floor.branch_entrance_pos,
                 "self_player": self_player,
                 "players": stubs,
                 "mobs": visible_mobs,
@@ -468,7 +481,11 @@ class SerializationMixin:
             if isinstance(p, dict)
         ]
         return {
-            "depth": self.depth,
+            "depth": floor_depth(floor.floor_id),
+            "branch": floor.branch,
+            "region": floor.region,
+            "branch_exit_pos": floor.branch_exit_pos,
+            "branch_entrance_pos": floor.branch_entrance_pos,
             "players": [self._serialize_player(p) for p in self._players_on_floor(self.depth)],
             "mobs": [self._serialize_mob(m) for m in floor.mobs.values() if m.is_alive],
             "items": [self._serialize_floor_item(i) for i in floor.items.values() if i.pos],

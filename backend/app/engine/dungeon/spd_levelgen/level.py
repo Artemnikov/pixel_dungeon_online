@@ -147,6 +147,11 @@ class GenLevel:
         self.torches: list[tuple[int, int]] = []
         self.entrance_cell: Optional[int] = None
         self.exit_cell: Optional[int] = None
+        self.branch: int = 0
+        self.region: Optional[str] = None
+        self.quest_type: int = 0
+        self.branch_exit_cell: Optional[int] = None
+        self.branch_entrance_cell: Optional[int] = None
         # Which Builder shape produced this floor's room graph ("loop" or
         # "figure_eight") -- set by build_floor, surfaced via generation_meta
         # for layout-dependent debug/test assertions.
@@ -266,7 +271,7 @@ class GenLevel:
         if self.exit_cell is not None:
             return self.exit_cell
         for cell, value in enumerate(self.map):
-            if value == terrain.EXIT or value == terrain.LOCKED_EXIT:
+            if (value == terrain.EXIT or value == terrain.LOCKED_EXIT) and cell != self.branch_exit_cell:
                 return cell
         raise ValueError("no EXIT/LOCKED_EXIT tile found on the painted map")
 

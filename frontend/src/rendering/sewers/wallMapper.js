@@ -19,6 +19,13 @@ const getTile = (grid, x, y) => {
 const pickAlt = (base, altBase, x, y) =>
   (hashCell(x, y) & 1) ? altBase : base;
 
+const pickMineVariantOffset = (x, y) => {
+  const v = hashCell(x, y) % 100;
+  if (v >= 95) return 2;
+  if (v >= 50) return 1;
+  return 0;
+};
+
 /**
  * Returns the RAISED_WALL front-face sprite for a wall cell whose below is
  * non-wall. Returns null if this wall cell should NOT render a front face
@@ -152,6 +159,12 @@ export const getSewerCap = (grid, x, y, tile, openDoors) => {
   }
   if (below === BACKEND_TILE.FURROWED_GRASS.id) {
     return pickAlt(WALL_INDEX.FURROWED_OVERHANG, WALL_INDEX.FURROWED_OVERHANG_ALT, x, y + 1);
+  }
+  if (below === BACKEND_TILE.MINE_CRYSTAL.id) {
+    return WALL_INDEX.MINE_CRYSTAL_OVERHANG + pickMineVariantOffset(x, y + 1);
+  }
+  if (below === BACKEND_TILE.MINE_BOULDER.id) {
+    return WALL_INDEX.MINE_BOULDER_OVERHANG + pickMineVariantOffset(x, y + 1);
   }
 
   if (!isWallStitcheable(below)) return null;

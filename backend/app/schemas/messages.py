@@ -257,6 +257,24 @@ class RatKingCrownChoice(_ClientMessageBase):
     accept: bool
 
 
+class BlacksmithEnterMine(_ClientMessageBase):
+    type: Literal["BLACKSMITH_ENTER_MINE"]
+    npc_id: Optional[str] = None
+
+
+class BlacksmithExitMine(_ClientMessageBase):
+    type: Literal["BLACKSMITH_EXIT_MINE"]
+
+
+class BlacksmithAction(_ClientMessageBase):
+    type: Literal["BLACKSMITH_ACTION"]
+    npc_id: str
+    action: Literal["pickaxe", "reforge", "harden", "upgrade", "smith", "smith_choose", "cashout"]
+    item_id: Optional[str] = None
+    item_id_2: Optional[str] = None
+    choice_index: Optional[int] = None
+
+
 class ChooseSealArmor(_ClientMessageBase):
     type: Literal["CHOOSE_SEAL_ARMOR"]
     seal_id: str
@@ -530,6 +548,9 @@ ClientMessage = Annotated[
         GhostClaimReward,
         WandmakerClaimReward,
         RatKingCrownChoice,
+        BlacksmithEnterMine,
+        BlacksmithExitMine,
+        BlacksmithAction,
         SelectScrollTarget,
         SelectStoneTarget,
         SelectDartSeed,

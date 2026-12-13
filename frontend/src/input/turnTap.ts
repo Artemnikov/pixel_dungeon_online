@@ -9,6 +9,7 @@ export interface TapAction {
   y?: number;
   npc_id?: string;
   ally_id?: string;
+  mineTarget?: { x: number; y: number };
 }
 
 /**
@@ -35,7 +36,11 @@ export function sendTurnRoomTap(socket: WebSocket, action: TapAction): void {
     socket.send(JSON.stringify({ type: 'MOVE', direction: action.direction }));
     return;
   }
-  if (action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT' || action.type === 'TAP_CELL') {
+  if (action.type === 'TAP_CELL' && action.x !== undefined && action.y !== undefined) {
+    socket.send(JSON.stringify({ type: 'TAP_CELL', x: action.x, y: action.y }));
+    return;
+  }
+  if (action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT') {
     socket.send(JSON.stringify(action));
   }
 }

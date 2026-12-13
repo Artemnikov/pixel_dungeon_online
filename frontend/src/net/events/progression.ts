@@ -257,6 +257,100 @@ export function createProgressionEventHandlers(): IGameEventHandler[] {
       },
     },
     {
+      eventType: 'BLACKSMITH_DIALOGUE',
+      handle(event: Extract<GameEvent, { type: 'BLACKSMITH_DIALOGUE' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) {
+          ctx.ui.blacksmithDialogue(event.data);
+        }
+        return true;
+      },
+    },
+    {
+      eventType: 'BLACKSMITH_MINE_PROMPT',
+      handle(event: Extract<GameEvent, { type: 'BLACKSMITH_MINE_PROMPT' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) {
+          ctx.ui.blacksmithMinePrompt(event.data);
+        }
+        return true;
+      },
+    },
+    {
+      eventType: 'BLACKSMITH_EXIT_PROMPT',
+      handle(event: Extract<GameEvent, { type: 'BLACKSMITH_EXIT_PROMPT' }>, ctx: GameEventContext) {
+        if (event.data.player === ctx.myPlayerId) {
+          ctx.ui.blacksmithExitPrompt(event.data);
+        }
+        return true;
+      },
+    },
+    {
+      eventType: 'BLACKSMITH_RESULT',
+      handle(event: Extract<GameEvent, { type: 'BLACKSMITH_RESULT' }>, ctx: GameEventContext) {
+        const { action, favor, dark_gold, gold, item_name } = event.data;
+        if (action === 'complete') {
+          addGameLog(
+            i18n.t('blacksmith.logComplete', {
+              favor,
+              gold: dark_gold ?? 0,
+              defaultValue: `Mining complete! Earned ${favor} favor.`,
+            }),
+            'positive',
+          );
+          return true;
+        }
+        if (event.data.player === ctx.myPlayerId) {
+          if (action === 'pickaxe') {
+            addGameLog(
+              i18n.t('blacksmith.logPickaxe', {
+                defaultValue: 'Received a Pickaxe from the Blacksmith.',
+              }),
+              'positive',
+            );
+          } else if (action === 'reforge') {
+            addGameLog(
+              i18n.t('blacksmith.logReforge', {
+                defaultValue: 'The Blacksmith reforged your item!',
+              }),
+              'positive',
+            );
+          } else if (action === 'harden') {
+            addGameLog(
+              i18n.t('blacksmith.logHarden', {
+                defaultValue: "The Blacksmith hardened your item's enchantment!",
+              }),
+              'positive',
+            );
+          } else if (action === 'upgrade') {
+            addGameLog(
+              i18n.t('blacksmith.logUpgrade', {
+                defaultValue: 'The Blacksmith upgraded your item!',
+              }),
+              'positive',
+            );
+          } else if (action === 'smith_choose') {
+            addGameLog(
+              i18n.t('blacksmith.logSmith', {
+                item: item_name || '',
+                defaultValue: item_name
+                  ? `The Blacksmith forged ${item_name} for you!`
+                  : 'The Blacksmith forged a new item for you!',
+              }),
+              'positive',
+            );
+          } else if (action === 'cashout') {
+            addGameLog(
+              i18n.t('blacksmith.logCashout', {
+                gold: gold ?? favor,
+                defaultValue: `Cashed out ${gold ?? favor} gold from the Blacksmith.`,
+              }),
+              'positive',
+            );
+          }
+        }
+        return true;
+      },
+    },
+    {
       eventType: 'GHOST_GEAR_OPEN',
       handle(event: Extract<GameEvent, { type: 'GHOST_GEAR_OPEN' }>, ctx: GameEventContext) {
         if (event.data.player === ctx.myPlayerId) {

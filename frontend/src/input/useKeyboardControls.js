@@ -41,6 +41,8 @@ export default function useKeyboardControls(props) {
         triggerWait: p.triggerWait,
         gameModeRef: p.gameModeRef,
         canActRef: p.canActRef,
+        branchRef: p.branchRef,
+        onManualMove: p.onManualMove,
         onOpenTalents: p.onOpenTalents,
         onOpenAlchemyRef: p.onOpenAlchemyRef,
         quickslot: p.quickslot,

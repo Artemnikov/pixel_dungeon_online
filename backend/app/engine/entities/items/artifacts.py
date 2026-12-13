@@ -148,8 +148,15 @@ class DriedRose(Artifact):
             game.add_event("HEAL", {"target": ghost.id, "amount": heal, "x": ghost.pos.x, "y": ghost.pos.y},
                            floor_id=hero.floor_id)
 
+    def upgrade(self) -> "DriedRose":
+        self.dropped_petals = max(self.level, self.dropped_petals)
+        self.level += 1
+        self.level_known = True
+        self.on_upgrade()
+        return self
+
     def on_upgrade(self) -> None:
-        self.charge_cap = min(self.charge_cap + 1, self.level_cap)
+        pass
 
 
 class AlchemistsToolkit(Artifact):
@@ -730,3 +737,56 @@ class Petal(ItemBase):
     level_known: bool = True
     cursed_known: bool = True
     DESC: ClassVar[str] = "A dried rose petal. It can upgrade a Dried Rose artifact."
+
+    def is_upgradable(self) -> bool:
+        return False
+
+    def is_identified(self) -> bool:
+        return True
+
+    def do_pickup(self, game: Any, player: Any, floor: Any, item_id: str) -> bool:
+        rose = next((i for i in player.belongings.all_items() if isinstance(i, DriedRose)), None)
+        if rose is None:
+            game.add_event(
+                "MESSAGE",
+                {"text": "You have no rose to add this petal to.", "color": "warning"},
+                floor_id=player.floor_id,
+                player_id=player.id,
+            )
+            return False
+        if rose.level >= rose.level_cap:
+            del floor.items[item_id]
+            game.add_event(
+                "MESSAGE",
+                {"text": "There is no room left for this petal, so you discard it."},
+                floor_id=player.floor_id,
+                player_id=player.id,
+            )
+            return True
+        rose.upgrade()
+        if rose.ghost_id:
+            ghost = floor.mobs.get(rose.ghost_id)
+            if ghost is not None and ghost.is_alive:
+                ghost.max_hp = 20 + 8 * rose.level
+                ghost.hp = min(ghost.hp + 8, ghost.max_hp)
+        del floor.items[item_id]
+        if rose.level == rose.level_cap:
+            game.add_event(
+                "MESSAGE",
+                {"text": "The rose is completed!", "color": "positive"},
+                floor_id=player.floor_id,
+                player_id=player.id,
+            )
+        else:
+            game.add_event(
+                "MESSAGE",
+                {"text": "You add the petal to the rose."},
+                floor_id=player.floor_id,
+                player_id=player.id,
+            )
+        game.add_event(
+            "PLAY_SOUND",
+            {"sound": "DEWDROP", "x": player.pos.x, "y": player.pos.y},
+            floor_id=player.floor_id,
+        )
+        return True

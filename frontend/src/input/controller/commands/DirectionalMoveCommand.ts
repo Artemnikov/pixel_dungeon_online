@@ -159,6 +159,8 @@ export class DirectionalMoveCommand implements IKeyCommand {
       return;
     }
 
+    context.onManualMove?.();
+
     if (this.isTurnMode(context)) {
       if (last.dx === 0 && last.dy === 0) this.turnRepeatAt = null;
       if (isKeyDown && this.turnRepeatAt === null && context.canActRef?.current === true) {
@@ -182,6 +184,7 @@ export class DirectionalMoveCommand implements IKeyCommand {
         context.myPlayerId,
         context.grid,
         context.entities,
+        context.branchRef?.current ?? 0,
       );
       this.dispatchStep(context, moveRes, dx, dy);
     }
@@ -217,6 +220,7 @@ export class DirectionalMoveCommand implements IKeyCommand {
       context.myPlayerId,
       context.grid,
       context.entities,
+      context.branchRef?.current ?? 0,
     );
 
     this.dispatchStep(context, moveRes, dx, dy);

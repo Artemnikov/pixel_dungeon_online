@@ -310,6 +310,7 @@ export interface Player {
     | MagicalInfusion
     | GooBlob
     | DwarfToken
+    | DarkGold
     | CorpseDust
     | RotberrySeed
     | CeremonialCandle
@@ -537,6 +538,7 @@ export interface Player {
         | MagicalInfusion
         | GooBlob
         | DwarfToken
+        | DarkGold
         | CorpseDust
         | RotberrySeed
         | CeremonialCandle
@@ -765,6 +767,7 @@ export interface Player {
         | MagicalInfusion
         | GooBlob
         | DwarfToken
+        | DarkGold
         | CorpseDust
         | RotberrySeed
         | CeremonialCandle
@@ -1049,6 +1052,7 @@ export interface Belongings {
         | MagicalInfusion
         | GooBlob
         | DwarfToken
+        | DarkGold
         | CorpseDust
         | RotberrySeed
         | CeremonialCandle
@@ -1277,6 +1281,7 @@ export interface Belongings {
         | MagicalInfusion
         | GooBlob
         | DwarfToken
+        | DarkGold
         | CorpseDust
         | RotberrySeed
         | CeremonialCandle
@@ -1505,6 +1510,7 @@ export interface Belongings {
         | MagicalInfusion
         | GooBlob
         | DwarfToken
+        | DarkGold
         | CorpseDust
         | RotberrySeed
         | CeremonialCandle
@@ -1733,6 +1739,7 @@ export interface Belongings {
         | MagicalInfusion
         | GooBlob
         | DwarfToken
+        | DarkGold
         | CorpseDust
         | RotberrySeed
         | CeremonialCandle
@@ -1961,6 +1968,7 @@ export interface Belongings {
         | MagicalInfusion
         | GooBlob
         | DwarfToken
+        | DarkGold
         | CorpseDust
         | RotberrySeed
         | CeremonialCandle
@@ -2189,6 +2197,7 @@ export interface Belongings {
         | MagicalInfusion
         | GooBlob
         | DwarfToken
+        | DarkGold
         | CorpseDust
         | RotberrySeed
         | CeremonialCandle
@@ -2435,6 +2444,7 @@ export interface Bag {
     | MagicalInfusion
     | GooBlob
     | DwarfToken
+    | DarkGold
     | CorpseDust
     | RotberrySeed
     | CeremonialCandle
@@ -2500,6 +2510,7 @@ export interface MeleeWeapon {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -2536,6 +2547,7 @@ export interface Dagger {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -2572,6 +2584,7 @@ export interface WornShortsword {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -2608,6 +2621,7 @@ export interface Bow {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string;
   surprise_damage_floor: number;
@@ -2643,6 +2657,7 @@ export interface SpiritBow {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string;
   surprise_damage_floor: number;
@@ -2679,6 +2694,7 @@ export interface Staff {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string;
   surprise_damage_floor: number;
@@ -2749,6 +2765,7 @@ export interface MissileWeapon {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -2789,6 +2806,7 @@ export interface Shuriken {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -2828,6 +2846,7 @@ export interface ThrowingKnife {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string;
   surprise_damage_floor: number;
@@ -2864,6 +2883,7 @@ export interface Dart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -2900,6 +2920,7 @@ export interface RotDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -2936,6 +2957,7 @@ export interface IncendiaryDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -2972,6 +2994,7 @@ export interface AdrenalineDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -3008,6 +3031,7 @@ export interface HealingDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -3044,6 +3068,7 @@ export interface ChillingDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -3080,6 +3105,7 @@ export interface ShockingDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -3116,6 +3142,7 @@ export interface PoisonDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -3152,6 +3179,7 @@ export interface CleansingDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -3188,6 +3216,7 @@ export interface ParalyticDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -3224,6 +3253,7 @@ export interface HolyDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -3260,6 +3290,7 @@ export interface DisplacingDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -3296,6 +3327,7 @@ export interface BlindingDart {
   range: number;
   attack_cooldown: number;
   enchantment: string | null;
+  enchant_hardened: boolean;
   augment: string | null;
   projectile_type: string | null;
   surprise_damage_floor: number;
@@ -6412,6 +6444,7 @@ export interface LostBackpack {
     | MagicalInfusion
     | GooBlob
     | DwarfToken
+    | DarkGold
     | CorpseDust
     | RotberrySeed
     | CeremonialCandle
@@ -6850,6 +6883,24 @@ export interface DwarfToken {
   seen: boolean;
   dropped_at: number | null;
 }
+export interface DarkGold {
+  kind: "dark_gold";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+}
 export interface CorpseDust {
   kind: "corpse_dust";
   id: string;
@@ -7165,6 +7216,7 @@ export interface Chest {
     | MagicalInfusion
     | GooBlob
     | DwarfToken
+    | DarkGold
     | CorpseDust
     | RotberrySeed
     | CeremonialCandle
@@ -7412,6 +7464,7 @@ export interface VelvetPouch {
     | MagicalInfusion
     | GooBlob
     | DwarfToken
+    | DarkGold
     | CorpseDust
     | RotberrySeed
     | CeremonialCandle
@@ -7657,6 +7710,7 @@ export interface ScrollHolder {
     | MagicalInfusion
     | GooBlob
     | DwarfToken
+    | DarkGold
     | CorpseDust
     | RotberrySeed
     | CeremonialCandle
@@ -7902,6 +7956,7 @@ export interface MagicalHolster {
     | MagicalInfusion
     | GooBlob
     | DwarfToken
+    | DarkGold
     | CorpseDust
     | RotberrySeed
     | CeremonialCandle
@@ -8147,6 +8202,7 @@ export interface PotionBandolier {
     | MagicalInfusion
     | GooBlob
     | DwarfToken
+    | DarkGold
     | CorpseDust
     | RotberrySeed
     | CeremonialCandle

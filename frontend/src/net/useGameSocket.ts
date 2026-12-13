@@ -79,6 +79,14 @@ export default function useGameSocket({
   isCameraDetachedRef,
   setGrid,
   setDepth,
+  setBranch,
+  setRegion,
+  setBranchExitPos,
+  setBranchEntrancePos,
+  branchRef,
+  regionRef,
+  branchExitPosRef,
+  branchEntrancePosRef,
   setGameMode,
   setTurnState,
   setMyPlayerId,
@@ -124,6 +132,9 @@ export default function useGameSocket({
   onRatKingDialogue,
   onGhostDialogue,
   onWandmakerDialogue,
+  onBlacksmithDialogue,
+  onBlacksmithMinePrompt,
+  onBlacksmithExitPrompt,
   onGhostQuestGiven,
   onGhostQuestProcessed,
   onGhostQuestComplete,
@@ -197,6 +208,14 @@ export default function useGameSocket({
       openDoorsRef,
       depthRef,
       setDepth,
+      branchRef,
+      setBranch,
+      regionRef,
+      setRegion,
+      branchExitPosRef,
+      setBranchExitPos,
+      branchEntrancePosRef,
+      setBranchEntrancePos,
       blobAreasRef,
       customTilesRef,
       customWallsRef,
@@ -258,6 +277,9 @@ export default function useGameSocket({
       onRatKingDialogue,
       onGhostDialogue,
       onWandmakerDialogue,
+      onBlacksmithDialogue,
+      onBlacksmithMinePrompt,
+      onBlacksmithExitPrompt,
       onGhostQuestGiven,
       onGhostQuestProcessed,
       onGhostQuestComplete,
@@ -379,11 +401,15 @@ export default function useGameSocket({
         world.initFloor({
           grid: data.grid,
           depth: data.depth,
+          branch: data.branch,
+          region: data.region ?? null,
           customTiles: data.custom_tiles,
           customWalls: data.custom_walls,
           torches: data.torches,
-          exitPos: (data as unknown as { exit_pos?: [number, number] | null }).exit_pos,
-          entrancePos: (data as unknown as { entrance_pos?: [number, number] | null }).entrance_pos,
+          exitPos: data.exit_pos ?? null,
+          entrancePos: data.entrance_pos ?? null,
+          branchExitPos: data.branch_exit_pos ?? null,
+          branchEntrancePos: data.branch_entrance_pos ?? null,
           visited: data.visited,
         });
 
@@ -581,5 +607,39 @@ export default function useGameSocket({
     }
   };
 
-  return { sendSelectScrollTarget, sendStoneTarget, effects };
+  const sendBlacksmithEnterMine = (npcId?: string | null) => {
+    const ws = socketRef.current;
+    if (ws?.readyState === WebSocket.OPEN) {
+      sendMessage(ws, { type: 'BLACKSMITH_ENTER_MINE', npc_id: npcId ?? null });
+    }
+  };
+
+  const sendBlacksmithExitMine = () => {
+    const ws = socketRef.current;
+    if (ws?.readyState === WebSocket.OPEN) {
+      sendMessage(ws, { type: 'BLACKSMITH_EXIT_MINE' });
+    }
+  };
+
+  const sendBlacksmithAction = (payload: {
+    npc_id: string;
+    action: 'pickaxe' | 'reforge' | 'harden' | 'upgrade' | 'smith' | 'smith_choose' | 'cashout';
+    item_id?: string | null;
+    item_id_2?: string | null;
+    choice_index?: number | null;
+  }) => {
+    const ws = socketRef.current;
+    if (ws?.readyState === WebSocket.OPEN) {
+      sendMessage(ws, { type: 'BLACKSMITH_ACTION', ...payload });
+    }
+  };
+
+  return {
+    sendSelectScrollTarget,
+    sendStoneTarget,
+    sendBlacksmithEnterMine,
+    sendBlacksmithExitMine,
+    sendBlacksmithAction,
+    effects,
+  };
 }

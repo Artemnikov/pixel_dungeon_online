@@ -116,6 +116,10 @@ class RockfallTrap(Trap):
     can_be_hidden = False
 
 
+class GnollRockfallTrap(RockfallTrap):
+    pass
+
+
 class GuardianTrap(Trap):
     pass
 

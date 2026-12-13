@@ -133,10 +133,24 @@ export const WALL_INDEX = {
   RAISED_FURROWED_GRASS: atlasIndex(11, 7),
   RAISED_FURROWED_ALT: atlasIndex(14, 7),
 
+  RAISED_MINE_CRYSTAL: atlasIndex(4, 8),
+  RAISED_MINE_CRYSTAL_ALT: atlasIndex(5, 8),
+  RAISED_MINE_CRYSTAL_ALT_2: atlasIndex(6, 8),
+  RAISED_MINE_BOULDER: atlasIndex(4, 8),
+  RAISED_MINE_BOULDER_ALT: atlasIndex(5, 8),
+  RAISED_MINE_BOULDER_ALT_2: atlasIndex(6, 8),
+
   HIGH_GRASS_OVERHANG: atlasIndex(10, 14),
   HIGH_GRASS_OVERHANG_ALT: atlasIndex(13, 14),
   FURROWED_OVERHANG: atlasIndex(11, 14),
   FURROWED_OVERHANG_ALT: atlasIndex(14, 14),
+
+  MINE_CRYSTAL_OVERHANG: atlasIndex(4, 15),
+  MINE_CRYSTAL_OVERHANG_ALT: atlasIndex(5, 15),
+  MINE_CRYSTAL_OVERHANG_ALT_2: atlasIndex(6, 15),
+  MINE_BOULDER_OVERHANG: atlasIndex(4, 15),
+  MINE_BOULDER_OVERHANG_ALT: atlasIndex(5, 15),
+  MINE_BOULDER_OVERHANG_ALT_2: atlasIndex(6, 15),
 
   HIGH_GRASS_UNDERHANG: atlasIndex(10, 15),
   HIGH_GRASS_UNDERHANG_ALT: atlasIndex(13, 15),

@@ -38,6 +38,8 @@ export default function useGameHooks(state) {
     myStats, setMyStats, bossInfo, setBossInfo,
     bossFightActive, setBossFightActive, bossBleeding, setBossBleeding,
     depth, setDepth,
+    branch, setBranch, region, setRegion,
+    setBranchExitPos, setBranchEntrancePos,
     setGameMode, setTurnState,
     amuletState, setAmuletState,
     bossLurking, setBossLurking,
@@ -112,10 +114,16 @@ export default function useGameHooks(state) {
   const customWallsRef = useRef([]);
   const torchesRef = useRef([]);
   const depthRef = useRef(1);
+  const branchRef = useRef(0);
+  const regionRef = useRef(null);
+  const branchExitPosRef = useRef(null);
+  const branchEntrancePosRef = useRef(null);
   const floorFadeRef = useRef(null);
   const onOpenAlchemyRef = useRef(null);
 
   useEffect(() => { depthRef.current = depth; }, [depth]);
+  useEffect(() => { branchRef.current = branch; }, [branch]);
+  useEffect(() => { regionRef.current = region; }, [region]);
 
   // Callback ref for canvas-wrapper resize observer
   const resizeObserverRef = useRef(null);
@@ -190,9 +198,16 @@ export default function useGameHooks(state) {
   });
   useAudioUnlock();
   const assetImages = useAssetImages();
-  useMusicByDepth({ enabled: true, menu: gameState !== 'PLAYING', depth, bossFightActive: bossFightActive && !!bossInfo, bossBleeding: bossBleedingEffective, bossLurking, tense: ghostQuestGiven && depth <= 5, amuletObtained: !!amuletState?.obtained });
+  useMusicByDepth({ enabled: true, menu: gameState !== 'PLAYING', depth, branch, bossFightActive: bossFightActive && !!bossInfo, bossBleeding: bossBleedingEffective, bossLurking, tense: ghostQuestGiven && depth <= 5, amuletObtained: !!amuletState?.obtained });
 
-  const { sendSelectScrollTarget, sendStoneTarget, effects } = useGameSocket({
+  const {
+    sendSelectScrollTarget,
+    sendStoneTarget,
+    sendBlacksmithEnterMine,
+    sendBlacksmithExitMine,
+    sendBlacksmithAction,
+    effects,
+  } = useGameSocket({
     enabled: gameState === 'PLAYING',
     gameId, roomPassword, sessionId, selectedClass, playerName,
     faction: state.faction,
@@ -231,7 +246,9 @@ export default function useGameHooks(state) {
     customTilesRef, customWallsRef, torchesRef,
     mobAnimRef, dyingMobsRef, playerAnimRef, particlesRef, searchEffectsRef, floatingTextRef, screenFlashRef, screenShakeRef, wasDownedRef, warnedTilesRef, rockfallTelegraphRef, transmuteEffectsRef, flareEffectsRef, spellSpriteEffectsRef, lightningRef, shieldHaloRef, stateEffectsRef, magicMissileRef, staffAmbientRef, surpriseRef, flyingItemsRef, selectedEnemyIdRef, beamRef, blobAreasRef,
     cameraLerpRef, isCameraDetachedRef, floorFadeRef,
-    setGrid, setDepth, setGameMode, setTurnState, setMyPlayerId, setInventory,
+    setGrid, setDepth, setBranch, setRegion, setBranchExitPos, setBranchEntrancePos,
+    branchRef, regionRef, branchExitPosRef, branchEntrancePosRef,
+    setGameMode, setTurnState, setMyPlayerId, setInventory,
     setEquippedItems, setMyStats, setDifficulty, setBossInfo,
     setGold, setEnergy, setAmuletState, setBossLurking, setExitPos, setEntrancePos, setBelongings, setQuickslot,
     onLoreNeeded: handleLoreNeeded,
@@ -272,6 +289,9 @@ export default function useGameHooks(state) {
     onRatKingDialogue: modals.onRatKingDialogue,
     onGhostDialogue: modals.onGhostDialogue,
     onWandmakerDialogue: modals.onWandmakerDialogue,
+    onBlacksmithDialogue: modals.onBlacksmithDialogue,
+    onBlacksmithMinePrompt: modals.onBlacksmithMinePrompt,
+    onBlacksmithExitPrompt: modals.onBlacksmithExitPrompt,
     onChasmPrompt: modals.onChasmPrompt,
     onAmuletScene: modals.onAmuletScene,
     onAscendPrompt: modals.onAscendPrompt,
@@ -473,10 +493,10 @@ export default function useGameHooks(state) {
     screenFlashRef, screenShakeRef, beamRef, blobAreasRef, lightningRef,
     shieldHaloRef, stateEffectsRef, surpriseRef, flyingItemsRef,
     selectedEnemyIdRef, hoveredCellRef, customTilesRef,
-    customWallsRef, torchesRef, depthRef, floorFadeRef, onOpenAlchemyRef,
+    customWallsRef, torchesRef, depthRef, branchRef, regionRef, branchExitPosRef, branchEntrancePosRef, floorFadeRef, onOpenAlchemyRef,
     wrapperRef,
     // computed
-    depth, bossBleedingEffective, interfaceSize, isDesktop, TILE_SCREEN,
+    depth, branch, region, bossBleedingEffective, interfaceSize, isDesktop, TILE_SCREEN,
     // callbacks
     send, handleLoreNeeded, handleLoreDismiss, handleReplayTutorial,
     // domain hooks
@@ -485,6 +505,7 @@ export default function useGameHooks(state) {
     assetImages,
     // game socket
     sendSelectScrollTarget, sendStoneTarget,
+    sendBlacksmithEnterMine, sendBlacksmithExitMine, sendBlacksmithAction,
     // animation manager
     effects,
     // busy

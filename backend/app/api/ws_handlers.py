@@ -483,6 +483,34 @@ def handle_rat_king_crown_choice(
     game.rat_king_crown_choice(player_id, message.npc_id, message.accept)
 
 
+@dispatcher.register(msg.BlacksmithEnterMine)
+def handle_blacksmith_enter_mine(
+    game: GameInstance, player_id: str, message: msg.BlacksmithEnterMine
+):
+    game.blacksmith_enter_mine(player_id, npc_id=message.npc_id)
+
+
+@dispatcher.register(msg.BlacksmithExitMine)
+def handle_blacksmith_exit_mine(
+    game: GameInstance, player_id: str, message: msg.BlacksmithExitMine
+):
+    game.blacksmith_exit_mine(player_id)
+
+
+@dispatcher.register(msg.BlacksmithAction)
+def handle_blacksmith_action(
+    game: GameInstance, player_id: str, message: msg.BlacksmithAction
+):
+    game.blacksmith_action(
+        player_id,
+        message.npc_id,
+        message.action,
+        item_id=message.item_id,
+        item_id_2=message.item_id_2,
+        choice_index=message.choice_index,
+    )
+
+
 @dispatcher.register(msg.AmuletSceneChoice)
 def handle_amulet_scene_choice(
     game: GameInstance, player_id: str, message: msg.AmuletSceneChoice

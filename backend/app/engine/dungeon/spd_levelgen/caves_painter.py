@@ -71,9 +71,9 @@ class CavesPainter(RegularPainter):
                     m[i] = terrain.EMPTY_DECO
 
         # Pass 4: generateGold -- WALL above passable tile -> WALL_DECO (1/4)
-        self._generate_gold(rng, level)
+        self._generate_gold(rng, level, rooms)
 
-    def _generate_gold(self, rng: SPDRandom, level: GenLevel) -> None:
+    def _generate_gold(self, rng: SPDRandom, level: GenLevel, rooms: List[Room] = None) -> None:
         m = level.map
         w = level.width()
         l = level.length()

@@ -8,7 +8,7 @@ import { GameCallbacks } from '../services/GameCallbacks';
 import { HeroStateSync } from '../services/HeroStateSync';
 import { hallsArenaPending } from '../sync/EnvironmentSynchronizer';
 import {
-  targetedCells, targetedCellAlpha, mobMotions, motionPosition, parseArgb, cellEmitters,
+  targetedCells, targetedCellAlpha, targetedCellCssColor, mobMotions, motionPosition, parseArgb, cellEmitters,
 } from '../../rendering/yogEffects';
 import { getMobFrame, getMobAttackDuration } from '../../rendering/mobAnimations';
 
@@ -163,4 +163,19 @@ test('boss bar waits for Yog-Dzewa to notice someone', () => {
   const sync = new HeroStateSync({ setBossInfo: v => { info = typeof v === 'function' ? v(info) : v; } });
   sync.syncBossInfo([{ id: 'y', type: 'boss', name: 'Yog-Dzewa', hp: 1000, max_hp: 1000, fight_started: false }]);
   assert.equal(info, null);
+});
+
+test('TARGETED_CELLS pushes overlays with hex color and duration converted from seconds to ms', () => {
+  const { ctx } = makeCtx();
+  targetedCells.length = 0;
+  dispatcher.dispatch({
+    type: 'TARGETED_CELLS',
+    data: { cells: [[3, 4], [4, 4]], color: '#FF0000', duration: 1.5 },
+  }, ctx);
+  assert.equal(targetedCells.length, 2);
+  assert.equal(targetedCells[0].color, '#FF0000');
+  assert.equal(targetedCells[0].durationMs, 1500);
+  assert.equal(targetedCellCssColor('#FF0000'), '#FF0000');
+  assert.equal(targetedCellCssColor(0xff0000), '#ff0000');
+  assert.equal(targetedCellCssColor('0x00ff00'), '#00ff00');
 });

@@ -599,6 +599,72 @@ class GhostRewardData(_EventData):
     item: str
 
 
+class WandmakerDialogueData(_EventData):
+    player: str
+    npc: str
+    text: str
+    can_claim: bool
+    wand1: Optional[dict] = None
+    wand2: Optional[dict] = None
+
+
+class WandmakerRewardData(_EventData):
+    player: str
+    npc: str
+    item: str
+
+
+class BlacksmithDialogueData(_EventData):
+    player: str
+    npc: str
+    phase: str
+    quest_type: int = 0
+    text: str = ""
+    favor: int = 0
+    can_enter_mine: Optional[bool] = None
+    pickaxe_cost: Optional[int] = None
+    pickaxe_available: Optional[bool] = None
+    free_pickaxe: Optional[bool] = None
+    reforge_cost: Optional[int] = None
+    harden_cost: Optional[int] = None
+    upgrade_cost: Optional[int] = None
+    smith_cost: Optional[int] = None
+    can_smith: Optional[bool] = None
+    smith_rewards: Optional[List[dict]] = None
+
+
+class BlacksmithMinePromptData(_EventData):
+    player: str
+    npc: Optional[str] = None
+    quest_type: int
+    text: str
+
+
+class BlacksmithExitPromptData(_EventData):
+    player: str
+    dark_gold: int
+    boss_beaten: bool
+    quest_type: int
+    text: str
+
+
+class BlacksmithResultData(_EventData):
+    player: str
+    action: str
+    favor: int
+    npc: Optional[str] = None
+    dark_gold: Optional[int] = None
+    boss_beaten: Optional[bool] = None
+    free_pickaxe: Optional[bool] = None
+    item: Optional[str] = None
+    item_name: Optional[str] = None
+    consumed: Optional[str] = None
+    level: Optional[int] = None
+    cost: Optional[int] = None
+    choice_index: Optional[int] = None
+    gold: Optional[int] = None
+
+
 class GhostQuestProcessedData(_EventData):
     # Ghost.Quest.process() (Ghost.java:367-385): fires when the quest boss
     # dies, not when the reward is claimed. This is the client's cue to stop
@@ -886,6 +952,12 @@ class YogTargetedCellsData(_EventData):
     duration_ms: int
 
 
+class TargetedCellsData(_EventData):
+    cells: List[List[int]]
+    color: str
+    duration: float
+
+
 class YogDeathRayData(_EventData):
     mob: str
     sx: int
@@ -1019,6 +1091,7 @@ EVENT_MODELS = {
     "YOG_SHADOW_BURST": YogShadowBurstData,
     "YOG_FIST_SPAWN": YogFistSpawnData,
     "YOG_TARGETED_CELLS": YogTargetedCellsData,
+    "TARGETED_CELLS": TargetedCellsData,
     "YOG_DEATH_RAY": YogDeathRayData,
     "MOB_SPAWN": MobSpawnData,
     "FIST_ZAP": FistZapData,
@@ -1036,6 +1109,12 @@ EVENT_MODELS = {
     "IMP_REWARD": ImpRewardData,
     "GHOST_DIALOGUE": GhostDialogueData,
     "GHOST_REWARD": GhostRewardData,
+    "WANDMAKER_DIALOGUE": WandmakerDialogueData,
+    "WANDMAKER_REWARD": WandmakerRewardData,
+    "BLACKSMITH_DIALOGUE": BlacksmithDialogueData,
+    "BLACKSMITH_MINE_PROMPT": BlacksmithMinePromptData,
+    "BLACKSMITH_EXIT_PROMPT": BlacksmithExitPromptData,
+    "BLACKSMITH_RESULT": BlacksmithResultData,
     "GHOST_QUEST_PROCESSED": GhostQuestProcessedData,
     "GHOST_SUMMON": GhostSummonData,
     "GHOST_DIRECT": GhostDirectData,

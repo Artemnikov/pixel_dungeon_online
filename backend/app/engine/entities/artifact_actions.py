@@ -10,7 +10,7 @@ Registered into ITEM_ACTION_DISPATCH in item_actions.py.
 import random
 
 from app.engine.dungeon.constants import TileType
-from app.engine.game.constants import TICKS_PER_TURN as _TICKS_PER_TURN
+from app.engine.game.constants import TICKS_PER_TURN as _TICKS_PER_TURN, is_mining_floor
 from app.engine.game.terrain_primitives import _plant_seed_at
 from app.engine.entities.base import Action, Position, chebyshev_distance as _chebyshev, normal_int_range
 from app.engine.entities.items.artifacts import AlchemistsToolkit, ChaliceOfBlood, EtherealChains, HolyTome, HornOfPlenty, LloydsBeacon, MasterThievesArmband, SandalsOfNature, SkeletonKey, TalismanOfForesight, TimekeepersHourglass, UnstableSpellbook, gain_artifact_exp as _artifact_gain_exp
@@ -266,9 +266,13 @@ def action_store_food(game, player, item, tx=None, ty=None) -> None:
 # LloydsBeacon
 # ---------------------------------------------------------------------------
 
-def _beacon_blocked(game, player) -> bool:
-    """SPD LloydsBeacon.execute: the Amulet's aura prevents SET and RETURN."""
-    if game.interfloor_teleport_allowed(player):
+def _beacon_blocked(game, player, dest_floor=None) -> bool:
+    """SPD LloydsBeacon.execute: the Amulet's aura or MiningLevel prevents SET and RETURN."""
+    if (
+        game.interfloor_teleport_allowed(player)
+        and not is_mining_floor(player.floor_id)
+        and (dest_floor is None or not is_mining_floor(dest_floor))
+    ):
         return False
     game._say_teleport_blocked(
         player, "item.lloydsBeaconPreventing",
@@ -296,7 +300,7 @@ def action_beacon_return(game, player, item, tx=None, ty=None) -> None:
         return
     if item.charge <= 0 or item.beacon_floor is None:
         return
-    if _beacon_blocked(game, player):
+    if _beacon_blocked(game, player, dest_floor=item.beacon_floor):
         return
 
     from_floor = player.floor_id

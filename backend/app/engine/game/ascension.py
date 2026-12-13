@@ -36,6 +36,8 @@ from app.engine.game.constants import (
     ASCENSION_START_DEPTH,
     ASCENSION_STAT_MODIFIERS,
     PERMANENT_BUFF_DURATION,
+    floor_depth,
+    is_mining_floor,
 )
 
 _SPAWN_TILES = (
@@ -83,6 +85,7 @@ def asc_mod(entity) -> float:
 
 def _survives_level_reset(mob) -> bool:
     """SPD Mob.reset(): True keeps the mob through the ascent level wipe."""
+    from app.engine.entities.blacksmith_quest import Blacksmith
     from app.engine.entities.mobs import (
         DemonSpawner, Imp, Mimic, Piranha, RatKing, Shopkeeper, Statue, Wraith,
     )
@@ -99,7 +102,7 @@ def _survives_level_reset(mob) -> bool:
     if isinstance(mob, NewbornFireElemental):
         return mob.faction == Faction.DUNGEON
     return isinstance(mob, (DemonSpawner, RotHeart, RotLasher, Piranha, Statue,
-                            Ghost, Wandmaker, Shopkeeper, RatKing, Imp))
+                            Ghost, Wandmaker, Blacksmith, Shopkeeper, RatKing, Imp))
 
 
 class AscensionMixin:
@@ -107,11 +110,11 @@ class AscensionMixin:
 
     def scaling_depth(self, floor_id: int) -> int:
         """SPD Dungeon.scalingDepth()."""
-        return ASCENSION_SCALING_DEPTH if self.ascending else floor_id
+        return ASCENSION_SCALING_DEPTH if self.ascending else floor_depth(floor_id)
 
     def interfloor_teleport_allowed(self, player: Player) -> bool:
-        """The Amulet clause of SPD Dungeon.interfloorTeleportAllowed()."""
-        return not self.player_holds_amulet(player)
+        """The Amulet and MiningLevel clauses of SPD Dungeon.interfloorTeleportAllowed()."""
+        return not self.player_holds_amulet(player) and not is_mining_floor(player.floor_id)
 
     def _say_teleport_blocked(self, player: Player, key: str, text: str) -> None:
         self.add_event("MESSAGE", {"text": text, "key": key, "color": "warning"},
@@ -336,12 +339,13 @@ class AscensionMixin:
         return self._ascension_npc_leaves(mob, floor, floor_id)
 
     def _ascension_npc_leaves(self, mob, floor, floor_id: int) -> bool:
-        """Ghost / Wandmaker / Imp act(): die(null) once the curse is active."""
+        """Ghost / Wandmaker / Blacksmith / Imp act(): die(null) once the curse is active."""
+        from app.engine.entities.blacksmith_quest import Blacksmith
         from app.engine.entities.mobs import Imp
         from app.engine.entities.quest_bosses import Ghost
         from app.engine.entities.wandmaker_quest import Wandmaker
 
-        if not isinstance(mob, (Ghost, Wandmaker, Imp)):
+        if not isinstance(mob, (Ghost, Wandmaker, Blacksmith, Imp)):
             return False
         mob.is_alive = False
         floor.mobs.pop(mob.id, None)

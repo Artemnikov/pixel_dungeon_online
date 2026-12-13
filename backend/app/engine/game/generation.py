@@ -33,7 +33,14 @@ from app.engine.dungeon.spd_levelgen.run_state import CachedRationsSlot
 from app.engine.game.buff_types.rogue import (
     cached_rations_count_up, cached_rations_dropped, cached_rations_points,
 )
-from app.engine.game.constants import MAX_FLOOR_ID, MOB_LIMIT_MAX, SEWERS_MAX_FLOOR, PRISON_MAX_FLOOR
+from app.engine.game.constants import (
+    MAX_FLOOR_ID,
+    MOB_LIMIT_MAX,
+    PRISON_MAX_FLOOR,
+    SEWERS_MAX_FLOOR,
+    floor_depth,
+    is_mining_floor,
+)
 from app.engine.game.spd_adapter import gen_level_to_floor_state
 from app.engine.dungeon.spd_levelgen.run_state import is_boss_level
 from app.engine.game.floor_state import FloorState
@@ -60,7 +67,8 @@ ALL_RUNESTONES = [
 
 class GenerationMixin:
     def generate_floor(self, depth: int) -> FloorState:
-        depth = max(1, min(MAX_FLOOR_ID, depth))
+        if not is_mining_floor(depth):
+            depth = max(1, min(MAX_FLOOR_ID, depth))
         self.depth = depth
 
         floor = self._generate_floor_spd(depth)
@@ -194,12 +202,36 @@ class GenerationMixin:
                 slots.append((hero, CachedRationsSlot(pts, cached_rations_dropped(hero))))
         return slots
 
+    def _eligible_dried_roses(self) -> list:
+        from app.engine.entities.items.artifacts import DriedRose
+        if not self.run_state.ghost_quest.completed():
+            return []
+        roses = []
+        for hero in self.players.values():
+            if not hasattr(hero, "belongings"):
+                continue
+            for item in hero.belongings.all_items():
+                if isinstance(item, DriedRose) and item.is_identified() and not item.cursed:
+                    roses.append(item)
+        return roses
+
     def _generate_floor_spd(self, depth: int) -> FloorState:
         import random
         from app.engine.dungeon.spd_random import SPDRandom
         from app.engine.dungeon.spd_levelgen.boss_level import build_boss_floor
         from app.engine.dungeon.spd_levelgen.last_level import build_last_level
+        from app.engine.dungeon.spd_levelgen.mining_level import build_mining_level
         from app.engine.dungeon.spd_levelgen.regular_level import build_floor
+
+        if is_mining_floor(depth):
+            eff_depth = floor_depth(depth)
+            floor_seed = seed_for_depth(self.master_seed, eff_depth, 1)
+            rng = SPDRandom()
+            rng.push_generator(floor_seed)
+            quest_type = self.run_state.blacksmith_quest.quest_type or 1
+            gen_level, _rooms = build_mining_level(rng, eff_depth, self.run_state, quest_type=quest_type)
+            rng.pop_generator()
+            return gen_level_to_floor_state(gen_level, depth)
 
         floor_seed = seed_for_depth(self.master_seed, depth, 0)
         rng = SPDRandom()
@@ -225,8 +257,21 @@ class GenerationMixin:
             self.run_state.cached_rations = [slot for _hero, slot in slots]
             from app.engine.entities.trinkets import CrackedSpyglass
             self.run_state.extra_loot_chance = CrackedSpyglass.extra_loot_chance(state["cracked_spyglass"])
+            roses = self._eligible_dried_roses()
+            if roses:
+                self.run_state.rose_petals_eligible = True
+                self.run_state.rose_dropped_petals = min(r.dropped_petals for r in roses)
+            else:
+                self.run_state.rose_petals_eligible = False
+                self.run_state.rose_dropped_petals = 0
             gen_level, _rooms = build_floor(rng, depth, self.run_state,
                                             mossy_chance, trap_chance)
+            if roses:
+                new_dropped = self.run_state.rose_dropped_petals
+                for r in roses:
+                    r.dropped_petals = max(r.dropped_petals, new_dropped)
+            self.run_state.rose_petals_eligible = False
+            self.run_state.rose_dropped_petals = 0
             self.run_state.cached_rations = []
             self.run_state.extra_loot_chance = 0.0
             for hero, slot in slots:

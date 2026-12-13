@@ -4,7 +4,7 @@ import { inspectScreenPos } from '../rendering/inspectScreenPos';
 
 export default function useRenderingHooks({
   canvasRef, inspectPopupRef, inspectSubRef,
-  grid, myPlayerId, depth,
+  grid, myPlayerId, depth, region,
   floorFadeRef, assetImages,
   entitiesRef, visionRef, openDoorsRef, projectilesRef,
   customTilesRef, customWallsRef, torchesRef,
@@ -20,7 +20,7 @@ export default function useRenderingHooks({
   quickslot, itemsById,
 }) {
   useGameRenderer({
-    canvasRef, grid, myPlayerId, depth, assetImages, floorFadeRef,
+    canvasRef, grid, myPlayerId, depth, region, assetImages, floorFadeRef,
     entitiesRef, visionRef, openDoorsRef, projectilesRef,
     customTilesRef, customWallsRef, torchesRef,
     mobAnimRef, dyingMobsRef, playerAnimRef, particlesRef, searchEffectsRef,

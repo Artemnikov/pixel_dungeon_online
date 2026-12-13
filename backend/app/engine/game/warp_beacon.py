@@ -25,6 +25,7 @@ from app.engine.game.constants import (
     WARP_BEACON_REMOTE_RANGE_PER_LEVEL,
     WARP_BEACON_TELEFRAG_DAMAGE,
     WARP_BEACON_TELEFRAG_SELF_DAMAGE,
+    is_mining_floor,
 )
 from app.engine.game.mage_ability_base import MageArmorAbility, hero_damage_int_range, pts
 from app.engine.game.visited_cells import is_visited_or_mapped
@@ -92,6 +93,8 @@ class WarpBeaconArmorAbility(MageArmorAbility):
     def _place(self, game: Any, player: Player, tx: Optional[int], ty: Optional[int]) -> bool:
         if tx is None or ty is None:
             tx, ty = player.pos.x, player.pos.y
+        if is_mining_floor(player.floor_id):
+            return self.refuse(game, player, NO_TELE)
         floor = game._get_or_create_floor(player.floor_id)
         if not (0 <= tx < floor.width and 0 <= ty < floor.height):
             return self.refuse(game, player, INVALID_BEACON)
@@ -120,6 +123,8 @@ class WarpBeaconArmorAbility(MageArmorAbility):
         cross_floor = beacon.floor_id != player.floor_id
         if cross_floor and pts(player, Talent.LONGRANGE_WARP) == 0:
             return self.refuse(game, player, NO_DEPTHS)
+        if is_mining_floor(player.floor_id) or is_mining_floor(beacon.floor_id):
+            return self.refuse(game, player, NO_TELE)
         ok, err = self.can_use(game, player, None, None)
         if not ok:
             return self.refuse(game, player, err)
@@ -133,7 +138,11 @@ class WarpBeaconArmorAbility(MageArmorAbility):
         return True
 
     def _warp_to_floor(self, game: Any, player: Player, beacon: WarpBeaconPlacement) -> None:
-        if not game.interfloor_teleport_allowed(player):
+        if (
+            not game.interfloor_teleport_allowed(player)
+            or is_mining_floor(player.floor_id)
+            or is_mining_floor(beacon.floor_id)
+        ):
             game.add_event("MESSAGE", {"text": NO_TELE, "color": "warning"}, player_id=player.id)
             return
         from_floor = player.floor_id

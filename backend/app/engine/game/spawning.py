@@ -20,8 +20,9 @@ from app.engine.entities.wandmaker_quest import DustWraith
 from app.engine.game.constants import (
     AMULET_DEPTH1_MOB_LIMIT, AMULET_DEPTH1_RESPAWN_PER_MOB, AMULET_RESPAWN_MAX,
     AMULET_RESPAWN_PER_MOB, SPD_TIME_TO_RESPAWN,
-    BOSS_FLOORS, NO_RESPAWN_FLOORS, PUBLIC_MOB_RESPAWN_SPEEDUP,
+    BOSS_FLOORS, MINING_RESPAWN_MULTIPLIER, NO_RESPAWN_FLOORS, PUBLIC_MOB_RESPAWN_SPEEDUP,
     PUBLIC_ROOM_ID, RESPAWN_TURNS, RESPAWN_TURNS_FLOOR_SCALE,
+    floor_depth, is_mining_floor,
 )
 from app.engine.game.floor_state import FloorState
 
@@ -114,16 +115,23 @@ class SpawnTickMixin:
         amulet_depth1 = self.amulet_obtained and floor_id == 1
         if not is_public and floor_id in NO_RESPAWN_FLOORS and not amulet_depth1:
             return
+        mining_floor = is_mining_floor(floor_id)
+        eff_depth = floor_depth(floor_id)
         live_mobs = sum(1 for m in floor.mobs.values() if m.is_alive)
-        mob_limit = AMULET_DEPTH1_MOB_LIMIT if amulet_depth1 else floor.mob_limit
+        if mining_floor:
+            mob_limit = max(0, floor.mob_limit - 1)
+        else:
+            mob_limit = AMULET_DEPTH1_MOB_LIMIT if amulet_depth1 else floor.mob_limit
         if live_mobs >= mob_limit:
             floor.respawn_counter = 0
             return
         floor.respawn_counter += self.sim_ticks
-        base_ticks = RESPAWN_TURNS + floor_id * RESPAWN_TURNS_FLOOR_SCALE
+        base_ticks = RESPAWN_TURNS + eff_depth * RESPAWN_TURNS_FLOOR_SCALE
         threshold_ticks = int(base_ticks * PUBLIC_MOB_RESPAWN_SPEEDUP) if is_public else base_ticks
+        if mining_floor:
+            threshold_ticks *= MINING_RESPAWN_MULTIPLIER
         if self.amulet_obtained:
-            threshold_ticks = int(threshold_ticks * self._amulet_respawn_cooldown(floor_id, live_mobs)
+            threshold_ticks = int(threshold_ticks * self._amulet_respawn_cooldown(eff_depth, live_mobs)
                                   / SPD_TIME_TO_RESPAWN)
         if floor.respawn_counter < threshold_ticks:
             return
@@ -135,20 +143,27 @@ class SpawnTickMixin:
             if random.random() >= dn_mult:
                 return
 
-        universal_extra = random.random() < 0.01
-        if universal_extra:
-            cls = random.choice(_universal_extra_pool(floor_id))
+        if mining_floor:
+            from app.engine.dungeon.spd_levelgen.run_state import BlacksmithQuestState
+            from app.engine.entities.blacksmith_quest import CrystalWisp, GnollGuard
+            quest_type = self.run_state.blacksmith_quest.quest_type
+            cls = GnollGuard if quest_type == BlacksmithQuestState.GNOLL else CrystalWisp
+            universal_extra = False
         else:
-            # MobSpawner.getMobRotation-backed pick (rare alts + swap-alts
-            # included), covers all 5 regions -- the old per-region
-            # _get_sewers_rotation/_get_prison_rotation tables here silently
-            # fell back to [Rat] for every floor past Prison (10+), so Caves/
-            # City/Halls periodic respawns were spawning nothing but Rats.
-            from app.engine.game.spd_adapter import random_regional_mob_class
-            cls = random_regional_mob_class(floor_id)
+            universal_extra = random.random() < 0.01
+            if universal_extra:
+                cls = random.choice(_universal_extra_pool(floor_id))
+            else:
+                # MobSpawner.getMobRotation-backed pick (rare alts + swap-alts
+                # included), covers all 5 regions -- the old per-region
+                # _get_sewers_rotation/_get_prison_rotation tables here silently
+                # fell back to [Rat] for every floor past Prison (10+), so Caves/
+                # City/Halls periodic respawns were spawning nothing but Rats.
+                from app.engine.game.spd_adapter import random_regional_mob_class
+                cls = random_regional_mob_class(floor_id)
         floor_tiles = [
             (x, y) for y in range(floor.height) for x in range(floor.width)
-            if floor.grid[y][x] in [TileType.FLOOR, TileType.FLOOR_WOOD, TileType.FLOOR_WATER, TileType.FLOOR_COBBLE, TileType.FLOOR_GRASS]
+            if floor.grid[y][x] in [TileType.FLOOR, TileType.EMPTY_DECO, TileType.FLOOR_WOOD, TileType.FLOOR_WATER, TileType.FLOOR_COBBLE, TileType.FLOOR_GRASS]
             and not any(m.pos.x == x and m.pos.y == y for m in floor.mobs.values() if m.is_alive)
         ]
         if not floor_tiles:

@@ -72,7 +72,7 @@ export function forceAlertMob(mobId, durationMs = ALERT_DURATION) {
 }
 
 
-const NO_SLEEP_ICON = new Set(['Shopkeeper', 'Imp', 'Wandmaker', 'Sheep']);
+const NO_SLEEP_ICON = new Set(['Shopkeeper', 'Imp', 'Wandmaker', 'Sheep', 'Troll Blacksmith', 'Blacksmith']);
 
 function drawEntrySprite(ctx, mob, entry, sprite, frame, flash, alpha) {
   const { sx, sy } = sprite ? frameSourceRect(entry, frame, sprite.width) : { sx: 0, sy: 0 };
@@ -193,7 +193,7 @@ export function drawMobs(ctx, { entitiesRef, visionRef, assetImages, mobAnimRef,
     // Sleeping indicator: SPD's EmoIcon.Sleep. 'idle' is the default spawn
     // state and maps to SPD's default SLEEPING state. Shopkeeper/Imp are
     // friendly NPCs that default to "sleeping" but are awake - skip them.
-    if ((mob.ai_state === 'sleeping' || mob.ai_state === 'idle') && !NO_SLEEP_ICON.has(mob.name) && assetImages.icons) {
+    if ((mob.ai_state === 'sleeping' || mob.ai_state === 'idle') && !mob.recovering && !NO_SLEEP_ICON.has(mob.name) && assetImages.icons) {
       drawEmoIcon(ctx, assetImages.icons, EMO_SLEEP, spriteRect, now);
     }
 

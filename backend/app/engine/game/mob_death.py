@@ -120,6 +120,9 @@ class MobDeathMixin:
         must drop no matter how Goo died (melee or bleed) so progression can't
         soft-lock."""
         from app.engine.entities.items.consumables import DwarfToken, KingsCrown
+        from app.engine.entities.blacksmith_quest import (
+            CrystalGuardian, CrystalSpire, CrystalWisp, GnollGeomancer, GnollSapper,
+        )
         from app.engine.entities.mobs import DM300, DKGhoul, DKGolem, DKMonk, DKWarlock, DwarfKing, Golem, Goo, Monk, Necromancer, Pylon, Skeleton, Tengu, YogDzewa
         from app.engine.entities.wandmaker_quest import NewbornFireElemental, RotHeart
         from app.engine.entities.wands.wandmaker_quest_items import Embers, RotberrySeed
@@ -193,6 +196,66 @@ class MobDeathMixin:
                 self.add_quest_score(QUEST_WANDMAKER, 2000)
             embers = Embers(id=str(uuid.uuid4()), pos=Position(x=mob.pos.x, y=mob.pos.y))
             floor.items[embers.id] = embers
+
+        # Troll Blacksmith MiningLevel quest deaths (CrystalSpire, GnollGeomancer, GnollSapper)
+        if isinstance(mob, CrystalSpire):
+            import math
+            from app.engine.dungeon.constants import TileType
+            from app.engine.game.ai_mining import _kill_guardian_from_spire
+
+            self.run_state.blacksmith_quest.boss_beaten = True
+            self.add_event("PLAY_SOUND", {"sound": "SHATTER", "x": mob.pos.x, "y": mob.pos.y}, floor_id=floor_id)
+            self.add_event("PLAY_SOUND", {"sound": "ROCKS", "x": mob.pos.x, "y": mob.pos.y}, floor_id=floor_id)
+            self.add_event("SCREEN_SHAKE", {"intensity": 3, "duration_ms": 700}, floor_id=floor_id)
+
+            spire_fov = set(self.get_visible_tiles(mob.pos, radius=self._view_distance(mob), floor_id=floor_id))
+            patches = []
+            for cx, cy in spire_fov:
+                if 0 <= cx < floor.width and 0 <= cy < floor.height and floor.grid[cy][cx] == TileType.MINE_CRYSTAL:
+                    floor.grid[cy][cx] = TileType.FLOOR
+                    patches.append({"x": cx, "y": cy, "tile": TileType.FLOOR})
+            if patches:
+                floor.rebuild_flags()
+                self._invalidate_fov_cache()
+                self.add_event("MAP_PATCH", {"tiles": patches}, floor_id=floor_id)
+
+            for other in list(floor.mobs.values()):
+                if not other.is_alive or other.id == mob.id:
+                    continue
+                if (other.pos.x, other.pos.y) in spire_fov:
+                    if isinstance(other, CrystalGuardian):
+                        _kill_guardian_from_spire(self, other, floor, floor_id)
+                    elif isinstance(other, CrystalWisp):
+                        other.add_buff("blindness", duration=5.0, level=1, stack_mode="extend")
+
+        if isinstance(mob, GnollGeomancer):
+            import math
+            from app.engine.dungeon.constants import TileType
+
+            self.run_state.blacksmith_quest.boss_beaten = True
+            self.add_event("PLAY_SOUND", {"sound": "ROCKS", "x": mob.pos.x, "y": mob.pos.y}, floor_id=floor_id)
+            self.add_event("SCREEN_SHAKE", {"intensity": 3, "duration_ms": 700}, floor_id=floor_id)
+
+            patches = []
+            for y in range(floor.height):
+                for x in range(floor.width):
+                    if floor.grid[y][x] == TileType.MINE_BOULDER and math.hypot(x - mob.pos.x, y - mob.pos.y) <= 6.0:
+                        floor.grid[y][x] = TileType.EMPTY_DECO
+                        patches.append({"x": x, "y": y, "tile": TileType.EMPTY_DECO})
+            if patches:
+                floor.rebuild_flags()
+                self._invalidate_fov_cache()
+                self.add_event("MAP_PATCH", {"tiles": patches}, floor_id=floor_id)
+
+        if isinstance(mob, GnollSapper):
+            if mob.partner_id:
+                partner = floor.mobs.get(mob.partner_id)
+                if partner is not None and getattr(partner, "partner_id", None) == mob.id:
+                    partner.partner_id = None
+            for other in floor.mobs.values():
+                if getattr(other, "partner_id", None) == mob.id:
+                    other.partner_id = None
+            mob.partner_id = None
 
         # Ghost.Quest.process(): called directly from each quest-boss's
         # die() override in the original (FetidRat/GnollTrickster/GreatCrab),

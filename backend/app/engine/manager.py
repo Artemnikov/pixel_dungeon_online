@@ -36,12 +36,14 @@ from app.engine.game.alchemy import AlchemyMixin
 from app.engine.game.ally_warp import AllyWarpMixin
 from app.engine.game.bombs import BombsMixin
 from app.engine.game.armor_abilities import ArmorAbilitiesMixin
+from app.engine.game.blacksmith import BlacksmithMixin
 from app.engine.game.chat import ChatMixin
 from app.engine.game.events import EventsMixin
 from app.engine.game.floors import FloorAccessMixin
 from app.engine.game.generation import GenerationMixin
 from app.engine.game.hero_time import HeroTimeMixin
 from app.engine.game.items import ItemsMixin
+from app.engine.game.mining import MiningMixin
 from app.engine.game.movement import MovementCombatMixin
 from app.engine.game.players import PlayersMixin
 from app.engine.game.rogue import RogueMixin
@@ -85,7 +87,9 @@ class GameInstance(
     PendingUnlocksMixin,
     MobDeathMixin,
     NpcEconomyMixin,
+    BlacksmithMixin,
     AllyWarpMixin,
+    MiningMixin,
     MovementCombatMixin,
     ItemsMixin,
     AlchemyMixin,

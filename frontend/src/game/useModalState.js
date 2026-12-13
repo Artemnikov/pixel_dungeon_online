@@ -10,6 +10,9 @@ export default function useModalState() {
   const [ratKingWindow, setRatKingWindow] = useState(null);
   const [ghostWindow, setGhostWindow] = useState(null);
   const [wandmakerWindow, setWandmakerWindow] = useState(null);
+  const [blacksmithWindow, setBlacksmithWindow] = useState(null);
+  const [blacksmithPrompt, setBlacksmithPrompt] = useState(null);
+  const blacksmithRevRef = useRef(0);
   const [scrollPickerData, setScrollPickerData] = useState(null);
   const [stonePickerData, setStonePickerData] = useState(null);
   const [dartOptionsData, setDartOptionsData] = useState(null);
@@ -55,6 +58,14 @@ export default function useModalState() {
     setGhostWindow({ npc, text, canClaim: can_claim, weapon, armor });
   const onWandmakerDialogue = ({ npc, text, can_claim, wand1, wand2 }) =>
     setWandmakerWindow({ npc, text, canClaim: can_claim, wand1, wand2 });
+  const onBlacksmithDialogue = (data) => {
+    blacksmithRevRef.current += 1;
+    setBlacksmithWindow({ ...data, _rev: blacksmithRevRef.current });
+  };
+  const onBlacksmithMinePrompt = (data) =>
+    setBlacksmithPrompt({ mode: 'enter', ...data });
+  const onBlacksmithExitPrompt = (data) =>
+    setBlacksmithPrompt({ mode: 'exit', ...data });
   const onImbueWand = (data) => setImbueWandData(data);
   const onSealAffixChoice = (data) => setSealAffixData(data);
   const onSealPrompt = (data) => setSealPromptData(data);
@@ -148,6 +159,8 @@ export default function useModalState() {
     ratKingWindow, setRatKingWindow,
     ghostWindow, setGhostWindow,
     wandmakerWindow, setWandmakerWindow,
+    blacksmithWindow, setBlacksmithWindow,
+    blacksmithPrompt, setBlacksmithPrompt,
     ghostGearData, setGhostGearData,
     scrollPickerData, setScrollPickerData,
     stonePickerData, setStonePickerData,
@@ -177,6 +190,9 @@ export default function useModalState() {
     onRatKingDialogue,
     onGhostDialogue,
     onWandmakerDialogue,
+    onBlacksmithDialogue,
+    onBlacksmithMinePrompt,
+    onBlacksmithExitPrompt,
     onImbueWand,
     onSealAffixChoice,
     onSealPrompt,

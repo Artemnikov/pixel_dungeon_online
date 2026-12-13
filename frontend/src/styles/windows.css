@@ -266,6 +266,115 @@
   height: calc(24 * var(--spd-px));
 }
 
+.wnd-blacksmith {
+  width: calc(136 * var(--spd-px));
+  max-width: 94vw;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.wnd-blacksmith-scroll {
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.wnd-blacksmith-favor {
+  color: var(--spd-title);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+}
+.wnd-blacksmith-service-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(2 * var(--spd-px));
+  padding: 0 calc(3 * var(--spd-px));
+}
+.wnd-blacksmith-service-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.wnd-blacksmith-cost {
+  color: var(--spd-title);
+  white-space: nowrap;
+}
+.wnd-blacksmith-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spd-px);
+  max-height: 36vh;
+  overflow-y: auto;
+}
+.wnd-blacksmith-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: calc(2 * var(--spd-px));
+  width: 100%;
+  min-height: calc(18 * var(--spd-px));
+  padding: 0 calc(2 * var(--spd-px));
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  text-align: left;
+}
+.wnd-blacksmith-item-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wnd-blacksmith-empty {
+  color: var(--spd-faded);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  padding: calc(2 * var(--spd-px)) 0;
+  text-align: center;
+}
+.wnd-blacksmith-reforge-slots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(3 * var(--spd-px));
+  padding: calc(2 * var(--spd-px)) 0;
+}
+.wnd-blacksmith-slot {
+  width: calc(26 * var(--spd-px));
+  height: calc(26 * var(--spd-px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.wnd-blacksmith-slot--active {
+  outline: var(--spd-px) solid var(--spd-title);
+}
+.wnd-blacksmith-slot-placeholder,
+.wnd-blacksmith-slot-plus {
+  color: var(--spd-faded);
+  font-size: var(--spd-text-title);
+}
+.wnd-blacksmith-slot-hint {
+  color: var(--spd-faded);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  text-align: center;
+}
+.wnd-blacksmith-reforge-preview,
+.wnd-blacksmith-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spd-px);
+  font-size: var(--spd-text-body);
+  line-height: var(--spd-lh-body);
+  padding: calc(2 * var(--spd-px));
+  background: rgba(0, 0, 0, 0.25);
+}
+.wnd-blacksmith-preview-keep {
+  color: #44ff44;
+}
+.wnd-blacksmith-preview-consume {
+  color: #ff6666;
+}
+
 /* --- WndOptions --- */
 .wnd-options {
   width: calc(120 * var(--spd-px));

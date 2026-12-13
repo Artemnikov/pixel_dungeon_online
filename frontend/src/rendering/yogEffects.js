@@ -18,6 +18,12 @@ const TARGET_H = 16;
 
 export const targetedCells = [];
 
+/**
+ * @param {Array<[number, number]>} cells
+ * @param {string | number} [color]
+ * @param {number} [durationMs]
+ * @param {number} [now]
+ */
 export function addTargetedCells(cells, color = 0xff0000, durationMs = 2000, now = performance.now()) {
   for (const [x, y] of cells || []) {
     targetedCells.push({ x, y, color, start: now, durationMs });
@@ -30,10 +36,22 @@ export function targetedCellAlpha(entry, now) {
 
 const tintCache = new Map();
 
+export function targetedCellCssColor(color) {
+  if (typeof color === 'string') {
+    const trimmed = color.trim();
+    if (trimmed.startsWith('#')) return trimmed;
+    const parsed = parseInt(trimmed.replace(/^0x/i, ''), 16);
+    if (!Number.isNaN(parsed)) return `#${(parsed & 0xffffff).toString(16).padStart(6, '0')}`;
+    return trimmed || '#ff0000';
+  }
+  const n = typeof color === 'number' ? color : 0xff0000;
+  return `#${(n & 0xffffff).toString(16).padStart(6, '0')}`;
+}
+
 function tintedTarget(iconsImage, color) {
   if (!iconsImage || typeof document === 'undefined') return null;
-  const key = color;
-  if (tintCache.has(key)) return tintCache.get(key);
+  const cssColor = targetedCellCssColor(color);
+  if (tintCache.has(cssColor)) return tintCache.get(cssColor);
   const c = document.createElement('canvas');
   c.width = TARGET_W;
   c.height = TARGET_H;
@@ -41,9 +59,9 @@ function tintedTarget(iconsImage, color) {
   g.imageSmoothingEnabled = false;
   g.drawImage(iconsImage, TARGET_X, TARGET_Y, TARGET_W, TARGET_H, 0, 0, TARGET_W, TARGET_H);
   g.globalCompositeOperation = 'source-in';
-  g.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
+  g.fillStyle = cssColor;
   g.fillRect(0, 0, TARGET_W, TARGET_H);
-  tintCache.set(key, c);
+  tintCache.set(cssColor, c);
   return c;
 }
 
@@ -70,7 +88,7 @@ export function drawTargetedCells(ctx, { assetImages, visionRef }) {
     if (icon) {
       ctx.drawImage(icon, cx - dw / 2, cy - dh / 2, dw, dh);
     } else {
-      ctx.strokeStyle = `#${e.color.toString(16).padStart(6, '0')}`;
+      ctx.strokeStyle = targetedCellCssColor(e.color);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(cx, cy, dw / 2.6, 0, Math.PI * 2);

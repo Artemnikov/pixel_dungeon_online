@@ -50,6 +50,7 @@ from app.engine.game.constants import (
     ROOM_SAVE_RETRY_BACKOFF_SECONDS,
     SAVED_ROOM_MIN_DEPTH,
     SAVED_ROOM_TTL_SECONDS,
+    floor_depth,
 )
 from app.engine.turn.instance import TurnBasedGameInstance
 from app.schemas import CLIENT_MESSAGE_ADAPTER, InitMessage, MoveResultMessage, StateUpdateMessage
@@ -882,8 +883,9 @@ class ConnectionManager:
     async def send_player_init(self, game_id: str, websocket: WebSocket, player_id: str, is_new: bool = True):
         game = self.game_instances[game_id]
         state = game.get_state(player_id)
-        player_floor = state.get("depth", 1)
-        floor = game._get_or_create_floor(player_floor)
+        player = game.players.get(player_id)
+        player_floor_id = player.floor_id if player is not None else game.depth
+        floor = game._get_or_create_floor(player_floor_id)
         map_version = getattr(floor, "map_version", 0)
         items = state.get("items", [])
         self_player = state.get("self_player")
@@ -891,7 +893,9 @@ class ConnectionManager:
         init = InitMessage(
             player_id=player_id,
             is_new=is_new,
-            depth=player_floor,
+            depth=state.get("depth", floor_depth(player_floor_id)),
+            branch=state.get("branch", getattr(floor, "branch", 0)),
+            region=state.get("region", getattr(floor, "region", None)),
             grid=state["grid"],
             width=state["width"],
             height=state["height"],
@@ -904,6 +908,8 @@ class ConnectionManager:
             torches=state.get("torches", []),
             entrance_pos=getattr(floor, 'entrance_pos', None),
             exit_pos=getattr(floor, 'exit_pos', None),
+            branch_exit_pos=getattr(floor, 'branch_exit_pos', None),
+            branch_entrance_pos=getattr(floor, 'branch_entrance_pos', None),
             self_player=self_player,
             game_mode=getattr(game, "game_mode", None),
             turn=game.turn_state_for(player_id),
@@ -912,7 +918,7 @@ class ConnectionManager:
         game.mark_dirty()
         try:
             await websocket.send_json(init.model_dump(exclude_none=True))
-            self.last_sent_floor.setdefault(game_id, {})[player_id] = (player_floor, map_version)
+            self.last_sent_floor.setdefault(game_id, {})[player_id] = (player_floor_id, map_version)
             self.last_sent_items.setdefault(game_id, {})[player_id] = items
             self.last_sent_traps.setdefault(game_id, {})[player_id] = state.get("traps", [])
             self.last_sent_plants.setdefault(game_id, {})[player_id] = state.get("plants", [])
@@ -1117,18 +1123,20 @@ class ConnectionManager:
                     return None
 
                 state = game.get_state(player_id)
-                player_floor = state.get("depth", 1)
-                floor = game._get_or_create_floor(player_floor)
+                player_floor_id = game.players[player_id].floor_id
+                floor = game._get_or_create_floor(player_floor_id)
                 map_version = getattr(floor, "map_version", 0)
                 previous = self.last_sent_floor.setdefault(game_id, {}).get(player_id)
 
                 try:
-                    if previous != (player_floor, map_version):
-                        floor = game._get_or_create_floor(player_floor)
+                    if previous != (player_floor_id, map_version):
+                        floor = game._get_or_create_floor(player_floor_id)
                         items = state.get("items", [])
                         self_player_init = state.get("self_player")
                         init = InitMessage(
-                            depth=player_floor,
+                            depth=state.get("depth", floor_depth(player_floor_id)),
+                            branch=state.get("branch", getattr(floor, "branch", 0)),
+                            region=state.get("region", getattr(floor, "region", None)),
                             grid=state["grid"],
                             width=state["width"],
                             height=state["height"],
@@ -1141,12 +1149,14 @@ class ConnectionManager:
                             torches=state.get("torches", []),
                             entrance_pos=getattr(floor, 'entrance_pos', None),
                             exit_pos=getattr(floor, 'exit_pos', None),
+                            branch_exit_pos=getattr(floor, 'branch_exit_pos', None),
+                            branch_entrance_pos=getattr(floor, 'branch_entrance_pos', None),
                             self_player=self_player_init,
                             game_mode=getattr(game, "game_mode", None),
                             visited=pack_visited(floor, player_id),
                         )
                         await connection.send_json(init.model_dump(exclude_none=True))
-                        self.last_sent_floor[game_id][player_id] = (player_floor, map_version)
+                        self.last_sent_floor[game_id][player_id] = (player_floor_id, map_version)
                         self.last_sent_items.setdefault(game_id, {})[player_id] = items
                         self.last_sent_traps.setdefault(game_id, {})[player_id] = state.get("traps", [])
                         self.last_sent_plants.setdefault(game_id, {})[player_id] = state.get("plants", [])

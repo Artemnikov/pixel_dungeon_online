@@ -156,7 +156,14 @@ def action_read(game, player, item, tx=None, ty=None, recalled: bool = False) ->
 
     was_unidentified = item.kind not in game.identified_kinds
     if effect in PREDICATE:
-        candidates = [it.id for it in player_inventory_items(player) if it.id != item.id and PREDICATE[effect](it, game)]
+        from app.engine.game.constants import is_mining_floor
+        from app.engine.game.mining import is_pickaxe
+        candidates = [
+            it.id for it in player_inventory_items(player)
+            if it.id != item.id
+            and PREDICATE[effect](it, game)
+            and not (effect == "scroll_of_transmutation" and is_pickaxe(it) and is_mining_floor(player.floor_id))
+        ]
         game.identify_kind(item, player)
         if was_unidentified:
             # SPD: reading an unidentified scroll consumes it immediately,
@@ -395,30 +402,18 @@ def action_read(game, player, item, tx=None, ty=None, recalled: bool = False) ->
 
 
 def _apply_upgrade_target(game, player, target_item) -> None:
-    from app.engine.entities.items.equip import Staff, KindOfWeapon, Armor as ArmorCls, Ring as RingCls
-    # Pre-upgrade state tracking (SPD: curse enchant vs plain curse distinction)
-    had_cursed_enchant = False
-    if isinstance(target_item, KindOfWeapon) and target_item.enchantment:
-        had_cursed_enchant = target_item.enchantment in CURSES
+    from app.engine.entities.items.equip import KindOfWeapon, Armor as ArmorCls, Ring as RingCls
+    from app.engine.entities.wands import Wand as WandCls
 
     if isinstance(target_item, ArmorCls):
         target_item.upgrade(player)
-    elif isinstance(target_item, (Staff, RingCls, BrokenSeal)):
+    elif isinstance(target_item, (KindOfWeapon, RingCls, BrokenSeal, WandCls)):
         target_item.upgrade()
     else:
-        from app.engine.entities.wands import Wand as WandCls
-        if isinstance(target_item, WandCls):
-            target_item.upgrade()
-        else:
-            target_item.level += 1
+        target_item.level += 1
     target_item.level_known = True
     target_item.cursed = False
     target_item.cursed_known = True
-
-    # SPD: 33% chance to remove curse enchantment/glyph on upgrade
-    if had_cursed_enchant and random.random() < 1 / 3:
-        if isinstance(target_item, KindOfWeapon):
-            target_item.enchantment = None
 
     # SPD: Degrade.detach(curUser, Degrade.class)
     player.remove_buff("degrade")
@@ -591,6 +586,16 @@ _APPLY_SCROLL_TARGET = {
 def apply_scroll_target(game, player, scroll_item, target_item) -> None:
     """Finishes a selector-based scroll read once the player has chosen a
     target item (via SELECT_SCROLL_TARGET / ItemsMixin.select_scroll_target)."""
+    from app.engine.game.constants import is_mining_floor
+    from app.engine.game.mining import is_pickaxe
+    if scroll_item.kind == "scroll_of_transmutation" and is_pickaxe(target_item) and is_mining_floor(player.floor_id):
+        game.add_event(
+            "MESSAGE",
+            {"text": "You can't transmute your pickaxe while in the mines!"},
+            floor_id=player.floor_id,
+            player_id=player.id,
+        )
+        return
 
     # Exotic scroll: generate 3 choices and wait for player pick (don't consume yet)
     if scroll_item.kind == "scroll_of_exotic_enchantment":

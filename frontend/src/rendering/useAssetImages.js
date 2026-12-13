@@ -5,12 +5,15 @@ import sewerTiles from '../assets/pixel-dungeon/environment/tiles_sewers.png';
 import prisonTiles from '../assets/pixel-dungeon/environment/tiles_prison.png';
 import terrainFeatures from '../assets/pixel-dungeon/environment/terrain_features.png';
 import cavesTiles from '../assets/pixel-dungeon/environment/tiles_caves.png';
+import cavesCrystalTiles from '../assets/pixel-dungeon/environment/tiles_caves_crystal.png';
+import cavesGnollTiles from '../assets/pixel-dungeon/environment/tiles_caves_gnoll.png';
 import cityTiles from '../assets/pixel-dungeon/environment/tiles_city.png';
 import hallsTiles from '../assets/pixel-dungeon/environment/tiles_halls.png';
 import sewerBossTiles from '../assets/pixel-dungeon/environment/custom_tiles/sewer_boss.png';
 import prisonExitTiles from '../assets/pixel-dungeon/environment/custom_tiles/prison_exit.png';
 import cityBossTiles from '../assets/pixel-dungeon/environment/custom_tiles/city_boss.png';
 import cavesBossTiles from '../assets/pixel-dungeon/environment/custom_tiles/caves_boss.png';
+import cavesQuestTiles from '../assets/pixel-dungeon/environment/custom_tiles/caves_quest.png';
 import hallsSpecialTiles from '../assets/pixel-dungeon/environment/custom_tiles/halls_special.png';
 import water0 from '../assets/pixel-dungeon/environment/water0.png';
 import water1 from '../assets/pixel-dungeon/environment/water1.png';
@@ -73,6 +76,13 @@ import spinnerSprite from '../assets/pixel-dungeon/sprites/spinner.png';
 import dm200Sprite from '../assets/pixel-dungeon/sprites/dm200.png';
 import sheepSprite from '../assets/pixel-dungeon/sprites/sheep.png';
 import shamanSprite from '../assets/pixel-dungeon/sprites/shaman.png';
+import blacksmithSprite from '../assets/pixel-dungeon/sprites/blacksmith.png';
+import crystalSpireSprite from '../assets/pixel-dungeon/sprites/crystal_spire.png';
+import crystalWispSprite from '../assets/pixel-dungeon/sprites/crystal_wisp.png';
+import crystalGuardianSprite from '../assets/pixel-dungeon/sprites/crystal_guardian.png';
+import gnollGeomancerSprite from '../assets/pixel-dungeon/sprites/gnoll_geomancer.png';
+import gnollGuardSprite from '../assets/pixel-dungeon/sprites/gnoll_guard.png';
+import gnollSapperSprite from '../assets/pixel-dungeon/sprites/gnoll_sapper.png';
 import iconsSprite from '../assets/pixel-dungeon/interfaces/icons.png';
 import spellIconsSprite from '../assets/pixel-dungeon/effects/spell_icons.png';
 import effectsSprite from '../assets/pixel-dungeon/effects/effects.png';
@@ -89,11 +99,13 @@ export default function useAssetImages() {
       sewers: null,
       prison: null,
       caves: null,
+      caves_crystal: null,
+      caves_gnoll: null,
       city: null,
       halls: null,
     },
     terrainFeatures: null,
-    customTiles: { sewer_boss: null, prison_exit: null, city_boss: null, caves_boss: null, halls_special: null },
+    customTiles: { sewer_boss: null, prison_exit: null, city_boss: null, caves_boss: null, caves_quest: null, halls_special: null },
     waterFrames: [null, null, null, null, null],
     warrior: null,
     mage: null,
@@ -151,6 +163,13 @@ export default function useAssetImages() {
     shaman: null,
     sheep: null,
     swarm: null,
+    blacksmith: null,
+    crystal_spire: null,
+    crystal_wisp: null,
+    crystal_guardian: null,
+    gnoll_geomancer: null,
+    gnoll_guard: null,
+    gnoll_sapper: null,
     icons: null,
     spellIcons: null,
     effects: null,
@@ -210,6 +229,8 @@ export default function useAssetImages() {
     loadRegionTiles(sewerTiles, 'sewers');
     loadRegionTiles(prisonTiles, 'prison');
     loadRegionTiles(cavesTiles, 'caves');
+    loadRegionTiles(cavesCrystalTiles, 'caves_crystal');
+    loadRegionTiles(cavesGnollTiles, 'caves_gnoll');
     loadRegionTiles(cityTiles, 'city');
     loadRegionTiles(hallsTiles, 'halls');
     loadImage(terrainFeatures, 'terrainFeatures');
@@ -217,6 +238,7 @@ export default function useAssetImages() {
     loadCustomTile(prisonExitTiles, 'prison_exit');
     loadCustomTile(cityBossTiles, 'city_boss');
     loadCustomTile(cavesBossTiles, 'caves_boss');
+    loadCustomTile(cavesQuestTiles, 'caves_quest');
     loadCustomTile(hallsSpecialTiles, 'halls_special');
     loadWaterFrame(water0, 0);
     loadWaterFrame(water1, 1);
@@ -279,6 +301,13 @@ export default function useAssetImages() {
     loadImage(sheepSprite, 'sheep');
     loadImage(shamanSprite, 'shaman');
     loadImage(swarmSprite, 'swarm');
+    loadImage(blacksmithSprite, 'blacksmith');
+    loadImage(crystalSpireSprite, 'crystal_spire');
+    loadImage(crystalWispSprite, 'crystal_wisp');
+    loadImage(crystalGuardianSprite, 'crystal_guardian');
+    loadImage(gnollGeomancerSprite, 'gnoll_geomancer');
+    loadImage(gnollGuardSprite, 'gnoll_guard');
+    loadImage(gnollSapperSprite, 'gnoll_sapper');
     loadImage(iconsSprite, 'icons');
     loadImage(spellIconsSprite, 'spellIcons');
     loadImage(effectsSprite, 'effects');

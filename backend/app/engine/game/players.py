@@ -8,7 +8,7 @@ death sequence (scatter the backpack, drop a grave).
 
 import random
 import uuid
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Faction, Position
@@ -25,7 +25,13 @@ from app.engine.entities.wands import WandOfMagicMissile
 from app.engine.entities.player import Belongings, CharacterClass, Difficulty, Player
 from app.engine.entities.buffs import add_buff, remove_buff
 from app.engine.entities.items.catalog import make_catalog_item
-from app.engine.game.constants import MAX_FLOOR_ID, RESPAWN_MAX_USES, RESPAWN_SPAWN_PROTECTION_TURNS
+from app.engine.game.constants import (
+    MAX_FLOOR_ID,
+    RESPAWN_MAX_USES,
+    RESPAWN_SPAWN_PROTECTION_TURNS,
+    floor_depth,
+    is_mining_floor,
+)
 from app.engine.game.floor_state import FloorState
 from app.engine.dungeon.spd_levelgen.run_state import is_boss_level
 
@@ -308,17 +314,32 @@ class PlayersMixin:
         for y in range(floor.height):
             for x in range(floor.width):
                 if floor.grid[y][x] == tile_type:
+                    if tile_type == TileType.STAIRS_DOWN and floor.branch_exit_pos == (x, y):
+                        continue
                     return Position(x=x, y=y)
         return Position(x=0, y=0)
 
-    def _move_player_to_floor(self, player: Player, target_floor_id: int, spawn_tile: int):
-        target_floor_id = max(1, min(MAX_FLOOR_ID, target_floor_id))
-        self._get_or_create_floor(target_floor_id)
+    def _move_player_to_floor(
+        self,
+        player: Player,
+        target_floor_id: int,
+        spawn_tile: int,
+        spawn_pos: Optional[Tuple[int, int]] = None,
+    ):
+        if not is_mining_floor(target_floor_id):
+            target_floor_id = max(1, min(MAX_FLOOR_ID, target_floor_id))
+        floor = self._get_or_create_floor(target_floor_id)
 
-        first_visit = target_floor_id > player.floors_explored
+        eff_depth = floor_depth(target_floor_id)
+        first_visit = (not is_mining_floor(target_floor_id)) and eff_depth > player.floors_explored
         player.floor_id = target_floor_id
-        player.floors_explored = max(player.floors_explored, target_floor_id)
-        player.pos = self._get_stairs_pos(spawn_tile, floor_id=target_floor_id)
+        player.floors_explored = max(player.floors_explored, eff_depth)
+        if spawn_pos is not None:
+            player.pos = Position(x=spawn_pos[0], y=spawn_pos[1])
+        elif is_mining_floor(target_floor_id) and floor.branch_entrance_pos is not None:
+            player.pos = Position(x=floor.branch_entrance_pos[0], y=floor.branch_entrance_pos[1])
+        else:
+            player.pos = self._get_stairs_pos(spawn_tile, floor_id=target_floor_id)
 
         # Purge any movement queue / intent from the previous floor so that steps
         # queued just before stepping on stairs don't execute on the new floor.
@@ -330,12 +351,12 @@ class PlayersMixin:
         player.reset_move_cooldown()
 
         self.depth = target_floor_id
-        self.max_depth_reached = max(getattr(self, "max_depth_reached", 1), target_floor_id)
+        self.max_depth_reached = max(getattr(self, "max_depth_reached", 1), eff_depth)
 
         # Grant Adventurer's Guide pages on first visit (SPD
         # EntranceRoom.placeEarlyGuidePages + Document page discovery).
         if first_visit:
-            self._grant_guide_pages_for_floor(player, target_floor_id)
+            self._grant_guide_pages_for_floor(player, eff_depth)
 
         self._on_player_floor_switch(player)
         player.talents.fire("on_floor_entered", self, target_floor_id)
@@ -395,7 +416,7 @@ class PlayersMixin:
             target_players = list(self.players.values())
 
         for player in target_players:
-            if player.floor_id > 1:
+            if not is_mining_floor(player.floor_id) and player.floor_id > 1:
                 self._move_player_to_floor(player, player.floor_id - 1, TileType.STAIRS_DOWN)
 
     def admin_teleport(self, player_id: str, target_floor: int):
@@ -403,7 +424,8 @@ class PlayersMixin:
         player = self.players.get(player_id)
         if not player or not player.is_admin:
             return
-        target_floor = max(1, min(MAX_FLOOR_ID, target_floor))
+        if not is_mining_floor(target_floor):
+            target_floor = max(1, min(MAX_FLOOR_ID, target_floor))
         self._move_player_to_floor(player, target_floor, TileType.STAIRS_UP)
 
     def admin_give_item(self, player_id: str, item_kind: str,
@@ -751,8 +773,22 @@ class PlayersMixin:
         if player.respawns_used >= RESPAWN_MAX_USES:
             return False
 
-        floor = self._get_or_create_floor(player.floor_id)
-        player.pos = self._safe_spawn_near_stairs(floor)
+        quest = self.run_state.blacksmith_quest
+        if is_mining_floor(player.floor_id) and quest.completed:
+            target_depth = quest.floor_depth or floor_depth(player.floor_id)
+            player.floor_id = target_depth
+            floor = self._get_or_create_floor(target_depth)
+            dest = self._blacksmith_return_pos(target_depth)
+            if dest is not None:
+                player.pos = Position(x=dest[0], y=dest[1])
+            else:
+                player.pos = self._safe_spawn_near_stairs(floor)
+            player.movement.stop()
+            player.reset_move_cooldown()
+            self._invalidate_fov_cache()
+        else:
+            floor = self._get_or_create_floor(player.floor_id)
+            player.pos = self._safe_spawn_near_stairs(floor)
         player.hp = max(1, player.get_total_max_hp() // 2)
         player.is_alive = True
         player.is_downed = False
@@ -936,8 +972,6 @@ class PlayersMixin:
         if ankh is None:
             return False
 
-        floor = self._get_or_create_floor(player.floor_id)
-
         # Validate all kept items exist and belong to player (exclude ankhs/bags).
         kept_items = []
         for item_id in kept_item_ids:
@@ -946,6 +980,22 @@ class PlayersMixin:
                 kept_items.append(item)
         if len(kept_items) != 2:
             return False
+
+        quest = self.run_state.blacksmith_quest
+        if is_mining_floor(player.floor_id) and quest.completed:
+            target_depth = quest.floor_depth or floor_depth(player.floor_id)
+            player.floor_id = target_depth
+            floor = self._get_or_create_floor(target_depth)
+            dest = self._blacksmith_return_pos(target_depth)
+            if dest is not None:
+                player.pos = Position(x=dest[0], y=dest[1])
+            else:
+                player.pos = self._safe_spawn_near_stairs(floor)
+            player.movement.stop()
+            player.reset_move_cooldown()
+            self._invalidate_fov_cache()
+        else:
+            floor = self._get_or_create_floor(player.floor_id)
 
         # Collect dropped items (everything except ankh + kept items). Bags
         # persist on the player, same as a normal death, so scan top-level

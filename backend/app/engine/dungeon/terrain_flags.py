@@ -76,6 +76,8 @@ TILE_FLAGS = {
     TileType.CRYSTAL_DOOR: SOLID,
     TileType.CHASM:       AVOID | PIT,
     TileType.PEDESTAL:    PASSABLE,
+    TileType.MINE_CRYSTAL: SOLID,
+    TileType.MINE_BOULDER: SOLID,
 }
 
 

@@ -76,6 +76,8 @@ export const BACKEND_TILE = {
   CRYSTAL_DOOR: { id: 31, atlasIndex: atlasIndex(3, 7), seethrough: false, passable: false, onInteract: tileUnlockDoor },
   BARRICADE: { id: 32, atlasIndex: atlasIndex(0, 5), seethrough: false, passable: false, onInteract: tileBlock },
   CHASM: { id: 33, atlasIndex: atlasIndex(8, 1), seethrough: true, passable: false, onInteract: tileVoidJump },
+  MINE_CRYSTAL: { id: 36, atlasIndex: atlasIndex(4, 8), overhangIndex: atlasIndex(4, 15), seethrough: true, passable: false, onInteract: tileBlock },
+  MINE_BOULDER: { id: 37, atlasIndex: atlasIndex(4, 8), overhangIndex: atlasIndex(4, 15), seethrough: true, passable: false, onInteract: tileBlock },
 };
 
 export const OUT_OF_BOUNDS_TILE = {
@@ -101,6 +103,20 @@ export const isWallTile = (tile) =>
   tile === BACKEND_TILE.WALL_DECO.id ||
   tile === BACKEND_TILE.SECRET_DOOR.id ||
   tile === BACKEND_TILE.BOOKSHELF.id;
+
+export const isMineableTile = (tile) =>
+  tile === BACKEND_TILE.WALL.id ||
+  tile === BACKEND_TILE.WALL_DECO.id ||
+  tile === BACKEND_TILE.MINE_CRYSTAL.id ||
+  tile === BACKEND_TILE.MINE_BOULDER.id;
+
+export const isInteriorMineableTile = (grid, x, y) => {
+  if (!grid || grid.length === 0) return false;
+  const height = grid.length;
+  const width = grid[0]?.length ?? 0;
+  if (x <= 0 || x >= width - 1 || y <= 0 || y >= height - 1) return false;
+  return isMineableTile(grid[y]?.[x]);
+};
 
 // Used ONLY by wall-autotile stitching: any tile that should visually
 // continue a wall surface. Out-of-bounds (-1) and unpainted VOID cells
@@ -164,6 +180,7 @@ export const TRAP_VISUAL = {
   frost_trap: { color: 6, shape: 3 },
   corrosion_trap: { color: 7, shape: 2 },
   rockfall_trap: { color: 7, shape: 4 },
+  gnoll_rockfall_trap: { color: 7, shape: 4 },
   guardian_trap: { color: 0, shape: 3 },
   warping_trap: { color: 4, shape: 3 },
   pitfall_trap: { color: 0, shape: 4 },

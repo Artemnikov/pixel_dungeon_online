@@ -423,6 +423,72 @@ const WANDMAKER = {
   die: once(20, [0]),
 };
 
+const BLACKSMITH = {
+  idle: loop(15, [0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 3]),
+  run: loop(20, [0]),
+  die: once(20, [0]),
+};
+
+const crystalSpireVariant = (c, stage) => {
+  const idle = loop(1, [c + stage]);
+  return { idle, run: idle, attack: idle, zap: idle, die: once(1, [c + 4]) };
+};
+const CRYSTAL_SPIRE_VARIANTS = {};
+for (let color = 0; color < 3; color++) {
+  for (let stage = 0; stage < 4; stage++) {
+    CRYSTAL_SPIRE_VARIANTS[`c${color}_s${stage}`] = crystalSpireVariant(color * 5, stage);
+  }
+}
+const crystalSpireVariantKey = (mob) => {
+  const color = Math.max(0, Math.min(2, Math.trunc(mob.color_variant ?? 0)));
+  const maxHp = mob.max_hp || 300;
+  const hpPct = (mob.hp ?? maxHp) / maxHp;
+  const stage = hpPct > 0.9 ? 0 : hpPct > 0.67 ? 1 : hpPct > 0.33 ? 2 : 3;
+  return `c${color}_s${stage}`;
+};
+
+const crystalWisp = (c) => {
+  const attack = once(16, [c + 2, c + 3, c + 4, c + 5]);
+  return {
+    idle: loop(1, [c + 0]),
+    run: loop(12, [c + 0, c + 0, c + 0, c + 1]),
+    attack,
+    zap: attack,
+    die: once(15, [c + 6, c + 7, c + 8, c + 9, c + 10, c + 11, c + 12, c + 11]),
+  };
+};
+const CRYSTAL_WISP_VARIANTS = {
+  c0: crystalWisp(0),
+  c1: crystalWisp(13),
+  c2: crystalWisp(26),
+};
+
+const crystalGuardian = (c) => ({
+  idle: loop(2, [c + 0, c + 0, c + 0, c + 0, c + 0, c + 1, c + 1]),
+  run: loop(15, [c + 2, c + 3, c + 4, c + 5, c + 6, c + 7]),
+  attack: once(12, [c + 8, c + 9, c + 10]),
+  die: once(5, [c + 11, c + 12, c + 13, c + 14, c + 15, c + 15]),
+  crumple: loop(1, [c + 15]),
+});
+const CRYSTAL_GUARDIAN_VARIANTS = {
+  c0: crystalGuardian(0),
+  c1: crystalGuardian(21),
+  c2: crystalGuardian(42),
+};
+
+const colorVariantKey = (mob) => `c${Math.max(0, Math.min(2, Math.trunc(mob.color_variant ?? 0)))}`;
+
+const gnollGeomancer = (ofs, isStatue) => {
+  const attack = once(12, [ofs + 2, ofs + 3, ofs + 0]);
+  return {
+    idle: loop(isStatue ? 1 : 2, [ofs + 0, ofs + 0, ofs + 0, ofs + 1, ofs + 0, ofs + 0, ofs + 1, ofs + 1]),
+    run: loop(12, [ofs + 4, ofs + 5, ofs + 6, ofs + 7]),
+    attack,
+    zap: attack,
+    die: once(12, [ofs + 8, ofs + 9, ofs + 10]),
+  };
+};
+
 const SHEEP_IDLE = loop(8, [...rep(0, 12), 1, 2, 3, 0]);
 const SHEEP = {
   idle: SHEEP_IDLE,
@@ -562,6 +628,30 @@ const ENTRY_LIST = {
   Imp: sprite('imp', 12, 14, IMP, { noFade: true }),
   Ghost: sprite('ghost', 14, 15, GHOST, { blend: 'lighter', blendAlpha: 0.85 }),
   Wandmaker: sprite('wandmaker', 12, 14, WANDMAKER),
+  'Troll Blacksmith': sprite('blacksmith', 13, 16, BLACKSMITH),
+  'Crystal Spire': sprite('crystal_spire', 24, 41, crystalSpireVariant(0, 0), {
+    raise: 7,
+    noFlip: true,
+    variant: crystalSpireVariantKey,
+    variants: CRYSTAL_SPIRE_VARIANTS,
+  }),
+  'Crystal Wisp': sprite('crystal_wisp', 12, 14, crystalWisp(0), {
+    noFlip: true,
+    variant: colorVariantKey,
+    variants: CRYSTAL_WISP_VARIANTS,
+  }),
+  'Crystal Guardian': sprite('crystal_guardian', 12, 15, crystalGuardian(0), {
+    scale: 1.25,
+    variant: colorVariantKey,
+    variants: CRYSTAL_GUARDIAN_VARIANTS,
+  }),
+  'Gnoll Geomancer': sprite('gnoll_geomancer', 12, 16, gnollGeomancer(0, false), {
+    scale: 1.25,
+    variant: (mob) => ((mob.rock_armor ?? 0) > 0 ? 'statue' : null),
+    variants: { statue: gnollGeomancer(21, true) },
+  }),
+  'Gnoll Guard': sprite('gnoll_guard', 12, 16, GNOLL),
+  'Gnoll Sapper': sprite('gnoll_sapper', 12, 15, withZap(GNOLL)),
   Sheep: sprite('sheep', 16, 15, SHEEP),
   'Rot Heart': sprite('rotHeart', 16, 16, ROT_HEART, { raise: 3.2, noFlip: true }),
   'Rot Lasher': sprite('rotLasher', 12, 16, ROT_LASHER),
@@ -579,6 +669,7 @@ const ALIASES = {
   'Yog Scorpio': 'Scorpio',
   'Yog Ripper': 'Ripper Demon',
   'Ghost Hero': 'Ghost',
+  Blacksmith: 'Troll Blacksmith',
 };
 
 const ENTRIES = new Map(Object.entries(ENTRY_LIST).map(([id, entry]) => [id, { ...entry, id }]));
@@ -630,6 +721,13 @@ export const MOB_SHEET_FILES = {
   imp: 'demon.png',
   ghost: 'ghost.png',
   wandmaker: 'wandmaker.png',
+  blacksmith: 'blacksmith.png',
+  crystal_spire: 'crystal_spire.png',
+  crystal_wisp: 'crystal_wisp.png',
+  crystal_guardian: 'crystal_guardian.png',
+  gnoll_geomancer: 'gnoll_geomancer.png',
+  gnoll_guard: 'gnoll_guard.png',
+  gnoll_sapper: 'gnoll_sapper.png',
   sheep: 'sheep.png',
   rotHeart: 'rot_heart.png',
   rotLasher: 'rot_lasher.png',
@@ -684,6 +782,8 @@ export function selectMobAnimation(mob, mobAnim, now, opts = {}) {
   let startedAt = 0;
   if (anims.hiding && mob.disguised) {
     kind = mob.stealthy ? 'advancedHiding' : 'hiding';
+  } else if (anims.crumple && mob.recovering) {
+    kind = 'crumple';
   } else if (anims.leap && (mob.jumpLift > 0 || active(state.leapUntil, now))) {
     kind = 'leap';
   } else if (active(state.zapUntil, now)) {
@@ -752,8 +852,9 @@ const destCache = new WeakMap();
 export function getEntryDest(entry) {
   let dest = destCache.get(entry);
   if (!dest) {
-    const dw = entry.fw * TILE_SCALE;
-    const dh = entry.fh * TILE_SCALE;
+    const scale = entry.scale ?? 1;
+    const dw = entry.fw * TILE_SCALE * scale;
+    const dh = entry.fh * TILE_SCALE * scale;
     dest = {
       dx: (TILE_SIZE - dw) / 2,
       dy: Math.round(TILE_SIZE - dh + (DEFAULT_RAISE - entry.raise) * TILE_SCALE),

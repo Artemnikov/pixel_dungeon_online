@@ -189,3 +189,41 @@ test('animationDuration ignores fps-less animations', () => {
   assert.equal(animationDuration({ fps: 0, frames: [0], loop: true }), 0);
   assert.equal(animationDuration({ fps: 10, frames: [0, 1, 2], loop: false }), 300);
 });
+
+test('Blacksmith quest mobs: variants, HP degradation, recovering crumple, rock armor, scale', () => {
+  assert.equal(getMobEntry(mob('Blacksmith')).id, 'Troll Blacksmith');
+  assert.deepEqual(getMobEntry(mob('Troll Blacksmith')).anims.idle.frames, [0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 3]);
+
+  const spireEntry = getMobEntry(mob('Crystal Spire'));
+  assert.equal(spireEntry.raise, 7);
+  assert.equal(spireEntry.noFlip, true);
+  assert.deepEqual(getMobAnimations(spireEntry, mob('Crystal Spire', { color_variant: 0, hp: 300, max_hp: 300 })).idle.frames, [0]);
+  assert.deepEqual(getMobAnimations(spireEntry, mob('Crystal Spire', { color_variant: 1, hp: 210, max_hp: 300 })).idle.frames, [6]);
+  assert.deepEqual(getMobAnimations(spireEntry, mob('Crystal Spire', { color_variant: 2, hp: 120, max_hp: 300 })).idle.frames, [12]);
+  assert.deepEqual(getMobAnimations(spireEntry, mob('Crystal Spire', { color_variant: 2, hp: 50, max_hp: 300 })).idle.frames, [13]);
+  assert.deepEqual(getMobAnimations(spireEntry, mob('Crystal Spire', { color_variant: 2, hp: 50, max_hp: 300 })).die.frames, [14]);
+
+  const wispEntry = getMobEntry(mob('Crystal Wisp'));
+  assert.equal(wispEntry.noFlip, true);
+  assert.deepEqual(getMobAnimations(wispEntry, mob('Crystal Wisp', { color_variant: 0 })).idle.frames, [0]);
+  assert.deepEqual(getMobAnimations(wispEntry, mob('Crystal Wisp', { color_variant: 1 })).idle.frames, [13]);
+  assert.deepEqual(getMobAnimations(wispEntry, mob('Crystal Wisp', { color_variant: 2 })).idle.frames, [26]);
+
+  const guardianEntry = getMobEntry(mob('Crystal Guardian'));
+  assert.equal(guardianEntry.scale, 1.25);
+  assert.deepEqual(getMobAnimations(guardianEntry, mob('Crystal Guardian', { color_variant: 1 })).idle.frames, [21, 21, 21, 21, 21, 22, 22]);
+  assert.deepEqual(getMobAnimations(guardianEntry, mob('Crystal Guardian', { color_variant: 2 })).idle.frames, [42, 42, 42, 42, 42, 43, 43]);
+  const crumpled = selectMobAnimation(mob('Crystal Guardian', { color_variant: 1, recovering: true }), {}, 5000);
+  assert.equal(crumpled.kind, 'crumple');
+  assert.equal(crumpled.frame, 36);
+
+  const geoEntry = getMobEntry(mob('Gnoll Geomancer'));
+  assert.equal(geoEntry.scale, 1.25);
+  assert.deepEqual(getMobAnimations(geoEntry, mob('Gnoll Geomancer', { rock_armor: 0 })).idle.frames, [0, 0, 0, 1, 0, 0, 1, 1]);
+  assert.deepEqual(getMobAnimations(geoEntry, mob('Gnoll Geomancer', { rock_armor: 50 })).idle.frames, [21, 21, 21, 22, 21, 21, 22, 22]);
+  assert.equal(getMobAnimations(geoEntry, mob('Gnoll Geomancer', { rock_armor: 50 })).idle.fps, 1);
+
+  assert.equal(getMobEntry(mob('Gnoll Guard')).fh, 16);
+  assert.equal(getMobEntry(mob('Gnoll Sapper')).fh, 15);
+  assert.ok(getMobEntry(mob('Gnoll Sapper')).anims.zap);
+});

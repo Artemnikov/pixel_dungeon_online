@@ -289,7 +289,7 @@ AnyItem = Annotated[
         RegrowthBomb, WoollyBomb, Noisemaker, ArcaneBomb, ShrapnelBomb,
         MetalShard,
         ArcaneStylus, MagicalInfusion,
-        GooBlob, DwarfToken, CorpseDust, RotberrySeed, CeremonialCandle, Embers, Petal,
+        GooBlob, DwarfToken, DarkGold, CorpseDust, RotberrySeed, CeremonialCandle, Embers, Petal,
         Chest,
         VelvetPouch, ScrollHolder, MagicalHolster, PotionBandolier, Bag,
         RatSkull, ParchmentScrap, PetrifiedSeed, ExoticCrystals,

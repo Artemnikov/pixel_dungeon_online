@@ -23,12 +23,15 @@ from app.engine.entities.rings import furor_multiplier
 from app.engine.entities.trinkets import WondrousResin, trinket_level
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle
 from app.engine.game.ai_goo import _goo_add_locked_floor_time
+from app.engine.game.ai_mining import _maybe_flush_geomancer_dash
 from app.engine.game.buff_types.mage import use_scroll_empower, wand_empower_roll
 from app.engine.entities.weapons.weapon_enchants import generic_proc_chance_multiplier
 from app.engine.game.buff_types.warrior import java_round
 from app.engine.game.constants import (
     INCENDIARY_DART_FIRE_VOLUME, PROJECTING_THROW_REACH, SCROLL_EMPOWER_LEVEL_BONUS, TIME_TO_THROW,
+    is_mining_floor,
 )
+from app.engine.game.mining import is_pickaxe
 from app.engine.game.darts import crossbow_of, dart_sure_hit
 from app.engine.game.missile_weapons import cast_delay, identify_by_use, wear_on_hit
 from app.engine.game.wand_proc import wand_proc, wand_refusal
@@ -141,6 +144,15 @@ class RangedAttackMixin:
         item = player.belongings.get_item(item_id)
 
         if not item:
+            return None
+
+        if is_pickaxe(item) and is_mining_floor(floor_id):
+            self.add_event(
+                "MESSAGE",
+                {"text": "You can't throw your pickaxe while in the mines!"},
+                floor_id=floor_id,
+                player_id=player.id,
+            )
             return None
 
         is_throwable = getattr(item, "throw_behavior", "") == "missile"
@@ -482,6 +494,8 @@ class RangedAttackMixin:
                 if charged_dart:
                     player.talents.fire("on_ability_kill", self, target_entity)
                 self._finish_kill(player, target_entity, floor, floor_id)
+            else:
+                _maybe_flush_geomancer_dash(self, target_entity, floor, floor_id)
             if result and not (is_wand or is_staff):
                 self.hero_attack_done(player, target_entity, not result["missed"])
 

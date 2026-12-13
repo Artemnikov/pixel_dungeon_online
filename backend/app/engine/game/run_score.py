@@ -114,6 +114,8 @@ class RunScoreMixin:
 
     def quest_penalty_on_attack(self, attacker, defender) -> None:
         """Quest-score penalties SPD charges when a quest enemy attacks the hero."""
+        from app.engine.entities.base import chebyshev_distance
+        from app.engine.entities.blacksmith_quest import CrystalGuardian, CrystalSpire
         from app.engine.entities.wandmaker_quest import DustWraith, RotLasher
 
         if not isinstance(defender, Player):
@@ -124,6 +126,21 @@ class RunScoreMixin:
                 self.add_quest_score(QUEST_WANDMAKER, -100)
         elif isinstance(attacker, RotLasher):
             self.add_quest_score(QUEST_WANDMAKER, -100)
+        elif isinstance(attacker, CrystalGuardian):
+            floor = self.floors.get(defender.floor_id)
+            spire_near = False
+            if floor is not None:
+                for m in floor.mobs.values():
+                    if (
+                        isinstance(m, CrystalSpire)
+                        and m.is_alive
+                        and m.hp != m.max_hp
+                        and chebyshev_distance(attacker.pos.x, attacker.pos.y, m.pos.x, m.pos.y) <= 8
+                    ):
+                        spire_near = True
+                        break
+            if not spire_near:
+                self.add_quest_score(QUEST_BLACKSMITH, -100)
 
     def quest_penalty_on_miss(self, attacker, defender) -> None:
         """GreatCrab.defenseSkill: every melee attack it blocks from the hero."""
