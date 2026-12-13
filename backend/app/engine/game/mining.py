@@ -25,11 +25,11 @@ from app.engine.game.ai_mining import _bfs_distance_map, _sync_partner, carve_ro
 from app.engine.game.ai_spd_common import beckon
 from app.engine.game.buff_types.weapon_abilities import augment_damage
 from app.engine.game.constants import (
-    HUNGER_STARVING,
     MINING_BASE_HUNGER,
     MINING_WALL_EXTRA_HUNGER,
     is_mining_floor,
 )
+from app.engine.game.player_regen import add_hunger
 from app.engine.game.visited_cells import refresh_visited
 from app.engine.systems.combat import _dispel_stealth
 
@@ -94,7 +94,7 @@ class MiningMixin:
 
         if tile == TileType.WALL_DECO:
             crystal_adjacent = False
-            player.hunger = min(HUNGER_STARVING + 50.0, player.hunger + MINING_BASE_HUNGER)
+            add_hunger(player, MINING_BASE_HUNGER)
             floor.grid[ny][nx] = TileType.EMPTY_DECO
             patches.append({"x": nx, "y": ny, "tile": TileType.EMPTY_DECO})
 
@@ -116,22 +116,19 @@ class MiningMixin:
             self.add_event("PLAY_SOUND", {"sound": "EVOKE", "x": nx, "y": ny}, floor_id=floor_id)
 
         elif tile == TileType.WALL:
-            player.hunger = min(
-                HUNGER_STARVING + 50.0,
-                player.hunger + MINING_BASE_HUNGER + MINING_WALL_EXTRA_HUNGER,
-            )
+            add_hunger(player, MINING_BASE_HUNGER + MINING_WALL_EXTRA_HUNGER)
             floor.grid[ny][nx] = TileType.EMPTY_DECO
             patches.append({"x": nx, "y": ny, "tile": TileType.EMPTY_DECO})
             self.add_event("PLAY_SOUND", {"sound": "MINE", "x": nx, "y": ny}, floor_id=floor_id)
 
         elif tile == TileType.MINE_CRYSTAL:
-            player.hunger = min(HUNGER_STARVING + 50.0, player.hunger + MINING_BASE_HUNGER)
+            add_hunger(player, MINING_BASE_HUNGER)
             floor.grid[ny][nx] = TileType.FLOOR
             patches.append({"x": nx, "y": ny, "tile": TileType.FLOOR})
             self.add_event("PLAY_SOUND", {"sound": "SHATTER", "x": nx, "y": ny}, floor_id=floor_id)
 
         elif tile == TileType.MINE_BOULDER:
-            player.hunger = min(HUNGER_STARVING + 50.0, player.hunger + MINING_BASE_HUNGER)
+            add_hunger(player, MINING_BASE_HUNGER)
             floor.grid[ny][nx] = TileType.EMPTY_DECO
             patches.append({"x": nx, "y": ny, "tile": TileType.EMPTY_DECO})
             self.add_event("PLAY_SOUND", {"sound": "MINE", "x": nx, "y": ny}, floor_id=floor_id)

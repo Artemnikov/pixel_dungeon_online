@@ -1075,3 +1075,39 @@ def test_stale_favor_or_pickaxe_or_smith_rewards_reemits_dialogue():
         assert dialogues[0]["phase"] == "done"
         assert dialogues[0]["favor"] == 0
 
+
+
+def test_blacksmith_upgrade_and_reforge_keep_the_degrade_buff():
+    game, _caves, _mine, npc, [p1] = _make_caves_and_mine()
+    quest = game.run_state.blacksmith_quest
+    quest.given = True
+    quest.completed = True
+    quest.favor = 5000
+    p1.add_buff("degrade", duration=30.0, level=1)
+
+    w1 = _make_identified_weapon("Longsword", level=0, item_id="ls-1")
+    w2 = _make_identified_weapon("Longsword", level=1, item_id="ls-2")
+    wand = WandOfLightning(id="wand-d", level=0)
+    wand.identify()
+    for it in (w1, w2, wand):
+        p1.belongings.backpack.collect(it)
+
+    game.blacksmith_action(p1.id, npc.id, "upgrade", item_id=wand.id)
+    assert quest.upgrades == 1
+    assert wand.level == 1
+    assert p1.has_buff("degrade")
+
+    game.blacksmith_action(p1.id, npc.id, "reforge", item_id=w1.id, item_id_2=w2.id)
+    assert quest.reforges == 1
+    assert p1.has_buff("degrade")
+
+
+def test_scroll_of_upgrade_still_detaches_degrade():
+    from app.engine.entities.scroll_actions import _apply_upgrade_target
+
+    game, _caves, _mine, _npc, [p1] = _make_caves_and_mine()
+    p1.add_buff("degrade", duration=30.0, level=1)
+    w = _make_identified_weapon("Longsword", level=0, item_id="ls-s")
+    _apply_upgrade_target(game, p1, w)
+    assert w.level == 1
+    assert not p1.has_buff("degrade")

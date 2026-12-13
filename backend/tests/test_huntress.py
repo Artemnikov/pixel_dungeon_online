@@ -155,6 +155,17 @@ def test_natures_bounty_odds_follow_the_floor(room, monkeypatch):
     assert seen == [90, 30, 10]
 
 
+def test_natures_bounty_odds_use_the_depth_on_mining_floors(room, monkeypatch):
+    g, floor, p = room
+    _pts(p, **{Talent.NATURES_BOUNTY: 2})
+    seen = []
+    monkeypatch.setattr(random, "randrange", lambda n: seen.append(n) or 1)
+    for floor_id in (2, 1002, 12, 1012):
+        floor.floor_id = floor_id
+        _trample(floor, p)
+    assert seen == [30, 30, 10, 10]
+
+
 def test_natures_bounty_target_floor_moves_with_the_berries_found(room, monkeypatch):
     g, floor, p = room
     _pts(p, **{Talent.NATURES_BOUNTY: 2})

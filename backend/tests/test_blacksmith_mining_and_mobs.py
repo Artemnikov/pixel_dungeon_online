@@ -136,6 +136,36 @@ def test_mining_wall_costs_4_hunger_shatters_adjacent_crystals_and_alerts_mobs()
     assert guardian.ai_state == "wandering"
 
 
+def test_mining_wall_while_well_fed_drains_well_fed_not_hunger():
+    game, floor, player, fid = _make_mining_game()
+    _give_pickaxe(player, equipped=False)
+    floor.grid[4][5] = TileType.WALL
+    floor.rebuild_flags()
+    add_buff(player.buffs, "well_fed", duration=450.0, level=1)
+    player.hunger = 10.0
+
+    game.move_entity(player.id, 1, 0)
+
+    assert floor.grid[4][5] == TileType.EMPTY_DECO
+    assert player.hunger == 10.0
+    assert player.buffs.get("well_fed").remaining == 446.0
+
+
+def test_mining_wall_exhausts_short_well_fed_without_touching_hunger():
+    game, floor, player, fid = _make_mining_game()
+    _give_pickaxe(player, equipped=False)
+    floor.grid[4][5] = TileType.WALL
+    floor.rebuild_flags()
+    add_buff(player.buffs, "well_fed", duration=3.0, level=1)
+    player.hunger = 10.0
+
+    game.move_entity(player.id, 1, 0)
+
+    assert floor.grid[4][5] == TileType.EMPTY_DECO
+    assert player.hunger == 10.0
+    assert player.buffs.get("well_fed") is None
+
+
 def test_mining_wall_deco_grants_stacking_dark_gold_1_hunger_no_crystal_shatter_and_logs_5():
     game, floor, player, fid = _make_mining_game()
     _give_pickaxe(player, equipped=False)

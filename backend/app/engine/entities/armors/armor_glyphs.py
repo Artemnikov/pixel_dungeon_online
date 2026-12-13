@@ -484,18 +484,21 @@ def _spawn_random_enemy(floor, floor_id: int):
     """
     import uuid as _uuid
     from app.engine.entities.base import Position
+    from app.engine.game.constants import floor_depth
     from app.engine.entities.mobs import (
         Rat, Gnoll, Crab, Skeleton, Thief, Shaman, Guard,
         DM200, Spinner, Warlock, Monk, Succubus, Eye, Scorpio,
         Bat, Brute, FireElemental, Golem, DM100,
     )
 
+    depth = floor_depth(floor_id)
+
     # Basic enemy pool by dungeon region (mirrors SPD mobClass distribution).
-    if floor_id <= 4:
+    if depth <= 4:
         pool = [Rat, Gnoll, Crab]
-    elif floor_id <= 9:
+    elif depth <= 9:
         pool = [Skeleton, Thief, Shaman, Guard]
-    elif floor_id <= 14:
+    elif depth <= 14:
         pool = [DM200, Spinner, Warlock, Monk, Bat, Brute]
     else:
         pool = [Succubus, Eye, Scorpio, FireElemental, Golem, DM100]

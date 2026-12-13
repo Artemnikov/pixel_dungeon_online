@@ -31,7 +31,7 @@ from app.engine.entities.items.equip import (
     SpiritBow,
     make_named_melee_weapon,
 )
-from app.engine.entities.scroll_actions import _apply_upgrade_target
+from app.engine.entities.scroll_actions import upgrade_item
 from app.engine.entities.wands import Wand
 from app.engine.game.constants import floor_depth, is_mining_floor, mining_floor_id
 from app.engine.game.mining import is_pickaxe
@@ -724,7 +724,6 @@ class BlacksmithMixin:
             first.level_known = True
             first.cursed = False
             first.cursed_known = True
-            player.remove_buff("degrade")
             player.update_ht()
 
             quest.favor -= cost
@@ -784,7 +783,7 @@ class BlacksmithMixin:
             if item.level >= 2:
                 return
 
-            _apply_upgrade_target(self, player, item)
+            upgrade_item(player, item)
             player.update_ht()
 
             quest.favor -= cost

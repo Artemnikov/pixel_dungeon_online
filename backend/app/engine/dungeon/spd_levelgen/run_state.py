@@ -581,6 +581,10 @@ class RunState:
     plus the LimitedDrops.LAB_ROOM counter -- threaded across sequential
     floor generation within a single game/seed."""
 
+    def __setstate__(self, state: dict) -> None:
+        self.__init__()
+        self.__dict__.update(state)
+
     def __init__(self) -> None:
         self.run_specials: List[Type[Room]] = []
         self.floor_specials: List[Type[Room]] = []

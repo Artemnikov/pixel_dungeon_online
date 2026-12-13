@@ -508,3 +508,18 @@ def test_no_resin_means_no_extra_effect(either, monkeypatch):
     monkeypatch.setattr("app.engine.game.movement.ranged.random.random", lambda: 0.0)
     _shoot(g, p, wand, 6)
     assert calls == []
+
+
+def test_a_random_enemy_on_a_mining_floor_comes_from_its_depths_pool(monkeypatch):
+    from app.engine.entities.armors import armor_glyphs
+    from app.engine.entities.mobs import DM200, Spinner, Warlock, Monk, Bat, Brute
+
+    g, floor = _room()
+    monkeypatch.setattr(armor_glyphs.random, "choice", lambda pool: pool[0])
+    mob = armor_glyphs._spawn_random_enemy(floor, 1012)
+    assert type(mob) is DM200
+
+    seen = []
+    monkeypatch.setattr(armor_glyphs.random, "choice", lambda pool: seen.append(pool) or pool[0])
+    armor_glyphs._spawn_random_enemy(floor, 1012)
+    assert seen == [[DM200, Spinner, Warlock, Monk, Bat, Brute]]

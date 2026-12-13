@@ -401,7 +401,7 @@ def action_read(game, player, item, tx=None, ty=None, recalled: bool = False) ->
     game.add_event("READ", event_data, floor_id=player.floor_id)
 
 
-def _apply_upgrade_target(game, player, target_item) -> None:
+def upgrade_item(player, target_item) -> None:
     from app.engine.entities.items.equip import KindOfWeapon, Armor as ArmorCls, Ring as RingCls
     from app.engine.entities.wands import Wand as WandCls
 
@@ -415,6 +415,9 @@ def _apply_upgrade_target(game, player, target_item) -> None:
     target_item.cursed = False
     target_item.cursed_known = True
 
+
+def _apply_upgrade_target(game, player, target_item) -> None:
+    upgrade_item(player, target_item)
     # SPD: Degrade.detach(curUser, Degrade.class)
     player.remove_buff("degrade")
 
