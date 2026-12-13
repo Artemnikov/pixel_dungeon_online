@@ -240,7 +240,7 @@ from app.engine.entities.items.bombs import (
 
 AnyItem = Annotated[
     Union[
-        MeleeWeapon, Dagger, WornShortsword, Bow, SpiritBow, Staff, MissileWeapon, Shuriken, ThrowingKnife,
+        MeleeWeapon, Dagger, Pickaxe, WornShortsword, Bow, SpiritBow, Staff, MissileWeapon, Shuriken, ThrowingKnife,
         Dart, RotDart, IncendiaryDart, AdrenalineDart, HealingDart, ChillingDart, ShockingDart, PoisonDart,
         CleansingDart, ParalyticDart, HolyDart, DisplacingDart, BlindingDart,
         Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Ring, RingOfAccuracy, RingOfEvasion, RingOfHaste, RingOfFuror,

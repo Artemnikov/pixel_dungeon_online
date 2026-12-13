@@ -129,6 +129,7 @@ export interface Player {
   inventory: (
     | MeleeWeapon
     | Dagger
+    | Pickaxe
     | WornShortsword
     | Bow
     | SpiritBow
@@ -357,6 +358,7 @@ export interface Player {
     | (
         | MeleeWeapon
         | Dagger
+        | Pickaxe
         | WornShortsword
         | Bow
         | SpiritBow
@@ -586,6 +588,7 @@ export interface Player {
     | (
         | MeleeWeapon
         | Dagger
+        | Pickaxe
         | WornShortsword
         | Bow
         | SpiritBow
@@ -871,6 +874,7 @@ export interface Belongings {
     | (
         | MeleeWeapon
         | Dagger
+        | Pickaxe
         | WornShortsword
         | Bow
         | SpiritBow
@@ -1100,6 +1104,7 @@ export interface Belongings {
     | (
         | MeleeWeapon
         | Dagger
+        | Pickaxe
         | WornShortsword
         | Bow
         | SpiritBow
@@ -1329,6 +1334,7 @@ export interface Belongings {
     | (
         | MeleeWeapon
         | Dagger
+        | Pickaxe
         | WornShortsword
         | Bow
         | SpiritBow
@@ -1558,6 +1564,7 @@ export interface Belongings {
     | (
         | MeleeWeapon
         | Dagger
+        | Pickaxe
         | WornShortsword
         | Bow
         | SpiritBow
@@ -1787,6 +1794,7 @@ export interface Belongings {
     | (
         | MeleeWeapon
         | Dagger
+        | Pickaxe
         | WornShortsword
         | Bow
         | SpiritBow
@@ -2016,6 +2024,7 @@ export interface Belongings {
     | (
         | MeleeWeapon
         | Dagger
+        | Pickaxe
         | WornShortsword
         | Bow
         | SpiritBow
@@ -2263,6 +2272,7 @@ export interface Bag {
   items: (
     | MeleeWeapon
     | Dagger
+    | Pickaxe
     | WornShortsword
     | Bow
     | SpiritBow
@@ -2527,6 +2537,43 @@ export interface MeleeWeapon {
 }
 export interface Dagger {
   kind: "dagger";
+  id: string;
+  name: string;
+  type: string;
+  pos: Position | null;
+  quantity: number;
+  level: number;
+  level_known: boolean;
+  cursed: boolean;
+  cursed_known: boolean;
+  unique: boolean;
+  kept_though_lost: boolean;
+  throw_behavior: string;
+  for_sale: boolean;
+  seen: boolean;
+  dropped_at: number | null;
+  strength_requirement: number;
+  damage: number;
+  range: number;
+  attack_cooldown: number;
+  enchantment: string | null;
+  enchant_hardened: boolean;
+  augment: string | null;
+  projectile_type: string | null;
+  surprise_damage_floor: number;
+  acc_factor: number;
+  dr_bonus_base: number;
+  dr_bonus_per_lvl: number;
+  hit_sound: string;
+  hit_sound_pitch: number;
+  tier: number;
+  /**
+   * `Explosive.desc`: how close a known Explosive curse is to going off.
+   */
+  explosive_heat: ("cool" | "warm" | "hot") | null;
+}
+export interface Pickaxe {
+  kind: "pickaxe";
   id: string;
   name: string;
   type: string;
@@ -6263,6 +6310,7 @@ export interface LostBackpack {
   stored_items: (
     | MeleeWeapon
     | Dagger
+    | Pickaxe
     | WornShortsword
     | Bow
     | SpiritBow
@@ -7035,6 +7083,7 @@ export interface Chest {
   contents: (
     | MeleeWeapon
     | Dagger
+    | Pickaxe
     | WornShortsword
     | Bow
     | SpiritBow
@@ -7283,6 +7332,7 @@ export interface VelvetPouch {
   items: (
     | MeleeWeapon
     | Dagger
+    | Pickaxe
     | WornShortsword
     | Bow
     | SpiritBow
@@ -7529,6 +7579,7 @@ export interface ScrollHolder {
   items: (
     | MeleeWeapon
     | Dagger
+    | Pickaxe
     | WornShortsword
     | Bow
     | SpiritBow
@@ -7775,6 +7826,7 @@ export interface MagicalHolster {
   items: (
     | MeleeWeapon
     | Dagger
+    | Pickaxe
     | WornShortsword
     | Bow
     | SpiritBow
@@ -8021,6 +8073,7 @@ export interface PotionBandolier {
   items: (
     | MeleeWeapon
     | Dagger
+    | Pickaxe
     | WornShortsword
     | Bow
     | SpiritBow

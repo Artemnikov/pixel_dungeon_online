@@ -94,11 +94,7 @@ def _naturalism_level(trampler: Entity) -> int:
 def roll_grass_loot(floor: FloorState, trampler: Entity) -> list:
     drops: list = []
 
-    # SPD: no loot in mining level or vault
     region = getattr(floor, "region", "")
-    if region in ("mining", "vault"):
-        return drops
-
     naturalism = _naturalism_level(trampler)
     if naturalism < 0:
         return drops  # cursed Sandals of Nature suppress all grass loot

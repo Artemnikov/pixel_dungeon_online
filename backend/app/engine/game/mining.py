@@ -1,0 +1,112 @@
+# Copyright (C) 2026 ArtemNikov
+#
+"""Troll Blacksmith MiningLevel pickaxe mining (Hero.actMine)."""
+
+from __future__ import annotations
+
+import time
+import uuid
+from dataclasses import dataclass
+from typing import Dict, Optional
+
+from app.engine.dungeon.constants import TileType
+from app.engine.entities.base import Position
+from app.engine.entities.items.consumables import DarkGold
+from app.engine.entities.items.equip import Pickaxe
+from app.engine.game.constants import DARK_GOLD_MESSAGE_INTERVAL, MINING_BASE_HUNGER, MINING_WALL_EXTRA_HUNGER
+from app.engine.game.mining_common import NEIGHBOURS8
+from app.engine.game.player_regen import add_hunger
+from app.engine.game.visited_cells import refresh_visited
+
+
+@dataclass(frozen=True)
+class MinedTile:
+    result: int
+    hunger: float
+    sound: str
+
+    def crystals_to_shatter(self, floor, x: int, y: int) -> list:
+        return [
+            (x + dx, y + dy)
+            for dx, dy in NEIGHBOURS8
+            if 0 < x + dx < floor.width - 1
+            and 0 < y + dy < floor.height - 1
+            and floor.grid[y + dy][x + dx] == TileType.MINE_CRYSTAL
+        ]
+
+    def on_mined(self, game, player, floor, x: int, y: int) -> None:
+        pass
+
+
+@dataclass(frozen=True)
+class DarkGoldVein(MinedTile):
+    def crystals_to_shatter(self, floor, x: int, y: int) -> list:
+        return []
+
+    def on_mined(self, game, player, floor, x: int, y: int) -> None:
+        gold = DarkGold(id=str(uuid.uuid4()), quantity=1)
+        if not player.belongings.backpack.collect(gold):
+            gold.pos = Position(x=player.pos.x, y=player.pos.y)
+            floor.items[gold.id] = gold
+            return
+        total = sum(it.quantity for it in player.belongings.all_items() if isinstance(it, DarkGold))
+        if total % DARK_GOLD_MESSAGE_INTERVAL == 0:
+            game.add_event(
+                "MESSAGE",
+                {"text": f"You now have {total} dark gold ore."},
+                floor_id=floor.floor_id,
+                player_id=player.id,
+            )
+
+
+MINED_TILES: Dict[int, MinedTile] = {
+    TileType.WALL: MinedTile(TileType.EMPTY_DECO, MINING_BASE_HUNGER + MINING_WALL_EXTRA_HUNGER, "MINE"),
+    TileType.WALL_DECO: DarkGoldVein(TileType.EMPTY_DECO, MINING_BASE_HUNGER, "EVOKE"),
+    TileType.MINE_CRYSTAL: MinedTile(TileType.FLOOR, MINING_BASE_HUNGER, "SHATTER"),
+    TileType.MINE_BOULDER: MinedTile(TileType.EMPTY_DECO, MINING_BASE_HUNGER, "MINE"),
+}
+
+
+class MiningMixin:
+    def player_has_pickaxe(self, player) -> Optional[Pickaxe]:
+        return next((item for item in player.belongings.all_items() if isinstance(item, Pickaxe)), None)
+
+    def can_mine(self, player, floor, x: int, y: int) -> bool:
+        return (
+            floor.dungeon_branch.mineable
+            and 0 < x < floor.width - 1
+            and 0 < y < floor.height - 1
+            and floor.grid[y][x] in MINED_TILES
+            and self.player_has_pickaxe(player) is not None
+        )
+
+    def _mine_tile(self, player, floor, nx: int, ny: int) -> bool:
+        if not self.can_mine(player, floor, nx, ny):
+            return False
+        mined = MINED_TILES[floor.grid[ny][nx]]
+
+        step_dur = player.get_step_duration()
+        player.action_until = max(player.action_until, time.time() + step_dur)
+        self.spend_hero(player, 1.0)
+
+        floor_id = floor.floor_id
+        shattered = mined.crystals_to_shatter(floor, nx, ny)
+
+        add_hunger(player, mined.hunger)
+        floor.grid[ny][nx] = mined.result
+        patches = [{"x": nx, "y": ny, "tile": mined.result}]
+        mined.on_mined(self, player, floor, nx, ny)
+        self.add_event("PLAY_SOUND", {"sound": mined.sound, "x": nx, "y": ny}, floor_id=floor_id)
+
+        for cx, cy in shattered:
+            floor.grid[cy][cx] = TileType.FLOOR
+            patches.append({"x": cx, "y": cy, "tile": TileType.FLOOR})
+
+        self.add_event("MAP_PATCH", {"tiles": patches}, floor_id=floor_id)
+        if shattered:
+            self.add_event("PLAY_SOUND", {"sound": "SHATTER", "x": nx, "y": ny}, floor_id=floor_id)
+
+        floor.rebuild_flags()
+        self._invalidate_fov_cache()
+        refresh_visited(self, player, floor)
+        return True

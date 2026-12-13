@@ -13,6 +13,10 @@ def floor_depth(floor_id: int) -> int:
 
 class DungeonBranch:
     index: int = 0
+    mineable: bool = False
+    allows_teleport: bool = True
+    keeps_pickaxe: bool = False
+    counts_toward_exploration: bool = True
 
     def floor_id(self, depth: int) -> int:
         return self.index * BRANCH_FLOOR_OFFSET + depth
@@ -28,6 +32,14 @@ class MainBranch(DungeonBranch):
         return max(1, min(MAX_FLOOR_ID, floor_id))
 
 
+class MiningBranch(DungeonBranch):
+    index = 1
+    mineable = True
+    allows_teleport = False
+    keeps_pickaxe = True
+    counts_toward_exploration = False
+
+
 _BRANCHES: Dict[int, DungeonBranch] = {}
 
 
@@ -40,3 +52,4 @@ def branch_of(floor_id: int) -> DungeonBranch:
 
 
 register_branch(MainBranch())
+register_branch(MiningBranch())

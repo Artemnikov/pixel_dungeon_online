@@ -15,7 +15,7 @@ from app.engine.entities.base import Position, consume_backpack_item
 from app.engine.entities.buffs import add_buff, get_buff, remove_buff
 from app.engine.entities.wands.cursed_dispatcher import fire_cursed_wand
 from app.engine.entities.items.darts import Dart, IncendiaryDart
-from app.engine.entities.items.equip import Bow, MissileWeapon, Shuriken, SpiritBow, Staff
+from app.engine.entities.items.equip import Bow, MissileWeapon, Shuriken, SpiritBow, Staff, refuse_locked_pickaxe
 from app.engine.entities.wands import Wand, ZapContext
 from app.engine.entities.mobs import Goo
 from app.engine.entities.player import Player, Weapon, hurt_warning_sound
@@ -141,6 +141,9 @@ class RangedAttackMixin:
         item = player.belongings.get_item(item_id)
 
         if not item:
+            return None
+
+        if refuse_locked_pickaxe(self, player, item, "throw"):
             return None
 
         is_throwable = getattr(item, "throw_behavior", "") == "missile"

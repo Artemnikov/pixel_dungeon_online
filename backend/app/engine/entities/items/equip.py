@@ -17,6 +17,7 @@ from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.wands import Wand
 from app.engine.entities.items.broken_seal import BrokenSeal
+from app.engine.game.floor_ids import branch_of
 from app.engine.game.constants import (
     ARMOR_GLYPH_LOSS_START, EXPLOSIVE_CURSE_DURABILITY, EXPLOSIVE_CURSE_HOT_DURABILITY,
     EXPLOSIVE_CURSE_WARM_DURABILITY, MISSILE_BASE_USES, MISSILE_DEFAULT_BASE_USES,
@@ -187,6 +188,38 @@ class Dagger(MeleeWeapon):
         return 4 * (self.tier + 1) + lvl * (self.tier + 1)
 
 
+class Pickaxe(MeleeWeapon):
+    kind: Literal["pickaxe"] = "pickaxe"
+    name: str = "Pickaxe"
+    tier: int = 2
+    strength_requirement: int = 14
+    acc_factor: float = 1.0
+    hit_sound: str = "HIT_STAB"
+    DESC: ClassVar[str] = "A sturdy pickaxe. Walk into rock, crystal and boulders to mine through them."
+
+    def actions(self, player: Optional["Player"] = None) -> List[str]:
+        actions = super().actions(player)
+        if player is None or not branch_of(player.floor_id).keeps_pickaxe:
+            return actions
+        return [a for a in actions if a not in (Action.DROP, Action.THROW)]
+
+
+def pickaxe_locked(item, floor_id: int) -> bool:
+    return isinstance(item, Pickaxe) and branch_of(floor_id).keeps_pickaxe
+
+
+def refuse_locked_pickaxe(game, player, item, verb: str) -> bool:
+    if not pickaxe_locked(item, player.floor_id):
+        return False
+    game.add_event(
+        "MESSAGE",
+        {"text": f"You can't {verb} your pickaxe while in the mines!"},
+        floor_id=player.floor_id,
+        player_id=player.id,
+    )
+    return True
+
+
 class WornShortsword(MeleeWeapon):
     kind: Literal["worn_shortsword"] = "worn_shortsword"
     name: str = "Worn Shortsword"
@@ -203,7 +236,7 @@ def make_named_melee_weapon(name: str, level: int = 0, **kwargs) -> MeleeWeapon:
     if name == "Dagger":
         return Dagger(level=level, **kwargs)
     if name == "Pickaxe":
-        return MeleeWeapon(name="Pickaxe", tier=2, level=level, strength_requirement=14, range=1, acc_factor=1.0, hit_sound="HIT_STAB", **kwargs)
+        return Pickaxe(level=level, **kwargs)
     defn = WEAPON_DEFS[name]
     return MeleeWeapon(
         name=name, tier=defn.tier, level=level,

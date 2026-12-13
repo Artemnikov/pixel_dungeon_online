@@ -317,7 +317,7 @@ class PlayersMixin:
         floor = self._get_or_create_floor(target_floor_id)
 
         eff_depth = floor.depth
-        first_visit = eff_depth > player.floors_explored
+        first_visit = floor.dungeon_branch.counts_toward_exploration and eff_depth > player.floors_explored
         player.floor_id = target_floor_id
         player.floors_explored = max(player.floors_explored, eff_depth)
         player.pos = self._get_stairs_pos(spawn_tile, floor_id=target_floor_id)

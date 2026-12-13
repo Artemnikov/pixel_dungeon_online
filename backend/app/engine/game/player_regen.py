@@ -10,11 +10,13 @@ from typing import Optional
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Faction
+from app.engine.entities.buffs import get_buff, remove_buff
 from app.engine.entities.wands import Wand
 from app.engine.entities.player import Player
 from app.engine.entities.scroll_predicates import player_inventory_items
 from app.engine.game.constants import (
     HEAL_TICK_TURNS,
+    HUNGER_CAP,
     NOURISHED_COMBAT_HEAL_FRACTION,
     NOURISHED_HEAL_BOOST,
     RECHARGE_BUFF_BONUS,
@@ -24,6 +26,16 @@ from app.engine.game.constants import (
     TURN_TIME_EPSILON,
 )
 from app.engine.game.locked_floor import regen_on
+
+
+def add_hunger(player: Player, amount: float) -> None:
+    well_fed = get_buff(player.buffs, "well_fed")
+    if amount > 0 and well_fed is not None:
+        well_fed.remaining -= amount
+        if well_fed.remaining <= 0:
+            remove_buff(player.buffs, "well_fed")
+        return
+    player.hunger = min(HUNGER_CAP, player.hunger + amount)
 
 
 class PlayerRegenMixin:
@@ -111,7 +123,7 @@ class PlayerRegenMixin:
         lvl = trinket_level(player, "salt_cube")
         if lvl >= 0:
             rate *= _SaltCube.hunger_gain_multiplier(lvl)
-        player.hunger = min(self._HUNGER_STARVING + 50, player.hunger + rate)
+        player.hunger = min(HUNGER_CAP, player.hunger + rate)
         if player.hunger >= self._HUNGER_STARVING:
             dmg = max(1, player.get_total_max_hp() // 100)
             player.take_damage(dmg)

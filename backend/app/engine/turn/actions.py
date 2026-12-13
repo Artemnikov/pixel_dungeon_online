@@ -241,6 +241,8 @@ def _bump_is_actionable(game, player, dx: int, dy: int) -> bool:
         return True
     if any(isinstance(item, Chest) for item in game._items_at(floor, nx, ny)):
         return True
+    if game.can_mine(player, floor, nx, ny):
+        return True
     if not floor.flags:
         return True
     return bool(floor.flags.passable[ny][nx] or floor.flags.avoid[ny][nx])

@@ -42,6 +42,7 @@ from app.engine.game.floors import FloorAccessMixin
 from app.engine.game.generation import GenerationMixin
 from app.engine.game.hero_time import HeroTimeMixin
 from app.engine.game.items import ItemsMixin
+from app.engine.game.mining import MiningMixin
 from app.engine.game.movement import MovementCombatMixin
 from app.engine.game.players import PlayersMixin
 from app.engine.game.rogue import RogueMixin
@@ -86,6 +87,7 @@ class GameInstance(
     MobDeathMixin,
     NpcEconomyMixin,
     AllyWarpMixin,
+    MiningMixin,
     MovementCombatMixin,
     ItemsMixin,
     AlchemyMixin,
