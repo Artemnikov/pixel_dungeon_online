@@ -19,7 +19,8 @@ from app.engine.game.constants import (
     ARMBAND_CHARGE_PER_TURN, BEACON_CHARGE_PER_TURN, CAPE_CHARGE_PER_TURN, CHAINS_CHARGE_PER_TURN,
     CHALICE_HEAL_DELAY_BASE, CHALICE_HEAL_DELAY_REDUCTION, CHALICE_HEAL_DELAY_REDUCTION_PER_LEVEL,
     CHALICE_UPFRONT_HEAL_TURNS, CLOAK_CHARGE_PER_TURN, HORN_CHARGE_PER_TURN, HOURGLASS_CHARGE_PER_TURN,
-    HUNGER_STARVING, KEY_CHARGE_PER_TURN, ROSE_CHARGE_PER_TURN, SANDALS_CHARGE_PER_TURN,
+    HUNGER_STARVING, KEY_CHARGE_PER_TURN, ROSE_CHARGE_PER_TURN, ROSE_GHOST_BASE_HP,
+    ROSE_GHOST_HP_PER_LEVEL, ROSE_PETAL_GHOST_HEAL, SANDALS_CHARGE_PER_TURN,
     SPELLBOOK_CHARGE_PER_TURN, TALISMAN_CHARGE_PER_TURN, TOME_CHARGE_PER_TURN, TOME_MAX_CHARGE, TOOLKIT_CHARGE_PER_TURN,
 )
 
@@ -103,6 +104,10 @@ class DriedRose(Artifact):
     weapon: Optional["MeleeWeapon"] = None
     armor: Optional["Armor"] = None
     dropped_petals: int = 0
+    _PETAL_MESSAGES: ClassVar[Dict[bool, Dict[str, Any]]] = {
+        True: {"text": "The rose is completed!", "color": "positive"},
+        False: {"text": "You add the petal to the rose."},
+    }
     DESC: ClassVar[str] = "A dried rose that holds the spirit of a fallen warrior. Equip and charge it to summon the ghost as an ally."
 
     def actions(self, player: Optional["Player"] = None) -> List[str]:
@@ -148,8 +153,18 @@ class DriedRose(Artifact):
             game.add_event("HEAL", {"target": ghost.id, "amount": heal, "x": ghost.pos.x, "y": ghost.pos.y},
                            floor_id=hero.floor_id)
 
+    def upgrade(self) -> "DriedRose":
+        self.dropped_petals = max(self.level, self.dropped_petals)
+        self.level += 1
+        self.level_known = True
+        self.on_upgrade()
+        return self
+
     def on_upgrade(self) -> None:
-        self.charge_cap = min(self.charge_cap + 1, self.level_cap)
+        pass
+
+    def add_petal_message(self) -> Dict[str, Any]:
+        return dict(self._PETAL_MESSAGES[self.level == self.level_cap])
 
 
 class AlchemistsToolkit(Artifact):
@@ -730,3 +745,45 @@ class Petal(ItemBase):
     level_known: bool = True
     cursed_known: bool = True
     DESC: ClassVar[str] = "A dried rose petal. It can upgrade a Dried Rose artifact."
+
+    def is_upgradable(self) -> bool:
+        return False
+
+    def is_identified(self) -> bool:
+        return True
+
+    def do_pickup(self, game: Any, player: Any, floor: Any, item_id: str) -> bool:
+        rose = next((i for i in player.belongings.all_items() if isinstance(i, DriedRose)), None)
+        if rose is None:
+            game.add_event(
+                "MESSAGE",
+                {"text": "You have no rose to add this petal to.", "color": "warning"},
+                floor_id=player.floor_id,
+                player_id=player.id,
+            )
+            return False
+        if rose.level >= rose.level_cap:
+            del floor.items[item_id]
+            game.add_event(
+                "MESSAGE",
+                {"text": "There is no room left for this petal, so you discard it."},
+                floor_id=player.floor_id,
+                player_id=player.id,
+            )
+            return True
+        rose.upgrade()
+        if rose.ghost_id:
+            ghost = floor.mobs.get(rose.ghost_id)
+            if ghost is not None and ghost.is_alive:
+                ghost.max_hp = ROSE_GHOST_BASE_HP + ROSE_GHOST_HP_PER_LEVEL * rose.level
+                ghost.hp = min(ghost.hp + ROSE_PETAL_GHOST_HEAL, ghost.max_hp)
+        del floor.items[item_id]
+        game.add_event(
+            "MESSAGE", rose.add_petal_message(), floor_id=player.floor_id, player_id=player.id
+        )
+        game.add_event(
+            "PLAY_SOUND",
+            {"sound": "DEWDROP", "x": player.pos.x, "y": player.pos.y},
+            floor_id=player.floor_id,
+        )
+        return True

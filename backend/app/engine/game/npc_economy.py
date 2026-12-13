@@ -633,14 +633,14 @@ class NpcEconomyMixin:
             reward.pos = Position(x=npc.pos.x, y=npc.pos.y)
             floor.items[reward.id] = reward
 
-        # Wandmaker.Quest.complete(): wand1/wand2 nulled -- Wandmaker itself
-        # does NOT despawn (unlike Ghost), matching Java exactly.
+        del floor.mobs[npc.id]
         quest.wand1_index = None
         quest.wand2_index = None
         # Other Wandmaker variants award score when their boss is defeated.
         if quest.quest_type == 1:
             self.add_quest_score(QUEST_WANDMAKER, 2000)
 
+        self.add_event("DEATH", {"target": npc.id}, floor_id=player.floor_id)
         self.add_event(
             "WANDMAKER_REWARD",
             {"player": player.id, "npc": npc_id, "item": reward.id},

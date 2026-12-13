@@ -599,6 +599,21 @@ class GhostRewardData(_EventData):
     item: str
 
 
+class WandmakerDialogueData(_EventData):
+    player: str
+    npc: str
+    text: str
+    can_claim: bool
+    wand1: Optional[dict] = None
+    wand2: Optional[dict] = None
+
+
+class WandmakerRewardData(_EventData):
+    player: str
+    npc: str
+    item: str
+
+
 class GhostQuestProcessedData(_EventData):
     # Ghost.Quest.process() (Ghost.java:367-385): fires when the quest boss
     # dies, not when the reward is claimed. This is the client's cue to stop
@@ -1036,6 +1051,8 @@ EVENT_MODELS = {
     "IMP_REWARD": ImpRewardData,
     "GHOST_DIALOGUE": GhostDialogueData,
     "GHOST_REWARD": GhostRewardData,
+    "WANDMAKER_DIALOGUE": WandmakerDialogueData,
+    "WANDMAKER_REWARD": WandmakerRewardData,
     "GHOST_QUEST_PROCESSED": GhostQuestProcessedData,
     "GHOST_SUMMON": GhostSummonData,
     "GHOST_DIRECT": GhostDirectData,

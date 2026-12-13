@@ -23,12 +23,12 @@ from app.engine.dungeon.spd_levelgen.mob_spawner import GenMob
 from app.engine.dungeon.spd_levelgen.room import Room
 from app.engine.dungeon.spd_levelgen.room_types import SecretRoom, ShopRoom, SpecialRoom, StandardRoom
 from app.engine.dungeon.spd_levelgen.run_state import (
-    CachedRationsSlot, RunState, SPAWN_GOLDEN_KEY, SPAWN_GUIDE_PAGE_INTRO, SPAWN_SUPPLY_RATION, GUIDE_PAGE_ORDER,
-    is_boss_level, region_for_depth,
+    CachedRationsSlot, RunState, SPAWN_GOLDEN_KEY, SPAWN_GUIDE_PAGE_INTRO, SPAWN_PETAL,
+    SPAWN_SUPPLY_RATION, GUIDE_PAGE_ORDER, is_boss_level, region_for_depth,
 )
 from app.engine.game.constants import (
     CACHED_RATIONS_BASE_COUNT, CACHED_RATIONS_COUNT_STEP, CACHED_RATIONS_FIRST_FLOOR,
-    CACHED_RATIONS_LATE_COUNT, CACHED_RATIONS_PER_POINT,
+    CACHED_RATIONS_LATE_COUNT, CACHED_RATIONS_PER_POINT, ROSE_MAX_DROPPED_PETALS,
 )
 from app.engine.dungeon.spd_levelgen.caves_painter import CavesPainter
 from app.engine.dungeon.spd_levelgen.regular_painter import RegularPainter
@@ -445,6 +445,19 @@ def _drop_cached_ration(rng: SPDRandom, level: GenLevel, depth: int, slot: Cache
         slot.dropped += CACHED_RATIONS_COUNT_STEP
 
 
+def _drop_rose_petals(rng: SPDRandom, level: GenLevel, depth: int, run_state: RunState) -> None:
+    petals_needed = math.ceil(((depth // 2) - run_state.rose_dropped_petals) / 3)
+    for _ in range(max(0, petals_needed)):
+        if run_state.rose_dropped_petals >= ROSE_MAX_DROPPED_PETALS:
+            continue
+        cell = random_drop_cell(rng, level)
+        if cell == -1:
+            continue
+        level.drop(SPAWN_PETAL, cell).type = "HEAP"
+        _ungrass(level, cell)
+        run_state.rose_dropped_petals += 1
+
+
 def _ungrass(level: GenLevel, cell: int) -> None:
     """The `if (map[cell] == HIGH_GRASS || FURROWED_GRASS) { ... }` snippet
     repeated at every drop site in createItems -- trampling clears tall grass."""
@@ -542,7 +555,9 @@ def create_items(rng: SPDRandom, level: GenLevel, run_state: RunState) -> None:
     rng.push_generator(rng.Long())  # Bones.get() -- gated false (no bones file)
     rng.pop_generator()
 
-    rng.push_generator(rng.Long())  # DriedRose petals -- gated false (no item)
+    rng.push_generator(rng.Long())
+    if run_state.rose_petals_eligible:
+        _drop_rose_petals(rng, level, depth, run_state)
     rng.pop_generator()
 
     rng.push_generator(rng.Long())  # CACHED_RATIONS talent

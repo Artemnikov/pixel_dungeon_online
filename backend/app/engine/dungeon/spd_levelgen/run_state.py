@@ -99,6 +99,7 @@ SPAWN_TRINKET_CATALYST = frozenset({"TrinketCatalyst"})
 SPAWN_GOLDEN_KEY = frozenset({"GoldenKey"})
 SPAWN_GUIDE_PAGE_INTRO = frozenset({"GuidePage", "DocumentPage"})
 SPAWN_SUPPLY_RATION = frozenset({"SupplyRation"})
+SPAWN_PETAL = frozenset({"Petal"})
 
 # Adventurer's Guide page IDs in Document.ADVENTURERS_GUIDE.pageNames() order
 # (journal/Document.java static init) -- shared by the guide-page floor-item
@@ -250,6 +251,14 @@ class GhostQuestState:
             self.processed = True
             return True
         return False
+
+    def completed(self) -> bool:
+        return (
+            self.spawned
+            and self.processed
+            and self.weapon_tier_category is None
+            and self.armor_tier is None
+        )
 
     def maybe_spawn(self, rng: SPDRandom, level) -> Optional[GenMob]:
         """Ghost.Quest.spawn(SewerLevel, Room) (Ghost.java:303-364) -- depths
@@ -481,6 +490,10 @@ class RunState:
     plus the LimitedDrops.LAB_ROOM counter -- threaded across sequential
     floor generation within a single game/seed."""
 
+    def __setstate__(self, state: dict) -> None:
+        self.__init__()
+        self.__dict__.update(state)
+
     def __init__(self) -> None:
         self.run_specials: List[Type[Room]] = []
         self.floor_specials: List[Type[Room]] = []
@@ -506,6 +519,10 @@ class RunState:
 
         # CrackedSpyglass.extraLootChance of the hero generating the floor, set around each floor build.
         self.extra_loot_chance: float = 0.0
+
+        # DriedRose petal drops (RegularLevel.java:506-524), synced around each floor build.
+        self.rose_petals_eligible: bool = False
+        self.rose_dropped_petals: int = 0
 
         # Generator's persistent state (categoryProbs/usingFirstDeck/per-
         # category decks incl. POTION/SCROLL for CrystalPathRoom rolls and

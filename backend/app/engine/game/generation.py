@@ -195,6 +195,19 @@ class GenerationMixin:
                 slots.append((hero, CachedRationsSlot(pts, cached_rations_dropped(hero))))
         return slots
 
+    def _eligible_dried_roses(self) -> list:
+        from app.engine.entities.items.artifacts import DriedRose
+        if not self.run_state.ghost_quest.completed():
+            return []
+        roses = []
+        for hero in self.players.values():
+            if not hasattr(hero, "belongings"):
+                continue
+            for item in hero.belongings.all_items():
+                if isinstance(item, DriedRose) and item.is_identified() and not item.cursed:
+                    roses.append(item)
+        return roses
+
     def _generate_floor_spd(self, floor_id: int) -> FloorState:
         import random
         from app.engine.dungeon.spd_random import SPDRandom
@@ -227,8 +240,15 @@ class GenerationMixin:
             self.run_state.cached_rations = [slot for _hero, slot in slots]
             from app.engine.entities.trinkets import CrackedSpyglass
             self.run_state.extra_loot_chance = CrackedSpyglass.extra_loot_chance(state["cracked_spyglass"])
+            roses = self._eligible_dried_roses()
+            self.run_state.rose_petals_eligible = bool(roses)
+            self.run_state.rose_dropped_petals = min((r.dropped_petals for r in roses), default=0)
             gen_level, _rooms = build_floor(rng, depth, self.run_state,
                                             mossy_chance, trap_chance)
+            for r in roses:
+                r.dropped_petals = max(r.dropped_petals, self.run_state.rose_dropped_petals)
+            self.run_state.rose_petals_eligible = False
+            self.run_state.rose_dropped_petals = 0
             self.run_state.cached_rations = []
             self.run_state.extra_loot_chance = 0.0
             for hero, slot in slots:
