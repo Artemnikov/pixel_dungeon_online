@@ -6,6 +6,7 @@ from app.engine.dungeon.spd_random import SPDRandom
 from app.engine.entities.base import Position
 from app.engine.entities.items.artifacts import DriedRose, Petal
 from app.engine.entities.items.consumables import CorpseDust
+from app.engine.entities.mobs.npcs import GhostHeroMob
 from app.engine.entities.wandmaker_quest import Wandmaker
 from app.engine.game.spd_adapter import _descriptor_to_item
 from app.engine.manager import GameInstance
@@ -156,6 +157,48 @@ def test_petal_pickup_with_rose_below_max_level():
     assert petal.id not in floor.items
     assert any(e["type"] == "PLAY_SOUND" and e["data"]["sound"] == "DEWDROP" for e in g.events)
     assert any(e["type"] == "MESSAGE" and "add the petal" in e["data"]["text"].lower() for e in g.events)
+
+
+def test_petal_pickup_heals_summoned_ghost_and_refreshes_max_hp_next_tick():
+    g = GameInstance("petal-ghost")
+    p = g.add_player("p1", "Alice")
+    floor = g._get_or_create_floor(p.floor_id)
+    rose = DriedRose(id="rose1", level=3, level_known=True, cursed_known=True)
+    p.inventory.append(rose)
+    ghost = GhostHeroMob(id="gh", pos=Position(x=p.pos.x + 1, y=p.pos.y), owner_id=p.id, hp=10, max_hp=44)
+    floor.mobs[ghost.id] = ghost
+    rose.ghost_id = ghost.id
+    petal = Petal(id="petal1", pos=Position(x=p.pos.x, y=p.pos.y))
+    floor.items[petal.id] = petal
+
+    g.pickup_floor_items(p.id)
+
+    assert rose.level == 4
+    assert ghost.hp == 18
+    assert ghost.max_hp == 44
+
+    ghost.hp = 40
+    floor.items["petal2"] = Petal(id="petal2", pos=Position(x=p.pos.x, y=p.pos.y))
+    g.pickup_floor_items(p.id)
+    assert ghost.hp == 44
+
+    g._refresh_ghost_hero_stats(ghost, p, floor, p.floor_id)
+    assert ghost.max_hp == 20 + 8 * rose.level
+
+
+def test_petal_pickup_without_summoned_ghost_upgrades_rose():
+    g = GameInstance("petal-no-ghost")
+    p = g.add_player("p1", "Alice")
+    floor = g._get_or_create_floor(p.floor_id)
+    rose = DriedRose(id="rose1", level=3, level_known=True, cursed_known=True, ghost_id="gone")
+    p.inventory.append(rose)
+    petal = Petal(id="petal1", pos=Position(x=p.pos.x, y=p.pos.y))
+    floor.items[petal.id] = petal
+
+    g.pickup_floor_items(p.id)
+
+    assert rose.level == 4
+    assert petal.id not in floor.items
 
 
 def test_petal_pickup_with_rose_at_max_level_discards_petal():

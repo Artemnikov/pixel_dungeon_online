@@ -19,8 +19,7 @@ from app.engine.game.constants import (
     ARMBAND_CHARGE_PER_TURN, BEACON_CHARGE_PER_TURN, CAPE_CHARGE_PER_TURN, CHAINS_CHARGE_PER_TURN,
     CHALICE_HEAL_DELAY_BASE, CHALICE_HEAL_DELAY_REDUCTION, CHALICE_HEAL_DELAY_REDUCTION_PER_LEVEL,
     CHALICE_UPFRONT_HEAL_TURNS, CLOAK_CHARGE_PER_TURN, HORN_CHARGE_PER_TURN, HOURGLASS_CHARGE_PER_TURN,
-    HUNGER_STARVING, KEY_CHARGE_PER_TURN, ROSE_CHARGE_PER_TURN, ROSE_GHOST_BASE_HP,
-    ROSE_GHOST_HP_PER_LEVEL, ROSE_PETAL_GHOST_HEAL, SANDALS_CHARGE_PER_TURN,
+    HUNGER_STARVING, KEY_CHARGE_PER_TURN, ROSE_CHARGE_PER_TURN, SANDALS_CHARGE_PER_TURN,
     SPELLBOOK_CHARGE_PER_TURN, TALISMAN_CHARGE_PER_TURN, TOME_CHARGE_PER_TURN, TOME_MAX_CHARGE, TOOLKIT_CHARGE_PER_TURN,
 )
 
@@ -89,6 +88,14 @@ class CloakOfShadows(Artifact):
 
     def on_upgrade(self) -> None:
         self.charge_cap = min(self.charge_cap + 1, self.level_cap)
+
+
+class _NoGhost:
+    def heal_from_petal(self) -> None:
+        pass
+
+
+_NO_GHOST = _NoGhost()
 
 
 class DriedRose(Artifact):
@@ -162,6 +169,9 @@ class DriedRose(Artifact):
 
     def on_upgrade(self) -> None:
         pass
+
+    def summoned_ghost(self, floor: Any) -> Any:
+        return floor.mobs.get(self.ghost_id, _NO_GHOST)
 
     def add_petal_message(self) -> Dict[str, Any]:
         return dict(self._PETAL_MESSAGES[self.level == self.level_cap])
@@ -771,12 +781,8 @@ class Petal(ItemBase):
                 player_id=player.id,
             )
             return True
+        rose.summoned_ghost(floor).heal_from_petal()
         rose.upgrade()
-        if rose.ghost_id:
-            ghost = floor.mobs.get(rose.ghost_id)
-            if ghost is not None and ghost.is_alive:
-                ghost.max_hp = ROSE_GHOST_BASE_HP + ROSE_GHOST_HP_PER_LEVEL * rose.level
-                ghost.hp = min(ghost.hp + ROSE_PETAL_GHOST_HEAL, ghost.max_hp)
         del floor.items[item_id]
         game.add_event(
             "MESSAGE", rose.add_petal_message(), floor_id=player.floor_id, player_id=player.id
