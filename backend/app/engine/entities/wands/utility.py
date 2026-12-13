@@ -161,7 +161,7 @@ class WandOfCorruption(Wand):
             enemy_resist = 1.0 + depth / 2.0
         elif ctx.game is not None and getattr(ctx.game, "ascending", False):
             enemy_resist = 1.0 + ctx.game.ascension_corrupt_resist(target)
-        hp_ratio = target.hp / max(1, target.get_total_max_hp())
+        hp_ratio = target.hp / max(1, target.max_hp)
         enemy_resist *= (1.0 + 4.0 * hp_ratio * hp_ratio)
         # SPD: debuffs reduce resistance
         for b in target.buffs:
