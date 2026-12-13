@@ -14,7 +14,7 @@ from app.engine.entities.mobs import (
     DemonSpawner, Pylon, Sentry, BurningFist, SoiledFist, RottingFist, RustedFist,
     BrightFist, DarkFist, Guard, Necromancer, Tengu, Eye, RedShaman,
     BlueShaman, PurpleShaman, Warlock, Spinner, DM200, DM100, Scorpio, RipperDemon,
-    RatKing,
+    RatKing, Piranha,
 )
 from app.engine.entities.mobs.sewers import SpdRat
 from app.engine.entities.wandmaker_quest import NewbornFireElemental
@@ -35,6 +35,7 @@ from app.engine.game.ai_shadow_clone import update_shadow_clone
 from app.engine.game.ai_spirit_hawk import update_spirit_hawk
 from app.engine.game.ai_necromancer import _update_necromancer
 from app.engine.game.ai_newborn_elemental import _update_newborn_elemental
+from app.engine.game.ai_piranha import _update_piranha
 from app.engine.game.ai_pylon import _activate_pylon, _update_pylon
 from app.engine.game.ai_sentry import _update_sentry
 from app.engine.game.ai_shaman import _update_shaman
@@ -114,6 +115,10 @@ class MobAIDispatchMixin:
             return
 
         self._track_mob_surprise_windows(mob, floor, floor_id)
+
+        if isinstance(mob, Piranha):
+            if _update_piranha(self, mob, floor, floor_id):
+                return
 
         if isinstance(mob, Goo):
             if _update_goo(self, mob, floor, floor_id):

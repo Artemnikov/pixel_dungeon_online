@@ -7,7 +7,7 @@ BFS pathfinding used by mob AI and tap-to-travel.
 """
 
 from collections import deque
-from typing import List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Faction, Position, chebyshev_distance, factions_hostile
@@ -210,7 +210,7 @@ class VisionMixin:
         return fov[p2.y * floor.width + p2.x]
 
     def _get_next_step_to(self, start: Position, target: Position, floor_id: Optional[int] = None, flying: bool = False,
-                          large: bool = False) -> Optional[tuple]:
+                          large: bool = False, cell_mask: Optional[Callable[[int, int], bool]] = None) -> Optional[tuple]:
         floor = self._get_or_create_floor(floor_id or self.depth)
 
         queue = deque([(start.x, start.y, [])])
@@ -220,7 +220,7 @@ class VisionMixin:
             x, y, path = queue.popleft()
 
             if x == target.x and y == target.y:
-                if path:
+                if path and not (len(path) == 1 and cell_mask is not None and not cell_mask(x, y)):
                     return path[0]
                 return None
 
@@ -232,6 +232,7 @@ class VisionMixin:
                     and floor.flags
                     and (floor.flags.passable[ny][nx] or (flying and floor.flags.avoid[ny][nx]))
                     and (not large or floor.flags.open_space[ny][nx] or (nx == target.x and ny == target.y))
+                    and (cell_mask is None or cell_mask(nx, ny) or (nx == target.x and ny == target.y))
                     and (nx, ny) not in visited
                 ):
                     if dx != 0 and dy != 0:

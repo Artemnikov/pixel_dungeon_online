@@ -103,6 +103,9 @@ def _is_surprise_attack(attacker: "Entity", defender: "Entity", is_in_los, weapo
         return True
     if defender.ai_state in _UNAWARE_AI_STATES:
         return True
+    # SPD Piranha.surprisedBy: only sleeping, invisible or out of its FOV counts, not a stale enemySeen.
+    if getattr(defender, "water_bound", False):
+        return is_in_los is not None and not is_in_los(defender.pos, attacker.pos)
     # SPD Mob.surprisedBy (!enemySeen): mob lost sight of the player on its turn
     if not getattr(defender, "enemy_seen", {}).get(attacker.id, True):
         return True
@@ -369,11 +372,13 @@ def deal_attack_damage(defender: "Entity", damage: int, attacker: Optional["Enti
     reach). A Grim proc's tracker (`defender.grim_max_chance`) and a Kinetic
     proc's (`ctx.kinetic_used`) are settled here, once the true damage is known."""
     defender._hit_by_attack = char_attack
+    defender._damage_source = attacker
     hp_before = defender.hp
     try:
         dealt = defender.take_damage(max(0, damage))
     finally:
         defender._hit_by_attack = False
+        defender._damage_source = None
     max_chance, defender.grim_max_chance = defender.grim_max_chance, 0.0
     if max_chance > 0 and defender.hp > 0:
         dealt += _grim_execution(defender, max_chance, result)
@@ -414,10 +419,14 @@ def _total_max_hp(entity: "Entity") -> int:
     return entity.get_total_max_hp() if hasattr(entity, "get_total_max_hp") else entity.max_hp
 
 
-def deal_zap_damage(defender: "Entity", damage: int) -> int:
+def deal_zap_damage(defender: "Entity", damage: int, source: Optional["Entity"] = None) -> int:
     """`Char.damage(dmg, wand)`: a wand is no Char, so nothing was reduced
-    beforehand, and it is in `AntiMagic.RESISTS`."""
-    return defender.take_magic_damage(max(0, damage))
+    beforehand, and it is in `AntiMagic.RESISTS`. `source` is the hero whose wand or spell it is."""
+    defender._damage_source = source
+    try:
+        return defender.take_magic_damage(max(0, damage))
+    finally:
+        defender._damage_source = None
 
 
 def proc_weapon_enchantment(weapon, attacker: "Entity", defender: "Entity", damage: int, ctx) -> int:
@@ -774,7 +783,7 @@ def resolve_zap(
         dmg *= 4
 
     _dispel_stealth(attacker)
-    result["damage"] = deal_zap_damage(defender, dmg)
+    result["damage"] = deal_zap_damage(defender, dmg, attacker)
     _alert_defender(defender)
 
     if getattr(defender, "name", "") == "Dwarf King" and game is not None:

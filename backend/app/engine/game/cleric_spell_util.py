@@ -50,7 +50,7 @@ def max_hp_of(ch: Any) -> int:
 
 def hurt(game: Any, hero: Player, floor: Any, ch: Any, amount: int, **event: Any) -> int:
     """`ch.damage(amount, spell)`: magic damage that no armor reduces; a mob it kills dies to the hero."""
-    dealt = deal_zap_damage(ch, amount)
+    dealt = deal_zap_damage(ch, amount, hero)
     game.add_event("DAMAGE", {"target": ch.id, "amount": dealt, "holy": True, **event}, floor_id=floor.floor_id)
     if not ch.is_alive and not isinstance(ch, Player):
         game._finish_kill(hero, ch, floor, floor.floor_id)

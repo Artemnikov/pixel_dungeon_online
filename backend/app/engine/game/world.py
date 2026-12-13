@@ -23,6 +23,7 @@ from app.engine.game.bleeding import apply_bleeding
 from app.engine.entities.talent_data.tree import base_class
 from app.engine.game.constants import BASE_SEARCH_DISTANCE, KEY_TIME_TO_UNLOCK, ROGUE_SEARCH_DISTANCE
 from app.engine.entities.buffs import remove_roots
+from app.engine.game.ai_piranha import occupy_cell
 from app.engine.game.visited_cells import clear_visited
 
 _FIRE_CARDINALS = [(0, -1), (1, 0), (0, 1), (-1, 0)]
@@ -372,6 +373,7 @@ def _teleport_char_generic(game, floor, floor_id: int, entity) -> bool:
     game.add_event("TELEPORT", {
         "player": entity.id, "from_x": from_x, "from_y": from_y, "x": tx, "y": ty,
     }, floor_id=floor_id)
+    occupy_cell(game, floor, floor_id, entity)
     return True
 
 
@@ -391,10 +393,13 @@ def _spawn_mob_at(game, floor, floor_id: int, cls, cx: int, cy: int, *,
                   owner_id: Optional[str] = None):
     """Construct `cls` at (cx, cy), stamp floor_level, register it on the
     floor in `ai_state` and emit the SUMMON event."""
+    from app.engine.entities.mobs import Piranha
     mob = cls(id=str(uuid.uuid4()), pos=Position(x=cx, y=cy), faction=faction)
     mob.floor_id = floor_id
     if hasattr(mob, "floor_level"):
         mob.floor_level = game.scaling_depth(floor_id)
+    if isinstance(mob, Piranha):
+        mob.apply_depth(mob.floor_level)
     mob.ai_state = ai_state
     mob.owner_id = owner_id
     floor.mobs[mob.id] = mob
@@ -596,8 +601,8 @@ def _trap_distortion(game, floor, player, floor_id, is_player, patches):
     1, guaranteed rare-alt on slot 4): the regional rotation already folds
     rare alts in via swap-alts, so this keeps the "varied, weirder than a
     normal encounter" flavor without needing every edge case (RatKing
-    depth-5 exclusion, Piranha.random(), Mimic.spawnAt hiding state, etc)."""
-    from app.engine.entities.mobs import Statue, Wraith, Piranha, Mimic
+    depth-5 exclusion, Mimic.spawnAt hiding state, etc)."""
+    from app.engine.entities.mobs import Statue, Wraith, Piranha, PhantomPiranha, Mimic
     from app.engine.game.spd_adapter import random_regional_mob_class
 
     n_mobs = 3
@@ -612,6 +617,8 @@ def _trap_distortion(game, floor, player, floor_id, is_player, patches):
     for (cx, cy) in candidates[:n_mobs]:
         if random.random() < 0.2:
             cls = random.choice(specials)
+            if cls is Piranha and random.random() < 0.02:
+                cls = PhantomPiranha
         else:
             depth = random.randint(0, 24)
             cls = random_regional_mob_class(depth)
