@@ -21,7 +21,7 @@ _open_game = partial(make_open_game, width=12, height=12, difficulty=Difficulty.
 
 
 def _grass_wall(game: GameInstance, x: int):
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     for y in range(floor.height):
         floor.grid[y][x] = TileType.HIGH_GRASS
     floor.rebuild_flags()
@@ -211,7 +211,7 @@ def _strip_waterskins(player: Player):
 
 
 def _drop_dew(game: GameInstance, x: int, y: int) -> Dewdrop:
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     dew = Dewdrop(id="dew-1", name="Dewdrop", pos=Position(x=x, y=y))
     floor.items[dew.id] = dew
     return dew
@@ -225,7 +225,7 @@ def test_dew_pickup_heals_without_waterskin():
     player.max_hp = 20
     player.hp = 10
     _drop_dew(game, 2, 1)
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
 
     game.move_entity("p1", 1, 0)
 
@@ -241,7 +241,7 @@ def test_dew_pickup_refused_at_full_hp():
     player.pos = Position(x=1, y=1)
     player.hp = player.get_total_max_hp()
     _drop_dew(game, 2, 1)
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
 
     game.move_entity("p1", 1, 0)
 
@@ -257,7 +257,7 @@ def test_dew_fills_waterskin_first():
     waterskin = next(i for i in player.inventory if isinstance(i, Waterskin))
     waterskin.volume = 0
     _drop_dew(game, 2, 1)
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
 
     game.move_entity("p1", 1, 0)
 
@@ -272,7 +272,7 @@ def test_dew_consumed_on_stairs_even_at_full_hp():
     _strip_waterskins(player)
     player.pos = Position(x=1, y=1)
     player.hp = player.get_total_max_hp()
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid[1][2] = TileType.STAIRS_UP  # floor 1: no amulet, so no transition
     floor.rebuild_flags()
     _drop_dew(game, 2, 1)
@@ -291,7 +291,7 @@ def test_huntress_keeps_furrowed_grass():
     game = _open_game()
     player = game.add_player("p1", "Player", class_type="huntress")
     player.pos = Position(x=1, y=1)
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid[1][2] = TileType.FURROWED_GRASS
     floor.rebuild_flags()
 
@@ -304,7 +304,7 @@ def test_non_huntress_tramples_furrowed_to_short_grass():
     game = _open_game()
     player = game.add_player("p1", "Player", class_type="warrior")
     player.pos = Position(x=1, y=1)
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid[1][2] = TileType.FURROWED_GRASS
     floor.rebuild_flags()
 
@@ -317,7 +317,7 @@ def test_huntress_furrows_high_grass():
     game = _open_game()
     player = game.add_player("p1", "Player", class_type="huntress")
     player.pos = Position(x=1, y=1)
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.grid[1][2] = TileType.HIGH_GRASS
     floor.rebuild_flags()
 
@@ -333,7 +333,7 @@ def test_cursed_sandals_suppress_grass_loot(monkeypatch):
     game = _open_game()
     player = game.add_player("p1", "Player")
     player.pos = Position(x=3, y=3)
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     monkeypatch.setattr(terrain_effects.random, "random", lambda: 0.0)
 
     # Cursed equipped sandals: no grass loot at all (SPD naturalismLevel = -1).
@@ -384,7 +384,7 @@ def test_generated_seedpod_plant_drops_seeds():
 
     game = _open_game()
     player = game.add_player("p1", "Player")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.plants[(2, 1)] = {"pos": (2, 1), "plant_type": "seedpod", "triggered": False}
 
     result = press_cell(floor, (2, 1), player)
@@ -402,7 +402,7 @@ def test_generated_dewcatcher_plant_drops_dewdrops():
 
     game = _open_game()
     player = game.add_player("p1", "Player")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.plants[(2, 1)] = {"pos": (2, 1), "plant_type": "dewcatcher", "triggered": False}
 
     result = press_cell(floor, (2, 1), player)
@@ -419,7 +419,7 @@ def test_press_cell_ignores_non_dict_plant_value():
 
     game = _open_game()
     player = game.add_player("p1", "Player")
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
     floor.plants[(2, 1)] = object()
 
     result = press_cell(floor, (2, 1), player)

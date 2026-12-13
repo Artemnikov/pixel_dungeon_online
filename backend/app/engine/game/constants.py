@@ -10,6 +10,7 @@ backward-compatible imports.
 import os
 
 MAX_FLOOR_ID = 26
+BRANCH_FLOOR_OFFSET = 1000
 SEWERS_MAX_FLOOR = 4
 PRISON_MAX_FLOOR = 9
 

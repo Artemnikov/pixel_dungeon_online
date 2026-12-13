@@ -39,7 +39,7 @@ def test_autoaim_walled_in_target_falls_back_to_target_cell():
             if dx == 0 and dy == 0:
                 continue
             game.grid[mob.pos.y + dy][mob.pos.x + dx] = TileType.WALL
-    game._get_or_create_floor(game.depth).rebuild_flags()
+    game._get_or_create_floor(game.current_floor_id).rebuild_flags()
 
     # No line of fire exists -> auto-aim safely falls back to the target's cell.
     assert game._autoaim_cell(player, mob) == (mob.pos.x, mob.pos.y)

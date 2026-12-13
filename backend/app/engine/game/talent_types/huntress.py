@@ -88,9 +88,10 @@ class NaturesBounty(TalentType):
             return
         target = NATURES_BOUNTY_BERRIES_BASE + NATURES_BOUNTY_BERRIES_PER_LEVEL * pts - available
         target += NATURES_BOUNTY_LATE_FLOOR_GAP if target >= NATURES_BOUNTY_LATE_FLOOR_FROM else NATURES_BOUNTY_FIRST_FLOOR_GAP
-        if floor.floor_id > target:
+        depth = floor.depth
+        if depth > target:
             odds = NATURES_BOUNTY_ODDS_BEHIND
-        elif floor.floor_id == target:
+        elif depth == target:
             odds = NATURES_BOUNTY_ODDS_ON_PAGE
         else:
             odds = NATURES_BOUNTY_ODDS_AHEAD

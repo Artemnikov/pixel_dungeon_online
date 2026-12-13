@@ -297,6 +297,10 @@ export interface HookProps {
   isCameraDetachedRef?: Ref<boolean>;
   setGrid: Dispatch<SetStateAction<number[][]>>;
   setDepth: (depth: number) => void;
+  setBranch?: (branch: number) => void;
+  setRegion?: (region: string | null) => void;
+  branchRef?: Ref<number>;
+  regionRef?: Ref<string | null>;
   setGameMode?: (mode: GameMode) => void;
   setTurnState?: Dispatch<SetStateAction<TurnState | null>>;
   setMyPlayerId: (id: string) => void;

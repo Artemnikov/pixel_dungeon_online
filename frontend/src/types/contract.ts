@@ -1877,6 +1877,8 @@ export interface TurnState {
 export interface InitMessage {
   type: 'INIT';
   depth: number;
+  branch?: number;
+  region?: string | null;
   grid: number[][];
   width: number;
   height: number;
@@ -1894,6 +1896,8 @@ export interface InitMessage {
   player_id?: string;
   /** True only when this connect spawned a brand-new hero; false on reconnect/resume. Only present alongside player_id. */
   is_new?: boolean;
+  entrance_pos?: [number, number] | null;
+  exit_pos?: [number, number] | null;
   /**
    * Which loop this room runs. Sent on the connect INIT so the client can
    * switch input handling (no movement prediction, turn-gated actions) before
@@ -1926,6 +1930,8 @@ export interface StateUpdateMessage {
   events: GameEvent[];
   items?: SerializedItem[];
   depth?: number;
+  branch?: number;
+  region?: string | null;
   traps?: TrapInfo[];
   plants?: PlantInfo[];
   mapped_tiles?: Vec2[];

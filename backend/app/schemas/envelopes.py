@@ -30,6 +30,8 @@ class PongMessage(_Envelope):
 class InitMessage(_Envelope):
     type: Literal["INIT"] = "INIT"
     depth: int
+    branch: int = 0
+    region: Optional[str] = None
     grid: List[List[int]]
     width: int
     height: int

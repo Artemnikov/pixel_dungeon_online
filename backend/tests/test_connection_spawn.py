@@ -28,7 +28,7 @@ def test_init_uses_player_floor_even_if_game_depth_differs():
 
         game = manager.game_instances[game_id]
         game.generate_floor(7)
-        assert game.depth == 7
+        assert game.current_floor_id == 7
 
         game.add_player(player_id, "Player_test")
         await manager.send_player_init(game_id, websocket, player_id)

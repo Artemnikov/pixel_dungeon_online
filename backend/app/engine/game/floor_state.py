@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.engine.dungeon.models import TrapInfo
+from app.engine.game.floor_ids import floor_branch, floor_depth
 from app.engine.dungeon.terrain_flags import FloorFlagMaps, build_flag_maps
 from app.engine.entities.player import Item, Mob as MobEntity
 
@@ -71,6 +72,14 @@ class FloorState:
     # once `ready_at` passes, so the door/chest visibly opens at the end of
     # the character's operate animation instead of instantly.
     pending_unlocks: Dict[Tuple[int, int], dict] = field(default_factory=dict)
+
+    @property
+    def depth(self) -> int:
+        return floor_depth(self.floor_id)
+
+    @property
+    def branch(self) -> int:
+        return floor_branch(self.floor_id)
 
     def rebuild_flags(self) -> None:
         self.flags = build_flag_maps(self.grid, region=self.region, blob_areas=self.blob_areas)

@@ -18,6 +18,12 @@ export class EnvironmentSynchronizer implements IStateSynchronizer {
     if (typeof data.depth === 'number') {
       ctx.world.setDepth(data.depth);
     }
+    if (typeof data.branch === 'number') {
+      ctx.world.setBranch(data.branch);
+    }
+    if (data.region !== undefined) {
+      ctx.world.setRegion(data.region);
+    }
     if (typeof data.gold === 'number') {
       ctx.heroState.syncGold(data.gold);
     }

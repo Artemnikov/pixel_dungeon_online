@@ -50,6 +50,7 @@ export default function useGameRenderer({
   grid,
   myPlayerId,
   depth,
+  region,
   assetImages,
   entitiesRef,
   visionRef,
@@ -217,7 +218,7 @@ export default function useGameRenderer({
       // scroll — so no water animation is ever visible out of sight.
       const waterPaths = buildWaterClipPaths(grid, visionRef.current);
       drawWaterBackground(ctx, waterTex, waterPaths.visible, waterPaths.hidden, gridBounds, performance.now());
-      drawGrid(ctx, { grid, depth, assetImages, visionRef, openDoorsRef });
+      drawGrid(ctx, { grid, depth, region, assetImages, visionRef, openDoorsRef });
       drawCustomTiles(ctx, { customTiles: customTilesRef.current, assetImages, visionRef });
       drawTraps(ctx, { entitiesRef, visionRef, assetImages, grid });
       drawPlants(ctx, { entitiesRef, visionRef, assetImages, grid });
@@ -240,7 +241,7 @@ export default function useGameRenderer({
       drawTorches(ctx, { torches: torchesRef.current, assetImages, visionRef });
       advanceAndDrawStaffAmbient(ctx, staffAmbientRef, entitiesRef, visionRef, myPlayerId);
       advanceAndDrawAlchemyBubbles(ctx, { grid, visionRef, assetImages });
-      drawGridCaps(ctx, { grid, depth, assetImages, visionRef, openDoorsRef });
+      drawGridCaps(ctx, { grid, depth, region, assetImages, visionRef, openDoorsRef });
       drawTargetedCell(ctx, { hoveredCellRef, assetImages });
       drawWarpBeacon(ctx, { entitiesRef, myPlayerId, depth });
       drawLastTargetCrosshair(ctx, { targetingModeRef, selectedEnemyIdRef, entitiesRef, visionRef, assetImages });
@@ -305,5 +306,5 @@ export default function useGameRenderer({
     render();
     return () => cancelAnimationFrame(animationFrameId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [grid, myPlayerId, assetImages, depth]);
+  }, [grid, myPlayerId, assetImages, depth, region]);
 }

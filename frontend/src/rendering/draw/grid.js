@@ -4,10 +4,10 @@ import { drawSewerTileBase, drawSewerTileCap } from '../sewers/draw';
 import { tilesForDepth } from '../regions';
 import { drawFog, drawFogCaps } from './fog';
 
-export function drawGrid(ctx, { grid, depth, assetImages, visionRef, openDoorsRef }) {
+export function drawGrid(ctx, { grid, depth, region, assetImages, visionRef, openDoorsRef }) {
   // SPD tile-sheets share the same atlas layout per region — pick the
   // right PNG for this depth, then run the same autotiler pipeline.
-  const regionTiles = tilesForDepth(assetImages, depth);
+  const regionTiles = tilesForDepth(assetImages, depth, region);
 
   for (let y = 0; y < grid.length; y++) {
     for (let x = 0; x < grid[y].length; x++) {
@@ -96,8 +96,8 @@ export function drawGrid(ctx, { grid, depth, assetImages, visionRef, openDoorsRe
 // Second pass: wall overhangs + door caps drawn AFTER items / mobs / players
 // so chars are partially obscured by wall tops and door overhangs, mirroring
 // the upper half of SPD's DungeonWallsTilemap.
-export function drawGridCaps(ctx, { grid, depth, assetImages, visionRef, openDoorsRef }) {
-  const regionTiles = tilesForDepth(assetImages, depth);
+export function drawGridCaps(ctx, { grid, depth, region, assetImages, visionRef, openDoorsRef }) {
+  const regionTiles = tilesForDepth(assetImages, depth, region);
   if (!regionTiles) return;
 
   const capCells = [];

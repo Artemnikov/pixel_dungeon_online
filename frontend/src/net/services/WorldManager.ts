@@ -17,6 +17,10 @@ export interface WorldManagerRefs {
   openDoorsRef?: Ref<Set<string>>;
   depthRef?: Ref<number>;
   setDepth?: (depth: number) => void;
+  branchRef?: Ref<number>;
+  setBranch?: (branch: number) => void;
+  regionRef?: Ref<string | null>;
+  setRegion?: (region: string | null) => void;
   blobAreasRef?: Ref<Record<string, { type: string; cells: Map<string, number> }>>;
   customTilesRef?: Ref<CustomTileLayer[]>;
   customWallsRef?: Ref<CustomTileLayer[]>;
@@ -55,6 +59,24 @@ export class WorldManager {
   public setDepth(depth: number): void {
     if (this.refs.depthRef) this.refs.depthRef.current = depth;
     this.refs.setDepth?.(depth);
+  }
+
+  public get branch(): number {
+    return this.refs.branchRef?.current ?? 0;
+  }
+
+  public setBranch(branch: number): void {
+    if (this.refs.branchRef) this.refs.branchRef.current = branch;
+    this.refs.setBranch?.(branch);
+  }
+
+  public get region(): string | null {
+    return this.refs.regionRef?.current ?? null;
+  }
+
+  public setRegion(region: string | null): void {
+    if (this.refs.regionRef) this.refs.regionRef.current = region;
+    this.refs.setRegion?.(region);
   }
 
   public getGrid(): number[][] {
@@ -195,6 +217,8 @@ export class WorldManager {
   public initFloor(data: {
     grid: number[][];
     depth?: number;
+    branch?: number;
+    region?: string | null;
     customTiles?: CustomTileLayer[];
     customWalls?: CustomTileLayer[];
     torches?: [number, number][];
@@ -210,6 +234,8 @@ export class WorldManager {
     if (this.refs.customWallsRef) this.refs.customWallsRef.current = data.customWalls || [];
     if (this.refs.torchesRef) this.refs.torchesRef.current = data.torches || [];
     if (typeof data.depth === 'number') this.setDepth(data.depth);
+    this.setBranch(data.branch ?? 0);
+    this.setRegion(data.region ?? null);
     if (this.refs.setExitPos) this.refs.setExitPos(data.exitPos ?? null);
     if (this.refs.setEntrancePos) this.refs.setEntrancePos(data.entrancePos ?? null);
     this.clearBlobs();

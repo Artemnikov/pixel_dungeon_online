@@ -147,6 +147,8 @@ class GenLevel:
         self.torches: list[tuple[int, int]] = []
         self.entrance_cell: Optional[int] = None
         self.exit_cell: Optional[int] = None
+        self.branch: int = 0
+        self.region: Optional[str] = None
         # Which Builder shape produced this floor's room graph ("loop" or
         # "figure_eight") -- set by build_floor, surfaced via generation_meta
         # for layout-dependent debug/test assertions.

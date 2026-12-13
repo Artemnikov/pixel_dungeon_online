@@ -128,7 +128,7 @@ def test_los_reacquisition_arms_window_then_shot_crits():
     game = _open_game()
     player = game.add_player("p1", "Player")
     player.pos = Position(x=2, y=5)
-    floor = game._get_or_create_floor(game.depth)
+    floor = game._get_or_create_floor(game.current_floor_id)
 
     mob = game._spawn_mob_at(Rat, 6, 5)
     game.mobs[mob.id] = mob
