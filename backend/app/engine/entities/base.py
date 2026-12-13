@@ -530,6 +530,9 @@ class ItemBase(BaseModel):
             if name not in self.__dict__ and not field.is_required():
                 self.__dict__[name] = field.get_default(call_default_factory=True)
 
+    def is_upgradable(self) -> bool:
+        return self.upgradable
+
     def upgrade(self) -> "ItemBase":
         self.level += 1
         return self
@@ -542,6 +545,7 @@ class ItemBase(BaseModel):
     # True for Bag (a container). Kept as a flag so base need not import Bag,
     # which lives in the item_union module (avoids an import cycle).
     is_bag: ClassVar[bool] = False
+    upgradable: ClassVar[bool] = True
     # Flavour text shown in the item info window (SPD's Item.desc()).
     DESC: ClassVar[str] = ""
 

@@ -245,6 +245,7 @@ class SpiritBow(KindOfWeapon):
     name: str = "Spirit Bow"
     unique: bool = True
     bones: bool = False
+    upgradable: ClassVar[bool] = False
     projectile_type: str = "spirit_arrow"
     attack_cooldown: float = 1.0
     acc_factor: float = 1.0
@@ -266,9 +267,6 @@ class SpiritBow(KindOfWeapon):
 
     def dmg_max(self, hero_level: int) -> int:
         return 6 + int(hero_level / 2.5)
-
-    def is_upgradable(self) -> bool:
-        return False
 
     def _info_lines(self, player: Optional["Player"] = None) -> List[str]:
         lines = []
