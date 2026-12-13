@@ -18,7 +18,9 @@ from app.engine.entities.mobs import (
 )
 from app.engine.entities.mobs.sewers import SpdRat
 from app.engine.entities.wandmaker_quest import NewbornFireElemental
-from app.engine.game.constants import AUTO_MOVE_INTERVAL, GAME_MODE_TURNBASED, SURPRISE_WINDOW_SECONDS
+from app.engine.game.constants import (
+    AUTO_MOVE_INTERVAL, GAME_MODE_TURNBASED, ROSE_GHOST_BASE_HP, ROSE_GHOST_HP_PER_LEVEL, SURPRISE_WINDOW_SECONDS,
+)
 from app.engine.game.ally_pathing import ally_step_to
 from app.engine.game.floor_state import FloorState
 from app.engine.game.ai_demon_spawner import _update_demon_spawner
@@ -218,7 +220,7 @@ class MobAIDispatchMixin:
                 rose = item
                 break
 
-        mhp = 20 if rose is None else 20 + 8 * rose.level
+        mhp = ROSE_GHOST_BASE_HP if rose is None else ROSE_GHOST_BASE_HP + ROSE_GHOST_HP_PER_LEVEL * rose.level
         mob.max_hp = mhp
         mob.hp = min(mob.hp, mhp)
         mob.defense_skill = owner.level + 4

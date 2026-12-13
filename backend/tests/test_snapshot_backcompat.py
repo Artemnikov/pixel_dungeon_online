@@ -1,6 +1,7 @@
 import pickle
 
 from app.api.room_snapshot import deserialize_room_snapshot, serialize_room_snapshot
+from app.engine.dungeon.spd_levelgen.run_state import RunState
 from app.engine.game.floor_state import FloorState
 
 
@@ -39,3 +40,25 @@ def test_get_state_without_player_reports_depth_and_branch(game):
     assert state["depth"] == 1
     assert state["branch"] == 0
     assert state["region"] == "sewers"
+
+
+def test_run_state_missing_new_attributes_get_defaults():
+    rs = RunState()
+    rs.lab_room_count = 3
+    for attr in ("rose_petals_eligible", "rose_dropped_petals"):
+        del rs.__dict__[attr]
+
+    loaded = pickle.loads(pickle.dumps(rs))
+
+    assert loaded.rose_petals_eligible is False
+    assert loaded.rose_dropped_petals == 0
+    assert loaded.lab_room_count == 3
+
+
+def test_run_state_present_attributes_keep_their_values():
+    rs = RunState()
+    rs.rose_dropped_petals = 2
+
+    loaded = pickle.loads(pickle.dumps(rs))
+
+    assert loaded.rose_dropped_petals == 2

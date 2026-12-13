@@ -6,6 +6,7 @@ from pydantic import Field
 
 from app.engine.entities.base import BLOB_IMMUNITY_EFFECTS, Faction, normal_int_range
 from app.engine.entities.player import Mob as MobEntity, DropEntry
+from app.engine.game.constants import ROSE_PETAL_GHOST_HEAL
 
 # ---------------------------------------------------------------------------
 # NPCs / player-faction allies (RatKing, Shopkeeper, Imp, Ghost, MirrorImage)
@@ -169,6 +170,9 @@ class GhostHeroMob(MobEntity):
         "corrosive_gas", "burning", "ally_buff",
     ])
     properties: List[str] = Field(default_factory=lambda: ["UNDEAD", "INORGANIC"])
+
+    def heal_from_petal(self) -> None:
+        self.hp = min(self.hp + ROSE_PETAL_GHOST_HEAL, self.max_hp)
 
 
 class MirrorImage(MobEntity):
