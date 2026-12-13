@@ -1,3 +1,7 @@
+import random
+
+from pydantic import TypeAdapter
+
 from app.engine.dungeon.dungeon_seed import seed_for_depth
 from app.engine.dungeon.spd_levelgen import terrain as spd_terrain
 from app.engine.dungeon.spd_levelgen.regular_level import build_floor
@@ -5,8 +9,13 @@ from app.engine.dungeon.spd_levelgen.run_state import RunState, SPAWN_PETAL
 from app.engine.dungeon.spd_random import SPDRandom
 from app.engine.entities.base import Position
 from app.engine.entities.items.artifacts import DriedRose, Petal
-from app.engine.entities.items.consumables import CorpseDust
+from app.engine.entities.items.consumables import CorpseDust, DarkGold
+from app.engine.entities.items.catalog import make_catalog_item
+from app.engine.entities.items.equip import MeleeWeapon, make_named_melee_weapon
+from app.engine.entities.items.union import AnyItem
+from app.engine.entities.locale_keys import item_locale_key
 from app.engine.entities.mobs.npcs import GhostHeroMob
+from app.engine.entities.scroll_actions import _apply_upgrade_target
 from app.engine.entities.wandmaker_quest import Wandmaker
 from app.engine.game.spd_adapter import _descriptor_to_item
 from app.engine.manager import GameInstance
@@ -235,3 +244,91 @@ def test_petal_pickup_without_rose_leaves_petal_on_floor():
 
 def test_petal_descriptor_maps_to_petal_item():
     assert isinstance(_descriptor_to_item(frozenset({"Petal"}), 5, 6), Petal)
+
+
+def test_weapon_enchant_hardened_and_upgrade_loss(monkeypatch):
+    monkeypatch.setattr(random, "random", lambda: 0.0)
+
+    w5 = MeleeWeapon(id="w5", name="Sword", tier=3, level=5, enchantment="blazing", enchant_hardened=True)
+    w5.upgrade()
+    assert w5.level == 6
+    assert w5.enchant_hardened is True
+    assert w5.enchantment == "blazing"
+
+    w6 = MeleeWeapon(id="w6", name="Sword", tier=3, level=6, enchantment="blazing", enchant_hardened=True)
+    w6.upgrade()
+    assert w6.level == 7
+    assert w6.enchant_hardened is False
+    assert w6.enchantment == "blazing"
+
+    w4 = MeleeWeapon(id="w4", name="Sword", tier=3, level=4, enchantment="blazing", enchant_hardened=False)
+    w4.upgrade()
+    assert w4.level == 5
+    assert w4.enchantment is None
+
+    w3 = MeleeWeapon(id="w3", name="Sword", tier=3, level=3, enchantment="blazing")
+    w3.upgrade()
+    assert w3.enchantment == "blazing"
+
+    w8 = MeleeWeapon(id="w8", name="Sword", tier=3, level=8, enchantment="grim", enchant_hardened=True)
+    w8.upgrade(preserve_enchant=True)
+    assert w8.level == 9
+    assert w8.enchantment == "grim"
+    assert w8.enchant_hardened is True
+
+
+def test_weapon_cursed_enchant_removal_and_scroll_of_upgrade(monkeypatch):
+    g = GameInstance("sou-hardened")
+    p = g.add_player("p1", "Alice")
+
+    w = MeleeWeapon(id="w1", name="Sword", tier=3, level=6, enchantment="shocking", enchant_hardened=True, cursed=True)
+    monkeypatch.setattr(random, "random", lambda: 0.0)
+    _apply_upgrade_target(g, p, w)
+    assert w.level == 7
+    assert w.cursed is False
+    assert w.level_known is True
+    assert w.enchant_hardened is False
+    assert w.enchantment == "shocking"
+
+    wc1 = MeleeWeapon(id="wc1", name="Sword", tier=3, level=0, enchantment="annoying", cursed=True)
+    monkeypatch.setattr(random, "randint", lambda a, b: 0)
+    wc1.upgrade()
+    assert wc1.enchantment is None and wc1.cursed is False
+
+    wc2 = MeleeWeapon(id="wc2", name="Sword", tier=3, level=0, enchantment="annoying", cursed=True)
+    monkeypatch.setattr(random, "randint", lambda a, b: 1)
+    wc2.upgrade()
+    assert wc2.enchantment == "annoying" and wc2.cursed is False
+
+
+def test_pickaxe_stats_match_spd():
+    pick = make_named_melee_weapon("Pickaxe")
+    assert pick.tier == 2
+    assert pick.strength_requirement == 14
+    assert pick.dmg_min(0) == 2
+    assert pick.dmg_max(0) == 15
+
+
+def test_dark_gold_stacking_serialization_and_adapter():
+    ore1 = DarkGold(id="dg1", quantity=3)
+    ore2 = DarkGold(id="dg2", quantity=2)
+    assert ore1.kind == "dark_gold"
+    assert ore1.stackable is True
+    assert ore1.unique is True
+    assert ore1.is_identified() is True
+    assert ore1.is_upgradable() is False
+    assert ore1.value() == 0
+    assert ore1.is_similar(ore2) is True
+    ore1.merge(ore2)
+    assert ore1.quantity == 5
+
+    restored = TypeAdapter(AnyItem).validate_python(ore1.model_dump())
+    assert isinstance(restored, DarkGold)
+    assert restored.quantity == 5
+
+    cat_item = make_catalog_item("dark_gold")
+    assert isinstance(cat_item, DarkGold)
+    assert item_locale_key(cat_item) == "item.dark_gold"
+
+    adapted_ore = _descriptor_to_item(frozenset({"DarkGold"}), 3, 4)
+    assert isinstance(adapted_ore, DarkGold)

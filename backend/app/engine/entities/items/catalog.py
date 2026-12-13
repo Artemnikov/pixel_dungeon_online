@@ -13,7 +13,7 @@ from app.engine.entities.rings import RingOfAccuracy, RingOfEvasion, RingOfHaste
 from app.engine.entities.items.union import Bag, MagicalHolster, PotionBandolier, ScrollHolder, VelvetPouch
 from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.entities.items.artifacts import CloakOfShadows, DriedRose, Petal, SkeletonKey
-from app.engine.entities.items.consumables import Amulet, Ankh, Berry, Blandfruit, Boomerang, ChargrilledMeat, CorpseDust, Dewdrop, DwarfToken, EnergyCrystal, Food, FrozenCarpaccio, GooBlob, Gold, Key, KingsCrown, LostBackpack, MeatPie, MysteryMeat, Pasty, PhantomMeat, Ration, Seed, SmallRation, Stone, StewedMeat, SupplyRation, Throwable, TenguMask, Waterskin, ArcaneStylus, MagicalInfusion
+from app.engine.entities.items.consumables import Amulet, Ankh, Berry, Blandfruit, Boomerang, ChargrilledMeat, CorpseDust, DarkGold, Dewdrop, DwarfToken, EnergyCrystal, Food, FrozenCarpaccio, GooBlob, Gold, Key, KingsCrown, LostBackpack, MeatPie, MysteryMeat, Pasty, PhantomMeat, Ration, Seed, SmallRation, Stone, StewedMeat, SupplyRation, Throwable, TenguMask, Waterskin, ArcaneStylus, MagicalInfusion
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle, Embers, RotberrySeed
 from app.engine.entities.items.equip import Armor, ClothArmor, LeatherArmor, MailArmor, ScaleArmor, PlateArmor, Artifact, Bow, SpiritBow, Dagger, MeleeWeapon, Ring, Shuriken, ThrowingKnife, Staff, WornShortsword
 from app.engine.entities.items.potions import ElixirOfAquaticRejuvenation, FuryPotion, HealthPotion, Potion, PotionOfDivineInspiration, PotionOfExperience, PotionOfFrost, PotionOfHaste, PotionOfInvisibility, PotionOfLevitation, PotionOfLiquidFlame, PotionOfMindVision, PotionOfParalyticGas, PotionOfPurity, PotionOfStrength, PotionOfToxicGas, RevivingPotion
@@ -225,6 +225,7 @@ _CATALOG: List[tuple] = [
     ("goo_blob", "Goo Blob", "misc", lambda: GooBlob()),
     ("petal", "Petal", "misc", lambda: Petal()),
     ("dwarf_token", "Dwarf Token", "misc", lambda: DwarfToken()),
+    ("dark_gold", "Dark Gold Ore", "misc", lambda: DarkGold()),
     ("corpse_dust", "Dust of the Corpse", "misc", lambda: CorpseDust()),
     ("rotberry_seed", "Seed of the Rotberry", "misc", lambda: RotberrySeed()),
     ("ceremonial_candle", "Ceremonial Candle", "misc", lambda: CeremonialCandle()),

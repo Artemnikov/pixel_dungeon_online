@@ -9,7 +9,6 @@ import random
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position, consume_backpack_item as _consume_item
 from app.engine.entities.items.union import Bag
-from app.engine.entities.items.broken_seal import BrokenSeal
 from app.engine.entities.items.equip import Armor, ArmorEnchantment, KindOfWeapon
 from app.engine.entities.wands import Wand
 from app.engine.entities.player import Mob
@@ -394,32 +393,15 @@ def action_read(game, player, item, tx=None, ty=None, recalled: bool = False) ->
     game.add_event("READ", event_data, floor_id=player.floor_id)
 
 
-def _apply_upgrade_target(game, player, target_item) -> None:
-    from app.engine.entities.items.equip import Staff, KindOfWeapon, Armor as ArmorCls, Ring as RingCls
-    # Pre-upgrade state tracking (SPD: curse enchant vs plain curse distinction)
-    had_cursed_enchant = False
-    if isinstance(target_item, KindOfWeapon) and target_item.enchantment:
-        had_cursed_enchant = target_item.enchantment in CURSES
-
-    if isinstance(target_item, ArmorCls):
-        target_item.upgrade(player)
-    elif isinstance(target_item, (Staff, RingCls, BrokenSeal)):
-        target_item.upgrade()
-    else:
-        from app.engine.entities.wands import Wand as WandCls
-        if isinstance(target_item, WandCls):
-            target_item.upgrade()
-        else:
-            target_item.level += 1
+def upgrade_item(player, target_item) -> None:
+    target_item.apply_upgrade_scroll(player)
     target_item.level_known = True
     target_item.cursed = False
     target_item.cursed_known = True
 
-    # SPD: 33% chance to remove curse enchantment/glyph on upgrade
-    if had_cursed_enchant and random.random() < 1 / 3:
-        if isinstance(target_item, KindOfWeapon):
-            target_item.enchantment = None
 
+def _apply_upgrade_target(game, player, target_item) -> None:
+    upgrade_item(player, target_item)
     # SPD: Degrade.detach(curUser, Degrade.class)
     player.remove_buff("degrade")
 

@@ -524,6 +524,15 @@ class ItemBase(BaseModel):
     # animation for genuinely fresh loot, not floor items revealed by FOV.
     dropped_at: Optional[float] = None
 
+    def __setstate__(self, state: Dict[str, Any]) -> None:
+        super().__setstate__(state)
+        for name, field in type(self).model_fields.items():
+            if name not in self.__dict__ and not field.is_required():
+                self.__dict__[name] = field.get_default(call_default_factory=True)
+
+    def apply_upgrade_scroll(self, player) -> None:
+        self.level += 1
+
     # Type-intrinsic, so kept off the wire as ClassVars.
     stackable: ClassVar[bool] = False
     # True for Bag (a container). Kept as a flag so base need not import Bag,

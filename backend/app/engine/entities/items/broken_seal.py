@@ -46,6 +46,9 @@ class BrokenSeal(ItemBase):
     def is_upgradable(self) -> bool:
         return self.level == 0
 
+    def apply_upgrade_scroll(self, player) -> None:
+        self.upgrade()
+
     def upgrade(self) -> "BrokenSeal":
         self.level += 1
         return self

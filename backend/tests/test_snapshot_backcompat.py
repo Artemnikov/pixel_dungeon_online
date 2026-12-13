@@ -2,6 +2,7 @@ import pickle
 
 from app.api.room_snapshot import deserialize_room_snapshot, serialize_room_snapshot
 from app.engine.dungeon.spd_levelgen.run_state import RunState
+from app.engine.entities.items.equip import KindOfWeapon
 from app.engine.game.floor_state import FloorState
 
 
@@ -62,3 +63,21 @@ def test_run_state_present_attributes_keep_their_values():
     loaded = pickle.loads(pickle.dumps(rs))
 
     assert loaded.rose_dropped_petals == 2
+
+
+def test_weapon_missing_enchant_hardened_defaults_to_false():
+    w = KindOfWeapon(id="w1", level=3, enchantment="blazing")
+    del w.__dict__["enchant_hardened"]
+
+    loaded = pickle.loads(pickle.dumps(w))
+
+    assert loaded.enchant_hardened is False
+    assert loaded.level == 3
+    assert loaded.enchantment == "blazing"
+    assert loaded.id == "w1"
+
+
+def test_weapon_present_enchant_hardened_is_preserved():
+    w = KindOfWeapon(id="w1", enchant_hardened=True)
+
+    assert pickle.loads(pickle.dumps(w)).enchant_hardened is True

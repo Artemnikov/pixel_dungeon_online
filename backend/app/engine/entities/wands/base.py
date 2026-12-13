@@ -212,6 +212,9 @@ class Wand(ItemBase):
         self.max_charges = min(self.initial_charges() + self.level, 10)
         self.charges = min(self.charges, self.max_charges)
 
+    def apply_upgrade_scroll(self, player) -> None:
+        self.upgrade()
+
     def upgrade(self):
         """SPD Wand.upgrade(): level+1, recalculate maxCharges, +1 charge."""
         self.level += 1
