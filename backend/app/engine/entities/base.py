@@ -193,6 +193,8 @@ class Entity(BaseModel):
     has_fury: bool = False
     # Set while a Char's attack deals damage: `Char.attack` already ran the pre-armor buff reductions
     _hit_by_attack: bool = False
+    # The attacker whose blow is being dealt (`Char.damage`'s `src`); None for damage with no source
+    _damage_source: Any = None
     fury_turns_remaining: int = 0
 
     # Stealth / invisibility

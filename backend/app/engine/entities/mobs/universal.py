@@ -2,11 +2,11 @@
 #
 import math
 import random
-from typing import Any, List, Optional, TYPE_CHECKING
+from typing import Any, ClassVar, List, Optional, TYPE_CHECKING
 
 from pydantic import Field
 
-from app.engine.entities.base import Faction
+from app.engine.entities.base import BLOB_IMMUNITY_EFFECTS, Faction, chebyshev_distance
 from app.engine.entities.player import Mob as MobEntity, DropEntry
 
 if TYPE_CHECKING:
@@ -43,33 +43,65 @@ class TormentedSpirit(Wraith):
 
 
 class Piranha(MobEntity):
-    """HP and defense scale with depth: HP=10+depth*5, defense=10+depth*2.
-    Dies on land (out of water). EXP=0. Always drops mystery_meat."""
+    """HP=10+depth*5, defense=10+depth*2, accuracy=20+depth*2, damage=depth..4+depth*2, DR=0..depth.
+    Confined to water: it dies on land (game/ai_piranha.py). EXP=0. Always drops mystery_meat.
+    Call apply_depth(depth) after creation."""
     name: str = "Piranha"
     hp: int = 30        # default depth=4: 10+4*5=30
     max_hp: int = 30
-    attack_skill: int = 20
+    attack_skill: int = 28     # 20 + depth*2 (depth=4)
     defense_skill: int = 18    # 10 + depth*2 (depth=4)
-    damage_min: int = 3
-    damage_max: int = 8
+    damage_min: int = 4
+    damage_max: int = 12
     dr_min: int = 0
-    dr_max: int = 0
+    dr_max: int = 4
     speed: float = 2.0
     exp: int = 0
     max_lvl: int = -2
+    water_bound: ClassVar[bool] = True
+    # SPD Piranha: every harmful blob but Electricity and Freezing, plus Burning.
+    immunities: List[str] = Field(default_factory=lambda: [
+        *sorted(BLOB_IMMUNITY_EFFECTS - {"electricity", "freezing"}), "burning"])
     loot_table: List[DropEntry] = [
         DropEntry(item_kind="mystery_meat", chance=1.0, max_global=0),
     ]
     # Runtime: set to current depth so stats can be recalculated
     floor_level: int = 4
 
+    def apply_depth(self, depth: int) -> None:
+        self.floor_level = depth
+        self.max_hp = 10 + depth * 5
+        self.hp = self.max_hp
+        self.defense_skill = 10 + depth * 2
+        self.attack_skill = 20 + depth * 2
+        self.damage_min = depth
+        self.damage_max = 4 + depth * 2
+        self.dr_min = 0
+        self.dr_max = depth
+
 
 class PhantomPiranha(Piranha):
-    """Exotic piranha variant. Drops phantom_meat instead of mystery_meat."""
+    """Exotic piranha variant. Drops phantom_meat instead of mystery_meat.
+    Hurt by anything but an adjacent attacker it takes half damage and blinks to water
+    (`blink_pending`, resolved by game/ai_piranha.py)."""
     name: str = "Phantom Piranha"
     loot_table: List[DropEntry] = [
         DropEntry(item_kind="phantom_meat", chance=1.0, max_global=0),
     ]
+    _blink_pending: bool = False
+    _blink_source_id: Optional[str] = None
+
+    def take_damage(self, amount: int, is_split_damage: bool = False):
+        source = self._damage_source
+        adjacent = source is not None and chebyshev_distance(
+            self.pos.x, self.pos.y, source.pos.x, source.pos.y) <= 1
+        if not adjacent:
+            amount = (amount + 1) // 2
+        dealt = super().take_damage(amount, is_split_damage)
+        if self.is_alive and not adjacent:
+            self._blink_pending = True
+            self._blink_source_id = source.id if source is not None else None
+        return dealt
 
 
 class Mimic(MobEntity):

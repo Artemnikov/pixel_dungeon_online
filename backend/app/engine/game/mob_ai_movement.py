@@ -19,6 +19,7 @@ from app.engine.entities.wandmaker_quest import RotLasher
 from app.engine.game.constants import AUTO_MOVE_INTERVAL
 from app.engine.game.floor_state import FloorState
 from app.engine.game.ai_goo import _goo_seal_entrance
+from app.engine.game.ai_piranha import water_cell_mask, water_connects
 from app.engine.game.ai_spd_common import mob_speed
 
 
@@ -40,6 +41,7 @@ class MobAIMovementMixin:
         if is_frozen(mob.buffs):
             return
         can_move = now - move_times.get(mob.id, 0.0) >= move_interval
+        cell_mask = self._mob_cell_mask(mob, floor)
 
         # SPD Mob.aggro: when a mob has an explicit aggro target (set by
         # mirror image / ghost hero attacks), chase that target instead
@@ -71,7 +73,7 @@ class MobAIMovementMixin:
                 else:
                     step = (0, 1 if dy > 0 else -1)
                 nx, ny = mob.pos.x + step[0], mob.pos.y + step[1]
-                if 0 <= nx < floor.width and 0 <= ny < floor.height:
+                if 0 <= nx < floor.width and 0 <= ny < floor.height and (cell_mask is None or cell_mask(nx, ny)):
                     occupied = any(m.is_alive and m.pos.x == nx and m.pos.y == ny for m in floor.mobs.values() if m.id != mob.id)
                     if not occupied:
                         move_times[mob.id] = now
@@ -96,6 +98,11 @@ class MobAIMovementMixin:
             return
 
         if target_player and isinstance(target_player, Player) and (target_player.invisible > 0 or target_player.is_afk):
+            target_player = None
+
+        # SPD Piranha: with no swim to the enemy within view range it acts as if it can't see them.
+        if (target_player and cell_mask is not None
+                and not water_connects(floor, target_player.pos, mob.pos, self._view_distance(mob))):
             target_player = None
 
         if target_player and (getattr(mob, "never_wakes", False) or mob.has_buff("magical_sleep")):
@@ -243,7 +250,7 @@ class MobAIMovementMixin:
                 pass
             elif search_pos and can_move:
                 step = self._get_next_step_to(mob.pos, search_pos, floor_id=floor_id, flying=mob.flying,
-                                                  large=getattr(mob, "large_pathing", False))
+                                                  large=getattr(mob, "large_pathing", False), cell_mask=cell_mask)
                 if step:
                     move_times[mob.id] = now
                     self.move_entity(mob.id, step[0], step[1])
@@ -265,7 +272,7 @@ class MobAIMovementMixin:
             elif target_player and target_in_los:
                 if can_move:
                     step = self._get_next_step_to(mob.pos, target_player.pos, floor_id=floor_id, flying=mob.flying,
-                                                      large=getattr(mob, "large_pathing", False))
+                                                      large=getattr(mob, "large_pathing", False), cell_mask=cell_mask)
                     if step and (dist > melee_reach or not any(
                         m.is_alive and m.pos.x == mob.pos.x + step[0] and m.pos.y == mob.pos.y + step[1]
                         for m in floor.mobs.values() if m.id != mob.id
@@ -274,7 +281,7 @@ class MobAIMovementMixin:
                         self.move_entity(mob.id, step[0], step[1])
             elif search_pos and can_move:
                 step = self._get_next_step_to(mob.pos, search_pos, floor_id=floor_id, flying=mob.flying,
-                                                  large=getattr(mob, "large_pathing", False))
+                                                  large=getattr(mob, "large_pathing", False), cell_mask=cell_mask)
                 if step:
                     move_times[mob.id] = now
                     self.move_entity(mob.id, step[0], step[1])
@@ -296,13 +303,13 @@ class MobAIMovementMixin:
             elif target_player and dist < 20:
                 if can_move:
                     step = self._get_next_step_to(mob.pos, target_player.pos, floor_id=floor_id, flying=mob.flying,
-                                                      large=getattr(mob, "large_pathing", False))
+                                                      large=getattr(mob, "large_pathing", False), cell_mask=cell_mask)
                     if step:
                         move_times[mob.id] = now
                         self.move_entity(mob.id, step[0], step[1])
             elif search_pos and can_move:
                 step = self._get_next_step_to(mob.pos, search_pos, floor_id=floor_id, flying=mob.flying,
-                                                  large=getattr(mob, "large_pathing", False))
+                                                  large=getattr(mob, "large_pathing", False), cell_mask=cell_mask)
                 if step:
                     move_times[mob.id] = now
                     self.move_entity(mob.id, step[0], step[1])
@@ -314,6 +321,10 @@ class MobAIMovementMixin:
                 if step:
                     move_times[mob.id] = now
                     self.move_entity(mob.id, *step)
+
+    def _mob_cell_mask(self, mob, floor: FloorState):
+        """The predicate of cells a mob may path onto, or None when it is bound to none."""
+        return water_cell_mask(floor) if getattr(mob, "water_bound", False) else None
 
     def _pick_wander_step(self, mob, floor: FloorState, floor_id: int, now: float):
         """Step toward a wander waypoint, pausing briefly between waypoints.
@@ -332,10 +343,12 @@ class MobAIMovementMixin:
         if now < pauses.get(mob.id, 0.0):
             return None
 
+        cell_mask = self._mob_cell_mask(mob, floor)
+
         def passable(x, y):
             if not (0 <= x < floor.width and 0 <= y < floor.height):
                 return False
-            return bool(floor.flags and floor.flags.passable[y][x])
+            return bool(floor.flags and floor.flags.passable[y][x]) and (cell_mask is None or cell_mask(x, y))
 
         dest = targets.get(mob.id)
         if dest is not None and (mob.pos.x, mob.pos.y) == dest:
@@ -357,7 +370,8 @@ class MobAIMovementMixin:
             if dest is None:
                 return None
 
-        step = self._get_next_step_to(mob.pos, Position(x=dest[0], y=dest[1]), floor_id=floor_id, flying=mob.flying)
+        step = self._get_next_step_to(mob.pos, Position(x=dest[0], y=dest[1]), floor_id=floor_id, flying=mob.flying,
+                                        cell_mask=cell_mask)
         if step is None:
             targets.pop(mob.id, None)
             pauses[mob.id] = now + random.uniform(0.5, 1.0)

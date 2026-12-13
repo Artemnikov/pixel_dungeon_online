@@ -482,6 +482,8 @@ def _spawn_mob(gen_mob: GenMob, width: int) -> MobEntity:
     # Set floor_level for depth-scaled mobs
     if hasattr(mob, 'floor_level'):
         mob.floor_level = gen_mob.depth
+    if isinstance(mob, Piranha):
+        mob.apply_depth(gen_mob.depth)
     if isinstance(mob, Sentry) and gen_mob.extra:
         left, top, right, bottom = gen_mob.extra["room"]
         mob.watch_room = [left, top, right, bottom]

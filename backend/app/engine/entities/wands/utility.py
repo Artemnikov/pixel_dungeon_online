@@ -144,6 +144,7 @@ class WandOfCorruption(Wand):
         player = ctx.attacker
         if target is None:
             return
+        from app.engine.entities.mobs import Piranha
         from app.engine.entities.player import Mob as MobEntity
         if not isinstance(target, MobEntity):
             return
@@ -156,7 +157,9 @@ class WandOfCorruption(Wand):
         floor = ctx.floor
         depth = getattr(floor, "floor_id", 1) if floor else 1
         enemy_resist = 1.0 + depth
-        if ctx.game is not None and getattr(ctx.game, "ascending", False):
+        if isinstance(target, Piranha):
+            enemy_resist = 1.0 + depth / 2.0
+        elif ctx.game is not None and getattr(ctx.game, "ascending", False):
             enemy_resist = 1.0 + ctx.game.ascension_corrupt_resist(target)
         hp_ratio = target.hp / max(1, target.get_total_max_hp())
         enemy_resist *= (1.0 + 4.0 * hp_ratio * hp_ratio)

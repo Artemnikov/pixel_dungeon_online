@@ -17,6 +17,7 @@ from app.engine.entities.items.consumables import CorpseDust, Dewdrop, EnergyCry
 from app.engine.entities.player import Player
 from app.engine.entities.buffs import add_buff, break_stationary_plant_buffs, has_buff, is_frozen, is_rooted
 from app.engine.game.constants import AUTO_MOVE_INTERVAL, MAX_FLOOR_ID, MAX_PLAYER_INPUT_QUEUE
+from app.engine.game.ai_piranha import occupy_cell
 from app.engine.game.ai_dm300 import _dm300_maybe_seal_arena
 from app.engine.game.amulet_flow import VICTORY_KIND_ASCENDED
 from app.engine.game.ai_dwarf_king import _dwarf_king_maybe_seal_arena
@@ -339,6 +340,7 @@ class MovementMixin:
                 "x": plant_pos[0],
                 "y": plant_pos[1],
             }, floor_id=floor_id)
+        occupy_cell(self, floor, floor_id, entity)
         return result
 
     def _apply_fadeleaf_ascend(self, entity: Player, entity_id: str, floor_id: int) -> None:
