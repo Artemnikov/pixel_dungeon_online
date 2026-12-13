@@ -151,9 +151,6 @@ class KindOfWeapon(EquipableItem):
         self.level += 1
         return self
 
-    def apply_upgrade_scroll(self, player) -> None:
-        self.upgrade()
-
     def _info_lines(self, player: Optional["Player"] = None) -> List[str]:
         lines: List[str] = []
         if isinstance(self, MeleeWeapon):
@@ -687,9 +684,6 @@ class Ring(KindofMisc):
     # levelPercent per hero level gained. At <=0 the ring auto-identifies.
     levels_to_id: float = 1.0
     DESC: ClassVar[str] = "A magical ring that grants a passive bonus while worn."
-
-    def apply_upgrade_scroll(self, player) -> None:
-        self.upgrade()
 
     def upgrade(self) -> "Ring":
         self.level += 1

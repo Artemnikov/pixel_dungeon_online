@@ -46,13 +46,6 @@ class BrokenSeal(ItemBase):
     def is_upgradable(self) -> bool:
         return self.level == 0
 
-    def apply_upgrade_scroll(self, player) -> None:
-        self.upgrade()
-
-    def upgrade(self) -> "BrokenSeal":
-        self.level += 1
-        return self
-
     def _info_lines(self, player: Optional["Player"] = None) -> List[str]:
         if not self.has_glyph():
             return []

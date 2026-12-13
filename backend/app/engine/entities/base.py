@@ -530,8 +530,12 @@ class ItemBase(BaseModel):
             if name not in self.__dict__ and not field.is_required():
                 self.__dict__[name] = field.get_default(call_default_factory=True)
 
-    def apply_upgrade_scroll(self, player) -> None:
+    def upgrade(self) -> "ItemBase":
         self.level += 1
+        return self
+
+    def apply_upgrade_scroll(self, player) -> None:
+        self.upgrade()
 
     # Type-intrinsic, so kept off the wire as ClassVars.
     stackable: ClassVar[bool] = False

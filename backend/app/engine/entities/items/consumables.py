@@ -606,9 +606,6 @@ class DarkGold(ItemBase):
     def is_upgradable(self) -> bool:
         return False
 
-    def is_identified(self) -> bool:
-        return True
-
 
 class Ankh(ItemBase):
     # Resurrection item (SPD items.Ankh): auto-triggers on death. Blessed

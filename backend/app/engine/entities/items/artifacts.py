@@ -759,9 +759,6 @@ class Petal(ItemBase):
     def is_upgradable(self) -> bool:
         return False
 
-    def is_identified(self) -> bool:
-        return True
-
     def do_pickup(self, game: Any, player: Any, floor: Any, item_id: str) -> bool:
         rose = next((i for i in player.belongings.all_items() if isinstance(i, DriedRose)), None)
         if rose is None:
