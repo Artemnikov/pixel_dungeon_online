@@ -630,6 +630,10 @@ class BlacksmithDialogueData(_EventData):
     upgrade_cost: Optional[int] = None
     smith_cost: Optional[int] = None
     can_smith: Optional[bool] = None
+    dark_gold_max: Optional[int] = None
+    reforge_item_ids: Optional[List[str]] = None
+    harden_item_ids: Optional[List[str]] = None
+    upgrade_item_ids: Optional[List[str]] = None
     smith_rewards: Optional[List[dict]] = None
 
 
@@ -643,6 +647,7 @@ class BlacksmithMinePromptData(_EventData):
 class BlacksmithExitPromptData(_EventData):
     player: str
     dark_gold: int
+    dark_gold_max: int
     boss_beaten: bool
     quest_type: int
     text: str

@@ -76,8 +76,8 @@ export const BACKEND_TILE = {
   CRYSTAL_DOOR: { id: 31, atlasIndex: atlasIndex(3, 7), seethrough: false, passable: false, onInteract: tileUnlockDoor },
   BARRICADE: { id: 32, atlasIndex: atlasIndex(0, 5), seethrough: false, passable: false, onInteract: tileBlock },
   CHASM: { id: 33, atlasIndex: atlasIndex(8, 1), seethrough: true, passable: false, onInteract: tileVoidJump },
-  MINE_CRYSTAL: { id: 36, atlasIndex: atlasIndex(4, 8), overhangIndex: atlasIndex(4, 15), seethrough: true, passable: false, onInteract: tileBlock },
-  MINE_BOULDER: { id: 37, atlasIndex: atlasIndex(4, 8), overhangIndex: atlasIndex(4, 15), seethrough: true, passable: false, onInteract: tileBlock },
+  MINE_CRYSTAL: { id: 36, seethrough: true, passable: false, onInteract: tileBlock },
+  MINE_BOULDER: { id: 37, seethrough: true, passable: false, onInteract: tileBlock },
 };
 
 export const OUT_OF_BOUNDS_TILE = {
@@ -97,6 +97,13 @@ export const getTileDescriptor = (tileId) => {
 };
 
 export const hashCell = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
+
+export const pickMineVariantOffset = (x, y) => {
+  const v = hashCell(x, y) % 100;
+  if (v >= 95) return 2;
+  if (v >= 50) return 1;
+  return 0;
+};
 
 export const isWallTile = (tile) =>
   tile === BACKEND_TILE.WALL.id ||

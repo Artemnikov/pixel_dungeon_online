@@ -39,7 +39,6 @@ export default function useGameHooks(state) {
     bossFightActive, setBossFightActive, bossBleeding, setBossBleeding,
     depth, setDepth,
     branch, setBranch, region, setRegion,
-    setBranchExitPos, setBranchEntrancePos,
     setGameMode, setTurnState,
     amuletState, setAmuletState,
     bossLurking, setBossLurking,
@@ -115,9 +114,8 @@ export default function useGameHooks(state) {
   const torchesRef = useRef([]);
   const depthRef = useRef(1);
   const branchRef = useRef(0);
+  const pendingMineTargetRef = useRef(null);
   const regionRef = useRef(null);
-  const branchExitPosRef = useRef(null);
-  const branchEntrancePosRef = useRef(null);
   const floorFadeRef = useRef(null);
   const onOpenAlchemyRef = useRef(null);
 
@@ -246,8 +244,8 @@ export default function useGameHooks(state) {
     customTilesRef, customWallsRef, torchesRef,
     mobAnimRef, dyingMobsRef, playerAnimRef, particlesRef, searchEffectsRef, floatingTextRef, screenFlashRef, screenShakeRef, wasDownedRef, warnedTilesRef, rockfallTelegraphRef, transmuteEffectsRef, flareEffectsRef, spellSpriteEffectsRef, lightningRef, shieldHaloRef, stateEffectsRef, magicMissileRef, staffAmbientRef, surpriseRef, flyingItemsRef, selectedEnemyIdRef, beamRef, blobAreasRef,
     cameraLerpRef, isCameraDetachedRef, floorFadeRef,
-    setGrid, setDepth, setBranch, setRegion, setBranchExitPos, setBranchEntrancePos,
-    branchRef, regionRef, branchExitPosRef, branchEntrancePosRef,
+    setGrid, setDepth, setBranch, setRegion,
+    branchRef, pendingMineTargetRef, regionRef,
     setGameMode, setTurnState, setMyPlayerId, setInventory,
     setEquippedItems, setMyStats, setDifficulty, setBossInfo,
     setGold, setEnergy, setAmuletState, setBossLurking, setExitPos, setEntrancePos, setBelongings, setQuickslot,
@@ -493,7 +491,7 @@ export default function useGameHooks(state) {
     screenFlashRef, screenShakeRef, beamRef, blobAreasRef, lightningRef,
     shieldHaloRef, stateEffectsRef, surpriseRef, flyingItemsRef,
     selectedEnemyIdRef, hoveredCellRef, customTilesRef,
-    customWallsRef, torchesRef, depthRef, branchRef, regionRef, branchExitPosRef, branchEntrancePosRef, floorFadeRef, onOpenAlchemyRef,
+    customWallsRef, torchesRef, depthRef, branchRef, pendingMineTargetRef, regionRef, floorFadeRef, onOpenAlchemyRef,
     wrapperRef,
     // computed
     depth, branch, region, bossBleedingEffective, interfaceSize, isDesktop, TILE_SCREEN,

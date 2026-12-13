@@ -10,34 +10,19 @@ import uuid
 from typing import Optional
 
 from app.engine.dungeon.constants import TileType
-from app.engine.entities.base import Faction, Position, chebyshev_distance, normal_int_range
-from app.engine.entities.blacksmith_quest import (
-    CrystalGuardian,
-    CrystalSpire,
-    CrystalWisp,
-    GnollGeomancer,
-    GnollGuard,
-    GnollSapper,
-)
+from app.engine.entities.base import Position, chebyshev_distance, normal_int_range
 from app.engine.entities.items.consumables import DarkGold
 from app.engine.entities.items.equip import MeleeWeapon
-from app.engine.game.ai_mining import _bfs_distance_map, _sync_partner, carve_rock_and_dash
 from app.engine.game.ai_spd_common import beckon
 from app.engine.game.buff_types.weapon_abilities import augment_damage
+from app.engine.game.mining_common import NEIGHBOURS8
 from app.engine.game.constants import (
     MINING_BASE_HUNGER,
     MINING_WALL_EXTRA_HUNGER,
-    is_mining_floor,
 )
 from app.engine.game.player_regen import add_hunger
 from app.engine.game.visited_cells import refresh_visited
 from app.engine.systems.combat import _dispel_stealth
-
-_NEIGHBOURS8 = (
-    (-1, -1), (0, -1), (1, -1),
-    (-1, 0),           (1, 0),
-    (-1, 1),  (0, 1),  (1, 1),
-)
 
 MINEABLE_TILES = frozenset({
     TileType.WALL,
@@ -66,7 +51,7 @@ class MiningMixin:
         return is_mineable_tile(tile)
 
     def _mine_tile(self, player, floor, nx: int, ny: int) -> bool:
-        if not is_mining_floor(floor.floor_id):
+        if not floor.is_mining:
             return False
         if not (0 < nx < floor.width - 1 and 0 < ny < floor.height - 1):
             return False
@@ -85,7 +70,7 @@ class MiningMixin:
         shattered_crystals = False
 
         crystal_adjacent = False
-        for dx, dy in _NEIGHBOURS8:
+        for dx, dy in NEIGHBOURS8:
             cx, cy = nx + dx, ny + dy
             if 0 < cx < floor.width - 1 and 0 < cy < floor.height - 1:
                 if floor.grid[cy][cx] == TileType.MINE_CRYSTAL:
@@ -134,7 +119,7 @@ class MiningMixin:
             self.add_event("PLAY_SOUND", {"sound": "MINE", "x": nx, "y": ny}, floor_id=floor_id)
 
         if crystal_adjacent:
-            for dx, dy in _NEIGHBOURS8:
+            for dx, dy in NEIGHBOURS8:
                 cx, cy = nx + dx, ny + dy
                 if 0 < cx < floor.width - 1 and 0 < cy < floor.height - 1:
                     if floor.grid[cy][cx] == TileType.MINE_CRYSTAL:
@@ -152,9 +137,7 @@ class MiningMixin:
 
         if shattered_crystals:
             for mob in floor.mobs.values():
-                if not mob.is_alive or not isinstance(mob, (CrystalWisp, CrystalGuardian)):
-                    continue
-                if isinstance(mob, CrystalGuardian) and mob.recovering:
+                if not mob.is_alive or not mob.hears_crystal_shatter():
                     continue
                 if chebyshev_distance(mob.pos.x, mob.pos.y, nx, ny) <= 8:
                     if mob.ai_state in ("sleeping", "idle"):
@@ -192,149 +175,7 @@ class MiningMixin:
 
         self.add_event("PLAY_SOUND", {"sound": "MINE", "x": mob.pos.x, "y": mob.pos.y}, floor_id=floor_id)
 
-        if isinstance(mob, CrystalSpire):
-            taken = mob.take_pickaxe_damage(dmg)
-            mob.ability_cooldown -= taken / 10.0
-
-            self.add_event(
-                "ATTACK",
-                {
-                    "source": player.id,
-                    "target": mob.id,
-                    "damage": taken,
-                    "surprise": False,
-                    "crit": False,
-                    "grim_proc": False,
-                    "next_attack_in_ms": next_attack_in_ms,
-                },
-                floor_id=floor_id,
-            )
-            if taken > 0:
-                self.add_event("DAMAGE", {"target": mob.id, "amount": taken}, floor_id=floor_id)
-
-            if mob.is_alive:
-                self.add_event("PLAY_SOUND", {"sound": "SHATTER", "x": mob.pos.x, "y": mob.pos.y}, floor_id=floor_id)
-            else:
-                self._finish_kill(player, mob, floor, floor_id)
-
-            mob.hits += 1
-            if mob.hits == 1:
-                self.add_event(
-                    "MESSAGE",
-                    {"text": "The crystal spire hums with an ominous resonance..."},
-                    floor_id=floor_id,
-                    player_id=player.id,
-                )
-                self.add_event("SCREEN_SHAKE", {"intensity": 1, "duration_ms": 700}, floor_id=floor_id)
-            elif mob.hits >= 3:
-                if mob.hits == 3:
-                    mob.faction = Faction.DUNGEON
-                    mob.ai_state = "hunting"
-                    mob.ability_cooldown = 1.0
-                    self.add_event("PLAY_SOUND", {"sound": "ROCKS", "x": mob.pos.x, "y": mob.pos.y}, floor_id=floor_id)
-                    self.add_event("SCREEN_SHAKE", {"intensity": 3, "duration_ms": 700}, floor_id=floor_id)
-                    self.add_event(
-                        "MESSAGE",
-                        {"text": "The crystal spire shudders violently and awakens!"},
-                        floor_id=floor_id,
-                    )
-
-                affecting_guardians = False
-                spire_cell = (mob.pos.x, mob.pos.y)
-                for other in floor.mobs.values():
-                    if not other.is_alive:
-                        continue
-                    if isinstance(other, CrystalWisp):
-                        if other.ai_state != "hunting":
-                            beckon(self, other, spire_cell)
-                    elif isinstance(other, CrystalGuardian):
-                        if other.ai_state != "hunting":
-                            affecting_guardians = True
-
-                if affecting_guardians:
-                    dist_map = _bfs_distance_map(floor, spire_cell, allow_crystals=True)
-                    for other in floor.mobs.values():
-                        if not other.is_alive or not isinstance(other, CrystalGuardian):
-                            continue
-                        d = dist_map.get((other.pos.x, other.pos.y), 999)
-                        if other.ai_state in ("sleeping", "idle"):
-                            other.ai_state = "hunting"
-                            other.aggro_target_id = player.id
-                            beckon(self, other, spire_cell)
-                            if d < 20:
-                                other.add_buff("paralysis", duration=float(20 - d), level=1, stack_mode="extend")
-                        elif other.ai_state != "hunting":
-                            other.ai_state = "hunting"
-                            other.aggro_target_id = player.id
-                            beckon(self, other, spire_cell)
-                            if d > 8 and d < 999:
-                                other.add_buff("haste", duration=float(round((d - 8) / 2.0)), level=1, stack_mode="extend")
-
-            return True
-
-        if isinstance(mob, GnollGeomancer) and mob.rock_armor > 0:
-            was_sleeping = mob.ai_state == "sleeping"
-            live_partner = _sync_partner(mob, floor)
-            if live_partner is not None:
-                taken = 0
-                self.add_event(
-                    "MESSAGE",
-                    {"text": "The gnoll geomancer is shielded by its sapper!"},
-                    floor_id=floor_id,
-                    player_id=player.id,
-                )
-            else:
-                taken = mob.take_pickaxe_damage(dmg, was_sleeping=was_sleeping)
-
-            self.add_event(
-                "ATTACK",
-                {
-                    "source": player.id,
-                    "target": mob.id,
-                    "damage": taken,
-                    "surprise": False,
-                    "crit": False,
-                    "grim_proc": False,
-                    "next_attack_in_ms": next_attack_in_ms,
-                },
-                floor_id=floor_id,
-            )
-            if taken > 0:
-                self.add_event("DAMAGE", {"target": mob.id, "amount": taken}, floor_id=floor_id)
-
-            mob.hits += 1
-            if mob.hits == 1:
-                self.add_event(
-                    "MESSAGE",
-                    {"text": "The gnoll geomancer stirs inside its rocky shell..."},
-                    floor_id=floor_id,
-                    player_id=player.id,
-                )
-            if mob.hits == 3:
-                was_sleeping = False
-                self.add_event(
-                    "MESSAGE",
-                    {"text": "The gnoll geomancer bursts awake!"},
-                    floor_id=floor_id,
-                )
-                carve_rock_and_dash(self, mob, floor, floor_id)
-                mob.ai_state = "hunting"
-                mob.aggro_target_id = player.id
-                for other in floor.mobs.values():
-                    if not other.is_alive:
-                        continue
-                    if isinstance(other, GnollGuard):
-                        other.ai_state = "hunting"
-                        other.aggro_target_id = player.id
-                        if _sync_partner(other, floor) is None:
-                            beckon(self, other, (mob.pos.x, mob.pos.y))
-                    elif isinstance(other, GnollSapper):
-                        other.ai_state = "hunting"
-                        other.aggro_target_id = player.id
-
-            if was_sleeping:
-                mob.ai_state = "sleeping"
-
-            return True
+        if mob.takes_pickaxe_strike():
+            return mob.pickaxe_strike(self, player, floor, dmg, next_attack_in_ms)
 
         return False

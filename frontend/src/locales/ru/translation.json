@@ -1247,7 +1247,7 @@
     "exitPromptTitle": "Выход из шахты",
     "imDone": "Я закончил",
     "notYet": "Пока нет",
-    "darkGoldSummary": "Собрано тёмного золота: {{count}} / 40",
+    "darkGoldSummary": "Собрано тёмного золота: {{count}} / {{max}}",
     "bossDefeated": "Босс шахты: Побеждён (+1000 милости)",
     "bossRemaining": "Босс шахты: Ещё жив",
     "logComplete": "Добыча завершена! Получено {{favor}} милости.",

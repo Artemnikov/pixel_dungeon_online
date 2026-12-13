@@ -17,9 +17,6 @@ from app.engine.entities.mobs import (
     RatKing,
 )
 from app.engine.entities.mobs.sewers import SpdRat
-from app.engine.entities.blacksmith_quest import (
-    CrystalGuardian, CrystalSpire, CrystalWisp, GnollGeomancer, GnollGuard, GnollSapper,
-)
 from app.engine.entities.wandmaker_quest import NewbornFireElemental
 from app.engine.game.constants import AUTO_MOVE_INTERVAL, GAME_MODE_TURNBASED, SURPRISE_WINDOW_SECONDS
 from app.engine.game.ally_pathing import ally_step_to
@@ -47,15 +44,7 @@ from app.engine.game.ai_yog_dzewa import _update_yog_dzewa
 from app.engine.game.ai_yog_fists import _update_yog_fist
 from app.engine.game.ai_ripper import _update_ripper
 from app.engine.game.ai_scorpio import _update_scorpio
-from app.engine.game.ai_mining import (
-    _tick_gnoll_pending_abilities,
-    _update_crystal_guardian,
-    _update_crystal_spire,
-    _update_crystal_wisp,
-    _update_gnoll_geomancer,
-    _update_gnoll_guard,
-    _update_gnoll_sapper,
-)
+from app.engine.game.ai_mining_registry import update_mining_mob
 
 
 class MobAIDispatchMixin:
@@ -100,8 +89,8 @@ class MobAIDispatchMixin:
         if isinstance(mob, DM300):
             _tick_dm300_pending_rockfall(self, mob, floor, floor_id)
 
-        if isinstance(mob, (GnollGeomancer, GnollSapper)) and mob.has_buff("stagger"):
-            _tick_gnoll_pending_abilities(self, mob, floor, floor_id)
+        if mob.has_buff("stagger"):
+            mob.on_staggered_tick(self, floor, floor_id)
 
         if isinstance(mob, DM300):
             if getattr(mob, "pending_invuln_hint", False):
@@ -211,29 +200,8 @@ class MobAIDispatchMixin:
             if _update_newborn_elemental(self, mob, floor, floor_id):
                 return
 
-        if isinstance(mob, CrystalSpire):
-            _update_crystal_spire(self, mob, floor, floor_id)
+        if update_mining_mob(self, mob, floor, floor_id):
             return
-
-        if isinstance(mob, CrystalGuardian):
-            if _update_crystal_guardian(self, mob, floor, floor_id):
-                return
-
-        if isinstance(mob, CrystalWisp):
-            if _update_crystal_wisp(self, mob, floor, floor_id):
-                return
-
-        if isinstance(mob, GnollGeomancer):
-            _update_gnoll_geomancer(self, mob, floor, floor_id)
-            return
-
-        if isinstance(mob, GnollSapper):
-            if _update_gnoll_sapper(self, mob, floor, floor_id):
-                return
-
-        if isinstance(mob, GnollGuard):
-            if _update_gnoll_guard(self, mob, floor, floor_id):
-                return
 
         return self._tick_generic_mob_ai(mob, floor, floor_id)
 

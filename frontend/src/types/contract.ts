@@ -661,6 +661,10 @@ export interface BlacksmithDialogueEvent {
     upgrade_cost?: number | null;
     smith_cost?: number | null;
     can_smith?: boolean | null;
+    dark_gold_max?: number | null;
+    reforge_item_ids?: string[] | null;
+    harden_item_ids?: string[] | null;
+    upgrade_item_ids?: string[] | null;
     smith_rewards?: SerializedItem[] | null;
   };
 }
@@ -680,6 +684,7 @@ export interface BlacksmithExitPromptEvent {
   data: {
     player: string;
     dark_gold: number;
+    dark_gold_max: number;
     boss_beaten: boolean;
     quest_type: number;
     text: string;
@@ -1972,8 +1977,6 @@ export interface InitMessage {
   is_new?: boolean;
   entrance_pos?: [number, number] | null;
   exit_pos?: [number, number] | null;
-  branch_exit_pos?: [number, number] | null;
-  branch_entrance_pos?: [number, number] | null;
   /**
    * Which loop this room runs. Sent on the connect INIT so the client can
    * switch input handling (no movement prediction, turn-gated actions) before
@@ -2008,8 +2011,6 @@ export interface StateUpdateMessage {
   depth?: number;
   branch?: number;
   region?: string | null;
-  branch_exit_pos?: [number, number] | null;
-  branch_entrance_pos?: [number, number] | null;
   traps?: TrapInfo[];
   plants?: PlantInfo[];
   mapped_tiles?: Vec2[];

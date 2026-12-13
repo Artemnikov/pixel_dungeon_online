@@ -38,5 +38,5 @@ def _update_demon_spawner(game, spawner: DemonSpawner, floor: FloorState, floor_
         game.add_event("MOB_SPAWN", {"mob": new_mob.id, "cls": "RipperDemon"}, floor_id=floor_id)
 
         spawner.spawn_cooldown += 90
-        if floor.floor_id > 21:
-            spawner.spawn_cooldown -= min(30, int((floor.floor_id - 21) * 10))
+        if floor.depth > 21:
+            spawner.spawn_cooldown -= min(30, int((floor.depth - 21) * 10))

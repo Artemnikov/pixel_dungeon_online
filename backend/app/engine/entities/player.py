@@ -332,6 +332,33 @@ class Mob(Entity):
     def die(self, attacker=None, floor_mobs=None, tile_x=0, tile_y=0, players=None):
         pass
 
+    def can_pass_blocked_tile(self, tile: int) -> bool:
+        return False
+
+    def on_enter_tile(self, game, floor, floor_id: int) -> None:
+        pass
+
+    def on_hit_resolved(self, game, floor, floor_id: int) -> None:
+        pass
+
+    def on_death_world(self, game, floor, floor_id: int) -> None:
+        pass
+
+    def on_staggered_tick(self, game, floor, floor_id: int) -> None:
+        pass
+
+    def takes_pickaxe_strike(self) -> bool:
+        return False
+
+    def pickaxe_strike(self, game, player, floor, dmg: int, next_attack_in_ms: int) -> bool:
+        return False
+
+    def hears_crystal_shatter(self) -> bool:
+        return False
+
+    def can_be_surprised(self) -> bool:
+        return True
+
     def delegated_weapon(self):
         """The owner's weapon whose enchantment procs through this ally's
         hits (SPD `MirrorImage.attackProc`)."""

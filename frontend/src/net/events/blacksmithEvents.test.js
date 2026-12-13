@@ -56,6 +56,10 @@ test('BLACKSMITH_DIALOGUE dispatches to selfId only and forwards all fields', ()
     upgrade_cost: 1000,
     smith_cost: 2000,
     can_smith: true,
+    dark_gold_max: 40,
+    reforge_item_ids: ['a', 'b'],
+    harden_item_ids: ['a'],
+    upgrade_item_ids: ['a', 'b'],
   };
 
   dispatcher.dispatch({ type: 'BLACKSMITH_DIALOGUE', data: payload }, ctx);

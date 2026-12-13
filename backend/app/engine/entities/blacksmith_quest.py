@@ -7,10 +7,22 @@ from __future__ import annotations
 
 from typing import List, Optional, Tuple
 
-from pydantic import Field, PrivateAttr
+from pydantic import BaseModel, Field, PrivateAttr
 
+from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import EntityType, Faction
 from app.engine.entities.player import DropEntry, Mob as MobEntity
+
+
+class PendingBoulders(BaseModel):
+    sources: List[Tuple[int, int]]
+    target: Tuple[int, int]
+    ticks_left: int
+
+
+class PendingRockfall(BaseModel):
+    cells: List[Tuple[int, int]]
+    ticks_left: int
 
 
 class Blacksmith(MobEntity):
@@ -65,10 +77,6 @@ class CrystalSpire(MobEntity):
     def allows_buff(self, buff_type: str) -> bool:
         return False
 
-    def add_buff(self, buff_type: str, duration: float, level: int = 0,
-                 source_id: Optional[str] = None, stack_mode: str = "replace"):
-        return None
-
     def take_damage(self, amount: int, is_split_damage: bool = False) -> int:
         return 0
 
@@ -76,6 +84,17 @@ class CrystalSpire(MobEntity):
         if not self.is_alive or amount <= 0:
             return 0
         return super().take_damage(amount)
+
+    def takes_pickaxe_strike(self) -> bool:
+        return True
+
+    def pickaxe_strike(self, game, player, floor, dmg: int, next_attack_in_ms: int) -> bool:
+        from app.engine.game.ai_crystal_spire import spire_pickaxe_strike
+        return spire_pickaxe_strike(game, self, player, floor, dmg, next_attack_in_ms)
+
+    def on_death_world(self, game, floor, floor_id: int) -> None:
+        from app.engine.game.ai_crystal_spire import spire_death_effects
+        spire_death_effects(game, self, floor, floor_id)
 
 
 class CrystalGuardian(MobEntity):
@@ -101,6 +120,19 @@ class CrystalGuardian(MobEntity):
         if self.recovering:
             return 0
         return super().get_effective_defense_skill()
+
+    def can_pass_blocked_tile(self, tile: int) -> bool:
+        return tile == TileType.MINE_CRYSTAL and self.ai_state == "hunting"
+
+    def on_enter_tile(self, game, floor, floor_id: int) -> None:
+        from app.engine.game.ai_crystal_guardian import shatter_crystal_underfoot
+        shatter_crystal_underfoot(game, self, floor, floor_id)
+
+    def can_be_surprised(self) -> bool:
+        return not self.recovering
+
+    def hears_crystal_shatter(self) -> bool:
+        return not self.recovering
 
     def take_damage(self, amount: int, is_split_damage: bool = False,
                     from_spire: bool = False) -> int:
@@ -149,13 +181,30 @@ class CrystalWisp(MobEntity):
     properties: List[str] = ["INORGANIC"]
     color_variant: int = 0
 
+    def can_pass_blocked_tile(self, tile: int) -> bool:
+        return tile == TileType.MINE_CRYSTAL
+
+    def hears_crystal_shatter(self) -> bool:
+        return True
+
     def die(self, attacker=None, floor_mobs=None, tile_x=0, tile_y=0, players=None):
         self.flying = False
         super().die(attacker=attacker, floor_mobs=floor_mobs,
                     tile_x=tile_x, tile_y=tile_y, players=players)
 
 
-class GnollGeomancer(MobEntity):
+class GnollRockCaster(MobEntity):
+    partner_id: Optional[str] = None
+    last_was_rockfall: bool = False
+    pending_boulders: Optional[PendingBoulders] = Field(default=None, exclude=True)
+    pending_rockfall: Optional[PendingRockfall] = Field(default=None, exclude=True)
+
+    def on_staggered_tick(self, game, floor, floor_id: int) -> None:
+        from app.engine.game.ai_gnoll_rocks import tick_gnoll_pending_abilities
+        tick_gnoll_pending_abilities(game, self, floor, floor_id)
+
+
+class GnollGeomancer(GnollRockCaster):
     name: str = "Gnoll Geomancer"
     type: str = EntityType.BOSS
     hp: int = 150
@@ -175,21 +224,28 @@ class GnollGeomancer(MobEntity):
     rock_armor: int = 50
     hits: int = 0
     ability_cooldown: float = 4.0
-    partner_id: Optional[str] = None
-    last_was_rockfall: bool = False
     sapper_spawns: Optional[List[Optional[Tuple[int, int]]]] = Field(default=None, exclude=True)
-    pending_boulders: Optional[dict] = Field(default=None, exclude=True)
-    pending_rockfall: Optional[dict] = Field(default=None, exclude=True)
     pending_dash: bool = Field(default=False, exclude=True)
 
     def allows_buff(self, buff_type: str) -> bool:
         return self.ai_state != "sleeping"
 
-    def add_buff(self, buff_type: str, duration: float, level: int = 0,
-                 source_id: Optional[str] = None, stack_mode: str = "replace"):
-        if self.ai_state == "sleeping":
-            return None
-        return super().add_buff(buff_type, duration, level, source_id, stack_mode)
+    def takes_pickaxe_strike(self) -> bool:
+        return self.rock_armor > 0
+
+    def pickaxe_strike(self, game, player, floor, dmg: int, next_attack_in_ms: int) -> bool:
+        from app.engine.game.ai_gnoll_geomancer import geomancer_pickaxe_strike
+        return geomancer_pickaxe_strike(game, self, player, floor, dmg, next_attack_in_ms)
+
+    def on_hit_resolved(self, game, floor, floor_id: int) -> None:
+        if self.is_alive and self.pending_dash:
+            from app.engine.game.ai_gnoll_geomancer import carve_rock_and_dash
+            self.pending_dash = False
+            carve_rock_and_dash(game, self, floor, floor_id)
+
+    def on_death_world(self, game, floor, floor_id: int) -> None:
+        from app.engine.game.ai_gnoll_geomancer import geomancer_death_effects
+        geomancer_death_effects(game, self, floor, floor_id)
 
     def take_pickaxe_damage(self, amount: int, was_sleeping: bool = False) -> int:
         if not self.is_alive or amount <= 0:
@@ -234,7 +290,7 @@ class GnollGeomancer(MobEntity):
         return dealt
 
 
-class GnollSapper(MobEntity):
+class GnollSapper(GnollRockCaster):
     name: str = "Gnoll Sapper"
     hp: int = 45
     max_hp: int = 45
@@ -249,27 +305,30 @@ class GnollSapper(MobEntity):
     loot_table: List[DropEntry] = []
     ai_state: str = "sleeping"
     properties: List[str] = ["MINIBOSS"]
-    partner_id: Optional[str] = None
     spawn_pos: Optional[Tuple[int, int]] = None
     ability_cooldown: float = 5.0
-    last_was_rockfall: bool = False
-    pending_boulders: Optional[dict] = Field(default=None, exclude=True)
-    pending_rockfall: Optional[dict] = Field(default=None, exclude=True)
 
     def take_damage(self, amount: int, is_split_damage: bool = False) -> int:
         dealt = super().take_damage(amount, is_split_damage=is_split_damage)
         self.ability_cooldown -= dealt / 10.0
         return dealt
 
+    def release_partners(self, floor_mobs) -> None:
+        if self.partner_id:
+            partner = floor_mobs.get(self.partner_id)
+            if partner is not None and getattr(partner, "partner_id", None) == self.id:
+                partner.partner_id = None
+        for m in floor_mobs.values():
+            if getattr(m, "partner_id", None) == self.id:
+                m.partner_id = None
+        self.partner_id = None
+
+    def on_death_world(self, game, floor, floor_id: int) -> None:
+        self.release_partners(floor.mobs)
+
     def die(self, attacker=None, floor_mobs=None, tile_x=0, tile_y=0, players=None):
         if floor_mobs is not None:
-            if self.partner_id:
-                partner = floor_mobs.get(self.partner_id)
-                if partner is not None and getattr(partner, "partner_id", None) == self.id:
-                    partner.partner_id = None
-            for m in floor_mobs.values():
-                if getattr(m, "partner_id", None) == self.id:
-                    m.partner_id = None
+            self.release_partners(floor_mobs)
         self.partner_id = None
         super().die(attacker=attacker, floor_mobs=floor_mobs,
                     tile_x=tile_x, tile_y=tile_y, players=players)

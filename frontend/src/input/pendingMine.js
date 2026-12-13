@@ -3,6 +3,39 @@ import { vectorToDirection } from './directionUtils';
 
 export const PENDING_MINE_RETRY_MS = 50;
 
+export const PendingMineOutcome = Object.freeze({
+  IDLE: 'idle',
+  CLEARED: 'cleared',
+  WAITING: 'waiting',
+  BUSY: 'busy',
+  SENT: 'sent',
+  DISPATCHED: 'dispatched',
+});
+
+export function setPendingMine(pendingMineTargetRef, mineTarget, branch) {
+  pendingMineTargetRef.current = mineTarget
+    ? { x: mineTarget.x, y: mineTarget.y, branch }
+    : null;
+}
+
+export function clearPendingMine(pendingMineTargetRef) {
+  pendingMineTargetRef.current = null;
+}
+
+export function startPendingMineAttempts(attempt) {
+  let retryTimer = null;
+  const run = () => {
+    retryTimer = null;
+    if (attempt() === PendingMineOutcome.BUSY) {
+      retryTimer = setTimeout(run, PENDING_MINE_RETRY_MS);
+    }
+  };
+  run();
+  return () => {
+    if (retryTimer !== null) clearTimeout(retryTimer);
+  };
+}
+
 export function attemptPendingMine({
   pendingMineTargetRef,
   branch,
@@ -22,47 +55,51 @@ export function attemptPendingMine({
   onMeleeAttack,
 }) {
   const target = pendingMineTargetRef.current;
-  if (!target) return 'idle';
-  if (branch <= 0 || branch !== target.branch) {
-    pendingMineTargetRef.current = null;
-    return 'cleared';
+  if (!target) return PendingMineOutcome.IDLE;
+  if (myPlayer && (myPlayer.is_downed || myPlayer.is_alive === false)) {
+    clearPendingMine(pendingMineTargetRef);
+    return PendingMineOutcome.CLEARED;
   }
-  if (!pos) return 'waiting';
+  if (branch <= 0 || branch !== target.branch) {
+    clearPendingMine(pendingMineTargetRef);
+    return PendingMineOutcome.CLEARED;
+  }
+  if (!pos) return PendingMineOutcome.WAITING;
   if (!isInteriorMineableTile(grid, target.x, target.y)) {
-    pendingMineTargetRef.current = null;
-    return 'cleared';
+    clearPendingMine(pendingMineTargetRef);
+    return PendingMineOutcome.CLEARED;
   }
   const dx = target.x - Math.round(pos.x);
   const dy = target.y - Math.round(pos.y);
-  if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1) return 'waiting';
+  if (Math.max(Math.abs(dx), Math.abs(dy)) !== 1) return PendingMineOutcome.WAITING;
 
   const openState = typeof WebSocket !== 'undefined' ? WebSocket.OPEN : 1;
   if (!socket || socket.readyState !== openState) {
-    pendingMineTargetRef.current = null;
-    return 'cleared';
+    clearPendingMine(pendingMineTargetRef);
+    return PendingMineOutcome.CLEARED;
   }
-  if (!myPlayer || myPlayer.is_downed || myPlayer.is_alive === false) {
-    pendingMineTargetRef.current = null;
-    return 'cleared';
+  if (!myPlayer) {
+    clearPendingMine(pendingMineTargetRef);
+    return PendingMineOutcome.CLEARED;
   }
   const direction = vectorToDirection(dx, dy);
   if (!direction) {
-    pendingMineTargetRef.current = null;
-    return 'cleared';
+    clearPendingMine(pendingMineTargetRef);
+    return PendingMineOutcome.CLEARED;
   }
   if (isTurnMode) {
-    if (canAct === false) return 'waiting';
-    pendingMineTargetRef.current = null;
+    if (canAct === false) return PendingMineOutcome.WAITING;
+    clearPendingMine(pendingMineTargetRef);
     sendTurnTap(socket, { type: 'MOVE', direction });
-    return 'sent';
+    return PendingMineOutcome.SENT;
   }
   const res = predictMove(
     myPlayer, dx, dy, myPlayerId, grid, entities, branch,
   );
   if (res.kind === 'busy') {
-    return 'busy';
+    return PendingMineOutcome.BUSY;
   }
-  pendingMineTargetRef.current = null;
+  clearPendingMine(pendingMineTargetRef);
   dispatchMoveResult(res, {
     myPlayer,
     playerAnimRef,
@@ -72,5 +109,5 @@ export function attemptPendingMine({
     dx,
     dy,
   });
-  return 'dispatched';
+  return PendingMineOutcome.DISPATCHED;
 }

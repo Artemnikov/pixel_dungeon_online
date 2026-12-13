@@ -50,8 +50,6 @@ class InitMessage(_Envelope):
     is_new: Optional[bool] = None
     entrance_pos: Optional[Tuple[int, int]] = None
     exit_pos: Optional[Tuple[int, int]] = None
-    branch_exit_pos: Optional[Tuple[int, int]] = None
-    branch_entrance_pos: Optional[Tuple[int, int]] = None
     self_player: Optional[Dict[str, Any]] = None
     # Which game loop this room runs. Sent on the first INIT so the client can
     # switch input handling (no movement prediction, turn-gated actions) before

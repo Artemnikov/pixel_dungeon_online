@@ -45,7 +45,7 @@ class RunScoreMixin:
         from app.engine.entities.mobs import Mimic
 
         rooms = floor.generation_meta.get("explore_rooms")
-        if rooms is None or is_boss_level(floor.floor_id) or floor.floor_id >= MAX_FLOOR_ID:
+        if rooms is None or is_boss_level(floor.depth) or floor.depth >= MAX_FLOOR_ID:
             return None
         missed = set()
 

@@ -26,7 +26,6 @@ from app.engine.game.constants import (
     FARSIGHT_VIEW_FACTOR_PER_LEVEL,
     FOLLOWUP_STRIKE_BASE_DAMAGE,
     FOLLOWUP_STRIKE_DURATION,
-    floor_depth,
     HEIGHTENED_SENSES_RANGE_BASE,
     INVIGORATING_MEAL_BASE_HASTE,
     LIQUID_NATURE_CELLS_BASE,
@@ -89,7 +88,7 @@ class NaturesBounty(TalentType):
             return
         target = NATURES_BOUNTY_BERRIES_BASE + NATURES_BOUNTY_BERRIES_PER_LEVEL * pts - available
         target += NATURES_BOUNTY_LATE_FLOOR_GAP if target >= NATURES_BOUNTY_LATE_FLOOR_FROM else NATURES_BOUNTY_FIRST_FLOOR_GAP
-        depth = floor_depth(floor.floor_id)
+        depth = floor.depth
         if depth > target:
             odds = NATURES_BOUNTY_ODDS_BEHIND
         elif depth == target:

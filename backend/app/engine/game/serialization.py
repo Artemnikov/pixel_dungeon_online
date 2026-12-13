@@ -24,7 +24,6 @@ from app.engine.game.constants import (
     GAME_MODE_TURNBASED,
     PUBLIC_ROOM_ID,
     TURN_BASED_WALK_SPEED_MULTIPLIER,
-    floor_depth,
 )
 
 # How long a freshly-dropped item (chest-open / monster-death loot) keeps
@@ -367,11 +366,9 @@ class SerializationMixin:
             if player.is_admin:
                 all_tiles = [(x, y) for y in range(floor.height) for x in range(floor.width)]
                 return {
-                    "depth": floor_depth(floor.floor_id),
+                    "depth": floor.depth,
                     "branch": floor.branch,
                     "region": floor.region,
-                    "branch_exit_pos": floor.branch_exit_pos,
-                    "branch_entrance_pos": floor.branch_entrance_pos,
                     "self_player": self_player,
                     "players": stubs,
                     "mobs": [self._serialize_mob(m) for m in floor.mobs.values() if m.is_alive and not getattr(m, 'disguised', False)],
@@ -452,11 +449,9 @@ class SerializationMixin:
             ]
 
             return {
-                "depth": floor_depth(floor.floor_id),
+                "depth": floor.depth,
                 "branch": floor.branch,
                 "region": floor.region,
-                "branch_exit_pos": floor.branch_exit_pos,
-                "branch_entrance_pos": floor.branch_entrance_pos,
                 "self_player": self_player,
                 "players": stubs,
                 "mobs": visible_mobs,
@@ -474,19 +469,17 @@ class SerializationMixin:
                 "torches": floor.torches,
             }
 
-        floor = self._get_or_create_floor(self.depth)
+        floor = self._get_or_create_floor(self.current_floor_id)
         fallback_plants = [
             {"x": x, "y": y, "plant_type": p.get("plant_type", "sungrass")}
             for (x, y), p in floor.plants.items()
             if isinstance(p, dict)
         ]
         return {
-            "depth": floor_depth(floor.floor_id),
+            "depth": floor.depth,
             "branch": floor.branch,
             "region": floor.region,
-            "branch_exit_pos": floor.branch_exit_pos,
-            "branch_entrance_pos": floor.branch_entrance_pos,
-            "players": [self._serialize_player(p) for p in self._players_on_floor(self.depth)],
+            "players": [self._serialize_player(p) for p in self._players_on_floor(self.current_floor_id)],
             "mobs": [self._serialize_mob(m) for m in floor.mobs.values() if m.is_alive],
             "items": [self._serialize_floor_item(i) for i in floor.items.values() if i.pos],
             "open_doors": self._get_open_doors(floor),

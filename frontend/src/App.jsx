@@ -122,8 +122,6 @@ function App() {
   const [depth, setDepth] = useState(1);
   const [branch, setBranch] = useState(0);
   const [region, setRegion] = useState(null);
-  const [branchExitPos, setBranchExitPos] = useState(null);
-  const [branchEntrancePos, setBranchEntrancePos] = useState(null);
   const [gameMode, setGameMode] = useState('realtime');
   const [turnState, setTurnState] = useState(null);
   // The input layer reads this synchronously on every key event, so it is a
@@ -179,7 +177,6 @@ function App() {
     bossFightActive, setBossFightActive, bossBleeding, setBossBleeding,
     depth, setDepth,
     branch, setBranch, region, setRegion,
-    branchExitPos, setBranchExitPos, branchEntrancePos, setBranchEntrancePos,
     gameMode, setGameMode, turnState, setTurnState,
     gold, setGold, energy, setEnergy, amuletState, setAmuletState,
     bossLurking, setBossLurking, exitPos, setExitPos, setEntrancePos,
@@ -201,6 +198,7 @@ function App() {
     gridRef: game.gridRef, entitiesRef: game.entitiesRef,
     myPlayerIdRef: game.myPlayerIdRef,
     visionRef: game.visionRef, branchRef: game.branchRef, turnState,
+    pendingMineTargetRef: game.pendingMineTargetRef,
     socketRef: game.socketRef,
     playerAnimRef: game.playerAnimRef,
     canvasRef, zoomRef: game.zoomRef,

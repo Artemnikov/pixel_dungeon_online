@@ -12,7 +12,7 @@ def test_ranged_combat_basics():
     # Open room so the shot has clear LOS to the target (the generated floor
     # would put walls between the two cells).
     game.grid = [[TileType.FLOOR for _ in range(12)] for _ in range(12)]
-    game._get_or_create_floor(game.depth).rebuild_flags()
+    game._get_or_create_floor(game.current_floor_id).rebuild_flags()
 
     # Add a Huntress player (starts with SpiritBow in backpack)
     player_id = "test-huntress"

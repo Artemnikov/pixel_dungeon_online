@@ -10,7 +10,7 @@ import uuid
 from typing import List, Optional, Tuple
 
 from app.engine.dungeon.constants import TileType
-from app.engine.dungeon.spd_levelgen.run_state import BlacksmithQuestState
+from app.engine.dungeon.spd_levelgen.run_state import BlacksmithQuestState, SmithReward
 from app.engine.entities.base import Position, chebyshev_distance
 from app.engine.entities.blacksmith_quest import Blacksmith
 from app.engine.entities.items.broken_seal import BrokenSeal
@@ -33,7 +33,12 @@ from app.engine.entities.items.equip import (
 )
 from app.engine.entities.scroll_actions import upgrade_item
 from app.engine.entities.wands import Wand
-from app.engine.game.constants import floor_depth, is_mining_floor, mining_floor_id
+from app.engine.game.constants import (
+    BLACKSMITH_UPGRADE_MAX_LEVEL,
+    DARK_GOLD_QUEST_TARGET,
+    is_mining_floor,
+    mining_floor_id,
+)
 from app.engine.game.mining import is_pickaxe
 from app.engine.game.run_score import QUEST_BLACKSMITH
 
@@ -49,7 +54,7 @@ _BLACKSMITH_INTRO_BY_CLASS = {
 _BLACKSMITH_INTRO_START = (
     "Wanna be useful, eh? Yeah I got something you could do. I built dis workshop ontop of an "
     "old mine, it's just down dat ladder. Take dis pickaxe and mine me some dark gold ore. "
-    "40 pieces should be enough. The rock down der is nice and soft so you'll be able to mine "
+    f"{DARK_GOLD_QUEST_TARGET} pieces should be enough. The rock down der is nice and soft so you'll be able to mine "
     "through the walls with some effort.\n\n"
     "What do you mean, how am I gonna pay? You greedy...\n\n"
     "Ok, ok, I can do some smithin' for you. Consider yourself lucky, I'm the only blacksmith "
@@ -93,20 +98,20 @@ _BLACKSMITH_ENTER_PROMPT = (
 )
 
 _BLACKSMITH_EXIT_WARN_NONE = (
-    "You done already? You've hardly got any gold at all! You should be able to get 40 pieces."
-    "\n\nRemember, I'm not lettin' you back in once you come up."
+    "You done already? You've hardly got any gold at all! You should be able to get "
+    f"{DARK_GOLD_QUEST_TARGET} pieces.\n\nRemember, I'm not lettin' you back in once you come up."
 )
 _BLACKSMITH_EXIT_WARN_LOW = (
     "You done already? Doesn't look like you've got a lot of gold. You should be able to get "
-    "40 pieces.\n\nRemember, I'm not lettin' you back in once you come up."
+    f"{DARK_GOLD_QUEST_TARGET} pieces.\n\nRemember, I'm not lettin' you back in once you come up."
 )
 _BLACKSMITH_EXIT_WARN_MED = (
     "You done? You've got some gold at least, but there's definitely more in the mine. You "
-    "should be able to get 40 pieces.\n\nRemember, I'm not lettin' you back in once you come up."
+    f"should be able to get {DARK_GOLD_QUEST_TARGET} pieces.\n\nRemember, I'm not lettin' you back in once you come up."
 )
 _BLACKSMITH_EXIT_WARN_HIGH = (
     "You done? Looks like you've got a good amount of gold, but I could use a bit more. You "
-    "should be able to get 40 pieces.\n\nRemember, I'm not lettin' you back in once you come up."
+    f"should be able to get {DARK_GOLD_QUEST_TARGET} pieces.\n\nRemember, I'm not lettin' you back in once you come up."
 )
 _BLACKSMITH_EXIT_WARN_FULL = (
     "You done? You've got lots of gold, but make sure you haven't left any of your gear behind."
@@ -171,16 +176,44 @@ def _is_blacksmith_upgradable(item) -> bool:
     return isinstance(item, (KindOfWeapon, Armor, Wand, Ring, BrokenSeal))
 
 
+def _is_smith_eligible(item) -> bool:
+    return item.is_identified() and not item.cursed and _is_blacksmith_upgradable(item)
+
+
+def _can_reforge_pair(item1, item2) -> bool:
+    return (
+        item1 is not item2
+        and _is_smith_eligible(item1)
+        and _is_smith_eligible(item2)
+        and type(item1) is type(item2)
+        and item1.name == item2.name
+    )
+
+
+def _can_harden(item) -> bool:
+    if not _is_smith_eligible(item):
+        return False
+    if isinstance(item, KindOfWeapon):
+        return not item.enchant_hardened
+    if isinstance(item, Armor):
+        return not item.glyph_hardened
+    return False
+
+
+def _can_upgrade(item) -> bool:
+    return _is_smith_eligible(item) and item.level < BLACKSMITH_UPGRADE_MAX_LEVEL
+
+
 def _materialize_smith_reward(
-    entry: dict,
+    entry: SmithReward,
     *,
     enchant: Optional[str] = None,
     glyph: Optional[str] = None,
 ):
-    category = entry.get("category")
-    name = entry.get("name", "")
-    tier = int(entry.get("tier", 4))
-    level = int(entry.get("level", 0))
+    category = entry.category
+    name = entry.name
+    tier = int(entry.tier)
+    level = int(entry.level)
     item_id = str(uuid.uuid4())
 
     if category == "weapon":
@@ -235,7 +268,7 @@ def _build_exit_warning(total_gold: int, quest: BlacksmithQuestState) -> str:
         text = _BLACKSMITH_EXIT_WARN_LOW
     elif total_gold < 30:
         text = _BLACKSMITH_EXIT_WARN_MED
-    elif total_gold < 40:
+    elif total_gold < DARK_GOLD_QUEST_TARGET:
         text = _BLACKSMITH_EXIT_WARN_HIGH
     else:
         text = _BLACKSMITH_EXIT_WARN_FULL
@@ -288,9 +321,40 @@ class BlacksmithMixin:
             previews.append(serialized)
         return previews
 
+    def _blacksmith_service_item_ids(self, player) -> dict:
+        belongings = player.belongings
+        eligible = [
+            it for it in belongings.all_items()
+            if belongings.get_item(it.id) is it and _is_smith_eligible(it)
+        ]
+        return {
+            "reforge_item_ids": [
+                a.id for a in eligible if any(_can_reforge_pair(a, b) for b in eligible)
+            ],
+            "harden_item_ids": [it.id for it in eligible if _can_harden(it)],
+            "upgrade_item_ids": [it.id for it in eligible if _can_upgrade(it)],
+        }
+
+    def _return_player_from_completed_mine(self, player):
+        quest = self.run_state.blacksmith_quest
+        if not (is_mining_floor(player.floor_id) and quest.completed):
+            return None
+        target_depth = quest.surface_depth(player.floor_id)
+        player.floor_id = target_depth
+        floor = self._get_or_create_floor(target_depth)
+        dest = self._blacksmith_return_pos(target_depth)
+        if dest is not None:
+            player.pos = Position(x=dest[0], y=dest[1])
+        else:
+            player.pos = self._safe_spawn_near_stairs(floor)
+        player.movement.stop()
+        player.reset_move_cooldown()
+        self._invalidate_fov_cache()
+        return floor
+
     def _emit_blacksmith_dialogue(self, player, npc, *, is_intro: bool = False) -> None:
         quest = self.run_state.blacksmith_quest
-        qtype = quest.quest_type or BlacksmithQuestState.CRYSTAL
+        qtype = quest.effective_type
 
         if not quest.completed:
             if is_intro:
@@ -350,14 +414,16 @@ class BlacksmithMixin:
                     "quest_type": quest.quest_type,
                     "text": _BLACKSMITH_SERVICES_PROMPT.format(favor=quest.favor),
                     "favor": quest.favor,
-                    "pickaxe_cost": 0 if quest.free_pickaxe else 250,
+                    "pickaxe_cost": quest.cost("pickaxe"),
                     "pickaxe_available": quest.pickaxe_available,
                     "free_pickaxe": quest.free_pickaxe,
-                    "reforge_cost": 500 + 1000 * quest.reforges,
-                    "harden_cost": 500 + 1000 * quest.hardens,
-                    "upgrade_cost": 1000 + 1000 * quest.upgrades,
-                    "smith_cost": 2000,
-                    "can_smith": bool(quest.smith_rewards) and quest.favor >= 2000,
+                    "reforge_cost": quest.cost("reforge"),
+                    "harden_cost": quest.cost("harden"),
+                    "upgrade_cost": quest.cost("upgrade"),
+                    "smith_cost": quest.cost("smith"),
+                    "can_smith": bool(quest.smith_rewards) and quest.can_afford("smith"),
+                    "dark_gold_max": DARK_GOLD_QUEST_TARGET,
+                    **self._blacksmith_service_item_ids(player),
                 },
                 player_id=player.id,
             )
@@ -379,8 +445,7 @@ class BlacksmithMixin:
     def _interact_blacksmith(self, player, npc, floor) -> None:
         quest = self.run_state.blacksmith_quest
         if not quest.given and not quest.completed:
-            quest.given = True
-            quest.completed = False
+            quest.give()
             self._ensure_player_pickaxe(player, floor)
             self._emit_blacksmith_dialogue(player, npc, is_intro=True)
             return
@@ -422,7 +487,7 @@ class BlacksmithMixin:
     def _handle_blacksmith_branch_entrance_step(self, player, floor) -> None:
         quest = self.run_state.blacksmith_quest
         if quest.completed:
-            target_depth = quest.floor_depth or floor_depth(floor.floor_id)
+            target_depth = quest.surface_depth(floor.floor_id)
             dest_pos = self._blacksmith_return_pos(target_depth)
             self._move_player_to_floor(player, target_depth, TileType.STAIRS_UP, spawn_pos=dest_pos)
             self.add_event("STAIRS_UP", {"player": player.id}, player_id=player.id)
@@ -435,6 +500,7 @@ class BlacksmithMixin:
             {
                 "player": player.id,
                 "dark_gold": total_gold,
+                "dark_gold_max": DARK_GOLD_QUEST_TARGET,
                 "boss_beaten": quest.boss_beaten,
                 "quest_type": quest.quest_type,
                 "text": warn_text,
@@ -471,7 +537,7 @@ class BlacksmithMixin:
         quest = self.run_state.blacksmith_quest
         if not quest.given or quest.completed:
             return
-        if quest.floor_depth <= 0 or player.floor_id != quest.floor_depth:
+        if quest.depth <= 0 or player.floor_id != quest.depth:
             return
 
         floor = self._get_or_create_floor(player.floor_id)
@@ -489,9 +555,9 @@ class BlacksmithMixin:
             return
 
         self._ensure_player_pickaxe(player, floor)
-        quest.started = True
+        quest.mark_started()
 
-        target_fid = mining_floor_id(quest.floor_depth)
+        target_fid = mining_floor_id(quest.depth)
         self._move_player_to_floor(player, target_fid, TileType.STAIRS_UP)
         self.add_event(
             "STAIRS_DOWN",
@@ -523,13 +589,35 @@ class BlacksmithMixin:
         ):
             return
 
-        target_depth = quest.floor_depth or floor_depth(mine_fid)
+        target_depth = quest.surface_depth(mine_fid)
         caves_floor = self._get_or_create_floor(target_depth)
         dest_pos = self._blacksmith_return_pos(target_depth)
         if dest_pos is None:
             stairs = self._get_stairs_pos(TileType.STAIRS_UP, floor_id=target_depth)
             dest_pos = (stairs.x, stairs.y)
 
+        total_gold = self._collect_mine_gold_and_pickaxes()
+        total_gold += self._relocate_lost_backpacks(mine_floor, caves_floor, dest_pos)
+
+        favor = quest.complete(total_gold)
+        self.add_quest_score(QUEST_BLACKSMITH, favor)
+
+        self._evacuate_mine(mine_fid, target_depth, dest_pos)
+
+        self.add_event(
+            "BLACKSMITH_RESULT",
+            {
+                "player": player.id,
+                "action": "complete",
+                "favor": favor,
+                "dark_gold": total_gold,
+                "boss_beaten": quest.boss_beaten,
+                "free_pickaxe": quest.free_pickaxe,
+            },
+            floor_id=target_depth,
+        )
+
+    def _collect_mine_gold_and_pickaxes(self) -> int:
         total_gold = 0
         for p in self.players.values():
             for it in list(p.belongings.all_items()):
@@ -554,7 +642,10 @@ class BlacksmithMixin:
                 if is_pickaxe(it):
                     p.belongings.backpack.detach_all(it.id)
                     p.quickslot.clear_item(it.id)
+        return total_gold
 
+    def _relocate_lost_backpacks(self, mine_floor, caves_floor, dest_pos) -> int:
+        total_gold = 0
         relocated_owners = set()
         emptied_owners = set()
         for bp_id, bp in list(mine_floor.items.items()):
@@ -592,15 +683,9 @@ class BlacksmithMixin:
                 )
                 if not has_other_bp:
                     owner.remove_buff("lost_inventory")
+        return total_gold
 
-        favor = min(2000, total_gold * 50) + (1000 if quest.boss_beaten else 0)
-        quest.favor = favor
-        quest.free_pickaxe = favor >= 2500
-        quest.pickaxe_available = True
-        quest.completed = True
-
-        self.add_quest_score(QUEST_BLACKSMITH, favor)
-
+    def _evacuate_mine(self, mine_fid: int, target_depth: int, dest_pos) -> None:
         for p in self.players.values():
             if p.floor_id != mine_fid:
                 continue
@@ -614,19 +699,6 @@ class BlacksmithMixin:
                 p.pos = Position(x=dest_pos[0], y=dest_pos[1])
                 p.movement.stop()
                 p.reset_move_cooldown()
-
-        self.add_event(
-            "BLACKSMITH_RESULT",
-            {
-                "player": player.id,
-                "action": "complete",
-                "favor": favor,
-                "dark_gold": total_gold,
-                "boss_beaten": quest.boss_beaten,
-                "free_pickaxe": quest.free_pickaxe,
-            },
-            floor_id=target_depth,
-        )
 
     def blacksmith_action(
         self,
@@ -647,206 +719,11 @@ class BlacksmithMixin:
             self._emit_blacksmith_dialogue(player, npc, is_intro=False)
             return
 
-        result_extra: dict = {}
-
-        if action == "pickaxe":
-            if not quest.pickaxe_available:
-                self._emit_blacksmith_dialogue(player, npc, is_intro=False)
-                return
-            cost = 0 if quest.free_pickaxe else 250
-            if quest.favor < cost:
-                self._emit_blacksmith_dialogue(player, npc, is_intro=False)
-                return
-            quest.favor -= cost
-            quest.pickaxe_available = False
-            pick = _make_pickaxe()
-            self._give_item_or_drop(player, floor, pick)
-            self.add_event(
-                "PLAY_SOUND",
-                {"sound": "EVOKE", "x": player.pos.x, "y": player.pos.y},
-                floor_id=floor.floor_id,
-            )
-            result_extra = {"item": pick.id, "cost": cost}
-
-        elif action == "reforge":
-            cost = 500 + 1000 * quest.reforges
-            if quest.favor < cost:
-                self._emit_blacksmith_dialogue(player, npc, is_intro=False)
-                return
-            if not item_id or not item_id_2 or item_id == item_id_2:
-                return
-            item1 = player.belongings.get_item(item_id)
-            item2 = player.belongings.get_item(item_id_2)
-            if item1 is None or item2 is None or item1 is item2:
-                return
-            if not item1.is_identified() or not item2.is_identified():
-                return
-            if item1.cursed or item2.cursed:
-                return
-            if not _is_blacksmith_upgradable(item1) or not _is_blacksmith_upgradable(item2):
-                return
-            if type(item1) is not type(item2) or item1.name != item2.name:
-                return
-
-            if item1.level >= item2.level:
-                first, second = item1, item2
-            else:
-                first, second = item2, item1
-
-            if isinstance(second, Armor):
-                seal = second.check_seal()
-                if seal is not None:
-                    second.seal = None
-                    seal.pos = Position(x=player.pos.x, y=player.pos.y)
-                    floor.items[seal.id] = seal
-
-            eq_slot = player.belongings.find_equipped_slot(second.id)
-            if eq_slot is not None:
-                second.on_unequip(player)
-                setattr(player.belongings, eq_slot, None)
-                player._drop_charged_shot_without_crossbow()
-                player.update_ht()
-            else:
-                player.belongings.backpack.detach_all(second.id)
-            player.quickslot.clear_item(second.id)
-
-            if isinstance(first, KindOfWeapon):
-                preserve = bool(first.enchantment) and not first.has_curse_enchant()
-                first.upgrade(preserve_enchant=preserve)
-            elif isinstance(first, Armor):
-                preserve = (
-                    first.enchantment.type not in ("none", "", None)
-                    and not first.has_curse_glyph()
-                )
-                first.upgrade(player, preserve_glyph=preserve)
-            else:
-                first.upgrade()
-            first.level_known = True
-            first.cursed = False
-            first.cursed_known = True
-            player.update_ht()
-
-            quest.favor -= cost
-            quest.reforges += 1
-            self.add_event(
-                "PLAY_SOUND",
-                {"sound": "EVOKE", "x": player.pos.x, "y": player.pos.y},
-                floor_id=floor.floor_id,
-            )
-            result_extra = {
-                "item": first.id,
-                "consumed": second.id,
-                "level": first.level,
-                "cost": cost,
-            }
-
-        elif action == "harden":
-            cost = 500 + 1000 * quest.hardens
-            if quest.favor < cost:
-                self._emit_blacksmith_dialogue(player, npc, is_intro=False)
-                return
-            if not item_id:
-                return
-            item = player.belongings.get_item(item_id)
-            if item is None:
-                return
-            if not item.is_identified() or item.cursed or not _is_blacksmith_upgradable(item):
-                return
-            if isinstance(item, KindOfWeapon) and not item.enchant_hardened:
-                item.enchant_hardened = True
-            elif isinstance(item, Armor) and not item.glyph_hardened:
-                item.glyph_hardened = True
-            else:
-                return
-
-            quest.favor -= cost
-            quest.hardens += 1
-            self.add_event(
-                "PLAY_SOUND",
-                {"sound": "EVOKE", "x": player.pos.x, "y": player.pos.y},
-                floor_id=floor.floor_id,
-            )
-            result_extra = {"item": item.id, "cost": cost}
-
-        elif action == "upgrade":
-            cost = 1000 + 1000 * quest.upgrades
-            if quest.favor < cost:
-                self._emit_blacksmith_dialogue(player, npc, is_intro=False)
-                return
-            if not item_id:
-                return
-            item = player.belongings.get_item(item_id)
-            if item is None:
-                return
-            if not item.is_identified() or item.cursed or not _is_blacksmith_upgradable(item):
-                return
-            if item.level >= 2:
-                return
-
-            upgrade_item(player, item)
-            player.update_ht()
-
-            quest.favor -= cost
-            quest.upgrades += 1
-            self.add_event(
-                "PLAY_SOUND",
-                {"sound": "EVOKE", "x": player.pos.x, "y": player.pos.y},
-                floor_id=floor.floor_id,
-            )
-            result_extra = {"item": item.id, "level": item.level, "cost": cost}
-
-        elif action == "smith":
-            cost = 2000
-            if quest.favor < cost or quest.smith_pending or not quest.smith_rewards:
-                self._emit_blacksmith_dialogue(player, npc, is_intro=False)
-                return
-            quest.favor -= cost
-            quest.smiths += 1
-            quest.smith_pending = True
-            result_extra = {"cost": cost}
-
-        elif action == "smith_choose":
-            if not quest.smith_pending or not quest.smith_rewards:
-                self._emit_blacksmith_dialogue(player, npc, is_intro=False)
-                return
-            if choice_index is None or not (0 <= choice_index < len(quest.smith_rewards)):
-                return
-            entry = quest.smith_rewards[choice_index]
-            item = _materialize_smith_reward(
-                entry,
-                enchant=quest.smith_enchant,
-                glyph=quest.smith_glyph,
-            )
-            self._give_item_or_drop(player, floor, item)
-            quest.smith_pending = False
-            quest.smith_rewards = None
-            self.add_event(
-                "PLAY_SOUND",
-                {"sound": "EVOKE", "x": player.pos.x, "y": player.pos.y},
-                floor_id=floor.floor_id,
-            )
-            result_extra = {
-                "item": item.id,
-                "item_name": item.name,
-                "choice_index": choice_index,
-            }
-
-        elif action == "cashout":
-            if quest.favor <= 0:
-                self._emit_blacksmith_dialogue(player, npc, is_intro=False)
-                return
-            payout = quest.favor
-            player.gold += payout
-            player.gold_collected += payout
-            quest.favor = 0
-            self.add_event(
-                "PLAY_SOUND",
-                {"sound": "GOLD", "x": player.pos.x, "y": player.pos.y},
-                floor_id=floor.floor_id,
-            )
-            result_extra = {"gold": payout}
-
-        else:
+        handler = self._BLACKSMITH_ACTION_HANDLERS.get(action)
+        if handler is None:
+            return
+        result_extra = handler(self, player, floor, npc, quest, item_id, item_id_2, choice_index)
+        if result_extra is None:
             return
 
         self.add_event(
@@ -861,3 +738,168 @@ class BlacksmithMixin:
             player_id=player.id,
         )
         self._emit_blacksmith_dialogue(player, npc, is_intro=False)
+
+    def _blacksmith_evoke_sound(self, player, floor) -> None:
+        self.add_event(
+            "PLAY_SOUND",
+            {"sound": "EVOKE", "x": player.pos.x, "y": player.pos.y},
+            floor_id=floor.floor_id,
+        )
+
+    def _require_upgradable_item(self, player, item_id: Optional[str]):
+        if not item_id:
+            return None
+        item = player.belongings.get_item(item_id)
+        if item is None or not _is_smith_eligible(item):
+            return None
+        return item
+
+    def _bs_pickaxe(self, player, floor, npc, quest, item_id, item_id_2, choice_index):
+        if not quest.pickaxe_available or not quest.can_afford("pickaxe"):
+            self._emit_blacksmith_dialogue(player, npc, is_intro=False)
+            return None
+        cost = quest.spend("pickaxe")
+        pick = _make_pickaxe()
+        self._give_item_or_drop(player, floor, pick)
+        self._blacksmith_evoke_sound(player, floor)
+        return {"item": pick.id, "cost": cost}
+
+    def _bs_reforge(self, player, floor, npc, quest, item_id, item_id_2, choice_index):
+        if not quest.can_afford("reforge"):
+            self._emit_blacksmith_dialogue(player, npc, is_intro=False)
+            return None
+        if not item_id or not item_id_2 or item_id == item_id_2:
+            return None
+        item1 = player.belongings.get_item(item_id)
+        item2 = player.belongings.get_item(item_id_2)
+        if item1 is None or item2 is None or not _can_reforge_pair(item1, item2):
+            return None
+
+        if item1.level >= item2.level:
+            first, second = item1, item2
+        else:
+            first, second = item2, item1
+
+        if isinstance(second, Armor):
+            seal = second.check_seal()
+            if seal is not None:
+                second.seal = None
+                seal.pos = Position(x=player.pos.x, y=player.pos.y)
+                floor.items[seal.id] = seal
+
+        eq_slot = player.belongings.find_equipped_slot(second.id)
+        if eq_slot is not None:
+            second.on_unequip(player)
+            setattr(player.belongings, eq_slot, None)
+            player._drop_charged_shot_without_crossbow()
+            player.update_ht()
+        else:
+            player.belongings.backpack.detach_all(second.id)
+        player.quickslot.clear_item(second.id)
+
+        if isinstance(first, KindOfWeapon):
+            preserve = bool(first.enchantment) and not first.has_curse_enchant()
+            first.upgrade(preserve_enchant=preserve)
+        elif isinstance(first, Armor):
+            preserve = (
+                first.enchantment.type not in ("none", "", None)
+                and not first.has_curse_glyph()
+            )
+            first.upgrade(player, preserve_glyph=preserve)
+        else:
+            first.upgrade()
+        first.level_known = True
+        first.cursed = False
+        first.cursed_known = True
+        player.update_ht()
+
+        cost = quest.spend("reforge")
+        self._blacksmith_evoke_sound(player, floor)
+        return {
+            "item": first.id,
+            "consumed": second.id,
+            "level": first.level,
+            "cost": cost,
+        }
+
+    def _bs_harden(self, player, floor, npc, quest, item_id, item_id_2, choice_index):
+        if not quest.can_afford("harden"):
+            self._emit_blacksmith_dialogue(player, npc, is_intro=False)
+            return None
+        item = self._require_upgradable_item(player, item_id)
+        if item is None or not _can_harden(item):
+            return None
+        if isinstance(item, KindOfWeapon):
+            item.enchant_hardened = True
+        else:
+            item.glyph_hardened = True
+
+        cost = quest.spend("harden")
+        self._blacksmith_evoke_sound(player, floor)
+        return {"item": item.id, "cost": cost}
+
+    def _bs_upgrade(self, player, floor, npc, quest, item_id, item_id_2, choice_index):
+        if not quest.can_afford("upgrade"):
+            self._emit_blacksmith_dialogue(player, npc, is_intro=False)
+            return None
+        item = self._require_upgradable_item(player, item_id)
+        if item is None or not _can_upgrade(item):
+            return None
+
+        upgrade_item(player, item)
+        player.update_ht()
+
+        cost = quest.spend("upgrade")
+        self._blacksmith_evoke_sound(player, floor)
+        return {"item": item.id, "level": item.level, "cost": cost}
+
+    def _bs_smith(self, player, floor, npc, quest, item_id, item_id_2, choice_index):
+        if not quest.can_afford("smith") or quest.smith_pending or not quest.smith_rewards:
+            self._emit_blacksmith_dialogue(player, npc, is_intro=False)
+            return None
+        return {"cost": quest.spend("smith")}
+
+    def _bs_smith_choose(self, player, floor, npc, quest, item_id, item_id_2, choice_index):
+        if not quest.smith_pending or not quest.smith_rewards:
+            self._emit_blacksmith_dialogue(player, npc, is_intro=False)
+            return None
+        if choice_index is None or not (0 <= choice_index < len(quest.smith_rewards)):
+            return None
+        entry = quest.smith_rewards[choice_index]
+        item = _materialize_smith_reward(
+            entry,
+            enchant=quest.smith_enchant,
+            glyph=quest.smith_glyph,
+        )
+        self._give_item_or_drop(player, floor, item)
+        quest.finish_smith()
+        self._blacksmith_evoke_sound(player, floor)
+        return {
+            "item": item.id,
+            "item_name": item.name,
+            "choice_index": choice_index,
+        }
+
+    def _bs_cashout(self, player, floor, npc, quest, item_id, item_id_2, choice_index):
+        if quest.favor <= 0:
+            self._emit_blacksmith_dialogue(player, npc, is_intro=False)
+            return None
+        payout = quest.cash_out()
+        player.gold += payout
+        player.gold_collected += payout
+        self.add_event(
+            "PLAY_SOUND",
+            {"sound": "GOLD", "x": player.pos.x, "y": player.pos.y},
+            floor_id=floor.floor_id,
+        )
+        return {"gold": payout}
+
+    _BLACKSMITH_ACTION_HANDLERS = {
+        "pickaxe": _bs_pickaxe,
+        "reforge": _bs_reforge,
+        "harden": _bs_harden,
+        "upgrade": _bs_upgrade,
+        "smith": _bs_smith,
+        "smith_choose": _bs_smith_choose,
+        "cashout": _bs_cashout,
+    }

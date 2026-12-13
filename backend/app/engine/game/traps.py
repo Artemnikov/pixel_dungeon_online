@@ -9,16 +9,9 @@ from collections import deque
 from typing import List, Set, Tuple
 
 from app.engine.dungeon.constants import TileType
-from app.engine.entities.base import normal_int_range
-from app.engine.entities.blacksmith_quest import GnollGeomancer, GnollGuard
-from app.engine.entities.player import Mob as MobEntity
-
-_NEIGHBOURS8 = (
-    (-1, -1), (0, -1), (1, -1),
-    (-1, 0),           (1, 0),
-    (-1, 1),  (0, 1),  (1, 1),
-)
-_NEIGHBOURS9 = ((0, 0),) + _NEIGHBOURS8
+from app.engine.entities.blacksmith_quest import GnollGeomancer
+from app.engine.game.mining_common import NEIGHBOURS8, NEIGHBOURS9
+from app.engine.game.mining_rockfall import apply_rockfall_hit
 
 _NON_BOULDER_TILES = frozenset({
     TileType.STAIRS_UP,
@@ -41,7 +34,7 @@ def _trap_gnoll_rockfall(game, floor, player, floor_id: int, is_player: bool, pa
         x, y, d = queue.popleft()
         if d >= 2:
             continue
-        for dx, dy in _NEIGHBOURS8:
+        for dx, dy in NEIGHBOURS8:
             nx, ny = x + dx, y + dy
             if (nx, ny) in reachable:
                 continue
@@ -55,7 +48,7 @@ def _trap_gnoll_rockfall(game, floor, player, floor_id: int, is_player: bool, pa
     rock_cells: List[Tuple[int, int]] = []
     for cx, cy in reachable:
         near_barricade = False
-        for dx, dy in _NEIGHBOURS9:
+        for dx, dy in NEIGHBOURS9:
             bx, by = cx + dx, cy + dy
             if 0 <= bx < floor.width and 0 <= by < floor.height:
                 if floor.grid[by][bx] == TileType.BARRICADE:
@@ -71,17 +64,14 @@ def _trap_gnoll_rockfall(game, floor, player, floor_id: int, is_player: bool, pa
     for cx, cy in rock_cells:
         ch = game._entity_at(floor, floor_id, cx, cy, exclude_id="")
         if ch is not None and ch.is_alive and not isinstance(ch, GnollGeomancer):
-            dmg = normal_int_range(6, 12)
-            dealt = ch.take_damage(dmg)
+            dmg, dealt = apply_rockfall_hit(
+                game, ch, floor, floor_id, None,
+                triggerer_id=player.id, emit_zero_damage=False,
+                penalize_player=False, paralyse_dead=True,
+            )
             if ch.id == player.id:
                 triggerer_dmg = dmg
                 triggerer_dealt = dealt
-            elif dealt > 0:
-                game.add_event("DAMAGE", {"target": ch.id, "amount": dealt}, floor_id=floor_id)
-            para_dur = 10.0 if isinstance(ch, GnollGuard) else 3.0
-            ch.add_buff("paralysis", duration=para_dur, level=1, stack_mode="extend")
-            if not ch.is_alive and isinstance(ch, MobEntity):
-                game._finish_kill(None, ch, floor, floor_id)
         elif (
             ch is None
             and (cx, cy) not in floor.traps

@@ -20,9 +20,8 @@ from app.engine.entities.wandmaker_quest import DustWraith
 from app.engine.game.constants import (
     AMULET_DEPTH1_MOB_LIMIT, AMULET_DEPTH1_RESPAWN_PER_MOB, AMULET_RESPAWN_MAX,
     AMULET_RESPAWN_PER_MOB, SPD_TIME_TO_RESPAWN,
-    BOSS_FLOORS, MINING_RESPAWN_MULTIPLIER, NO_RESPAWN_FLOORS, PUBLIC_MOB_RESPAWN_SPEEDUP,
+    BOSS_FLOORS, MINING_RESPAWN_MOB_LIMIT_OFFSET, MINING_RESPAWN_MULTIPLIER, NO_RESPAWN_FLOORS, PUBLIC_MOB_RESPAWN_SPEEDUP,
     PUBLIC_ROOM_ID, RESPAWN_TURNS, RESPAWN_TURNS_FLOOR_SCALE,
-    floor_depth, is_mining_floor,
 )
 from app.engine.game.floor_state import FloorState
 
@@ -115,11 +114,11 @@ class SpawnTickMixin:
         amulet_depth1 = self.amulet_obtained and floor_id == 1
         if not is_public and floor_id in NO_RESPAWN_FLOORS and not amulet_depth1:
             return
-        mining_floor = is_mining_floor(floor_id)
-        eff_depth = floor_depth(floor_id)
+        mining_floor = floor.is_mining
+        eff_depth = floor.depth
         live_mobs = sum(1 for m in floor.mobs.values() if m.is_alive)
         if mining_floor:
-            mob_limit = max(0, floor.mob_limit - 1)
+            mob_limit = max(0, floor.mob_limit - MINING_RESPAWN_MOB_LIMIT_OFFSET)
         else:
             mob_limit = AMULET_DEPTH1_MOB_LIMIT if amulet_depth1 else floor.mob_limit
         if live_mobs >= mob_limit:

@@ -146,7 +146,7 @@ class PublicRoomMixin:
 
     def _process_boss_respawns(self, floor_id: int, floor: FloorState,
                                 active_players: List[Player]) -> None:
-        if not self._is_public_room() or not is_boss_level(floor_id):
+        if not self._is_public_room() or not is_boss_level(floor.depth):
             return
         boss_cls = BOSS_CLASS_BY_FLOOR.get(floor_id)
         if boss_cls is None:

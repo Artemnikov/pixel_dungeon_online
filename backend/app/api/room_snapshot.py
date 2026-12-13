@@ -11,9 +11,9 @@ SNAPSHOT_SCHEMA_VERSION = 1
 def room_max_depth(game: Any) -> int:
     if game is None:
         return 1
-    depths = [1, floor_depth(int(getattr(game, "max_depth_reached", 1) or 1))]
+    depths = [1, int(getattr(game, "max_depth_reached", 1) or 1)]
     for player in getattr(game, "players", {}).values():
-        depths.append(floor_depth(int(getattr(player, "floors_explored", 1) or 1)))
+        depths.append(int(getattr(player, "floors_explored", 1) or 1))
     for fid in getattr(game, "floors", {}).keys():
         depths.append(floor_depth(int(fid)))
     for fid in getattr(game, "floor_cache", {}).keys():

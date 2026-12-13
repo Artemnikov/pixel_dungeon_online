@@ -9,7 +9,6 @@ export interface TapAction {
   y?: number;
   npc_id?: string;
   ally_id?: string;
-  mineTarget?: { x: number; y: number };
 }
 
 /**

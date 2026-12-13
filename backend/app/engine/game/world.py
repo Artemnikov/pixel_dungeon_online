@@ -279,7 +279,7 @@ def _trap_pitfall(game, floor, player, floor_id, is_player, patches):
     from app.engine.dungeon.spd_levelgen.run_state import is_boss_level
     from app.engine.game.constants import MAX_FLOOR_ID
     dealt = 0
-    if is_boss_level(floor_id) or floor_id > 25 or floor_id >= MAX_FLOOR_ID:
+    if is_boss_level(floor.depth) or floor.depth >= MAX_FLOOR_ID:
         # Too solid — trap triggers but no pit opens.
         if is_player:
             game.add_event("MESSAGE",
@@ -653,7 +653,7 @@ def _trap_guardian(game, floor, player, floor_id, is_player, patches):
             mob.target_id = player.id
     game.add_event("PLAY_SOUND", {"sound": "ALERT"}, floor_id=floor_id)
 
-    n_guardians = max(0, (floor_id - 5) // 5)
+    n_guardians = max(0, (floor.depth - 5) // 5)
     if n_guardians:
         candidates = _free_neighbour_cells(floor, player.pos.x, player.pos.y)
         random.shuffle(candidates)

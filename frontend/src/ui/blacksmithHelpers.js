@@ -4,20 +4,6 @@ function isBagContainer(item) {
   return Boolean(item && (item.type === 'bag' || item.is_bag || Array.isArray(item.items)));
 }
 
-function isWeapon(item) {
-  return item?.type === 'weapon';
-}
-
-function isArmor(item) {
-  return item?.type === 'wearable' || item?.type === 'armor';
-}
-
-function isDart(item) {
-  if (!item) return false;
-  const kind = item.kind || '';
-  return kind === 'dart' || kind === 'tipped_dart' || kind.endsWith('_dart');
-}
-
 export function collectPlayerItems(belongings) {
   if (!belongings) return [];
   const seen = new Set();
@@ -52,38 +38,13 @@ export function collectPlayerItems(belongings) {
   return result;
 }
 
-export function isIdentified(item) {
-  if (!item) return false;
-  if (item.identified === false) return false;
-  if (item.level_known === false || item.cursed_known === false) return false;
-  if (item.type === 'wand' && item.cur_charge_known === false) return false;
-  if (item.identified === true) return true;
-  if (!item.level_known) return false;
-  if (item.cursed_known !== undefined && !item.cursed_known) return false;
-  if (item.type === 'wand' && item.cur_charge_known !== undefined && !item.cur_charge_known) {
-    return false;
-  }
-  return true;
+export function itemsFromIds(items, ids) {
+  if (!Array.isArray(ids) || ids.length === 0) return [];
+  const allowed = new Set(ids);
+  return items.filter((item) => allowed.has(item.id));
 }
 
-export function isUpgradable(item) {
-  if (!item) return false;
-  if (item.upgradable === false) return false;
-  if (item.type === 'artifact' || item.kind === 'artifact') return false;
-  if (item.kind === 'spirit_bow') return false;
-  if (isDart(item)) return false;
-  if (item.kind === 'broken_seal') {
-    return (item.level ?? 0) === 0;
-  }
-  return isWeapon(item) || isArmor(item) || item.type === 'wand' || item.type === 'ring';
-}
-
-export function isReforgeEligible(item, firstItem = null) {
-  if (!item || !isIdentified(item) || item.cursed || !isUpgradable(item)) {
-    return false;
-  }
-  if (!firstItem) return true;
-  if (item.id === firstItem.id) return false;
+export function isSameReforgeIdentity(item, firstItem) {
   return (
     item.type === firstItem.type &&
     (item.kind ?? '') === (firstItem.kind ?? '') &&
@@ -91,20 +52,10 @@ export function isReforgeEligible(item, firstItem = null) {
   );
 }
 
-export function isHardenEligible(item) {
-  if (!item || !isIdentified(item) || item.cursed || !isUpgradable(item)) {
-    return false;
-  }
-  if (isWeapon(item)) return !item.enchant_hardened;
-  if (isArmor(item)) return !item.glyph_hardened;
-  return false;
-}
-
-export function isUpgradeEligible(item) {
-  if (!item || !isIdentified(item) || item.cursed || !isUpgradable(item)) {
-    return false;
-  }
-  return (item.level ?? 0) < 2;
+export function reforgeCandidates(items, reforgeIds, firstItem = null) {
+  const listed = itemsFromIds(items, reforgeIds);
+  if (!firstItem) return listed;
+  return listed.filter((item) => item.id !== firstItem.id && isSameReforgeIdentity(item, firstItem));
 }
 
 export function resolveReforgeOrder(item1, item2) {

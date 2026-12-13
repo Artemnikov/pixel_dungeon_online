@@ -1334,7 +1334,7 @@
     "exitPromptTitle": "Leave the Mine",
     "imDone": "I'm Done",
     "notYet": "Not Yet",
-    "darkGoldSummary": "Dark Gold collected: {{count}} / 40",
+    "darkGoldSummary": "Dark Gold collected: {{count}} / {{max}}",
     "bossDefeated": "Mine Boss: Defeated (+1000 favor)",
     "bossRemaining": "Mine Boss: Still alive",
     "logComplete": "Mining complete! Earned {{favor}} favor.",

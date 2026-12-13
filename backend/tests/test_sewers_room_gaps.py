@@ -71,7 +71,7 @@ def test_plants_room_seeds_normalize_to_plant_dicts():
     level, rng = _make_level(seed=5)
     room = _make_room(PlantsRoom, w=11, h=11)
     room.paint(level, rng)
-    floor = gen_level_to_floor_state(level, depth=3)
+    floor = gen_level_to_floor_state(level, floor_id=3)
     assert len(floor.plants) >= 1
     valid = {"sungrass", "fadeleaf", "icecap", "sorrowmoss", "swiftthistle",
              "blindweed", "stormvine", "earthroot", "dreamfoil", "starflower"}
@@ -87,7 +87,7 @@ def test_secret_garden_seeds_normalize_to_plant_dicts():
     level, rng = _make_level(seed=31)
     room = _make_room(SecretGardenRoom, w=9, h=9)
     room.paint(level, rng)
-    floor = gen_level_to_floor_state(level, depth=3)
+    floor = gen_level_to_floor_state(level, floor_id=3)
     assert len(floor.plants) >= 1
     for plant in floor.plants.values():
         assert isinstance(plant, dict)
@@ -173,7 +173,7 @@ def test_magic_well_room_registers_well_metadata():
     level, rng = _make_level(seed=19)
     room = _make_room(MagicWellRoom, w=7, h=7)
     room.paint(level, rng)
-    floor = gen_level_to_floor_state(level, depth=3)
+    floor = gen_level_to_floor_state(level, floor_id=3)
     wells = floor.generation_meta.get("magic_wells")
     assert wells and wells[0]["water_type"] in ("health", "awareness")
 
@@ -182,7 +182,7 @@ def test_sacrifice_room_registers_fire_metadata():
     level, rng = _make_level(seed=23)
     room = _make_room(SacrificeRoom, w=9, h=9)
     room.paint(level, rng)
-    floor = gen_level_to_floor_state(level, depth=3)
+    floor = gen_level_to_floor_state(level, floor_id=3)
     fires = floor.generation_meta.get("sacrifice_fires")
     assert fires and fires[0]["prize"] == frozenset({"Weapon"})
     assert fires[0]["volume"] == 6 + 3 * 4

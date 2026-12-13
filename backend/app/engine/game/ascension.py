@@ -360,7 +360,7 @@ class AscensionMixin:
         self._sync_ascension_buffs()
         floor = self._get_or_create_floor(player.floor_id)
         self._beckon_enemies(player, floor)
-        if self.asc_stacks >= ASCENSION_DAMAGE_STACKS and not is_boss_level(player.floor_id):
+        if self.asc_stacks >= ASCENSION_DAMAGE_STACKS and not is_boss_level(floor.depth):
             inc = self.asc_damage_inc.get(player.id, 0.0) + (self.asc_stacks - 4) / 4.0
             if inc >= 1:
                 dmg = int(inc)

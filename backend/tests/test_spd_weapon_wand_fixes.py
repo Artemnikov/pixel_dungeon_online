@@ -515,6 +515,7 @@ def test_a_random_enemy_on_a_mining_floor_comes_from_its_depths_pool(monkeypatch
     from app.engine.entities.mobs import DM200, Spinner, Warlock, Monk, Bat, Brute
 
     g, floor = _room()
+    floor.floor_id = 1012
     monkeypatch.setattr(armor_glyphs.random, "choice", lambda pool: pool[0])
     mob = armor_glyphs._spawn_random_enemy(floor, 1012)
     assert type(mob) is DM200

@@ -74,6 +74,17 @@ def test_branch_floor_helpers():
     assert mining_floor_id(12) == 1012
     assert mining_floor_id(14) == 1014
 
+    assert not is_mining_floor(2012)
+    assert not is_mining_floor(5000)
+    assert floor_branch(2012) == 2
+    assert floor_depth(2012) == 12
+    assert floor_depth(5000) == 0
+    for depth in (11, 12, 13, 14):
+        fid = mining_floor_id(depth)
+        assert is_mining_floor(fid)
+        assert floor_branch(fid) == 1
+        assert floor_depth(fid) == depth
+
 
 # ---------------------------------------------------------------------------
 # 2. BlacksmithQuestState.maybe_spawn & smith rewards
@@ -102,16 +113,16 @@ def test_blacksmith_quest_maybe_spawn_once_across_caves_and_guaranteed_by_14():
         assert len(spawned_depths) == 1
         assert spawned_depths[0] in (12, 13, 14)
         assert q.spawned is True
-        assert q.floor_depth == spawned_depths[0]
+        assert q.depth == spawned_depths[0]
         assert q.quest_type in (BlacksmithQuestState.CRYSTAL, BlacksmithQuestState.GNOLL)
 
         # Verify 4 pre-rolled distinct tier-4 smith rewards
         assert q.smith_rewards is not None
         assert len(q.smith_rewards) == 4
-        categories = [r["category"] for r in q.smith_rewards]
+        categories = [r.category for r in q.smith_rewards]
         assert categories == ["weapon", "weapon", "missile", "armor"]
 
-        names = [r["name"] for r in q.smith_rewards]
+        names = [r.name for r in q.smith_rewards]
         assert len(set(names)) == 4
         assert names[0] in WEP_TIER_ORDER["WEP_T4"]
         assert names[1] in WEP_TIER_ORDER["WEP_T4"]
@@ -119,10 +130,10 @@ def test_blacksmith_quest_maybe_spawn_once_across_caves_and_guaranteed_by_14():
         assert names[2] in ("Javelin", "Tomahawk", "Heavy Boomerang")
         assert names[3] == "Scale Armor"
 
-        levels = {r["level"] for r in q.smith_rewards}
+        levels = {r.level for r in q.smith_rewards}
         assert len(levels) == 1
         assert next(iter(levels)) in (0, 1, 2, 3)
-        assert all(r["tier"] == 4 for r in q.smith_rewards)
+        assert all(r.tier == 4 for r in q.smith_rewards)
 
         if q.smith_enchant is not None:
             assert q.smith_enchant in ENCHANT_RARITY
@@ -416,7 +427,8 @@ def test_game_instance_mining_floor_caching_and_get_state():
     assert state["depth"] == 12
     assert state["branch"] == 1
     assert state["region"] == "caves_crystal"
-    assert state["branch_entrance_pos"] == mfloor.branch_entrance_pos
+    assert "branch_entrance_pos" not in state
+    assert "branch_exit_pos" not in state
 
     # Move back to floor 12 with explicit spawn_pos
     f12 = g._get_or_create_floor(12)
@@ -484,7 +496,8 @@ def test_connection_manager_emits_init_on_branch_transition():
         assert inits[0]["depth"] == 12
         assert inits[0]["branch"] == 1
         assert inits[0]["region"] == "caves_crystal"
-        assert inits[0]["branch_entrance_pos"] is not None
+        assert "branch_entrance_pos" not in inits[0]
+        assert "branch_exit_pos" not in inits[0]
         assert cm.last_sent_floor["bs-ws-test"]["p1"][0] == 1012
 
         # Return to caves floor 12 (same display depth 12, branch 0)

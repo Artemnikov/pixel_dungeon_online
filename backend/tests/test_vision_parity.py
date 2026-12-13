@@ -40,7 +40,7 @@ def test_idle_mob_ignores_player_beyond_view_distance():
     player.pos = Position(x=10, y=10)
 
     mob = game._spawn_mob_at(Bee, 10, 16)  # Manhattan dist 6 > Bee view_distance 4
-    game.floors[game.depth].mobs[mob.id] = mob
+    game.floors[game.current_floor_id].mobs[mob.id] = mob
     assert mob.ai_state == "idle"
 
     for _ in range(50):
@@ -58,7 +58,7 @@ def test_floor_view_distance_override():
 
     assert game._view_distance(player) == 8
 
-    game.floors[game.depth].view_distance = 2
+    game.floors[game.current_floor_id].view_distance = 2
     assert game._view_distance(player) == 2
 
 
@@ -66,15 +66,15 @@ def test_yog_dzewa_phase_view_distance():
     from app.engine.entities.mobs import YogDzewa
     from app.engine.game.ai_yog_dzewa import update_visibility
     game = _game_with_grid(_open_grid(20, 20))
-    floor = game.floors[game.depth]
+    floor = game.floors[game.current_floor_id]
     yog = YogDzewa(pos=Position(x=5, y=5))
     expected = {1: 4, 2: 3, 3: 2, 4: 1, 5: 1}
     for phase, vd in expected.items():
         yog.phase = phase
-        update_visibility(game, yog, floor, game.depth)
+        update_visibility(game, yog, floor, game.current_floor_id)
         assert floor.view_distance == vd
     yog.is_alive = False
-    update_visibility(game, yog, floor, game.depth)
+    update_visibility(game, yog, floor, game.current_floor_id)
     assert floor.view_distance == 4
 
 
@@ -119,7 +119,7 @@ def test_mind_vision_reveals_mob_through_wall():
     player = game.add_player("p1", "Tester")
     player.pos = Position(x=5, y=10)
 
-    floor = game.floors[game.depth]
+    floor = game.floors[game.current_floor_id]
     floor.mobs["m1"] = Mob(id="m1", name="Rat1", pos=Position(x=15, y=10),
                             hp=10, max_hp=10, attack=1, defense=0, faction="dungeon")
 
@@ -139,7 +139,7 @@ def test_item_seen_latch_set_on_fov_entry():
     player = game.add_player("p1", "Tester")
     player.pos = Position(x=10, y=10)
 
-    floor = game.floors[game.depth]
+    floor = game.floors[game.current_floor_id]
     item = HealthPotion(id="item1", pos=Position(x=10, y=10))
     floor.items["item1"] = item
     assert item.seen is False

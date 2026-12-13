@@ -24,12 +24,6 @@ export class EnvironmentSynchronizer implements IStateSynchronizer {
     if (data.region !== undefined) {
       ctx.world.setRegion(data.region);
     }
-    if (data.branch_exit_pos !== undefined) {
-      ctx.world.setBranchExitPos(data.branch_exit_pos);
-    }
-    if (data.branch_entrance_pos !== undefined) {
-      ctx.world.setBranchEntrancePos(data.branch_entrance_pos);
-    }
     if (typeof data.gold === 'number') {
       ctx.heroState.syncGold(data.gold);
     }

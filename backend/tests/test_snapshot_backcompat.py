@@ -62,3 +62,35 @@ def test_room_snapshot_without_blacksmith_quest_still_loads(game):
     quest.favor += 100
     assert quest.favor == 100
     assert loaded.run_state.rose_petals_eligible is False
+
+
+def test_floor_state_pickled_with_legacy_branch_field_still_loads():
+    from app.engine.game.constants import mining_floor_id
+    from app.engine.game.floor_state import FloorState
+
+    floor = FloorState(floor_id=mining_floor_id(12), grid=[[0]], rooms=[], mobs={}, items={})
+    floor.__dict__["branch"] = 1
+    restored = pickle.loads(pickle.dumps(floor))
+
+    assert (restored.depth, restored.branch, restored.is_mining) == (12, 1, True)
+
+    normal = pickle.loads(pickle.dumps(FloorState(floor_id=7, grid=[[0]], rooms=[], mobs={}, items={})))
+    assert (normal.depth, normal.branch, normal.is_mining) == (7, 0, False)
+
+
+def test_game_pickled_with_legacy_depth_attribute_restores_current_floor_id(game):
+    game.__dict__.pop("current_floor_id")
+    game.__dict__["depth"] = 4
+
+    loaded, _, _ = deserialize_room_snapshot(serialize_room_snapshot(game, {}, []))
+
+    assert loaded.current_floor_id == 4
+    assert "depth" not in loaded.__dict__
+
+
+def test_game_pickled_with_current_floor_id_keeps_it(game):
+    game.current_floor_id = 7
+
+    loaded, _, _ = deserialize_room_snapshot(serialize_room_snapshot(game, {}, []))
+
+    assert loaded.current_floor_id == 7

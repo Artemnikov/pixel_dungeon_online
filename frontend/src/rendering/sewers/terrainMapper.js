@@ -8,6 +8,7 @@ import {
 import {
   BACKEND_TILE,
   hashCell,
+  pickMineVariantOffset,
   isGrassTile,
   isSidewaysDoor,
   isWallTile,
@@ -23,13 +24,6 @@ const getTile = (grid, x, y) => {
 const pickVariant = (variants, x, y, salt = 0) => {
   const idx = (hashCell(x + salt, y - salt) + salt) % variants.length;
   return variants[idx];
-};
-
-const pickMineVariantOffset = (x, y) => {
-  const v = hashCell(x, y) % 100;
-  if (v >= 95) return 2;
-  if (v >= 50) return 1;
-  return 0;
 };
 
 const shouldUseCornerType = (grid, x, y, matcher, quadrant) => {

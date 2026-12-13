@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from enum import IntEnum
 from typing import List, Optional, Tuple, Type
 
 from app.engine.dungeon.spd_levelgen.geom import _to_f32
@@ -31,6 +32,21 @@ from app.engine.dungeon.spd_levelgen import room_types
 from app.engine.dungeon.spd_levelgen import special_rooms as sr
 from app.engine.dungeon.spd_levelgen import terrain
 from app.engine.dungeon.spd_levelgen.standard_rooms import _neighbours4
+from app.engine.game.constants import (
+    BLACKSMITH_BOSS_FAVOR_BONUS,
+    BLACKSMITH_FAVOR_PER_GOLD,
+    BLACKSMITH_FREE_PICKAXE_FAVOR,
+    BLACKSMITH_GOLD_FAVOR_CAP,
+    BLACKSMITH_HARDEN_BASE_COST,
+    BLACKSMITH_HARDEN_COST_STEP,
+    BLACKSMITH_PICKAXE_COST,
+    BLACKSMITH_REFORGE_BASE_COST,
+    BLACKSMITH_REFORGE_COST_STEP,
+    BLACKSMITH_SMITH_COST,
+    BLACKSMITH_UPGRADE_BASE_COST,
+    BLACKSMITH_UPGRADE_COST_STEP,
+    floor_depth,
+)
 from app.engine.dungeon.spd_random import SPDRandom
 
 # Number of item classes in each "deck" category that uses an
@@ -460,9 +476,23 @@ class WandmakerQuestState:
         return GenMob(cls_name="Wandmaker", pos=pos, depth=level.depth)
 
 
-class BlacksmithQuestState:
+class BlacksmithQuestType(IntEnum):
+    UNSET = 0
     CRYSTAL = 1
     GNOLL = 2
+
+
+@dataclass(frozen=True)
+class SmithReward:
+    category: str
+    name: str
+    tier: int = 4
+    level: int = 0
+
+
+class BlacksmithQuestState:
+    CRYSTAL = BlacksmithQuestType.CRYSTAL
+    GNOLL = BlacksmithQuestType.GNOLL
 
     _ENCHANT_TIERS = (
         ("blazing", "chilling", "kinetic", "shocking"),
@@ -478,8 +508,8 @@ class BlacksmithQuestState:
 
     def __init__(self) -> None:
         self.spawned: bool = False
-        self.quest_type: int = 0
-        self.floor_depth: int = 0
+        self.quest_type: BlacksmithQuestType = BlacksmithQuestType.UNSET
+        self.depth: int = 0
         self.given: bool = False
         self.started: bool = False
         self.boss_beaten: bool = False
@@ -492,9 +522,86 @@ class BlacksmithQuestState:
         self.upgrades: int = 0
         self.smiths: int = 0
         self.smith_pending: bool = False
-        self.smith_rewards: Optional[List[dict]] = None
+        self.smith_rewards: Optional[List[SmithReward]] = None
         self.smith_enchant: Optional[str] = None
         self.smith_glyph: Optional[str] = None
+
+    def __setstate__(self, state: dict) -> None:
+        self.__init__()
+        self.__dict__.update(state)
+        if "floor_depth" in self.__dict__:
+            self.depth = self.__dict__.pop("floor_depth")
+        if self.smith_rewards is not None:
+            self.smith_rewards = [
+                SmithReward(**r) if isinstance(r, dict) else r for r in self.smith_rewards
+            ]
+
+    @property
+    def effective_type(self) -> BlacksmithQuestType:
+        return self.quest_type or BlacksmithQuestType.CRYSTAL
+
+    def surface_depth(self, mine_floor_id: int) -> int:
+        return self.depth or floor_depth(mine_floor_id)
+
+    def cost(self, action: str) -> int:
+        if action == "pickaxe":
+            return 0 if self.free_pickaxe else BLACKSMITH_PICKAXE_COST
+        if action == "reforge":
+            return BLACKSMITH_REFORGE_BASE_COST + BLACKSMITH_REFORGE_COST_STEP * self.reforges
+        if action == "harden":
+            return BLACKSMITH_HARDEN_BASE_COST + BLACKSMITH_HARDEN_COST_STEP * self.hardens
+        if action == "upgrade":
+            return BLACKSMITH_UPGRADE_BASE_COST + BLACKSMITH_UPGRADE_COST_STEP * self.upgrades
+        if action == "smith":
+            return BLACKSMITH_SMITH_COST
+        raise KeyError(action)
+
+    def can_afford(self, action: str) -> bool:
+        return self.favor >= self.cost(action)
+
+    def spend(self, action: str) -> int:
+        cost = self.cost(action)
+        self.favor -= cost
+        if action == "pickaxe":
+            self.pickaxe_available = False
+        elif action == "reforge":
+            self.reforges += 1
+        elif action == "harden":
+            self.hardens += 1
+        elif action == "upgrade":
+            self.upgrades += 1
+        elif action == "smith":
+            self.smiths += 1
+            self.smith_pending = True
+        return cost
+
+    def finish_smith(self) -> None:
+        self.smith_pending = False
+        self.smith_rewards = None
+
+    def cash_out(self) -> int:
+        payout = self.favor
+        self.favor = 0
+        return payout
+
+    def give(self) -> None:
+        self.given = True
+
+    def mark_started(self) -> None:
+        self.started = True
+
+    def mark_boss_beaten(self) -> None:
+        self.boss_beaten = True
+
+    def complete(self, total_gold: int) -> int:
+        favor = min(BLACKSMITH_GOLD_FAVOR_CAP, total_gold * BLACKSMITH_FAVOR_PER_GOLD)
+        if self.boss_beaten:
+            favor += BLACKSMITH_BOSS_FAVOR_BONUS
+        self.favor = favor
+        self.free_pickaxe = favor >= BLACKSMITH_FREE_PICKAXE_FAVOR
+        self.pickaxe_available = True
+        self.completed = True
+        return favor
 
     def generate_rewards(self, rng: SPDRandom) -> None:
         from app.engine.entities.weapons.weapon_defs import WEP_TIER_ORDER
@@ -517,10 +624,10 @@ class BlacksmithQuestState:
             reward_level = 3
 
         self.smith_rewards = [
-            {"category": "weapon", "name": wep1, "tier": 4, "level": reward_level},
-            {"category": "weapon", "name": wep2, "tier": 4, "level": reward_level},
-            {"category": "missile", "name": mis, "tier": 4, "level": reward_level},
-            {"category": "armor", "name": "Scale Armor", "tier": 4, "level": reward_level},
+            SmithReward("weapon", wep1, 4, reward_level),
+            SmithReward("weapon", wep2, 4, reward_level),
+            SmithReward("missile", mis, 4, reward_level),
+            SmithReward("armor", "Scale Armor", 4, reward_level),
         ]
 
         e_tier = rng.chances(_ENCHANT_GLYPH_TYPE_CHANCES)
@@ -536,19 +643,32 @@ class BlacksmithQuestState:
         self.smith_glyph = glyph
 
     def maybe_spawn(self, rng: SPDRandom, depth: int, rooms: Optional[List[Room]] = None) -> bool:
-        if not self.spawned and 11 < depth < 15 and rng.IntMax(15 - depth) == 0:
-            self.spawned = True
-            self.floor_depth = depth
-            self.quest_type = rng.IntRange(1, 2)
-            self.given = False
-            self.generate_rewards(rng)
-            if rooms is not None:
-                from app.engine.dungeon.spd_levelgen.blacksmith_room import BlacksmithRoom
-                room = BlacksmithRoom()
-                room.init_size_cat(rng)
-                rooms.append(room)
+        """Blacksmith.Quest.spawn(): rolled once per depth 12-14. _init_rooms()
+        may be re-invoked across builder retries for the same depth; once
+        spawned for `depth`, re-add the room on each retry without re-rolling."""
+        if self.spawned:
+            if self.depth != depth:
+                return False
+            self._add_room(rng, rooms)
             return True
-        return False
+        if not 11 < depth < 15 or rng.IntMax(15 - depth) != 0:
+            return False
+        self.spawned = True
+        self.depth = depth
+        self.quest_type = BlacksmithQuestType(rng.IntRange(1, 2))
+        self.given = False
+        self.generate_rewards(rng)
+        self._add_room(rng, rooms)
+        return True
+
+    @staticmethod
+    def _add_room(rng: SPDRandom, rooms: Optional[List[Room]]) -> None:
+        if rooms is None:
+            return
+        from app.engine.dungeon.spd_levelgen.blacksmith_room import BlacksmithRoom
+        room = BlacksmithRoom()
+        room.init_size_cat(rng)
+        rooms.append(room)
 
 
 def is_boss_level(depth: int) -> bool:

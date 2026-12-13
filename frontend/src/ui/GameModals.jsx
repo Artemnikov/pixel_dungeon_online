@@ -196,13 +196,11 @@ function GameModals({
           dialogue={blacksmithWindow}
           belongings={belongings}
           onEnterMine={(npcId) => {
-            if (sendBlacksmithEnterMine) sendBlacksmithEnterMine(npcId);
-            else send({ type: 'BLACKSMITH_ENTER_MINE', npc_id: npcId ?? null });
+            sendBlacksmithEnterMine(npcId);
             setBlacksmithWindow(null);
           }}
           onAction={(payload) => {
-            if (sendBlacksmithAction) sendBlacksmithAction(payload);
-            else send({ type: 'BLACKSMITH_ACTION', ...payload });
+            sendBlacksmithAction(payload);
           }}
           onClose={() => setBlacksmithWindow(null)}
         />
@@ -212,13 +210,11 @@ function GameModals({
         <WndBlacksmithPrompt
           prompt={blacksmithPrompt}
           onEnterMine={(npcId) => {
-            if (sendBlacksmithEnterMine) sendBlacksmithEnterMine(npcId);
-            else send({ type: 'BLACKSMITH_ENTER_MINE', npc_id: npcId ?? null });
+            sendBlacksmithEnterMine(npcId);
             setBlacksmithPrompt(null);
           }}
           onExitMine={() => {
-            if (sendBlacksmithExitMine) sendBlacksmithExitMine();
-            else send({ type: 'BLACKSMITH_EXIT_MINE' });
+            sendBlacksmithExitMine();
             setBlacksmithPrompt(null);
           }}
           onClose={() => setBlacksmithPrompt(null)}

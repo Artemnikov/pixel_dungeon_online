@@ -10,7 +10,6 @@ import random
 import time
 
 from app.engine.entities.base import Faction, Position
-from app.engine.entities.blacksmith_quest import CrystalSpire, GnollGeomancer
 from app.engine.entities.buffs import get_buff
 from app.engine.entities.items.consumables import Gold
 from app.engine.entities.items.potions import RevivingPotion
@@ -19,7 +18,6 @@ from app.engine.entities.player import Mob as MobEntity, Player, hurt_warning_so
 from app.engine.entities.quest_bosses import Ghost
 from app.engine.entities.rings import furor_multiplier
 from app.engine.game.ai_goo import _goo_add_locked_floor_time
-from app.engine.game.ai_mining import _maybe_flush_geomancer_dash
 from app.engine.game.ally_warp import interact_reach
 from app.engine.game.ai_spd_common import mob_attack_cooldown
 from app.engine.game.ai_pylon import _activate_pylon
@@ -74,10 +72,7 @@ class MeleeCombatMixin:
             self.npc_interact(entity.id, target_entity.id)
             return False
 
-        if isinstance(entity, Player) and (
-            isinstance(target_entity, CrystalSpire)
-            or (isinstance(target_entity, GnollGeomancer) and target_entity.rock_armor > 0)
-        ):
+        if isinstance(entity, Player) and isinstance(target_entity, MobEntity) and target_entity.takes_pickaxe_strike():
             self._strike_mine_boss_with_pickaxe(entity, target_entity, floor)
             return False
 
@@ -202,7 +197,8 @@ class MeleeCombatMixin:
                     _goo_add_locked_floor_time(self, floor_id, entity, dmg)
 
             self._maybe_trigger_dm300_supercharge(target_entity, floor, floor_id, entity.pos)
-            _maybe_flush_geomancer_dash(self, target_entity, floor, floor_id)
+            if isinstance(target_entity, MobEntity):
+                target_entity.on_hit_resolved(self, floor, floor_id)
 
             if isinstance(entity, Player):
                 self.on_duelist_hit(entity)

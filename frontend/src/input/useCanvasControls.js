@@ -1,11 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { TILE_SIZE, MIN_ZOOM, MAX_ZOOM } from '../constants';
 import { isFloorFadeActive } from '../rendering/floorTransition';
-import { resolveTapAction } from './resolveTap';
-import { isTurnRoom, sendTurnRoomTap } from './turnTap';
-import * as movementPredictor from '../net/movementPredictor';
-import { defaultMoveResultDispatcher } from '../net/movement/MoveResultDispatcher';
-import { startLocalPlayerMeleeAnim } from '../net/events/combat';
+import { dispatchTap } from './dispatchTap';
 
 export default function useCanvasControls({
   enabled,
@@ -230,58 +226,12 @@ export default function useCanvasControls({
         return;
       }
 
-      const myPlayer = entitiesRef?.current?.players?.[myPlayerIdRef?.current];
-      if (myPlayer?.is_downed || myPlayer?.is_alive === false) return;
-      const playerTile = myPlayer ? (myPlayer.targetPos || myPlayer.renderPos) : null;
-      const action = resolveTapAction({
-        tileX, tileY, playerTile,
-        mobs: entitiesRef?.current?.mobs,
-        grid: gridRef?.current,
-        playerFaction: myPlayer?.faction,
-        talentLevels: talentLevelsRef?.current,
-        branch: branchRef?.current ?? 0,
-        discovered: visionRef?.current?.discovered ?? null,
+      dispatchTap({
+        tileX, tileY,
+        socketRef, entitiesRef, myPlayerIdRef, gridRef, visionRef, branchRef,
+        talentLevelsRef, gameModeRef, canActRef, pendingMineTargetRef, onOpenAlchemyRef,
+        playerAnimRef, isCameraDetachedRef, panOffsetRef, isRefocusingRef,
       });
-      if (action.type === 'OPEN_ALCHEMY') {
-        if (pendingMineTargetRef) pendingMineTargetRef.current = null;
-        onOpenAlchemyRef?.current?.();
-        return;
-      }
-      if (pendingMineTargetRef) {
-        pendingMineTargetRef.current = action.mineTarget
-          ? { x: action.mineTarget.x, y: action.mineTarget.y, branch: branchRef?.current ?? 0 }
-          : null;
-      }
-      if (action.type === 'MOVE' || action.type === 'TAP_CELL') {
-        isCameraDetachedRef.current = false;
-        panOffsetRef.current = { x: 0, y: 0 };
-        isRefocusingRef.current = false;
-      }
-      if (isTurnRoom(gameModeRef)) {
-        if (canActRef?.current === false) return;
-        sendTurnRoomTap(socketRef.current, action);
-        return;
-      }
-      if (action.type === 'TAP_CELL') {
-        socketRef.current.send(JSON.stringify({ type: 'TAP_CELL', x: action.x, y: action.y }));
-      } else if (!myPlayer || action.type === 'WAIT' || action.type === 'NPC_INTERACT' || action.type === 'ALLY_INTERACT') {
-        socketRef.current.send(JSON.stringify(action));
-      }
-      if (myPlayer && action.type === 'MOVE') {
-        const dirMap = { UP: [0,-1], DOWN: [0,1], LEFT: [-1,0], RIGHT: [1,0], UP_LEFT: [-1,-1], UP_RIGHT: [1,-1], DOWN_LEFT: [-1,1], DOWN_RIGHT: [1,1] };
-        const d = dirMap[action.direction];
-        if (!d) return;
-        const res = movementPredictor.predictMove(myPlayer, d[0], d[1], myPlayerIdRef.current, gridRef.current, entitiesRef.current, branchRef?.current ?? 0);
-        defaultMoveResultDispatcher.dispatch(res, {
-          myPlayer,
-          playerAnimRef,
-          onOpenAlchemyRef,
-          onMeleeAttack: () => startLocalPlayerMeleeAnim(myPlayer, playerAnimRef),
-          socket: socketRef.current,
-          dx: d[0],
-          dy: d[1],
-        });
-      }
     };
 
     canvas.addEventListener('mousedown', onMouseDown);

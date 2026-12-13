@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from app.api import ws_handlers  # noqa: F401
 from app.api.dispatcher import dispatcher
 from app.engine.dungeon.constants import TileType
-from app.engine.dungeon.spd_levelgen.run_state import BlacksmithQuestState
+from app.engine.dungeon.spd_levelgen.run_state import BlacksmithQuestState, SmithReward
 from app.engine.dungeon.spd_random import SPDRandom
 from app.engine.entities.base import Position
 from app.engine.entities.blacksmith_quest import Blacksmith
@@ -34,7 +34,7 @@ from app.engine.entities.items.union import Bag
 from app.engine.entities.player import CharacterClass, Player
 from app.engine.entities.rings import RingOfHaste, RingOfMight
 from app.engine.entities.wands import WandOfLightning
-from app.engine.game.constants import is_mining_floor, mining_floor_id
+from app.engine.game.constants import DARK_GOLD_QUEST_TARGET, is_mining_floor, mining_floor_id
 from app.engine.game.mining import is_pickaxe
 from app.engine.game.run_score import QUEST_BLACKSMITH
 from app.schemas import CLIENT_MESSAGE_ADAPTER
@@ -73,7 +73,7 @@ def _make_caves_and_mine(
     game = make_game_with_floors(caves, mine)
     quest = game.run_state.blacksmith_quest
     quest.spawned = True
-    quest.floor_depth = depth
+    quest.depth = depth
     quest.quest_type = quest_type
     rng = SPDRandom()
     rng.push_generator(12345)
@@ -280,6 +280,7 @@ def test_step_branch_entrance_exit_prompt_tiers_and_boss_warning(
     assert len(prompts) == 1
     pr = prompts[0]
     assert pr["dark_gold"] == gold_amt
+    assert pr["dark_gold_max"] == DARK_GOLD_QUEST_TARGET
     assert pr["boss_beaten"] is boss_beaten
     assert pr["quest_type"] == quest_type
     assert expected_gold_phrase in pr["text"]
@@ -598,10 +599,10 @@ def test_service_smith_and_smith_choose_persistence_and_enchant_glyph():
     quest.completed = True
     quest.favor = 2500
     quest.smith_rewards = [
-        {"category": "weapon", "name": "Battle Axe", "tier": 4, "level": 2},
-        {"category": "weapon", "name": "Katana", "tier": 4, "level": 2},
-        {"category": "missile", "name": "Javelin", "tier": 4, "level": 2},
-        {"category": "armor", "name": "Scale Armor", "tier": 4, "level": 2},
+        SmithReward("weapon", "Battle Axe", 4, 2),
+        SmithReward("weapon", "Katana", 4, 2),
+        SmithReward("missile", "Javelin", 4, 2),
+        SmithReward("armor", "Scale Armor", 4, 2),
     ]
     quest.smith_enchant = "vampiric"
     quest.smith_glyph = "thorns"
@@ -652,8 +653,8 @@ def test_service_smith_and_smith_choose_persistence_and_enchant_glyph():
     # Also verify armor choice applies smith_glyph and missile choice builds MissileWeapon.
     quest.favor = 2000
     quest.smith_rewards = [
-        {"category": "missile", "name": "Tomahawk", "tier": 4, "level": 1},
-        {"category": "armor", "name": "Scale Armor", "tier": 4, "level": 1},
+        SmithReward("missile", "Tomahawk", 4, 1),
+        SmithReward("armor", "Scale Armor", 4, 1),
     ]
     quest.smith_pending = True
     game.blacksmith_action(p2.id, npc.id, "smith_choose", choice_index=1)
@@ -663,7 +664,7 @@ def test_service_smith_and_smith_choose_persistence_and_enchant_glyph():
     assert armors[0].enchantment.type == "thorns"
     assert armors[0].is_identified()
 
-    quest.smith_rewards = [{"category": "missile", "name": "Tomahawk", "tier": 4, "level": 1}]
+    quest.smith_rewards = [SmithReward("missile", "Tomahawk", 4, 1)]
     quest.smith_pending = True
     game.blacksmith_action(p2.id, npc.id, "smith_choose", choice_index=0)
     missiles = [it for it in p2.belongings.all_items() if isinstance(it, MissileWeapon) and it.name == "Tomahawk"]
@@ -990,8 +991,8 @@ def test_smith_pending_locks_other_actions_and_refreshes_modal():
     quest.favor = 3000
     quest.pickaxe_available = True
     quest.smith_rewards = [
-        {"category": "weapon", "name": "Battle Axe", "tier": 4, "level": 2},
-        {"category": "armor", "name": "Scale Armor", "tier": 4, "level": 2},
+        SmithReward("weapon", "Battle Axe", 4, 2),
+        SmithReward("armor", "Scale Armor", 4, 2),
     ]
 
     w1 = _make_identified_weapon("Longsword", level=0, item_id="sw1")
@@ -1111,3 +1112,92 @@ def test_scroll_of_upgrade_still_detaches_degrade():
     _apply_upgrade_target(game, p1, w)
     assert w.level == 1
     assert not p1.has_buff("degrade")
+
+
+# ---------------------------------------------------------------------------
+# Quest state transitions and services payload eligibility lists
+# ---------------------------------------------------------------------------
+
+
+def test_quest_cost_spend_and_complete():
+    quest = BlacksmithQuestState()
+    assert [quest.cost(a) for a in ("pickaxe", "reforge", "harden", "upgrade", "smith")] == [
+        250, 500, 500, 1000, 2000,
+    ]
+
+    quest.favor = 10000
+    assert quest.spend("reforge") == 500
+    assert quest.spend("reforge") == 1500
+    assert quest.reforges == 2
+    assert quest.spend("harden") == 500
+    assert quest.cost("harden") == 1500
+    assert quest.spend("upgrade") == 1000
+    assert quest.cost("upgrade") == 2000
+    assert quest.spend("smith") == 2000
+    assert quest.smiths == 1 and quest.smith_pending is True
+    quest.pickaxe_available = True
+    assert quest.spend("pickaxe") == 250
+    assert quest.pickaxe_available is False
+    assert quest.favor == 10000 - 500 - 1500 - 500 - 1000 - 2000 - 250
+
+    quest.free_pickaxe = True
+    assert quest.cost("pickaxe") == 0
+
+
+@pytest.mark.parametrize(
+    "gold,boss,favor,free",
+    [(0, False, 0, False), (10, False, 500, False), (40, False, 2000, False),
+     (40, True, 3000, True), (5, True, 1250, False)],
+)
+def test_quest_complete_favor_formula(gold, boss, favor, free):
+    quest = BlacksmithQuestState()
+    if boss:
+        quest.mark_boss_beaten()
+    assert quest.complete(gold) == favor
+    assert quest.favor == favor
+    assert quest.free_pickaxe is free
+    assert quest.pickaxe_available is True
+    assert quest.completed is True
+
+
+def test_services_dialogue_lists_only_acceptable_item_ids():
+    game, _caves, _mine, npc, [p1] = _make_caves_and_mine()
+    quest = game.run_state.blacksmith_quest
+    quest.given = True
+    quest.completed = True
+    quest.favor = 5000
+
+    sword1 = _make_identified_weapon("Longsword", level=0, item_id="s1")
+    sword2 = _make_identified_weapon("Longsword", level=1, item_id="s2")
+    lonely = _make_identified_weapon("Shortsword", level=2, item_id="lonely")
+    cursed = _make_identified_weapon("Longsword", level=0, item_id="cursed", cursed=True)
+    unknown = make_named_melee_weapon(
+        "Longsword", id="unknown", level=0, level_known=False, cursed=False, cursed_known=False
+    )
+    ring = RingOfHaste(id="r-1", level=0, level_known=True, cursed=False, cursed_known=True)
+    for it in (sword1, sword2, lonely, cursed, unknown, ring):
+        p1.belongings.backpack.collect(it)
+    sword2.enchant_hardened = True
+
+    game.events.clear()
+    game._emit_blacksmith_dialogue(p1, npc)
+    d = _events_of(game, "BLACKSMITH_DIALOGUE")[-1]
+
+    assert d["phase"] == "services"
+    assert d["dark_gold_max"] == 40
+    assert set(d["reforge_item_ids"]) == {"s1", "s2"}
+    assert set(d["harden_item_ids"]) == {"s1", "lonely"}
+    assert set(d["upgrade_item_ids"]) == {"s1", "s2", "r-1"}
+    for ids in (d["reforge_item_ids"], d["harden_item_ids"], d["upgrade_item_ids"]):
+        assert "cursed" not in ids and "unknown" not in ids
+    BlacksmithDialogueData.model_validate(d)
+
+    quest.favor = 5000
+    for item_id in d["harden_item_ids"]:
+        before = quest.hardens
+        game.blacksmith_action(p1.id, npc.id, "harden", item_id=item_id)
+        assert quest.hardens == before + 1
+    for item_id in ("cursed", "unknown", "r-1", "s2"):
+        before = quest.hardens
+        game.blacksmith_action(p1.id, npc.id, "harden", item_id=item_id)
+        assert quest.hardens == before

@@ -11,7 +11,7 @@ def setup_game():
     # Replace the generated floor with a simple 10x10 open room and rebuild its
     # flag maps so LOS/pathfinding match the new grid.
     game.grid = [[TileType.FLOOR for _ in range(10)] for _ in range(10)]
-    game._get_or_create_floor(game.depth).rebuild_flags()
+    game._get_or_create_floor(game.current_floor_id).rebuild_flags()
     # One controllable mob in place of the generated rotation.
     game.mobs = {}
     mob = game._spawn_mob_at(Rat, 3, 3)

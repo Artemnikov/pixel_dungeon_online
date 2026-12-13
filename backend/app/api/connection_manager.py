@@ -50,7 +50,6 @@ from app.engine.game.constants import (
     ROOM_SAVE_RETRY_BACKOFF_SECONDS,
     SAVED_ROOM_MIN_DEPTH,
     SAVED_ROOM_TTL_SECONDS,
-    floor_depth,
 )
 from app.engine.turn.instance import TurnBasedGameInstance
 from app.schemas import CLIENT_MESSAGE_ADAPTER, InitMessage, MoveResultMessage, StateUpdateMessage
@@ -884,7 +883,7 @@ class ConnectionManager:
         game = self.game_instances[game_id]
         state = game.get_state(player_id)
         player = game.players.get(player_id)
-        player_floor_id = player.floor_id if player is not None else game.depth
+        player_floor_id = player.floor_id if player is not None else game.current_floor_id
         floor = game._get_or_create_floor(player_floor_id)
         map_version = getattr(floor, "map_version", 0)
         items = state.get("items", [])
@@ -893,8 +892,8 @@ class ConnectionManager:
         init = InitMessage(
             player_id=player_id,
             is_new=is_new,
-            depth=state.get("depth", floor_depth(player_floor_id)),
-            branch=state.get("branch", getattr(floor, "branch", 0)),
+            depth=state.get("depth", floor.depth),
+            branch=state.get("branch", floor.branch),
             region=state.get("region", getattr(floor, "region", None)),
             grid=state["grid"],
             width=state["width"],
@@ -908,8 +907,6 @@ class ConnectionManager:
             torches=state.get("torches", []),
             entrance_pos=getattr(floor, 'entrance_pos', None),
             exit_pos=getattr(floor, 'exit_pos', None),
-            branch_exit_pos=getattr(floor, 'branch_exit_pos', None),
-            branch_entrance_pos=getattr(floor, 'branch_entrance_pos', None),
             self_player=self_player,
             game_mode=getattr(game, "game_mode", None),
             turn=game.turn_state_for(player_id),
@@ -1134,8 +1131,8 @@ class ConnectionManager:
                         items = state.get("items", [])
                         self_player_init = state.get("self_player")
                         init = InitMessage(
-                            depth=state.get("depth", floor_depth(player_floor_id)),
-                            branch=state.get("branch", getattr(floor, "branch", 0)),
+                            depth=state.get("depth", floor.depth),
+                            branch=state.get("branch", floor.branch),
                             region=state.get("region", getattr(floor, "region", None)),
                             grid=state["grid"],
                             width=state["width"],
@@ -1149,8 +1146,6 @@ class ConnectionManager:
                             torches=state.get("torches", []),
                             entrance_pos=getattr(floor, 'entrance_pos', None),
                             exit_pos=getattr(floor, 'exit_pos', None),
-                            branch_exit_pos=getattr(floor, 'branch_exit_pos', None),
-                            branch_entrance_pos=getattr(floor, 'branch_entrance_pos', None),
                             self_player=self_player_init,
                             game_mode=getattr(game, "game_mode", None),
                             visited=pack_visited(floor, player_id),

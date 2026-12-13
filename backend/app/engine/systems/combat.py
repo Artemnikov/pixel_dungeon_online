@@ -95,7 +95,7 @@ def _is_surprise_attack(attacker: "Entity", defender: "Entity", is_in_los, weapo
     the attacker is outside the mob's FOV, or during the real-time surprise window."""
     if getattr(defender, "ai_state", None) is None:
         return False
-    if getattr(defender, "recovering", False):
+    if not defender.can_be_surprised():
         return False
     if not hasattr(attacker, "belongings"):
         return False

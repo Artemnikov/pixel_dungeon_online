@@ -21,45 +21,45 @@ class FloorAccessMixin:
         generator seed, the client snapshot, and single-floor tests — never use
         for per-floor logic (use the floor's own width). Falls back to the seed
         constant before the current floor exists."""
-        f = self.floors.get(self.depth)
+        f = self.floors.get(self.current_floor_id)
         return f.width if f else MAP_WIDTH
 
     @property
     def height(self) -> int:
-        f = self.floors.get(self.depth)
+        f = self.floors.get(self.current_floor_id)
         return f.height if f else MAP_HEIGHT
 
     @property
     def grid(self) -> List[List[int]]:
-        return self._get_or_create_floor(self.depth).grid
+        return self._get_or_create_floor(self.current_floor_id).grid
 
     @grid.setter
     def grid(self, value: List[List[int]]):
-        self._get_or_create_floor(self.depth).grid = value
+        self._get_or_create_floor(self.current_floor_id).grid = value
 
     @property
     def rooms(self) -> List[object]:
-        return self._get_or_create_floor(self.depth).rooms
+        return self._get_or_create_floor(self.current_floor_id).rooms
 
     @rooms.setter
     def rooms(self, value: List[object]):
-        self._get_or_create_floor(self.depth).rooms = value
+        self._get_or_create_floor(self.current_floor_id).rooms = value
 
     @property
     def mobs(self) -> Dict[str, MobEntity]:
-        return self._get_or_create_floor(self.depth).mobs
+        return self._get_or_create_floor(self.current_floor_id).mobs
 
     @mobs.setter
     def mobs(self, value: Dict[str, MobEntity]):
-        self._get_or_create_floor(self.depth).mobs = value
+        self._get_or_create_floor(self.current_floor_id).mobs = value
 
     @property
     def items(self) -> Dict[str, Item]:
-        return self._get_or_create_floor(self.depth).items
+        return self._get_or_create_floor(self.current_floor_id).items
 
     @items.setter
     def items(self, value: Dict[str, Item]):
-        self._get_or_create_floor(self.depth).items = value
+        self._get_or_create_floor(self.current_floor_id).items = value
 
     @property
     def active_floor_ids(self) -> Set[int]:

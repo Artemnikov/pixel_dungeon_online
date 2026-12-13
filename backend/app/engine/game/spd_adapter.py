@@ -61,6 +61,7 @@ from app.engine.entities.blacksmith_quest import (
     GnollGuard,
     GnollSapper,
 )
+from app.engine.dungeon.spd_levelgen.run_state import region_for_depth
 from app.engine.game.constants import floor_depth
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle
 from app.engine.entities.trinkets import TrinketCatalyst
@@ -880,7 +881,7 @@ def _adapt_gen_mobs_and_items(gen_mobs, width: int):
     return mobs, extra_items
 
 
-def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
+def gen_level_to_floor_state(gen_level: GenLevel, floor_id: int) -> FloorState:
     w = gen_level.width()
     h = gen_level.height()
     grid: List[List[int]] = []
@@ -930,11 +931,8 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
         if spd_val == spd_terrain.ALCHEMY:
             alchemy_pots.append((cell % w, cell // w))
 
-    eff_depth = floor_depth(depth)
-    branch = getattr(gen_level, "branch", 0)
-    region = getattr(gen_level, "region", None) or (
-        "sewers" if eff_depth <= 5 else "prison" if eff_depth <= 10 else "caves" if eff_depth <= 15 else "city" if eff_depth <= 20 else "halls"
-    )
+    eff_depth = floor_depth(floor_id)
+    region = getattr(gen_level, "region", None) or region_for_depth(eff_depth)
     branch_exit_cell = getattr(gen_level, "branch_exit_cell", None)
     branch_exit_pos: Optional[Tuple[int, int]] = (
         (branch_exit_cell % w, branch_exit_cell // w) if branch_exit_cell is not None else None
@@ -971,7 +969,7 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
         exit_pos = None
 
     boss_spawn_pos: Optional[Tuple[int, int]] = None
-    if depth == 10:
+    if eff_depth == 10:
         from app.engine.dungeon.spd_levelgen import prison_boss_layout as prison_layout
         boss_spawn_pos = (prison_layout.TENGU_CELL_CENTER.x, prison_layout.TENGU_CELL_CENTER.y)
     elif getattr(gen_level, 'yog_pos', None) is not None:
@@ -985,13 +983,12 @@ def gen_level_to_floor_state(gen_level: GenLevel, depth: int) -> FloorState:
                 break
 
     floor = FloorState(
-        floor_id=depth,
+        floor_id=floor_id,
         grid=grid,
         rooms=rooms,
         mobs=mobs,
         items=items,
         region=region,
-        branch=branch,
         branch_exit_pos=branch_exit_pos,
         branch_entrance_pos=branch_entrance_pos,
         hidden_doors=hidden_doors,

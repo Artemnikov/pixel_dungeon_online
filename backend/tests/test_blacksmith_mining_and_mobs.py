@@ -1053,7 +1053,7 @@ def test_turn_based_mining_and_crystal_spire_bump():
 
     game = TurnBasedGameInstance("tb-mine")
     game.floors[fid] = floor
-    game.depth = fid
+    game.current_floor_id = fid
 
     player = Player(
         id="tb-hero",
@@ -1113,7 +1113,7 @@ def test_turn_based_mining_and_crystal_spire_bump():
 
 
 def test_crystal_spire_wave_preserves_branch_entrance_tile_and_still_damages_hero():
-    from app.engine.game.ai_mining import _resolve_spire_wave
+    from app.engine.game.ai_crystal_spire import _resolve_spire_wave
 
     game, floor, player, fid = _make_mining_game()
     floor.branch_entrance_pos = (8, 8)

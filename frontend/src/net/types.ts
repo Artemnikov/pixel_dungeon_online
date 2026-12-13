@@ -303,12 +303,9 @@ export interface HookProps {
   setDepth: (depth: number) => void;
   setBranch?: (branch: number) => void;
   setRegion?: (region: string | null) => void;
-  setBranchExitPos?: (pos: [number, number] | null) => void;
-  setBranchEntrancePos?: (pos: [number, number] | null) => void;
   branchRef?: Ref<number>;
+  pendingMineTargetRef?: Ref<unknown>;
   regionRef?: Ref<string | null>;
-  branchExitPosRef?: Ref<[number, number] | null>;
-  branchEntrancePosRef?: Ref<[number, number] | null>;
   setGameMode?: (mode: GameMode) => void;
   setTurnState?: Dispatch<SetStateAction<TurnState | null>>;
   setMyPlayerId: (id: string) => void;

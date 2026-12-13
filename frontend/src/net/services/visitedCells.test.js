@@ -41,21 +41,17 @@ test('WorldManager.initFloor: seeds discovered from visited, with the wall shell
   assert.equal(visionRef.current.discovered.size, 0);
 });
 
-test('WorldManager.initFloor: stores and resets branch, region, and branch portal positions', () => {
+test('WorldManager.initFloor: stores and resets branch and region', () => {
   const gridRef = { current: [] };
   const visionRef = { current: { visible: new Set(), discovered: new Set() } };
   const branchRef = { current: 0 };
   const regionRef = { current: null };
-  const branchExitPosRef = { current: null };
-  const branchEntrancePosRef = { current: null };
   const world = new WorldManager({
     gridRef,
     setGrid: (next) => { gridRef.current = next; },
     visionRef,
     branchRef,
     regionRef,
-    branchExitPosRef,
-    branchEntrancePosRef,
   });
 
   world.initFloor({
@@ -63,19 +59,13 @@ test('WorldManager.initFloor: stores and resets branch, region, and branch porta
     depth: 12,
     branch: 1,
     region: 'caves_crystal',
-    branchExitPos: [5, 6],
-    branchEntrancePos: [7, 8],
   });
   assert.equal(world.branch, 1);
   assert.equal(world.region, 'caves_crystal');
-  assert.deepEqual(world.branchExitPos, [5, 6]);
-  assert.deepEqual(world.branchEntrancePos, [7, 8]);
 
   world.initFloor({ grid: [[2]], depth: 12 });
   assert.equal(world.branch, 0);
   assert.equal(world.region, null);
-  assert.equal(world.branchExitPos, null);
-  assert.equal(world.branchEntrancePos, null);
 });
 
 test('tilesForDepth prefers explicit region tileset over depth fallback', () => {
@@ -103,4 +93,17 @@ test('item sprite lookup maps Pickaxe, Dark Gold Ore, and Petal to exact SPD she
   assert.deepEqual(coordsForKind('pickaxe'), [4, 29]);
   assert.deepEqual(coordsForKind('dark_gold'), [5, 29]);
   assert.deepEqual(coordsForKind('petal'), [6, 1]);
+});
+
+test('WorldManager.initFloor: clears the pending mine target on floor change', () => {
+  const pendingMineTargetRef = { current: { x: 4, y: 3, branch: 1 } };
+  const world = new WorldManager({
+    gridRef: { current: [] },
+    setGrid: () => {},
+    visionRef: { current: { visible: new Set(), discovered: new Set() } },
+    pendingMineTargetRef,
+  });
+
+  world.initFloor({ grid: [[2]], depth: 12, branch: 1 });
+  assert.equal(pendingMineTargetRef.current, null);
 });

@@ -66,15 +66,15 @@ ALL_RUNESTONES = [
 
 
 class GenerationMixin:
-    def generate_floor(self, depth: int) -> FloorState:
-        if not is_mining_floor(depth):
-            depth = max(1, min(MAX_FLOOR_ID, depth))
-        self.depth = depth
+    def generate_floor(self, floor_id: int) -> FloorState:
+        if not is_mining_floor(floor_id):
+            floor_id = max(1, min(MAX_FLOOR_ID, floor_id))
+        self.current_floor_id = floor_id
 
-        floor = self._generate_floor_spd(depth)
+        floor = self._generate_floor_spd(floor_id)
         floor.original_item_count = len(floor.items)
 
-        self.floors[depth] = floor
+        self.floors[floor_id] = floor
         return floor
 
     def _trinket_state(self) -> dict:
@@ -215,7 +215,7 @@ class GenerationMixin:
                     roses.append(item)
         return roses
 
-    def _generate_floor_spd(self, depth: int) -> FloorState:
+    def _generate_floor_spd(self, floor_id: int) -> FloorState:
         import random
         from app.engine.dungeon.spd_random import SPDRandom
         from app.engine.dungeon.spd_levelgen.boss_level import build_boss_floor
@@ -223,16 +223,17 @@ class GenerationMixin:
         from app.engine.dungeon.spd_levelgen.mining_level import build_mining_level
         from app.engine.dungeon.spd_levelgen.regular_level import build_floor
 
-        if is_mining_floor(depth):
-            eff_depth = floor_depth(depth)
+        if is_mining_floor(floor_id):
+            eff_depth = floor_depth(floor_id)
             floor_seed = seed_for_depth(self.master_seed, eff_depth, 1)
             rng = SPDRandom()
             rng.push_generator(floor_seed)
-            quest_type = self.run_state.blacksmith_quest.quest_type or 1
+            quest_type = self.run_state.blacksmith_quest.effective_type
             gen_level, _rooms = build_mining_level(rng, eff_depth, self.run_state, quest_type=quest_type)
             rng.pop_generator()
-            return gen_level_to_floor_state(gen_level, depth)
+            return gen_level_to_floor_state(gen_level, floor_id)
 
+        depth = floor_id
         floor_seed = seed_for_depth(self.master_seed, depth, 0)
         rng = SPDRandom()
         rng.push_generator(floor_seed)
@@ -412,12 +413,12 @@ class GenerationMixin:
             floor_tiles = [pos for pos in floor_tiles if pos not in blocked_item_tiles]
         mob_spawn_tiles = list(floor_tiles)
 
-        if floor.floor_id % 5 == 0:
+        if floor.depth % 5 == 0:
             self._spawn_boss(floor, mob_spawn_tiles)
 
-        if floor.floor_id != 5 and floor.floor_id != 10:
-            if floor.floor_id <= SEWERS_MAX_FLOOR:
-                rotation = self._get_sewers_rotation(floor.floor_id)
+        if floor.depth != 5 and floor.depth != 10:
+            if floor.depth <= SEWERS_MAX_FLOOR:
+                rotation = self._get_sewers_rotation(floor.depth)
                 rare_chance = 0.02
                 rare_alts = {
                     Rat: AlbinoRat,
@@ -425,12 +426,12 @@ class GenerationMixin:
                     Crab: HermitCrab,
                     Slime: CausticSlime,
                 }
-            elif floor.floor_id <= PRISON_MAX_FLOOR:
-                rotation = self._get_prison_rotation(floor.floor_id)
+            elif floor.depth <= PRISON_MAX_FLOOR:
+                rotation = self._get_prison_rotation(floor.depth)
                 rare_chance = 0.0
                 rare_alts = {}
             else:
-                rotation = self._get_sewers_rotation(floor.floor_id)
+                rotation = self._get_sewers_rotation(floor.depth)
                 rare_chance = 0.02
                 rare_alts = {
                     Rat: AlbinoRat,
@@ -438,10 +439,10 @@ class GenerationMixin:
                     Crab: HermitCrab,
                     Slime: CausticSlime,
                 }
-            mob_limit = self._get_mob_limit(floor.floor_id)
+            mob_limit = self._get_mob_limit(floor.depth)
             floor.mob_limit = mob_limit
 
-            spawn_count = mob_limit if floor.floor_id != 1 else min(mob_limit, len(rotation) * 2)
+            spawn_count = mob_limit if floor.depth != 1 else min(mob_limit, len(rotation) * 2)
             for i in range(spawn_count):
                 if not mob_spawn_tiles:
                     break
@@ -492,7 +493,7 @@ class GenerationMixin:
                     MailArmor,
                     ScaleArmor,
                 ]
-                tier_idx = min(len(armor_tiers) - 1, (floor.floor_id - 1) // 4)
+                tier_idx = min(len(armor_tiers) - 1, (floor.depth - 1) // 4)
                 cls = random.choice(armor_tiers[:tier_idx + 1])
                 floor.items[item_id] = cls(id=item_id, pos=Position(x=x, y=y))
             elif rand < 0.59:
@@ -528,7 +529,7 @@ class GenerationMixin:
             )
 
     def _spawn_boss(self, floor: FloorState, floor_tiles: List[Tuple[int, int]]):
-        if floor.floor_id in (5, 10, 15, 20, 25):
+        if floor.depth in (5, 10, 15, 20, 25):
             # Bosses for these floors are placed by the boss floor builder (spd_adapter)
             return
         else:
@@ -539,13 +540,13 @@ class GenerationMixin:
             floor.mobs[boss_id] = MobEntity(
                 id=boss_id,
                 type=EntityType.BOSS,
-                name=f"Floor {floor.floor_id} Boss",
+                name=f"Floor {floor.depth} Boss",
                 pos=Position(x=x, y=y),
-                hp=100 + (floor.floor_id * 20),
-                max_hp=100 + (floor.floor_id * 20),
-                attack=10 + floor.floor_id,
-                defense=5 + floor.floor_id,
+                hp=100 + (floor.depth * 20),
+                max_hp=100 + (floor.depth * 20),
+                attack=10 + floor.depth,
+                defense=5 + floor.depth,
                 attack_cooldown=3.0,
                 faction=Faction.DUNGEON,
-                exp=10 + floor.floor_id,
+                exp=10 + floor.depth,
             )

@@ -21,9 +21,11 @@ function findNearestAdjacentPassable(grid, tileX, tileY, px, py, discovered) {
   return best;
 }
 
+const plain = (action) => ({ action, mineTarget: null });
+
 export function resolveTapAction({ tileX, tileY, playerTile, mobs, grid, playerFaction, talentLevels, branch = 0, discovered = null }) {
   if (!playerTile) {
-    return { type: 'TAP_CELL', x: tileX, y: tileY };
+    return plain({ type: 'TAP_CELL', x: tileX, y: tileY });
   }
 
   const px = Math.round(playerTile.x);
@@ -33,7 +35,7 @@ export function resolveTapAction({ tileX, tileY, playerTile, mobs, grid, playerF
   const chebyshev = Math.max(Math.abs(dx), Math.abs(dy));
 
   if (chebyshev === 0) {
-    return { type: 'WAIT' };
+    return plain({ type: 'WAIT' });
   }
 
   if (chebyshev <= 1) {
@@ -41,12 +43,12 @@ export function resolveTapAction({ tileX, tileY, playerTile, mobs, grid, playerF
       m => m.type === 'npc' && Math.round(m.pos.x) === tileX && Math.round(m.pos.y) === tileY
     );
     if (npc) {
-      return { type: 'NPC_INTERACT', npc_id: npc.id };
+      return plain({ type: 'NPC_INTERACT', npc_id: npc.id });
     }
     const tile = grid?.[tileY]?.[tileX];
     const tileBlocker = getTileDescriptor(tile).onInteract(tile);
     if (tileBlocker?.action === 'open-alchemy') {
-      return { type: 'OPEN_ALCHEMY' };
+      return plain({ type: 'OPEN_ALCHEMY' });
     }
   }
 
@@ -59,7 +61,7 @@ export function resolveTapAction({ tileX, tileY, playerTile, mobs, grid, playerF
     );
     const reach = ally && ally.type === 'shadow_clone' ? Math.max(allyWarpRange, perfectCopyRange) : allyWarpRange;
     if (ally && chebyshev <= reach) {
-      return { type: 'ALLY_INTERACT', ally_id: ally.id };
+      return plain({ type: 'ALLY_INTERACT', ally_id: ally.id });
     }
   }
 
@@ -73,7 +75,7 @@ export function resolveTapAction({ tileX, tileY, playerTile, mobs, grid, playerF
     else if (dx === 1 && dy === -1) direction = 'UP_RIGHT';
     else if (dx === -1 && dy === 1) direction = 'DOWN_LEFT';
     else if (dx === 1 && dy === 1) direction = 'DOWN_RIGHT';
-    return { type: 'MOVE', direction };
+    return plain({ type: 'MOVE', direction });
   }
 
   if (branch > 0 && isInteriorMineableTile(grid, tileX, tileY)) {
@@ -83,10 +85,10 @@ export function resolveTapAction({ tileX, tileY, playerTile, mobs, grid, playerF
     if (!livingMobAtCell) {
       const adj = findNearestAdjacentPassable(grid, tileX, tileY, px, py, discovered);
       if (adj) {
-        return { type: 'TAP_CELL', x: adj.x, y: adj.y, mineTarget: { x: tileX, y: tileY } };
+        return { action: { type: 'TAP_CELL', x: adj.x, y: adj.y }, mineTarget: { x: tileX, y: tileY } };
       }
     }
   }
 
-  return { type: 'TAP_CELL', x: tileX, y: tileY };
+  return plain({ type: 'TAP_CELL', x: tileX, y: tileY });
 }

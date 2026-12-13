@@ -11,13 +11,12 @@ import time
 
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import is_immune
-from app.engine.entities.blacksmith_quest import CrystalGuardian, CrystalWisp
 from app.engine.entities.items.union import Chest
 from app.engine.entities.items.bombs import Bomb
 from app.engine.entities.items.consumables import CorpseDust, Dewdrop, EnergyCrystal, Gold, Key, LostBackpack
-from app.engine.entities.player import Player
+from app.engine.entities.player import Mob as MobEntity, Player
 from app.engine.entities.buffs import add_buff, break_stationary_plant_buffs, has_buff, is_frozen, is_rooted
-from app.engine.game.constants import AUTO_MOVE_INTERVAL, MAX_FLOOR_ID, MAX_PLAYER_INPUT_QUEUE, is_mining_floor
+from app.engine.game.constants import AUTO_MOVE_INTERVAL, MAX_FLOOR_ID, MAX_PLAYER_INPUT_QUEUE
 from app.engine.game.ai_dm300 import _dm300_maybe_seal_arena
 from app.engine.game.amulet_flow import VICTORY_KIND_ASCENDED
 from app.engine.game.ai_dwarf_king import _dwarf_king_maybe_seal_arena
@@ -274,7 +273,7 @@ class MovementMixin:
 
         if (
             isinstance(entity, Player)
-            and is_mining_floor(floor_id)
+            and floor.is_mining
             and self.is_mineable_tile(tile)
             and self.player_has_pickaxe(entity) is not None
         ):
@@ -282,15 +281,9 @@ class MovementMixin:
                 _reject_move()
                 return
 
-        can_pass_crystal = (
-            tile == TileType.MINE_CRYSTAL
-            and (
-                isinstance(entity, CrystalWisp)
-                or (isinstance(entity, CrystalGuardian) and getattr(entity, "ai_state", "") == "hunting")
-            )
-        )
+        can_pass_blocked = isinstance(entity, MobEntity) and entity.can_pass_blocked_tile(tile)
 
-        if not can_pass_crystal and (
+        if not can_pass_blocked and (
             not floor.flags or not (floor.flags.passable[new_y][new_x] or floor.flags.avoid[new_y][new_x])
         ):
             _reject_move()
@@ -298,20 +291,8 @@ class MovementMixin:
 
         old_x, old_y = entity.pos.x, entity.pos.y
         entity.move(new_x - entity.pos.x, new_y - entity.pos.y)
-        if isinstance(entity, CrystalGuardian) and floor.grid[entity.pos.y][entity.pos.x] == TileType.MINE_CRYSTAL:
-            floor.grid[entity.pos.y][entity.pos.x] = TileType.FLOOR
-            floor.rebuild_flags()
-            self._invalidate_fov_cache()
-            self.add_event(
-                "MAP_PATCH",
-                {"tiles": [{"x": entity.pos.x, "y": entity.pos.y, "tile": TileType.FLOOR}]},
-                floor_id=floor_id,
-            )
-            self.add_event(
-                "PLAY_SOUND",
-                {"sound": "SHATTER", "x": entity.pos.x, "y": entity.pos.y},
-                floor_id=floor_id,
-            )
+        if isinstance(entity, MobEntity):
+            entity.on_enter_tile(self, floor, floor_id)
         self._apply_post_step(entity, entity_id, floor, floor_id, old_x, old_y, seq, emit_move=True)
 
     def _apply_post_step(self, entity, entity_id: str, floor, floor_id: int, old_x: int, old_y: int, seq: Optional[int], emit_move: bool = True) -> None:
@@ -458,7 +439,7 @@ class MovementMixin:
         if floor.branch_exit_pos is not None and (entity.pos.x, entity.pos.y) == floor.branch_exit_pos:
             self._handle_blacksmith_branch_exit_step(entity, floor)
             return
-        if is_mining_floor(floor_id):
+        if floor.is_mining:
             if floor.branch_entrance_pos is not None and (entity.pos.x, entity.pos.y) == floor.branch_entrance_pos:
                 self._handle_blacksmith_branch_entrance_step(entity, floor)
             return

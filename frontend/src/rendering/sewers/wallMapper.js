@@ -5,6 +5,7 @@ import {
 import {
   BACKEND_TILE,
   hashCell,
+  pickMineVariantOffset,
   isDoorTile,
   isWallStitcheable,
   isWallTile,
@@ -18,13 +19,6 @@ const getTile = (grid, x, y) => {
 
 const pickAlt = (base, altBase, x, y) =>
   (hashCell(x, y) & 1) ? altBase : base;
-
-const pickMineVariantOffset = (x, y) => {
-  const v = hashCell(x, y) % 100;
-  if (v >= 95) return 2;
-  if (v >= 50) return 1;
-  return 0;
-};
 
 /**
  * Returns the RAISED_WALL front-face sprite for a wall cell whose below is

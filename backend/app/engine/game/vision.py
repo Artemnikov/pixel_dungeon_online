@@ -196,7 +196,7 @@ class VisionMixin:
         Unified LOS: vision, mob sight, event audibility, and ranged targeting
         all go through the same recursive shadowcasting as SPD, so none of them
         leak through wall corners."""
-        floor = self._get_or_create_floor(floor_id or self.depth)
+        floor = self._get_or_create_floor(floor_id or self.current_floor_id)
 
         if not (0 <= p1.x < floor.width and 0 <= p1.y < floor.height):
             return False
@@ -211,7 +211,7 @@ class VisionMixin:
 
     def _get_next_step_to(self, start: Position, target: Position, floor_id: Optional[int] = None, flying: bool = False,
                           large: bool = False) -> Optional[tuple]:
-        floor = self._get_or_create_floor(floor_id or self.depth)
+        floor = self._get_or_create_floor(floor_id or self.current_floor_id)
 
         queue = deque([(start.x, start.y, [])])
         visited = {(start.x, start.y)}
@@ -278,7 +278,7 @@ class VisionMixin:
         """Tiles visible from `pos` within `radius`, via recursive shadowcasting
         (matches SPD). The circular cutoff comes from the shadowcaster's ROUNDING
         table, not a separate dist_sq test."""
-        floor = self._get_or_create_floor(floor_id or self.depth)
+        floor = self._get_or_create_floor(floor_id or self.current_floor_id)
         w, h = floor.width, floor.height
 
         # SPD: a blinded (or "shadows"-debuffed) character has no shadowcast

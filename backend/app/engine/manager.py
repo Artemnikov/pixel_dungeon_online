@@ -122,10 +122,17 @@ class GameInstance(
     AscensionMixin,
     RunScoreMixin,
 ):
+    def __setstate__(self, state: dict) -> None:
+        state = dict(state)
+        legacy_depth = state.pop("depth", None)
+        if "current_floor_id" not in state and legacy_depth is not None:
+            state["current_floor_id"] = legacy_depth
+        self.__dict__.update(state)
+
     def __init__(self, game_id: str, seed: Optional[str] = None,
                  turn_timer_seconds: float = DEFAULT_TURN_TIMER_SECONDS):
         self.game_id = game_id
-        self.depth = 1  # Compatibility view for single-floor tests/legacy callers.
+        self.current_floor_id = 1  # Floor id of the active floor for single-floor callers; not a depth on branch floors.
         self.max_depth_reached: int = 1
         self._preserve_afk_players: bool = False
 

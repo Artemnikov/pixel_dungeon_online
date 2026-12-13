@@ -193,14 +193,7 @@ def _init_rooms(rng: SPDRandom, depth: int, feeling: Feeling, run_state: RunStat
     # CavesLevel.initRooms(): Blacksmith.Quest.spawn() rolls for BlacksmithRoom
     # on depths 12-14 (after all other rooms are decided).
     if region_for_depth(depth) == "caves":
-        bq = run_state.blacksmith_quest
-        if bq.spawned and bq.floor_depth == depth:
-            from app.engine.dungeon.spd_levelgen.blacksmith_room import BlacksmithRoom
-            bs_room = BlacksmithRoom()
-            bs_room.init_size_cat(rng)
-            init_rooms.append(bs_room)
-        else:
-            bq.maybe_spawn(rng, depth, init_rooms)
+        run_state.blacksmith_quest.maybe_spawn(rng, depth, init_rooms)
 
     return init_rooms
 
