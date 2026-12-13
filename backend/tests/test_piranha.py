@@ -10,7 +10,6 @@ from app.engine.dungeon.spd_levelgen.mob_spawner import GenMob
 from app.engine.entities.base import Position, is_immune
 from app.engine.entities.mobs import PhantomPiranha, Piranha
 from app.engine.entities.mobs.sewers import Rat
-from app.engine.entities.player import Mob as MobEntity
 from app.engine.entities.wands import WandOfCorruption
 from app.engine.entities.wands.base import ZapContext
 from app.engine.game.ai_piranha import water_connects
@@ -285,8 +284,7 @@ def test_surprise_needs_sleep_invisibility_or_being_out_of_its_sight():
     assert _is_surprise_attack(p, mob, lambda a, b: True)
 
 
-def test_corruption_resist_is_one_plus_half_the_depth(monkeypatch):
-    monkeypatch.setattr(MobEntity, "get_total_max_hp", lambda self: self.max_hp, raising=False)
+def test_corruption_resist_is_one_plus_half_the_depth():
     g, floor = _room()
     p = _hero(g, 10, 6)
     wand = WandOfCorruption(id="w")
