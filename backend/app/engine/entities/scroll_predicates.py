@@ -61,7 +61,7 @@ def is_upgradable(item, game) -> bool:
         return False
     if not hasattr(item, "level"):
         return False
-    return True
+    return item.upgradable
 
 
 def is_unidentified_target(item, game) -> bool:

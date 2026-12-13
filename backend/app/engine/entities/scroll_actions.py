@@ -393,15 +393,11 @@ def action_read(game, player, item, tx=None, ty=None, recalled: bool = False) ->
     game.add_event("READ", event_data, floor_id=player.floor_id)
 
 
-def upgrade_item(player, target_item) -> None:
-    target_item.apply_upgrade_scroll(player)
+def _apply_upgrade_target(game, player, target_item) -> None:
+    target_item.upgrade(hero=player)
     target_item.level_known = True
     target_item.cursed = False
     target_item.cursed_known = True
-
-
-def _apply_upgrade_target(game, player, target_item) -> None:
-    upgrade_item(player, target_item)
     # SPD: Degrade.detach(curUser, Degrade.class)
     player.remove_buff("degrade")
 

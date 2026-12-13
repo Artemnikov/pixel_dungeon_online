@@ -601,7 +601,6 @@ class DarkGold(ItemBase):
     quantity: int = 1
     level_known: bool = True
     cursed_known: bool = True
-    upgradable: ClassVar[bool] = False
     DESC: ClassVar[str] = "A lump of dark gold ore, prized by troll blacksmiths."
 
 

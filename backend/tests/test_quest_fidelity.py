@@ -16,6 +16,7 @@ from app.engine.entities.items.union import AnyItem
 from app.engine.entities.locale_keys import item_locale_key
 from app.engine.entities.mobs.npcs import GhostHeroMob
 from app.engine.entities.scroll_actions import _apply_upgrade_target
+from app.engine.entities.scroll_predicates import is_upgradable
 from app.engine.entities.wandmaker_quest import Wandmaker
 from app.engine.game.spd_adapter import _descriptor_to_item
 from app.engine.manager import GameInstance
@@ -316,7 +317,7 @@ def test_dark_gold_stacking_serialization_and_adapter():
     assert ore1.stackable is True
     assert ore1.unique is True
     assert ore1.is_identified() is True
-    assert ore1.is_upgradable() is False
+    assert is_upgradable(ore1, None) is False
     assert ore1.value() == 0
     assert ore1.is_similar(ore2) is True
     ore1.merge(ore2)
@@ -332,3 +333,28 @@ def test_dark_gold_stacking_serialization_and_adapter():
 
     adapted_ore = _descriptor_to_item(frozenset({"DarkGold"}), 3, 4)
     assert isinstance(adapted_ore, DarkGold)
+
+
+def test_magical_infusion_and_scroll_of_upgrade_only_target_upgradable_gear(game):
+    from app.engine.entities.items.consumables import MagicalInfusion
+    from app.engine.entities.items.darts import Dart
+    from app.engine.entities.items.equip import SpiritBow
+    from app.engine.entities.items.potions import HealthPotion
+    from app.engine.entities.runestone_actions import action_use_stone
+
+    p = game.add_player("p1", "Alice")
+    infusion = MagicalInfusion(id="inf1")
+    potion = HealthPotion(id="pot1")
+    ore = DarkGold(id="dg1")
+    darts = Dart(id="dart1")
+    bow = SpiritBow(id="bow1")
+    for it in (infusion, potion, ore, darts, bow):
+        p.belongings.backpack.collect(it)
+
+    action_use_stone(game, p, infusion)
+    event = [e for e in game.events if e["type"] == "STONE_SELECT_TARGET"][-1]["data"]
+
+    assert p.belongings.weapon.id in event["candidates"]
+    for excluded in (potion, ore, darts, bow):
+        assert excluded.id not in event["candidates"]
+        assert is_upgradable(excluded, game) is False

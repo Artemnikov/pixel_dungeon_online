@@ -56,40 +56,27 @@ class EquipableItem(ItemBase):
         return lines
 
 
-class _HardenedEnchantUpgrade:
-    @staticmethod
-    def applies(weapon: "KindOfWeapon") -> bool:
-        return weapon.enchant_hardened
-
-    @staticmethod
-    def apply(weapon: "KindOfWeapon") -> None:
-        if weapon.level >= 6 and _random.random() * 10 < 2 ** (weapon.level - 6):
-            weapon.enchant_hardened = False
+def _wear_hardening(weapon: "KindOfWeapon") -> None:
+    if weapon.level >= 6 and _random.random() * 10 < 2 ** (weapon.level - 6):
+        weapon.enchant_hardened = False
 
 
-class _CurseEnchantUpgrade:
-    @staticmethod
-    def applies(weapon: "KindOfWeapon") -> bool:
-        return weapon.has_curse_enchant()
-
-    @staticmethod
-    def apply(weapon: "KindOfWeapon") -> None:
-        if _random.randint(0, 2) == 0:
-            weapon.enchantment = None
+def _lift_curse(weapon: "KindOfWeapon") -> None:
+    if _random.randint(0, 2) == 0:
+        weapon.enchantment = None
 
 
-class _PlainEnchantUpgrade:
-    @staticmethod
-    def applies(weapon: "KindOfWeapon") -> bool:
-        return True
-
-    @staticmethod
-    def apply(weapon: "KindOfWeapon") -> None:
-        if weapon.level >= 4 and _random.random() * 10 < 2 ** (weapon.level - 4):
-            weapon.enchantment = None
+def _wear_enchant(weapon: "KindOfWeapon") -> None:
+    if weapon.level >= 4 and _random.random() * 10 < 2 ** (weapon.level - 4):
+        weapon.enchantment = None
 
 
-_ENCHANT_UPGRADE_RULES = (_HardenedEnchantUpgrade, _CurseEnchantUpgrade, _PlainEnchantUpgrade)
+_ENCHANT_UPGRADE_WEAR = {
+    (True, True): _wear_hardening,
+    (True, False): _wear_hardening,
+    (False, True): _lift_curse,
+    (False, False): _wear_enchant,
+}
 
 
 class KindOfWeapon(EquipableItem):
@@ -138,15 +125,10 @@ class KindOfWeapon(EquipableItem):
         bonus = 1 if self.enchantment == "projecting" else 0
         return self.range + bonus
 
-    def has_curse_enchant(self) -> bool:
-        if not self.enchantment:
-            return False
-        from app.engine.entities.weapons.weapon_enchants import CURSES
-        return self.enchantment in CURSES
-
-    def upgrade(self, preserve_enchant: bool = False) -> "KindOfWeapon":
+    def upgrade(self, hero=None, preserve_enchant: bool = False) -> "KindOfWeapon":
         if self.enchantment and not preserve_enchant:
-            next(rule for rule in _ENCHANT_UPGRADE_RULES if rule.applies(self)).apply(self)
+            from app.engine.entities.weapons.weapon_enchants import CURSES
+            _ENCHANT_UPGRADE_WEAR[(self.enchant_hardened, self.enchantment in CURSES)](self)
         self.cursed = False
         self.level += 1
         return self
@@ -345,8 +327,8 @@ class Staff(MeleeWeapon):
         )
         self.imbued_wand.recharge_scale = 0.75
 
-    def upgrade(self, preserve_enchant: bool = False) -> "Staff":
-        super().upgrade(preserve_enchant=preserve_enchant)
+    def upgrade(self, hero=None, preserve_enchant: bool = False) -> "Staff":
+        super().upgrade(hero, preserve_enchant=preserve_enchant)
         self.update_wand(True)
         return self
 
@@ -600,9 +582,6 @@ class Armor(EquipableItem):
             seal.glyph = "none"
         return seal
 
-    def apply_upgrade_scroll(self, player) -> None:
-        self.upgrade(player)
-
     def upgrade(self, hero=None, preserve_glyph: bool = False) -> "Armor":
         """SPD `Armor.upgrade`: upgrading may cost the glyph (10/20/40/80/100%
         from +4, +6 once hardened), or lift a curse glyph one time in three."""
@@ -683,7 +662,7 @@ class Ring(KindofMisc):
     levels_to_id: float = 1.0
     DESC: ClassVar[str] = "A magical ring that grants a passive bonus while worn."
 
-    def upgrade(self) -> "Ring":
+    def upgrade(self, hero=None) -> "Ring":
         self.level += 1
         if _random.randint(0, 2) == 0:
             self.cursed = False
