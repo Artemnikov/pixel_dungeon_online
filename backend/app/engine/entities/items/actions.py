@@ -26,7 +26,6 @@ from app.engine.entities.base import Action, Position, consume_backpack_item as 
 from app.engine.entities.player import Player
 from app.engine.entities.runestones import Runestone
 from app.engine.entities.items.consumables import Seed, Waterskin
-from app.engine.entities.items.equip import refuse_locked_pickaxe
 from app.engine.entities.wands.wandmaker_quest_items import CeremonialCandle
 from app.engine.entities.items.potions import Potion
 from app.engine.entities.wands import Wand
@@ -90,7 +89,7 @@ def action_unequip(game, player, item, tx=None, ty=None) -> None:
 
 
 def action_drop(game, player, item, tx=None, ty=None) -> None:
-    if refuse_locked_pickaxe(game, player, item, "drop"):
+    if game.refuse_locked_item(player, item, "drop"):
         return
     # Drop the whole stack/item, from the backpack or an equip slot.
     detached = player.belongings.backpack.detach_all(item.id)
@@ -466,7 +465,7 @@ _THROW_DISPATCH: Dict[str, Callable] = {
 
 
 def action_throw(game, player, item, tx=None, ty=None) -> None:
-    if refuse_locked_pickaxe(game, player, item, "throw"):
+    if game.refuse_locked_item(player, item, "throw"):
         return
     if tx is None or ty is None:
         return

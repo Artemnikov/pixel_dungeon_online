@@ -10,6 +10,7 @@ from app.engine.entities.buffs import Buff, BuffList, canonical_buff, has_buff
 from app.engine.entities.subclasses import SubclassInfo, TalentInfo, Talent
 from app.engine.entities.talent_list import NO_TALENTS, TalentList
 from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
+from app.engine.game.floor_ids import branch_of
 
 
 class EntityType:
@@ -540,6 +541,7 @@ class ItemBase(BaseModel):
     # which lives in the item_union module (avoids an import cycle).
     is_bag: ClassVar[bool] = False
     upgradable: ClassVar[bool] = True
+    mine_bound: ClassVar[bool] = False
     # Flavour text shown in the item info window (SPD's Item.desc()).
     DESC: ClassVar[str] = ""
 
@@ -550,6 +552,9 @@ class ItemBase(BaseModel):
 
     def default_action(self) -> Optional[str]:
         return None
+
+    def locked_on(self, floor_id: int) -> bool:
+        return self.mine_bound and branch_of(floor_id).keeps_pickaxe
 
     def description(self, player: Optional["Player"] = None) -> str:
         # SPD's Item.info(): flavour text plus any dynamic lines. Subclasses add

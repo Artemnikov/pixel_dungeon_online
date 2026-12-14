@@ -24,8 +24,20 @@ class MinedTile:
     result: int
     hunger: float
     sound: str
+    shatters_crystals: bool = True
+    yields_dark_gold: bool = False
 
-    def crystals_to_shatter(self, floor, x: int, y: int) -> list:
+
+MINED_TILES: Dict[int, MinedTile] = {
+    TileType.WALL: MinedTile(TileType.EMPTY_DECO, MINING_BASE_HUNGER + MINING_WALL_EXTRA_HUNGER, "MINE"),
+    TileType.WALL_DECO: MinedTile(TileType.EMPTY_DECO, MINING_BASE_HUNGER, "EVOKE", shatters_crystals=False, yields_dark_gold=True),
+    TileType.MINE_CRYSTAL: MinedTile(TileType.FLOOR, MINING_BASE_HUNGER, "SHATTER"),
+    TileType.MINE_BOULDER: MinedTile(TileType.EMPTY_DECO, MINING_BASE_HUNGER, "MINE"),
+}
+
+
+class MiningMixin:
+    def _adjacent_crystals(self, floor, x: int, y: int) -> list:
         return [
             (x + dx, y + dy)
             for dx, dy in NEIGHBOURS8
@@ -34,16 +46,7 @@ class MinedTile:
             and floor.grid[y + dy][x + dx] == TileType.MINE_CRYSTAL
         ]
 
-    def on_mined(self, game, player, floor, x: int, y: int) -> None:
-        pass
-
-
-@dataclass(frozen=True)
-class DarkGoldVein(MinedTile):
-    def crystals_to_shatter(self, floor, x: int, y: int) -> list:
-        return []
-
-    def on_mined(self, game, player, floor, x: int, y: int) -> None:
+    def _collect_dark_gold(self, player, floor, x: int, y: int) -> None:
         gold = DarkGold(id=str(uuid.uuid4()), quantity=1)
         if not player.belongings.backpack.collect(gold):
             gold.pos = Position(x=player.pos.x, y=player.pos.y)
@@ -51,23 +54,24 @@ class DarkGoldVein(MinedTile):
             return
         total = sum(it.quantity for it in player.belongings.all_items() if isinstance(it, DarkGold))
         if total % DARK_GOLD_MESSAGE_INTERVAL == 0:
-            game.add_event(
+            self.add_event(
                 "MESSAGE",
                 {"text": f"You now have {total} dark gold ore."},
                 floor_id=floor.floor_id,
                 player_id=player.id,
             )
 
+    def refuse_locked_item(self, player, item, verb: str) -> bool:
+        if not item.locked_on(player.floor_id):
+            return False
+        self.add_event(
+            "MESSAGE",
+            {"text": f"You can't {verb} your pickaxe while in the mines!"},
+            floor_id=player.floor_id,
+            player_id=player.id,
+        )
+        return True
 
-MINED_TILES: Dict[int, MinedTile] = {
-    TileType.WALL: MinedTile(TileType.EMPTY_DECO, MINING_BASE_HUNGER + MINING_WALL_EXTRA_HUNGER, "MINE"),
-    TileType.WALL_DECO: DarkGoldVein(TileType.EMPTY_DECO, MINING_BASE_HUNGER, "EVOKE"),
-    TileType.MINE_CRYSTAL: MinedTile(TileType.FLOOR, MINING_BASE_HUNGER, "SHATTER"),
-    TileType.MINE_BOULDER: MinedTile(TileType.EMPTY_DECO, MINING_BASE_HUNGER, "MINE"),
-}
-
-
-class MiningMixin:
     def player_has_pickaxe(self, player) -> Optional[Pickaxe]:
         return next((item for item in player.belongings.all_items() if isinstance(item, Pickaxe)), None)
 
@@ -90,12 +94,13 @@ class MiningMixin:
         self.spend_hero(player, 1.0)
 
         floor_id = floor.floor_id
-        shattered = mined.crystals_to_shatter(floor, nx, ny)
+        shattered = self._adjacent_crystals(floor, nx, ny) if mined.shatters_crystals else []
 
         add_hunger(player, mined.hunger)
         floor.grid[ny][nx] = mined.result
         patches = [{"x": nx, "y": ny, "tile": mined.result}]
-        mined.on_mined(self, player, floor, nx, ny)
+        if mined.yields_dark_gold:
+            self._collect_dark_gold(player, floor, nx, ny)
         self.add_event("PLAY_SOUND", {"sound": mined.sound, "x": nx, "y": ny}, floor_id=floor_id)
 
         for cx, cy in shattered:

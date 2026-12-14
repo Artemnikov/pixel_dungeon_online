@@ -17,7 +17,6 @@ from app.engine.entities.weapons.weapon_defs import WEAPON_DEFS
 from app.engine.entities.base import *  # noqa: F401,F403
 from app.engine.entities.items.wands import Wand
 from app.engine.entities.items.broken_seal import BrokenSeal
-from app.engine.game.floor_ids import branch_of
 from app.engine.game.constants import (
     ARMOR_GLYPH_LOSS_START, EXPLOSIVE_CURSE_DURABILITY, EXPLOSIVE_CURSE_HOT_DURABILITY,
     EXPLOSIVE_CURSE_WARM_DURABILITY, MISSILE_BASE_USES, MISSILE_DEFAULT_BASE_USES,
@@ -196,28 +195,13 @@ class Pickaxe(MeleeWeapon):
     acc_factor: float = 1.0
     hit_sound: str = "HIT_STAB"
     DESC: ClassVar[str] = "A sturdy pickaxe. Walk into rock, crystal and boulders to mine through them."
+    mine_bound: ClassVar[bool] = True
 
     def actions(self, player: Optional["Player"] = None) -> List[str]:
         actions = super().actions(player)
-        if player is None or not branch_of(player.floor_id).keeps_pickaxe:
+        if player is None or not self.locked_on(player.floor_id):
             return actions
         return [a for a in actions if a not in (Action.DROP, Action.THROW)]
-
-
-def pickaxe_locked(item, floor_id: int) -> bool:
-    return isinstance(item, Pickaxe) and branch_of(floor_id).keeps_pickaxe
-
-
-def refuse_locked_pickaxe(game, player, item, verb: str) -> bool:
-    if not pickaxe_locked(item, player.floor_id):
-        return False
-    game.add_event(
-        "MESSAGE",
-        {"text": f"You can't {verb} your pickaxe while in the mines!"},
-        floor_id=player.floor_id,
-        player_id=player.id,
-    )
-    return True
 
 
 class WornShortsword(MeleeWeapon):

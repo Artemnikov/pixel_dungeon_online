@@ -26,7 +26,9 @@ def test_quest_cost_spend_and_complete():
     assert quest.pickaxe_available is False
     assert quest.favor == 10000 - 500 - 1500 - 500 - 1000 - 2000 - 250
 
-    quest.free_pickaxe = True
+    quest.boss_beaten = True
+    quest.complete(100)
+    assert quest.free_pickaxe is True
     assert quest.cost("pickaxe") == 0
 
 

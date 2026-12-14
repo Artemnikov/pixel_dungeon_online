@@ -20,9 +20,9 @@ the first time it's visited)."""
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import IntEnum
-from typing import List, Optional, Tuple, Type
+from typing import Dict, List, Mapping, Optional, Tuple, Type
 
 from app.engine.dungeon.spd_levelgen.geom import _to_f32
 from app.engine.dungeon.spd_levelgen.generator import GeneratorState, _CategoryDeck, _random_deck_category, init_generator_state
@@ -481,50 +481,23 @@ class BlacksmithQuestType(IntEnum):
     GNOLL = 2
 
 
-class SmithService:
-    def cost(self, quest: "BlacksmithQuestState") -> int:
-        raise NotImplementedError
-
-    def on_spend(self, quest: "BlacksmithQuestState") -> None:
-        pass
-
-
-class PickaxeService(SmithService):
-    def cost(self, quest: "BlacksmithQuestState") -> int:
-        if quest.free_pickaxe:
-            return 0
-        return BLACKSMITH_PICKAXE_COST
-
-    def on_spend(self, quest: "BlacksmithQuestState") -> None:
-        quest.pickaxe_available = False
-
-
 @dataclass(frozen=True)
-class CountedService(SmithService):
+class SmithService:
     base_cost: int
     cost_step: int
     counter: str
-
-    def cost(self, quest: "BlacksmithQuestState") -> int:
-        return self.base_cost + self.cost_step * getattr(quest, self.counter)
-
-    def on_spend(self, quest: "BlacksmithQuestState") -> None:
-        setattr(quest, self.counter, getattr(quest, self.counter) + 1)
-
-
-class SmithRewardService(CountedService):
-    def on_spend(self, quest: "BlacksmithQuestState") -> None:
-        super().on_spend(quest)
-        quest.smith_pending = True
+    on_purchase: Mapping[str, bool] = field(default_factory=dict)
 
 
 SMITH_SERVICES = {
-    "pickaxe": PickaxeService(),
-    "reforge": CountedService(BLACKSMITH_REFORGE_BASE_COST, BLACKSMITH_REFORGE_COST_STEP, "reforges"),
-    "harden": CountedService(BLACKSMITH_HARDEN_BASE_COST, BLACKSMITH_HARDEN_COST_STEP, "hardens"),
-    "upgrade": CountedService(BLACKSMITH_UPGRADE_BASE_COST, BLACKSMITH_UPGRADE_COST_STEP, "upgrades"),
-    "smith": SmithRewardService(BLACKSMITH_SMITH_COST, 0, "smiths"),
+    "pickaxe": SmithService(BLACKSMITH_PICKAXE_COST, 0, "pickaxes", {"pickaxe_available": False}),
+    "reforge": SmithService(BLACKSMITH_REFORGE_BASE_COST, BLACKSMITH_REFORGE_COST_STEP, "reforges"),
+    "harden": SmithService(BLACKSMITH_HARDEN_BASE_COST, BLACKSMITH_HARDEN_COST_STEP, "hardens"),
+    "upgrade": SmithService(BLACKSMITH_UPGRADE_BASE_COST, BLACKSMITH_UPGRADE_COST_STEP, "upgrades"),
+    "smith": SmithService(BLACKSMITH_SMITH_COST, 0, "smiths", {"smith_pending": True}),
 }
+
+PICKAXE_COST = {True: 0, False: BLACKSMITH_PICKAXE_COST}
 
 
 class BlacksmithQuestState:
@@ -535,20 +508,25 @@ class BlacksmithQuestState:
         self.favor: int = 0
         self.free_pickaxe: bool = False
         self.pickaxe_available: bool = False
+        self.pickaxes: int = 0
         self.reforges: int = 0
         self.hardens: int = 0
         self.upgrades: int = 0
         self.smiths: int = 0
         self.smith_pending: bool = False
+        self.base_costs: Dict[str, int] = {name: service.base_cost for name, service in SMITH_SERVICES.items()}
 
     def cost(self, action: str) -> int:
-        return SMITH_SERVICES[action].cost(self)
+        service = SMITH_SERVICES[action]
+        return self.base_costs[action] + service.cost_step * getattr(self, service.counter)
 
     def spend(self, action: str) -> int:
         service = SMITH_SERVICES[action]
-        cost = service.cost(self)
+        cost = self.cost(action)
         self.favor -= cost
-        service.on_spend(self)
+        setattr(self, service.counter, getattr(self, service.counter) + 1)
+        for attr, value in service.on_purchase.items():
+            setattr(self, attr, value)
         return cost
 
     def complete(self, total_gold: int) -> int:
@@ -557,6 +535,7 @@ class BlacksmithQuestState:
             favor += BLACKSMITH_BOSS_FAVOR_BONUS
         self.favor = favor
         self.free_pickaxe = favor >= BLACKSMITH_FREE_PICKAXE_FAVOR
+        self.base_costs["pickaxe"] = PICKAXE_COST[self.free_pickaxe]
         self.pickaxe_available = True
         self.completed = True
         return favor

@@ -9,7 +9,7 @@ import random
 from app.engine.dungeon.constants import TileType
 from app.engine.entities.base import Position, consume_backpack_item as _consume_item
 from app.engine.entities.items.union import Bag
-from app.engine.entities.items.equip import Armor, ArmorEnchantment, KindOfWeapon, pickaxe_locked, refuse_locked_pickaxe
+from app.engine.entities.items.equip import Armor, ArmorEnchantment, KindOfWeapon
 from app.engine.entities.wands import Wand
 from app.engine.entities.player import Mob
 from app.engine.entities.items.catalog import TRANSMUTE_GROUPS, make_catalog_item
@@ -159,7 +159,7 @@ def action_read(game, player, item, tx=None, ty=None, recalled: bool = False) ->
             it.id for it in player_inventory_items(player)
             if it.id != item.id
             and PREDICATE[effect](it, game)
-            and not (effect == "scroll_of_transmutation" and pickaxe_locked(it, player.floor_id))
+            and not (effect == "scroll_of_transmutation" and it.locked_on(player.floor_id))
         ]
         game.identify_kind(item, player)
         if was_unidentified:
@@ -574,7 +574,7 @@ _APPLY_SCROLL_TARGET = {
 def apply_scroll_target(game, player, scroll_item, target_item) -> None:
     """Finishes a selector-based scroll read once the player has chosen a
     target item (via SELECT_SCROLL_TARGET / ItemsMixin.select_scroll_target)."""
-    if scroll_item.kind == "scroll_of_transmutation" and refuse_locked_pickaxe(game, player, target_item, "transmute"):
+    if scroll_item.kind == "scroll_of_transmutation" and game.refuse_locked_item(player, target_item, "transmute"):
         return
 
     # Exotic scroll: generate 3 choices and wait for player pick (don't consume yet)
