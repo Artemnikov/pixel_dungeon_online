@@ -70,6 +70,9 @@ from app.engine.entities.mobs import (
     CausticSlime,
     ChaosElemental,
     Crab,
+    CrystalGuardian,
+    CrystalSpire,
+    CrystalWisp,
     DarkFist,
     DKGhoul,
     DKGolem,
@@ -339,7 +342,13 @@ _MOB_CLASSES: Dict[str, type[MobEntity]] = {
     "DustWraith": DustWraith,
     "RotHeart": RotHeart,
     "RotLasher": RotLasher,
+    # Caves Troll Blacksmith crystal quest (MiningLevel branch)
+    "CrystalSpire": CrystalSpire,
+    "CrystalGuardian": CrystalGuardian,
+    "CrystalWisp": CrystalWisp,
 }
+
+_MOB_EXTRA_INT_FIELDS = ("color_variant",)
 
 # Trap class (SPD) -> remake TrapType
 _SPD_TRAP_TYPE: Dict[type[SpdTrap], str] = {}
@@ -494,6 +503,9 @@ def _spawn_mob(gen_mob: GenMob, width: int) -> MobEntity:
         # scaled by GAME_TURN_TICKS to match real-time turn rate.
         from app.engine.game.constants import GAME_TURN_TICKS
         mob.initial_charge_ticks = max(1, round(gen_mob.extra["charge_delay"] * GAME_TURN_TICKS))
+    for field in _MOB_EXTRA_INT_FIELDS:
+        if field in (gen_mob.extra or {}) and hasattr(mob, field):
+            setattr(mob, field, int(gen_mob.extra[field]))
     return mob
 
 

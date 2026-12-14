@@ -147,6 +147,10 @@ def is_immune(entity, effect: str) -> bool:
 
 
 class Entity(BaseModel):
+    accepts_buffs: ClassVar[bool] = True
+    crystal_wave_immune: ClassVar[bool] = False
+    crystal_wave_bonus_damage: ClassVar[int] = 0
+
     id: str = Field(default_factory=lambda: str(_uuid.uuid4()))
     type: str = EntityType.PLAYER
     name: str = "Entity"
@@ -207,6 +211,17 @@ class Entity(BaseModel):
 
     # Generic buff system
     buffs: BuffList = Field(default_factory=BuffList)
+
+    def on_attacks_hero(self, game, hero) -> None:
+        pass
+
+    def on_crystal_wave_hit(self, game) -> None:
+        pass
+
+    def crystal_wave_push_from(self, spire, nearest_player) -> Optional[Tuple[int, int]]:
+        if "IMMOVABLE" in self.properties:
+            return None
+        return (spire.pos.x, spire.pos.y)
 
     def model_post_init(self, context: Any) -> None:
         super().model_post_init(context)

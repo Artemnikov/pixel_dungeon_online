@@ -7,6 +7,7 @@
 #   city.py    - depths 16-20 (incl. Dwarf King)
 #   halls.py   - depth 25 (Yog-Dzewa + fists)
 #   universal.py, spawners.py, npcs.py
+#   mining_crystal.py - Troll Blacksmith crystal-quest mobs
 
 from app.engine.entities.player import Mob as MobEntity
 
@@ -42,6 +43,7 @@ from app.engine.entities.mobs.npcs import (
     RatKing, Shopkeeper, Imp, GhostHeroMob, MirrorImage, ShadowClone, HawkAlly, LightAlly,
 )
 from app.engine.entities.mobs.transmog_rat import TransmogRat
+from app.engine.entities.mobs.mining_crystal import CrystalSpire, CrystalGuardian, CrystalWisp
 
 __all__ = [
     "MobEntity",
@@ -69,4 +71,6 @@ __all__ = [
     "DemonSpawner", "Pylon",
     "RatKing", "Shopkeeper", "Imp", "GhostHeroMob", "MirrorImage", "ShadowClone", "HawkAlly", "LightAlly",
     "TransmogRat",
+    # mining
+    "CrystalSpire", "CrystalGuardian", "CrystalWisp",
 ]

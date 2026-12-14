@@ -14,7 +14,7 @@ from app.engine.entities.base import is_immune
 from app.engine.entities.items.union import Chest
 from app.engine.entities.items.bombs import Bomb
 from app.engine.entities.items.consumables import CorpseDust, Dewdrop, EnergyCrystal, Gold, Key, LostBackpack
-from app.engine.entities.player import Player
+from app.engine.entities.player import Mob as MobEntity, Player
 from app.engine.entities.buffs import add_buff, break_stationary_plant_buffs, has_buff, is_frozen, is_rooted
 from app.engine.game.constants import AUTO_MOVE_INTERVAL, MAX_FLOOR_ID, MAX_PLAYER_INPUT_QUEUE
 from app.engine.game.ai_piranha import occupy_cell
@@ -276,12 +276,18 @@ class MovementMixin:
             _reject_move()
             return
 
-        if not floor.flags or not (floor.flags.passable[new_y][new_x] or floor.flags.avoid[new_y][new_x]):
+        passes_blocked = isinstance(entity, MobEntity) and tile in entity.passable_tiles
+
+        if not passes_blocked and (
+            not floor.flags or not (floor.flags.passable[new_y][new_x] or floor.flags.avoid[new_y][new_x])
+        ):
             _reject_move()
             return
 
         old_x, old_y = entity.pos.x, entity.pos.y
         entity.move(new_x - entity.pos.x, new_y - entity.pos.y)
+        if isinstance(entity, MobEntity):
+            entity.on_enter_tile(self, floor, floor_id)
         self._apply_post_step(entity, entity_id, floor, floor_id, old_x, old_y, seq, emit_move=True)
 
     def _apply_post_step(self, entity, entity_id: str, floor, floor_id: int, old_x: int, old_y: int, seq: Optional[int], emit_move: bool = True) -> None:
