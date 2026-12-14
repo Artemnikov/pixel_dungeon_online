@@ -5,6 +5,78 @@
 
 const CHANGELOG = [
   {
+    version: '1.12.0',
+    title: { en: 'Mining Groundwork', ru: 'Подготовка к шахтам' },
+    date: '2026-12-14',
+    type: 'minor',
+    changes: [
+      { category: { en: 'Changed', ru: 'Изменено' }, description: {
+        en: 'Groundwork for the upcoming Troll Blacksmith quest and the mines: pickaxe mining rules and blacksmith favor are in place, but the mines are not reachable yet.',
+        ru: 'Подготовка к будущему квесту Тролля-кузнеца и шахтам: правила добычи киркой и благосклонность кузнеца уже готовы, но сами шахты пока недоступны.',
+      } },
+    ],
+  },
+  {
+    version: '1.11.0',
+    title: { en: 'Upgrade Rules', ru: 'Правила улучшения' },
+    date: '2026-12-13',
+    type: 'minor',
+    changes: [
+      { category: { en: 'Changed', ru: 'Изменено' }, description: {
+        en: 'Upgrading a weapon or staff with a Scroll of Upgrade can now remove its enchantment from +4 onward, as armor glyphs already could. A curse on the weapon is removed with a 1 in 3 chance.',
+        ru: 'Улучшение оружия или посоха свитком улучшения теперь может снять с него зачарование начиная с +4, как это уже было с глифами брони. Проклятие на оружии снимается с шансом 1 к 3.',
+      } },
+      { category: { en: 'Changed', ru: 'Изменено' }, description: {
+        en: 'Darts and the Spirit Bow can no longer be targeted by Scroll of Upgrade, Magical Infusion or Shard of Oblivion, and Magical Infusion only accepts upgradable items.',
+        ru: 'Дротики и Духовный лук больше нельзя выбрать для свитка улучшения, магического вливания или осколка забвения, а магическое вливание принимает только улучшаемые предметы.',
+      } },
+      { category: { en: 'Changed', ru: 'Изменено' }, description: {
+        en: 'The pickaxe now requires 14 strength instead of 12.',
+        ru: 'Кирке теперь нужно 14 силы вместо 12.',
+      } },
+    ],
+  },
+  {
+    version: '1.10.4',
+    title: { en: 'Wandmaker and Dried Rose', ru: 'Волшебник и Засохшая роза' },
+    date: '2026-12-13',
+    type: 'patch',
+    changes: [
+      { category: { en: 'Changed', ru: 'Изменено' }, description: {
+        en: 'The Wandmaker now leaves the floor after giving you a reward.',
+        ru: 'Волшебник теперь покидает этаж после выдачи награды.',
+      } },
+      { category: { en: 'Added', ru: 'Добавлено' }, description: {
+        en: 'Once the Sad Ghost quest is done, floors drop Dried Rose petals for a hero carrying an identified, uncursed Dried Rose. Picking up a petal upgrades the rose.',
+        ru: 'После завершения квеста Грустного призрака на этажах появляются лепестки Засохшей розы, если у героя есть опознанная и не проклятая роза. Подобранный лепесток улучшает розу.',
+      } },
+    ],
+  },
+  {
+    version: '1.10.3',
+    title: { en: 'Floor Groundwork', ru: 'Подготовка этажей' },
+    date: '2026-12-13',
+    type: 'patch',
+    changes: [
+      { category: { en: 'Changed', ru: 'Изменено' }, description: {
+        en: 'Internal groundwork for side branches of the dungeon. No gameplay changes.',
+        ru: 'Внутренняя подготовка к боковым ветвям подземелья. Игровой процесс не изменился.',
+      } },
+    ],
+  },
+  {
+    version: '1.10.2',
+    title: { en: 'Wand of Corruption Fix', ru: 'Исправление Жезла порчи' },
+    date: '2026-12-13',
+    type: 'patch',
+    changes: [
+      { category: { en: 'Fix', ru: 'Исправление' }, description: {
+        en: 'Zapping a monster with the Wand of Corruption no longer fails.',
+        ru: 'Применение Жезла порчи к монстру больше не вызывает ошибку.',
+      } },
+    ],
+  },
+  {
     version: '1.10.1',
     title: { en: 'About Page Update', ru: 'Обновление страницы «Об игре»' },
     date: '2026-12-12',
