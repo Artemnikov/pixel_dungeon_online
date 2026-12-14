@@ -143,6 +143,8 @@ class BuffList(list):
             raise ValueError(f"unknown buff stack_mode {stack_mode!r}")
         bt = buff_type(key)
         key = bt.key
+        if self.owner is not None and not self.owner.accepts_buffs:
+            return None
         for _p, _s, active, _b in self.hooked("blocks"):
             if active.blocks(key):
                 return None

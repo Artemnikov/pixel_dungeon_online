@@ -10,13 +10,15 @@ from dataclasses import dataclass
 from typing import Dict, Optional
 
 from app.engine.dungeon.constants import TileType
-from app.engine.entities.base import Position
+from app.engine.entities.base import Position, normal_int_range
 from app.engine.entities.items.consumables import DarkGold
 from app.engine.entities.items.equip import Pickaxe
+from app.engine.game.buff_types.weapon_abilities import augment_damage
 from app.engine.game.constants import DARK_GOLD_MESSAGE_INTERVAL, MINING_BASE_HUNGER, MINING_WALL_EXTRA_HUNGER
 from app.engine.game.mining_common import NEIGHBOURS8
 from app.engine.game.player_regen import add_hunger
 from app.engine.game.visited_cells import refresh_visited
+from app.engine.systems.combat import _dispel_stealth
 
 
 @dataclass(frozen=True)
@@ -114,4 +116,37 @@ class MiningMixin:
         floor.rebuild_flags()
         self._invalidate_fov_cache()
         refresh_visited(self, player, floor)
+
+        if shattered:
+            for mob in floor.mobs.values():
+                if mob.is_alive:
+                    mob.on_crystal_shatter(self, nx, ny)
         return True
+
+    def _strike_mine_boss_with_pickaxe(self, player, mob, floor) -> bool:
+        floor_id = floor.floor_id
+        pickaxe = self.player_has_pickaxe(player)
+        if pickaxe is None:
+            self.add_event(
+                "MESSAGE",
+                {"text": "You need a pickaxe to break through this!"},
+                floor_id=floor_id,
+                player_id=player.id,
+            )
+            return False
+
+        cooldown = pickaxe.attack_cooldown
+        if not self.attack_ready(player, cooldown):
+            return False
+
+        now = time.time()
+        player.last_attack_time = now
+        self.spend_hero(player, cooldown)
+        _dispel_stealth(player)
+
+        lvl = pickaxe.buffed_lvl()
+        dmg = max(1, augment_damage(pickaxe, normal_int_range(pickaxe.dmg_min(lvl), pickaxe.dmg_max(lvl))))
+        next_attack_in_ms = round(max(0.0, now + cooldown - time.time()) * 1000)
+
+        self.add_event("PLAY_SOUND", {"sound": "MINE", "x": mob.pos.x, "y": mob.pos.y}, floor_id=floor_id)
+        return mob.pickaxe_strike(self, player, floor, dmg, next_attack_in_ms)

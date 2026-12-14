@@ -21,6 +21,7 @@ class FloorState:
     mobs: Dict[str, MobEntity]
     items: Dict[str, Item]
     region: str = "generic"
+    branch_entrance_pos: Optional[Tuple[int, int]] = None
     hidden_doors: Dict[Tuple[int, int], int] = field(default_factory=dict)
     locked_doors: Dict[Tuple[int, int], str] = field(default_factory=dict)
     traps: Dict[Tuple[int, int], TrapInfo] = field(default_factory=dict)

@@ -72,6 +72,10 @@ class MeleeCombatMixin:
             self.npc_interact(entity.id, target_entity.id)
             return False
 
+        if isinstance(entity, Player) and isinstance(target_entity, MobEntity) and target_entity.pickaxe_only:
+            self._strike_mine_boss_with_pickaxe(entity, target_entity, floor)
+            return False
+
         if is_ally_bump(entity, target_entity):
             if "IMMOVABLE" in getattr(target_entity, "properties", []):
                 return False

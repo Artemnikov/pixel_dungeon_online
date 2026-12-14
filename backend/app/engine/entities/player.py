@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, PrivateAttr, computed_field, model_valida
 
 from app.engine.entities.buffs import Buff, add_buff, remove_buff, get_buff, is_immobilized, fold_buffs
 from app.engine.game.constants import (
+    BLACKSMITH_QUEST_HIT_SCORE_PENALTY,
     PERMANENT_BUFF_DURATION,
     SWORD_DANCE_SPEED_BONUS,
 )
@@ -330,6 +331,29 @@ class Mob(Entity):
     asc_haste: bool = Field(default=False, exclude=True)
 
     def die(self, attacker=None, floor_mobs=None, tile_x=0, tile_y=0, players=None):
+        pass
+
+    pickaxe_only: ClassVar[bool] = False
+    custom_ai: ClassVar[bool] = False
+    surprisable: ClassVar[bool] = True
+    passable_tiles: ClassVar[frozenset] = frozenset()
+
+    def run_ai(self, game, floor, floor_id: int) -> None:
+        pass
+
+    def on_enter_tile(self, game, floor, floor_id: int) -> None:
+        pass
+
+    def on_crystal_shatter(self, game, x: int, y: int) -> None:
+        pass
+
+    def on_death_world(self, game, floor, floor_id: int) -> None:
+        pass
+
+    def on_spire_roused(self, game, spire_cell, dist_map, player) -> None:
+        pass
+
+    def on_spire_death(self, game, floor, floor_id: int) -> None:
         pass
 
     def delegated_weapon(self):
@@ -734,6 +758,10 @@ class Player(Entity):
     @property
     def equipped_wearable(self) -> Optional[AnyItem]:
         return self.belongings.armor
+
+    def on_crystal_wave_hit(self, game) -> None:
+        from app.engine.game.run_score import QUEST_BLACKSMITH
+        game.add_quest_score(QUEST_BLACKSMITH, BLACKSMITH_QUEST_HIT_SCORE_PENALTY)
 
     def take_damage(self, amount: int, is_split_damage: bool = False):
         if self.is_admin:

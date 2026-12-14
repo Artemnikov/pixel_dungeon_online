@@ -124,6 +124,7 @@ class RunScoreMixin:
                 self.add_quest_score(QUEST_WANDMAKER, -100)
         elif isinstance(attacker, RotLasher):
             self.add_quest_score(QUEST_WANDMAKER, -100)
+        attacker.on_attacks_hero(self, defender)
 
     def quest_penalty_on_miss(self, attacker, defender) -> None:
         """GreatCrab.defenseSkill: every melee attack it blocks from the hero."""

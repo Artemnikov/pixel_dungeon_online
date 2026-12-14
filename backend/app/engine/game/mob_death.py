@@ -194,6 +194,8 @@ class MobDeathMixin:
             embers = Embers(id=str(uuid.uuid4()), pos=Position(x=mob.pos.x, y=mob.pos.y))
             floor.items[embers.id] = embers
 
+        mob.on_death_world(self, floor, floor_id)
+
         # Ghost.Quest.process(): called directly from each quest-boss's
         # die() override in the original (FetidRat/GnollTrickster/GreatCrab),
         # gated by depth == the floor the quest was given on.

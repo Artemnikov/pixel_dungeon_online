@@ -203,6 +203,10 @@ class MobAIDispatchMixin:
             if _update_newborn_elemental(self, mob, floor, floor_id):
                 return
 
+        if mob.custom_ai:
+            mob.run_ai(self, floor, floor_id)
+            return
+
         return self._tick_generic_mob_ai(mob, floor, floor_id)
 
     def _refresh_ghost_hero_stats(self, mob, owner, floor: FloorState, floor_id: int) -> None:

@@ -901,6 +901,12 @@ class YogTargetedCellsData(_EventData):
     duration_ms: int
 
 
+class TargetedCellsData(_EventData):
+    cells: List[List[int]]
+    color: str
+    duration: float
+
+
 class YogDeathRayData(_EventData):
     mob: str
     sx: int
@@ -1034,6 +1040,7 @@ EVENT_MODELS = {
     "YOG_SHADOW_BURST": YogShadowBurstData,
     "YOG_FIST_SPAWN": YogFistSpawnData,
     "YOG_TARGETED_CELLS": YogTargetedCellsData,
+    "TARGETED_CELLS": TargetedCellsData,
     "YOG_DEATH_RAY": YogDeathRayData,
     "MOB_SPAWN": MobSpawnData,
     "FIST_ZAP": FistZapData,
