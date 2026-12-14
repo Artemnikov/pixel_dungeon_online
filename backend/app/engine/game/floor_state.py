@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.engine.dungeon.models import TrapInfo
-from app.engine.game.floor_ids import floor_branch, floor_depth
+from app.engine.game.floor_ids import DungeonBranch, branch_of, floor_branch, floor_depth
 from app.engine.dungeon.terrain_flags import FloorFlagMaps, build_flag_maps
 from app.engine.entities.player import Item, Mob as MobEntity
 
@@ -80,6 +80,10 @@ class FloorState:
     @property
     def branch(self) -> int:
         return floor_branch(self.floor_id)
+
+    @property
+    def dungeon_branch(self) -> DungeonBranch:
+        return branch_of(self.floor_id)
 
     def rebuild_flags(self) -> None:
         self.flags = build_flag_maps(self.grid, region=self.region, blob_areas=self.blob_areas)

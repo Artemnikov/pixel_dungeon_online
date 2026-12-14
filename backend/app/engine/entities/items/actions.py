@@ -89,6 +89,8 @@ def action_unequip(game, player, item, tx=None, ty=None) -> None:
 
 
 def action_drop(game, player, item, tx=None, ty=None) -> None:
+    if game.refuse_locked_item(player, item, "drop"):
+        return
     # Drop the whole stack/item, from the backpack or an equip slot.
     detached = player.belongings.backpack.detach_all(item.id)
     if detached is None and player.belongings.is_equipped(item.id):
@@ -463,6 +465,8 @@ _THROW_DISPATCH: Dict[str, Callable] = {
 
 
 def action_throw(game, player, item, tx=None, ty=None) -> None:
+    if game.refuse_locked_item(player, item, "throw"):
+        return
     if tx is None or ty is None:
         return
     behavior = getattr(item, "throw_behavior", "regular")

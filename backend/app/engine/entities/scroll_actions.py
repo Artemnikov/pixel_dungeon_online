@@ -155,7 +155,12 @@ def action_read(game, player, item, tx=None, ty=None, recalled: bool = False) ->
 
     was_unidentified = item.kind not in game.identified_kinds
     if effect in PREDICATE:
-        candidates = [it.id for it in player_inventory_items(player) if it.id != item.id and PREDICATE[effect](it, game)]
+        candidates = [
+            it.id for it in player_inventory_items(player)
+            if it.id != item.id
+            and PREDICATE[effect](it, game)
+            and not (effect == "scroll_of_transmutation" and it.locked_on(player.floor_id))
+        ]
         game.identify_kind(item, player)
         if was_unidentified:
             # SPD: reading an unidentified scroll consumes it immediately,
@@ -569,6 +574,8 @@ _APPLY_SCROLL_TARGET = {
 def apply_scroll_target(game, player, scroll_item, target_item) -> None:
     """Finishes a selector-based scroll read once the player has chosen a
     target item (via SELECT_SCROLL_TARGET / ItemsMixin.select_scroll_target)."""
+    if scroll_item.kind == "scroll_of_transmutation" and game.refuse_locked_item(player, target_item, "transmute"):
+        return
 
     # Exotic scroll: generate 3 choices and wait for player pick (don't consume yet)
     if scroll_item.kind == "scroll_of_exotic_enchantment":

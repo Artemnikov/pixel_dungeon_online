@@ -26,6 +26,7 @@ from app.engine.game.constants import (
     WARP_BEACON_TELEFRAG_DAMAGE,
     WARP_BEACON_TELEFRAG_SELF_DAMAGE,
 )
+from app.engine.game.floor_ids import branch_of
 from app.engine.game.mage_ability_base import MageArmorAbility, hero_damage_int_range, pts
 from app.engine.game.visited_cells import is_visited_or_mapped
 from app.engine.systems.combat import _dispel_stealth, deal_zap_damage
@@ -92,6 +93,8 @@ class WarpBeaconArmorAbility(MageArmorAbility):
     def _place(self, game: Any, player: Player, tx: Optional[int], ty: Optional[int]) -> bool:
         if tx is None or ty is None:
             tx, ty = player.pos.x, player.pos.y
+        if not branch_of(player.floor_id).allows_teleport:
+            return self.refuse(game, player, NO_TELE)
         floor = game._get_or_create_floor(player.floor_id)
         if not (0 <= tx < floor.width and 0 <= ty < floor.height):
             return self.refuse(game, player, INVALID_BEACON)
@@ -120,6 +123,8 @@ class WarpBeaconArmorAbility(MageArmorAbility):
         cross_floor = beacon.floor_id != player.floor_id
         if cross_floor and pts(player, Talent.LONGRANGE_WARP) == 0:
             return self.refuse(game, player, NO_DEPTHS)
+        if not (branch_of(player.floor_id).allows_teleport and branch_of(beacon.floor_id).allows_teleport):
+            return self.refuse(game, player, NO_TELE)
         ok, err = self.can_use(game, player, None, None)
         if not ok:
             return self.refuse(game, player, err)

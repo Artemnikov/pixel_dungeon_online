@@ -187,6 +187,23 @@ class Dagger(MeleeWeapon):
         return 4 * (self.tier + 1) + lvl * (self.tier + 1)
 
 
+class Pickaxe(MeleeWeapon):
+    kind: Literal["pickaxe"] = "pickaxe"
+    name: str = "Pickaxe"
+    tier: int = 2
+    strength_requirement: int = 14
+    acc_factor: float = 1.0
+    hit_sound: str = "HIT_STAB"
+    DESC: ClassVar[str] = "A sturdy pickaxe. Walk into rock, crystal and boulders to mine through them."
+    mine_bound: ClassVar[bool] = True
+
+    def actions(self, player: Optional["Player"] = None) -> List[str]:
+        actions = super().actions(player)
+        if player is None or not self.locked_on(player.floor_id):
+            return actions
+        return [a for a in actions if a not in (Action.DROP, Action.THROW)]
+
+
 class WornShortsword(MeleeWeapon):
     kind: Literal["worn_shortsword"] = "worn_shortsword"
     name: str = "Worn Shortsword"
@@ -203,7 +220,7 @@ def make_named_melee_weapon(name: str, level: int = 0, **kwargs) -> MeleeWeapon:
     if name == "Dagger":
         return Dagger(level=level, **kwargs)
     if name == "Pickaxe":
-        return MeleeWeapon(name="Pickaxe", tier=2, level=level, strength_requirement=14, range=1, acc_factor=1.0, hit_sound="HIT_STAB", **kwargs)
+        return Pickaxe(level=level, **kwargs)
     defn = WEAPON_DEFS[name]
     return MeleeWeapon(
         name=name, tier=defn.tier, level=level,

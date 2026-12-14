@@ -239,8 +239,8 @@ _SPD_TO_TILE = {
     spd_terrain.STATUE_SP: TileType.STATUE,
     spd_terrain.REGION_DECO: TileType.REGION_DECO,
     spd_terrain.REGION_DECO_ALT: TileType.REGION_DECO_ALT,
-    spd_terrain.MINE_CRYSTAL: TileType.WALL,
-    spd_terrain.MINE_BOULDER: TileType.WALL,
+    spd_terrain.MINE_CRYSTAL: TileType.MINE_CRYSTAL,
+    spd_terrain.MINE_BOULDER: TileType.MINE_BOULDER,
     spd_terrain.WATER: TileType.FLOOR_WATER,
 }
 

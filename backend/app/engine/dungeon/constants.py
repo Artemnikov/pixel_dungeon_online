@@ -39,6 +39,8 @@ class TileType:
     CHASM = 33
     PEDESTAL = 34
     HERO_LKD_DR = 35
+    MINE_CRYSTAL = 36
+    MINE_BOULDER = 37
 
 
 class RoomKind:

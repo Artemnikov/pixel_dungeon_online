@@ -1341,6 +1341,7 @@
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
+                "pickaxe": "#/$defs/Pickaxe",
                 "plate_armor": "#/$defs/PlateArmor",
                 "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
@@ -1482,6 +1483,9 @@
               },
               {
                 "$ref": "#/$defs/Dagger"
+              },
+              {
+                "$ref": "#/$defs/Pickaxe"
               },
               {
                 "$ref": "#/$defs/WornShortsword"
@@ -2282,6 +2286,7 @@
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
+                  "pickaxe": "#/$defs/Pickaxe",
                   "plate_armor": "#/$defs/PlateArmor",
                   "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
@@ -2423,6 +2428,9 @@
                 },
                 {
                   "$ref": "#/$defs/Dagger"
+                },
+                {
+                  "$ref": "#/$defs/Pickaxe"
                 },
                 {
                   "$ref": "#/$defs/WornShortsword"
@@ -3199,6 +3207,7 @@
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
+                  "pickaxe": "#/$defs/Pickaxe",
                   "plate_armor": "#/$defs/PlateArmor",
                   "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
@@ -3340,6 +3349,9 @@
                 },
                 {
                   "$ref": "#/$defs/Dagger"
+                },
+                {
+                  "$ref": "#/$defs/Pickaxe"
                 },
                 {
                   "$ref": "#/$defs/WornShortsword"
@@ -4116,6 +4128,7 @@
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
+                  "pickaxe": "#/$defs/Pickaxe",
                   "plate_armor": "#/$defs/PlateArmor",
                   "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
@@ -4257,6 +4270,9 @@
                 },
                 {
                   "$ref": "#/$defs/Dagger"
+                },
+                {
+                  "$ref": "#/$defs/Pickaxe"
                 },
                 {
                   "$ref": "#/$defs/WornShortsword"
@@ -5033,6 +5049,7 @@
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
+                  "pickaxe": "#/$defs/Pickaxe",
                   "plate_armor": "#/$defs/PlateArmor",
                   "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
@@ -5174,6 +5191,9 @@
                 },
                 {
                   "$ref": "#/$defs/Dagger"
+                },
+                {
+                  "$ref": "#/$defs/Pickaxe"
                 },
                 {
                   "$ref": "#/$defs/WornShortsword"
@@ -5950,6 +5970,7 @@
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
+                  "pickaxe": "#/$defs/Pickaxe",
                   "plate_armor": "#/$defs/PlateArmor",
                   "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
@@ -6091,6 +6112,9 @@
                 },
                 {
                   "$ref": "#/$defs/Dagger"
+                },
+                {
+                  "$ref": "#/$defs/Pickaxe"
                 },
                 {
                   "$ref": "#/$defs/WornShortsword"
@@ -6867,6 +6891,7 @@
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
+                  "pickaxe": "#/$defs/Pickaxe",
                   "plate_armor": "#/$defs/PlateArmor",
                   "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
@@ -7008,6 +7033,9 @@
                 },
                 {
                   "$ref": "#/$defs/Dagger"
+                },
+                {
+                  "$ref": "#/$defs/Pickaxe"
                 },
                 {
                   "$ref": "#/$defs/WornShortsword"
@@ -9705,6 +9733,7 @@
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
+                "pickaxe": "#/$defs/Pickaxe",
                 "plate_armor": "#/$defs/PlateArmor",
                 "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
@@ -9846,6 +9875,9 @@
               },
               {
                 "$ref": "#/$defs/Dagger"
+              },
+              {
+                "$ref": "#/$defs/Pickaxe"
               },
               {
                 "$ref": "#/$defs/WornShortsword"
@@ -17633,6 +17665,7 @@
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
+                "pickaxe": "#/$defs/Pickaxe",
                 "plate_armor": "#/$defs/PlateArmor",
                 "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
@@ -17774,6 +17807,9 @@
               },
               {
                 "$ref": "#/$defs/Dagger"
+              },
+              {
+                "$ref": "#/$defs/Pickaxe"
               },
               {
                 "$ref": "#/$defs/WornShortsword"
@@ -18664,6 +18700,7 @@
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
+                "pickaxe": "#/$defs/Pickaxe",
                 "plate_armor": "#/$defs/PlateArmor",
                 "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
@@ -18805,6 +18842,9 @@
               },
               {
                 "$ref": "#/$defs/Dagger"
+              },
+              {
+                "$ref": "#/$defs/Pickaxe"
               },
               {
                 "$ref": "#/$defs/WornShortsword"
@@ -21856,6 +21896,222 @@
         "dropped_at"
       ]
     },
+    "Pickaxe": {
+      "properties": {
+        "kind": {
+          "const": "pickaxe",
+          "default": "pickaxe",
+          "type": "string"
+        },
+        "id": {
+          "default": "",
+          "type": "string"
+        },
+        "name": {
+          "default": "Pickaxe",
+          "type": "string"
+        },
+        "type": {
+          "default": "weapon",
+          "type": "string"
+        },
+        "pos": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Position"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "quantity": {
+          "default": 1,
+          "type": "integer"
+        },
+        "level": {
+          "default": 0,
+          "type": "integer"
+        },
+        "level_known": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed": {
+          "default": false,
+          "type": "boolean"
+        },
+        "cursed_known": {
+          "default": false,
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "type": "boolean"
+        },
+        "kept_though_lost": {
+          "default": false,
+          "type": "boolean"
+        },
+        "throw_behavior": {
+          "default": "regular",
+          "type": "string"
+        },
+        "for_sale": {
+          "default": false,
+          "type": "boolean"
+        },
+        "seen": {
+          "default": false,
+          "type": "boolean"
+        },
+        "dropped_at": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "strength_requirement": {
+          "default": 14,
+          "type": "integer"
+        },
+        "damage": {
+          "default": 1,
+          "type": "integer"
+        },
+        "range": {
+          "default": 1,
+          "type": "integer"
+        },
+        "attack_cooldown": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "enchantment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "enchant_hardened": {
+          "default": false,
+          "type": "boolean"
+        },
+        "augment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "projectile_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "surprise_damage_floor": {
+          "default": 0.0,
+          "type": "number"
+        },
+        "acc_factor": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "dr_bonus_base": {
+          "default": 0,
+          "type": "integer"
+        },
+        "dr_bonus_per_lvl": {
+          "default": 0,
+          "type": "integer"
+        },
+        "hit_sound": {
+          "default": "HIT_STAB",
+          "type": "string"
+        },
+        "hit_sound_pitch": {
+          "default": 1.0,
+          "type": "number"
+        },
+        "tier": {
+          "default": 2,
+          "type": "integer"
+        },
+        "explosive_heat": {
+          "anyOf": [
+            {
+              "enum": [
+                "cool",
+                "warm",
+                "hot"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`Explosive.desc`: how close a known Explosive curse is to going off.",
+          "readOnly": true
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "name",
+        "type",
+        "pos",
+        "quantity",
+        "level",
+        "level_known",
+        "cursed",
+        "cursed_known",
+        "unique",
+        "kept_though_lost",
+        "throw_behavior",
+        "for_sale",
+        "seen",
+        "dropped_at",
+        "strength_requirement",
+        "damage",
+        "range",
+        "attack_cooldown",
+        "enchantment",
+        "enchant_hardened",
+        "augment",
+        "projectile_type",
+        "surprise_damage_floor",
+        "acc_factor",
+        "dr_bonus_base",
+        "dr_bonus_per_lvl",
+        "hit_sound",
+        "hit_sound_pitch",
+        "tier",
+        "explosive_heat"
+      ],
+      "type": "object"
+    },
     "PlateArmor": {
       "properties": {
         "kind": {
@@ -22521,6 +22777,7 @@
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
+                "pickaxe": "#/$defs/Pickaxe",
                 "plate_armor": "#/$defs/PlateArmor",
                 "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
@@ -22662,6 +22919,9 @@
               },
               {
                 "$ref": "#/$defs/Dagger"
+              },
+              {
+                "$ref": "#/$defs/Pickaxe"
               },
               {
                 "$ref": "#/$defs/WornShortsword"
@@ -23435,6 +23695,7 @@
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
+                  "pickaxe": "#/$defs/Pickaxe",
                   "plate_armor": "#/$defs/PlateArmor",
                   "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
@@ -23576,6 +23837,9 @@
                 },
                 {
                   "$ref": "#/$defs/Dagger"
+                },
+                {
+                  "$ref": "#/$defs/Pickaxe"
                 },
                 {
                   "$ref": "#/$defs/WornShortsword"
@@ -24352,6 +24616,7 @@
                   "pasty": "#/$defs/Pasty",
                   "petal": "#/$defs/Petal",
                   "petrified_seed": "#/$defs/PetrifiedSeed",
+                  "pickaxe": "#/$defs/Pickaxe",
                   "plate_armor": "#/$defs/PlateArmor",
                   "poison_dart": "#/$defs/PoisonDart",
                   "potion": "#/$defs/Potion",
@@ -24493,6 +24758,9 @@
                 },
                 {
                   "$ref": "#/$defs/Dagger"
+                },
+                {
+                  "$ref": "#/$defs/Pickaxe"
                 },
                 {
                   "$ref": "#/$defs/WornShortsword"
@@ -25784,6 +26052,7 @@
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
+                "pickaxe": "#/$defs/Pickaxe",
                 "plate_armor": "#/$defs/PlateArmor",
                 "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
@@ -25925,6 +26194,9 @@
               },
               {
                 "$ref": "#/$defs/Dagger"
+              },
+              {
+                "$ref": "#/$defs/Pickaxe"
               },
               {
                 "$ref": "#/$defs/WornShortsword"
@@ -32145,6 +32417,7 @@
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
+                "pickaxe": "#/$defs/Pickaxe",
                 "plate_armor": "#/$defs/PlateArmor",
                 "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
@@ -32286,6 +32559,9 @@
               },
               {
                 "$ref": "#/$defs/Dagger"
+              },
+              {
+                "$ref": "#/$defs/Pickaxe"
               },
               {
                 "$ref": "#/$defs/WornShortsword"
@@ -40171,6 +40447,7 @@
                 "pasty": "#/$defs/Pasty",
                 "petal": "#/$defs/Petal",
                 "petrified_seed": "#/$defs/PetrifiedSeed",
+                "pickaxe": "#/$defs/Pickaxe",
                 "plate_armor": "#/$defs/PlateArmor",
                 "poison_dart": "#/$defs/PoisonDart",
                 "potion": "#/$defs/Potion",
@@ -40312,6 +40589,9 @@
               },
               {
                 "$ref": "#/$defs/Dagger"
+              },
+              {
+                "$ref": "#/$defs/Pickaxe"
               },
               {
                 "$ref": "#/$defs/WornShortsword"

@@ -1,7 +1,7 @@
 import pickle
 
 from app.api.room_snapshot import deserialize_room_snapshot, serialize_room_snapshot
-from app.engine.dungeon.spd_levelgen.run_state import RunState
+from app.engine.dungeon.spd_levelgen.run_state import BlacksmithQuestState, RunState
 from app.engine.entities.items.equip import KindOfWeapon
 from app.engine.game.floor_state import FloorState
 
@@ -81,3 +81,16 @@ def test_weapon_present_enchant_hardened_is_preserved():
     w = KindOfWeapon(id="w1", enchant_hardened=True)
 
     assert pickle.loads(pickle.dumps(w)).enchant_hardened is True
+
+
+def test_room_snapshot_without_blacksmith_quest_still_loads(game):
+    del game.run_state.__dict__["blacksmith_quest"]
+
+    payload = serialize_room_snapshot(game, {}, [])
+    loaded, _sessions, _corpses = deserialize_room_snapshot(payload)
+
+    quest = loaded.run_state.blacksmith_quest
+    assert isinstance(quest, BlacksmithQuestState)
+    quest.favor += 100
+    assert quest.favor == 100
+

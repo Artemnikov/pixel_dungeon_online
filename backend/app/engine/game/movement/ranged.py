@@ -143,6 +143,9 @@ class RangedAttackMixin:
         if not item:
             return None
 
+        if self.refuse_locked_item(player, item, "throw"):
+            return None
+
         is_throwable = getattr(item, "throw_behavior", "") == "missile"
         is_weapon = isinstance(item, (Weapon, Bow, SpiritBow))
         is_wand = isinstance(item, Wand)

@@ -20,8 +20,9 @@ the first time it's visited)."""
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
-from typing import List, Optional, Tuple, Type
+from dataclasses import dataclass, field
+from enum import IntEnum
+from typing import Dict, List, Mapping, Optional, Tuple, Type
 
 from app.engine.dungeon.spd_levelgen.geom import _to_f32
 from app.engine.dungeon.spd_levelgen.generator import GeneratorState, _CategoryDeck, _random_deck_category, init_generator_state
@@ -32,6 +33,20 @@ from app.engine.dungeon.spd_levelgen import special_rooms as sr
 from app.engine.dungeon.spd_levelgen import terrain
 from app.engine.dungeon.spd_levelgen.standard_rooms import _neighbours4
 from app.engine.dungeon.spd_random import SPDRandom
+from app.engine.game.constants import (
+    BLACKSMITH_BOSS_FAVOR_BONUS,
+    BLACKSMITH_FAVOR_PER_GOLD,
+    BLACKSMITH_FREE_PICKAXE_FAVOR,
+    BLACKSMITH_GOLD_FAVOR_CAP,
+    BLACKSMITH_HARDEN_BASE_COST,
+    BLACKSMITH_HARDEN_COST_STEP,
+    BLACKSMITH_PICKAXE_COST,
+    BLACKSMITH_REFORGE_BASE_COST,
+    BLACKSMITH_REFORGE_COST_STEP,
+    BLACKSMITH_SMITH_COST,
+    BLACKSMITH_UPGRADE_BASE_COST,
+    BLACKSMITH_UPGRADE_COST_STEP,
+)
 
 # Number of item classes in each "deck" category that uses an
 # ItemStatusHandler (Scroll/Potion/Ring): each draws Random.Int(n) once per
@@ -460,6 +475,72 @@ class WandmakerQuestState:
         return GenMob(cls_name="Wandmaker", pos=pos, depth=level.depth)
 
 
+class BlacksmithQuestType(IntEnum):
+    UNSET = 0
+    CRYSTAL = 1
+    GNOLL = 2
+
+
+@dataclass(frozen=True)
+class SmithService:
+    base_cost: int
+    cost_step: int
+    counter: str
+    on_purchase: Mapping[str, bool] = field(default_factory=dict)
+
+
+SMITH_SERVICES = {
+    "pickaxe": SmithService(BLACKSMITH_PICKAXE_COST, 0, "pickaxes", {"pickaxe_available": False}),
+    "reforge": SmithService(BLACKSMITH_REFORGE_BASE_COST, BLACKSMITH_REFORGE_COST_STEP, "reforges"),
+    "harden": SmithService(BLACKSMITH_HARDEN_BASE_COST, BLACKSMITH_HARDEN_COST_STEP, "hardens"),
+    "upgrade": SmithService(BLACKSMITH_UPGRADE_BASE_COST, BLACKSMITH_UPGRADE_COST_STEP, "upgrades"),
+    "smith": SmithService(BLACKSMITH_SMITH_COST, 0, "smiths", {"smith_pending": True}),
+}
+
+PICKAXE_COST = {True: 0, False: BLACKSMITH_PICKAXE_COST}
+
+
+class BlacksmithQuestState:
+    def __init__(self) -> None:
+        self.quest_type: BlacksmithQuestType = BlacksmithQuestType.UNSET
+        self.boss_beaten: bool = False
+        self.completed: bool = False
+        self.favor: int = 0
+        self.free_pickaxe: bool = False
+        self.pickaxe_available: bool = False
+        self.pickaxes: int = 0
+        self.reforges: int = 0
+        self.hardens: int = 0
+        self.upgrades: int = 0
+        self.smiths: int = 0
+        self.smith_pending: bool = False
+        self.base_costs: Dict[str, int] = {name: service.base_cost for name, service in SMITH_SERVICES.items()}
+
+    def cost(self, action: str) -> int:
+        service = SMITH_SERVICES[action]
+        return self.base_costs[action] + service.cost_step * getattr(self, service.counter)
+
+    def spend(self, action: str) -> int:
+        service = SMITH_SERVICES[action]
+        cost = self.cost(action)
+        self.favor -= cost
+        setattr(self, service.counter, getattr(self, service.counter) + 1)
+        for attr, value in service.on_purchase.items():
+            setattr(self, attr, value)
+        return cost
+
+    def complete(self, total_gold: int) -> int:
+        favor = min(BLACKSMITH_GOLD_FAVOR_CAP, total_gold * BLACKSMITH_FAVOR_PER_GOLD)
+        if self.boss_beaten:
+            favor += BLACKSMITH_BOSS_FAVOR_BONUS
+        self.favor = favor
+        self.free_pickaxe = favor >= BLACKSMITH_FREE_PICKAXE_FAVOR
+        self.base_costs["pickaxe"] = PICKAXE_COST[self.free_pickaxe]
+        self.pickaxe_available = True
+        self.completed = True
+        return favor
+
+
 def is_boss_level(depth: int) -> bool:
     return depth in (5, 10, 15, 20, 25)
 
@@ -538,6 +619,8 @@ class RunState:
 
         # Wandmaker quest (actors/mobs/npcs/Wandmaker.Quest), prison depths 6-9.
         self.wandmaker_quest = WandmakerQuestState()
+
+        self.blacksmith_quest = BlacksmithQuestState()
 
         # Party-wide set of Adventurer's Guide pages any player has found --
         # gates the guide-page floor-item drop in create_items(), same as

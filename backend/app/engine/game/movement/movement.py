@@ -272,6 +272,10 @@ class MovementMixin:
             from app.engine.game.ai_dwarf_king import _maybe_initiate_dwarf_king_door_prompt
             _maybe_initiate_dwarf_king_door_prompt(self, entity, floor, new_x, new_y)
 
+        if isinstance(entity, Player) and self._mine_tile(entity, floor, new_x, new_y):
+            _reject_move()
+            return
+
         if not floor.flags or not (floor.flags.passable[new_y][new_x] or floor.flags.avoid[new_y][new_x]):
             _reject_move()
             return
@@ -312,11 +316,7 @@ class MovementMixin:
         if isinstance(entity, Player):
             if entity.pending_ascend:
                 entity.pending_ascend = False
-                if self.interfloor_teleport_allowed(entity):
-                    self._apply_fadeleaf_ascend(entity, entity_id, floor_id)
-                else:
-                    from app.engine.game.terrain_effects import _teleport_activator
-                    _teleport_activator(floor, entity)
+                self._apply_fadeleaf_ascend(entity, entity_id, floor_id)
             tile = floor.grid[new_y][new_x]
             self._handle_stairs_tile(entity, entity_id, tile, floor, floor_id)
             res_data = {"entity": entity_id, "x": entity.pos.x, "y": entity.pos.y, "ok": True}
@@ -345,6 +345,10 @@ class MovementMixin:
 
     def _apply_fadeleaf_ascend(self, entity: Player, entity_id: str, floor_id: int) -> None:
         """Warden Fadeleaf: move up one depth (SPD Fadeleaf.activate)."""
+        if not self.interfloor_teleport_allowed(entity):
+            from app.engine.game.terrain_effects import _teleport_activator
+            _teleport_activator(self._get_or_create_floor(entity.floor_id), entity)
+            return
         if entity.floor_id > 1:
             self._move_player_to_floor(entity, entity.floor_id - 1, TileType.STAIRS_DOWN)
             self.add_event("STAIRS_UP", {"player": entity_id}, player_id=entity_id)

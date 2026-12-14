@@ -8,8 +8,10 @@ Each handler follows the standard signature:
 Registered into ITEM_ACTION_DISPATCH in item_actions.py.
 """
 import random
+from typing import Optional
 
 from app.engine.dungeon.constants import TileType
+from app.engine.game.floor_ids import branch_of
 from app.engine.game.constants import TICKS_PER_TURN as _TICKS_PER_TURN
 from app.engine.game.terrain_primitives import _plant_seed_at
 from app.engine.entities.base import Action, Position, chebyshev_distance as _chebyshev, normal_int_range
@@ -266,9 +268,9 @@ def action_store_food(game, player, item, tx=None, ty=None) -> None:
 # LloydsBeacon
 # ---------------------------------------------------------------------------
 
-def _beacon_blocked(game, player) -> bool:
-    """SPD LloydsBeacon.execute: the Amulet's aura prevents SET and RETURN."""
-    if game.interfloor_teleport_allowed(player):
+def _beacon_blocked(game, player, dest_floor: Optional[int] = None) -> bool:
+    """SPD LloydsBeacon.execute: the Amulet's aura or MiningLevel prevents SET and RETURN."""
+    if game.interfloor_teleport_allowed(player) and branch_of(dest_floor or player.floor_id).allows_teleport:
         return False
     game._say_teleport_blocked(
         player, "item.lloydsBeaconPreventing",
@@ -296,7 +298,7 @@ def action_beacon_return(game, player, item, tx=None, ty=None) -> None:
         return
     if item.charge <= 0 or item.beacon_floor is None:
         return
-    if _beacon_blocked(game, player):
+    if _beacon_blocked(game, player, dest_floor=item.beacon_floor):
         return
 
     from_floor = player.floor_id

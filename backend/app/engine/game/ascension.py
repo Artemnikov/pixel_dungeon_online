@@ -37,7 +37,7 @@ from app.engine.game.constants import (
     ASCENSION_STAT_MODIFIERS,
     PERMANENT_BUFF_DURATION,
 )
-from app.engine.game.floor_ids import floor_depth
+from app.engine.game.floor_ids import branch_of, floor_depth
 
 _SPAWN_TILES = (
     TileType.FLOOR, TileType.FLOOR_WOOD, TileType.FLOOR_WATER,
@@ -111,8 +111,8 @@ class AscensionMixin:
         return ASCENSION_SCALING_DEPTH if self.ascending else floor_depth(floor_id)
 
     def interfloor_teleport_allowed(self, player: Player) -> bool:
-        """The Amulet clause of SPD Dungeon.interfloorTeleportAllowed()."""
-        return not self.player_holds_amulet(player)
+        """The Amulet and MiningLevel clauses of SPD Dungeon.interfloorTeleportAllowed()."""
+        return not self.player_holds_amulet(player) and branch_of(player.floor_id).allows_teleport
 
     def _say_teleport_blocked(self, player: Player, key: str, text: str) -> None:
         self.add_event("MESSAGE", {"text": text, "key": key, "color": "warning"},
